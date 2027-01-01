@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 
 import { CHAT_PAGE_MAX, CHAT_PAGE_MIN } from "@satd/hud";
+import { t } from "@satd/language";
 import { useId, useRef } from "react";
 import { HUD_CLIENT_HINTS, HUD_CLIENT_OPTIONS, HUD_OFFERS } from "../../../core/consts/hud.const.ts";
 import { isAnyHudShown, showAllHud, showHudPart } from "../../../core/hud/parts.helper.ts";
@@ -30,13 +31,13 @@ function HudProperties(): JSX.Element {
   const id = useId();
   const isShown = isAnyHudShown(hud);
   // The list of layers has a button of the same words while it is searched, so this one says what it is of to whoever only hears it.
-  const all = isShown ? "Hide all" : "Show all";
+  const all = isShown ? t("properties.hudProperties.hideAll") : t("properties.hudProperties.showAll");
 
   return (
     <section aria-labelledby={id} className="flex flex-col gap-1.5 border-b px-3 py-2.5">
       <div className="flex h-5 items-center justify-between gap-1">
-        <h3 id={id} className="text-xs font-semibold">What the game shows</h3>
-        <Button variant="ghost" size="sm" className="-mr-2.25 h-6 px-2 text-xs" aria-label={`${all} of the HUD`} onClick={() => showAllHud(!isShown)}>{all}</Button>
+        <h3 id={id} className="text-xs font-semibold">{t("properties.whatTheGameShows")}</h3>
+        <Button variant="ghost" size="sm" className="-mr-2.25 h-6 px-2 text-xs" aria-label={t(isShown ? "properties.hideAllOfTheHud" : "properties.showAllOfTheHud")} onClick={() => showAllHud(!isShown)}>{all}</Button>
       </div>
 
       <div className="grid grid-cols-2 gap-x-5 gap-y-1.5">
@@ -50,8 +51,8 @@ function HudProperties(): JSX.Element {
 
       {isShown && (
         <>
-          <PropertyRow label="Client">
-            <SelectProperty title="Client" value={hud.client} options={HUD_CLIENT_OPTIONS} onChange={client => setHud({ client })} />
+          <PropertyRow label={t("properties.hudProperties.client")}>
+            <SelectProperty title={t("properties.hudProperties.client")} value={hud.client} options={HUD_CLIENT_OPTIONS} onChange={client => setHud({ client })} />
           </PropertyRow>
 
           <p data-slot="hud-client" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">{HUD_CLIENT_HINTS[hud.client]}</p>
@@ -60,11 +61,11 @@ function HudProperties(): JSX.Element {
 
       {hud.parts.chat && (
         <>
-          <PropertyRow label="Chat lines">
+          <PropertyRow label={t("properties.hudProperties.chatLines")}>
             <NumberField
               label="L"
-              title="Chat lines"
-              hint="How many lines the chat has, as a player sets with /pagesize."
+              title={t("properties.hudProperties.chatLines")}
+              hint={t("properties.howManyLinesTheChatHasAs")}
               value={hud.chatLines}
               step={1}
               min={CHAT_PAGE_MIN}
@@ -84,8 +85,8 @@ function HudProperties(): JSX.Element {
             />
           </PropertyRow>
 
-          <PropertyRow label="Typing line">
-            <Switch aria-label="Typing line" checked={hud.typing} onCheckedChange={typing => setHud({ typing })} />
+          <PropertyRow label={t("properties.hudProperties.typingLine")}>
+            <Switch aria-label={t("properties.hudProperties.typingLine")} checked={hud.typing} onCheckedChange={typing => setHud({ typing })} />
           </PropertyRow>
         </>
       )}

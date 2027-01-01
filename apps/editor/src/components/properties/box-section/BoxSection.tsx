@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
 
+import { t } from "@satd/language";
 import { COLOR_FIELDS, TOGGLE_FIELDS } from "../../../core/consts/fields.const.ts";
 import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { EProperty } from "../../../core/enums/property.enum.ts";
@@ -25,8 +26,8 @@ function BoxSection(props: ITextDrawsProps): JSX.Element {
   const reason = getSectionReason([EProperty.USE_BOX, EProperty.BOX_COLOR], textdraws);
 
   return (
-    <PropertySection title="Box" ignored={reason} action={<ToggleProperty textdraws={textdraws} field={TOGGLE_FIELDS.useBox} />}>
-      <PropertyRow label="Color" ignored={reason === null ? getSharedIgnoredReason(EProperty.BOX_COLOR, textdraws) : null}>
+    <PropertySection title={t("properties.boxSection.box")} ignored={reason} action={<ToggleProperty textdraws={textdraws} field={TOGGLE_FIELDS.useBox} />}>
+      <PropertyRow label={t("properties.boxSection.color")} ignored={reason === null ? getSharedIgnoredReason(EProperty.BOX_COLOR, textdraws) : null}>
         <ColorProperty textdraws={textdraws} field={COLOR_FIELDS.boxColor} asks={EAsk.BOX_COLOR} />
       </PropertyRow>
     </PropertySection>

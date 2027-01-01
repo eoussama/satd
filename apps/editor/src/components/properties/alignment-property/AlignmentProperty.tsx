@@ -4,6 +4,7 @@ import type { JSX } from "react";
 
 import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
 
+import { t } from "@satd/language";
 import { EAlignment } from "@satd/model";
 import { TextAlignCenter, TextAlignEnd, TextAlignStart } from "lucide-react";
 import { ALIGNMENT_FIELD } from "../../../core/consts/fields.const.ts";
@@ -18,10 +19,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * @description
  * The three sides text is aligned to, each with what it is called and its icon, in the order they are offered
  */
-const ALIGNMENTS: ReadonlyArray<readonly [TAlignment, string, LucideIcon]> = [
-  [EAlignment.LEFT, "Left", TextAlignStart],
-  [EAlignment.CENTER, "Center", TextAlignCenter],
-  [EAlignment.RIGHT, "Right", TextAlignEnd],
+const ALIGNMENTS: ReadonlyArray<readonly [side: TAlignment, name: string, action: string, Icon: LucideIcon]> = [
+  [EAlignment.LEFT, t("properties.alignmentProperty.left"), t("properties.alignLeft"), TextAlignStart],
+  [EAlignment.CENTER, t("properties.alignmentProperty.center"), t("properties.alignCenter"), TextAlignCenter],
+  [EAlignment.RIGHT, t("properties.alignmentProperty.right"), t("properties.alignRight"), TextAlignEnd],
 ];
 
 /**
@@ -51,14 +52,14 @@ function AlignmentProperty(props: ITextDrawsProps): JSX.Element {
   };
 
   return (
-    <ToggleGroup aria-label="Alignment" className="w-full" value={typeof alignment === "number" ? [String(alignment)] : []} onValueChange={onChange}>
-      {ALIGNMENTS.map(([value, name, Icon]) => (
+    <ToggleGroup aria-label={t("properties.alignmentProperty.alignment")} className="w-full" value={typeof alignment === "number" ? [String(alignment)] : []} onValueChange={onChange}>
+      {ALIGNMENTS.map(([value, name, action, Icon]) => (
         <Tooltip key={value}>
           <TooltipTrigger render={<ToggleGroupItem value={String(value)} aria-label={name} />}>
             <Icon />
           </TooltipTrigger>
 
-          <TooltipContent>{`Align ${name.toLowerCase()}`}</TooltipContent>
+          <TooltipContent>{action}</TooltipContent>
         </Tooltip>
       ))}
     </ToggleGroup>

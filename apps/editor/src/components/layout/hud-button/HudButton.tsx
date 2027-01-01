@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { ChevronDown, Gauge } from "lucide-react";
 import { isAnyHudShown } from "../../../core/hud/parts.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
@@ -34,11 +35,11 @@ function HudButton(): JSX.Element {
           )}
         >
           <Gauge className="hidden size-3.5 @max-[36rem]/bar:block" />
-          <span className="@max-[36rem]/bar:sr-only">HUD</span>
+          <span className="@max-[36rem]/bar:sr-only">{t("layout.hudButton.hud")}</span>
           <ChevronDown className="size-3.5 text-muted-foreground @max-[36rem]/bar:hidden" />
         </TooltipTrigger>
 
-        <TooltipContent>What the game shows over the screen</TooltipContent>
+        <TooltipContent>{t("layout.whatTheGameShowsOverTheScreen")}</TooltipContent>
       </Tooltip>
 
       <DropdownMenuContent align="end" className="min-w-48">

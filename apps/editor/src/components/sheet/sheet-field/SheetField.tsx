@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { Info } from "lucide-react";
 import { useRef } from "react";
 import { useSheetField } from "../../../hooks/sheet-field.hook.ts";
@@ -45,7 +46,7 @@ function SheetField(): JSX.Element {
 
       <Popover open={picked !== null} onOpenChange={open => !open && endColor()}>
         {picked !== null && (
-          <PopoverContent aria-label="Color" side="bottom" align="start" sideOffset={6} anchor={{ getBoundingClientRect: picked.place }} finalFocus={false}>
+          <PopoverContent aria-label={t("sheet.sheetField.color")} side="bottom" align="start" sideOffset={6} anchor={{ getBoundingClientRect: picked.place }} finalFocus={false}>
             <ColorPicker
               color={picked.color}
               onStart={() => {

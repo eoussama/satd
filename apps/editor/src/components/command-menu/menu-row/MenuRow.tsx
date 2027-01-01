@@ -2,6 +2,7 @@ import type { JSX, PointerEvent } from "react";
 
 import type { IMenuRowProps } from "../../../core/types/props/menu-row.props.type.ts";
 
+import { t } from "@satd/language";
 import { Check, ChevronRight } from "lucide-react";
 import { memo } from "react";
 import { toCssColor } from "../../../core/color/color.helper.ts";
@@ -32,9 +33,9 @@ function MenuRow(props: IMenuRowProps): JSX.Element {
   const place = item.place !== undefined && item.place !== heading ? item.place : null;
   const isSwitch = item.active !== undefined;
   const isOn = item.active === true;
-  const shown = isSwitch ? (item.active === null ? "Mixed" : null) : value;
+  const shown = isSwitch ? (item.active === null ? t("commandMenu.menuRow.mixed") : null) : value;
   // It is called by the words it shows, in their order, for whoever asks for it by voice. What only a picture shows comes after them.
-  const said = [title, place, problem ?? shown, shortcut, problem === null && isSwitch && item.active !== null ? (isOn ? "On" : "Off") : null, chosen ? "set now" : null]
+  const said = [title, place, problem ?? shown, shortcut, problem === null && isSwitch && item.active !== null ? (isOn ? t("commandMenu.menuRow.on") : t("commandMenu.menuRow.off")) : null, chosen ? t("commandMenu.menuRow.setNow") : null]
     .filter(part => part !== null && part !== undefined && part !== "")
     .join(", ");
 

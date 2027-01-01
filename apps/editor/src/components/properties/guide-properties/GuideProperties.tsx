@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IGuideProps } from "../../../core/types/props/guide.props.type.ts";
 
+import { t } from "@satd/language";
 import { tidy } from "@satd/snap";
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { GUIDE_LIMIT } from "../../../core/consts/guide.const.ts";
@@ -55,13 +56,13 @@ function GuideProperties(props: IGuideProps): JSX.Element {
 
   return (
     <div className="flex flex-col">
-      <PropertySection title="Place">
-        <PropertyRow label="Position">
+      <PropertySection title={t("properties.guideProperties.place")}>
+        <PropertyRow label={t("properties.guideProperties.position")}>
           <div ref={ref} className="flex min-w-0 flex-1">
             <NumberField
               label={letter}
-              title={`Position ${letter}`}
-              hint="Where the guide is, in canvas units."
+              title={t("properties.positionLetter", { letter })}
+              hint={t("properties.whereTheGuideIsInCanvasUnits")}
               value={position}
               follow={follow}
               step={1}
@@ -69,7 +70,7 @@ function GuideProperties(props: IGuideProps): JSX.Element {
               max={GUIDE_LIMIT}
               onSet={value => changeGuide(id, value)}
               onStep={(delta, burst) => changeGuide(id, tidy(position + delta, position, delta), `guide:${burst}`)}
-              onScrubStart={() => useDocumentStore.getState().beginGesture("Move guide")}
+              onScrubStart={() => useDocumentStore.getState().beginGesture(t("properties.guideProperties.moveGuide"))}
               onScrub={delta => useDocumentStore.getState().updateGesture((document) => {
                 const guides = getGuides(document);
                 const from = findGuide(guides, id)?.position ?? position;

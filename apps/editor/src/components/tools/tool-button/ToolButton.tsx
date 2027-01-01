@@ -2,6 +2,7 @@ import type { JSX, PointerEvent } from "react";
 
 import type { IToolButtonProps } from "../../../core/types/props/tool-button.props.type.ts";
 
+import { t } from "@satd/language";
 import { takeTool } from "../../../core/commands/create.helper.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
 import { getPutName, readPut } from "../../../core/prefab/pick.helper.ts";
@@ -91,7 +92,7 @@ function ToolButton(props: IToolButtonProps): JSX.Element {
       </TooltipTrigger>
 
       <TooltipContent side="right" sideOffset={8}>
-        {kind === null ? title : `${title}, click or drag it onto the screen`}
+        {kind === null ? title : t("tools.titleClickOrDragItOntoThe", { title })}
         <CommandKeys command={command} />
       </TooltipContent>
     </Tooltip>

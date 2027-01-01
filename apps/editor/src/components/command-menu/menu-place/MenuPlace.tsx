@@ -3,6 +3,7 @@ import type { JSX, KeyboardEvent } from "react";
 import type { IAheadKey } from "../../../core/types/ahead.type.ts";
 import type { IMenuPlaceProps } from "../../../core/types/props/menu-place.props.type.ts";
 
+import { t } from "@satd/language";
 import { createElement, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { holdKey, isPicked, leaveCaret } from "../../../core/ahead/ahead.helper.ts";
 import { readyCopies } from "../../../core/clipboard/ready.helper.ts";
@@ -96,8 +97,8 @@ function MenuPlace(props: IMenuPlaceProps): JSX.Element {
 
   return (
     <div className="flex min-h-11 flex-col justify-center gap-3 p-1.5">
-      <Input ref={ref} aria-label="Command menu" spellCheck={false} autoComplete="off" value={given.start} readOnly={isPicked(ahead)} className="border-transparent bg-transparent hover:border-transparent" onPointerDown={() => setPressed(NOTHING)} onChange={event => onChange(event.target.value)} onKeyDown={onKeyDown} />
-      {error !== null && <div className="flex pb-4"><LoadFailure what="The command menu" error={error} onRetry={onRetry} /></div>}
+      <Input ref={ref} aria-label={t("commandMenu.menuPlace.commandMenu")} spellCheck={false} autoComplete="off" value={given.start} readOnly={isPicked(ahead)} className="border-transparent bg-transparent hover:border-transparent" onPointerDown={() => setPressed(NOTHING)} onChange={event => onChange(event.target.value)} onKeyDown={onKeyDown} />
+      {error !== null && <div className="flex pb-4"><LoadFailure what={t("commandMenu.theCommandMenu")} error={error} onRetry={onRetry} /></div>}
     </div>
   );
 }

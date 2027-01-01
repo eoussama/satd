@@ -5,6 +5,7 @@ import type { IHsvColor } from "../../../core/types/color.type.ts";
 import type { IColorTracksProps } from "../../../core/types/props/color-tracks.props.type.ts";
 import type { ITrackPoint } from "../../../core/types/track.type.ts";
 
+import { t } from "@satd/language";
 import { withAlpha } from "@satd/model";
 import { Pipette } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
@@ -170,12 +171,12 @@ function ColorTracks(props: IColorTracksProps): JSX.Element {
         role="slider"
         tabIndex={0}
         data-first-focus=""
-        aria-label="Saturation and brightness"
+        aria-label={t("generic.saturationAndBrightness")}
         aria-roledescription="2D slider"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(hsv.saturation * 100)}
-        aria-valuetext={`Saturation ${Math.round(hsv.saturation * 100)}%, brightness ${Math.round(hsv.value * 100)}%`}
+        aria-valuetext={t("generic.saturationBrightness", { saturation: Math.round(hsv.saturation * 100), brightness: Math.round(hsv.value * 100) })}
         className={cn("relative h-28 cursor-crosshair touch-none rounded-sm", FOCUS_CLASS)}
         style={{ backgroundColor: pure, backgroundImage: "linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)" }}
         onKeyDown={event => onKey(event, (x, y) => ({ ...hsv, saturation: clamp(hsv.saturation + x), value: clamp(hsv.value + y) }))}
@@ -187,13 +188,13 @@ function ColorTracks(props: IColorTracksProps): JSX.Element {
       <div className="flex items-center gap-2">
         {onPipette !== undefined && (
           <Tooltip>
-            <TooltipTrigger render={<Button variant="ghost" aria-label="Take a color from the canvas" data-command={ECommand.COLOR_TOOL} className="-ms-1 size-8 forced-color-adjust-auto px-0 text-foreground" onClick={onPipette} />}>
+            <TooltipTrigger render={<Button variant="ghost" aria-label={t("generic.takeAColorFromTheCanvas")} data-command={ECommand.COLOR_TOOL} className="-ms-1 size-8 forced-color-adjust-auto px-0 text-foreground" onClick={onPipette} />}>
               <Pipette />
             </TooltipTrigger>
 
             {/* Beside the popover, where it covers nothing of what is picked from. */}
             <TooltipContent side="left">
-              Take a color from the canvas
+              {t("generic.takeAColorFromTheCanvas")}
               <CommandKeys command={ECommand.COLOR_TOOL} />
             </TooltipContent>
           </Tooltip>
@@ -203,7 +204,7 @@ function ColorTracks(props: IColorTracksProps): JSX.Element {
           <div
             role="slider"
             tabIndex={0}
-            aria-label="Hue"
+            aria-label={t("generic.colorTracks.hue")}
             aria-valuemin={0}
             aria-valuemax={360}
             aria-valuenow={Math.round(hsv.hue)}
@@ -220,7 +221,7 @@ function ColorTracks(props: IColorTracksProps): JSX.Element {
             <div
               role="slider"
               tabIndex={0}
-              aria-label="Alpha"
+              aria-label={t("generic.colorTracks.alpha")}
               aria-valuemin={0}
               aria-valuemax={255}
               aria-valuenow={hsv.alpha}

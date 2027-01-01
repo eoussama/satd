@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IModelPickerProps } from "../../../core/types/props/model-picker.props.type.ts";
 
+import { t } from "@satd/language";
 import { ChevronDown } from "lucide-react";
 import { MODELS_PART } from "../../../core/consts/part.const.ts";
 import { MODEL_SEARCH } from "../../../core/consts/picker.const.ts";
@@ -27,11 +28,11 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
  * @returns The rendered button and its dialog
  */
 function ModelPicker(props: IModelPickerProps): JSX.Element {
-  const { value, title = "Pick a model", shelves, asks = null, onPick } = props;
+  const { value, title = t("models.pickAModel"), shelves, asks = null, onPick } = props;
   const { open, turn, setOpen, triggerRef, findFocus } = useAskedOpen(asks);
   const [ahead, setAhead] = useTypedAhead(turn);
   const known = useModelName(isMixed(value) ? 0 : value);
-  const name = isMixed(value) ? "Mixed" : known ?? "No name";
+  const name = isMixed(value) ? t("models.modelPicker.mixed") : known ?? t("models.modelPicker.noName");
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -43,14 +44,14 @@ function ModelPicker(props: IModelPickerProps): JSX.Element {
       <DialogContent initialFocus={findFirstFocus} finalFocus={findFocus} className="flex h-[36rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[min(50rem,calc(100%-2rem))]">
         <div className="flex h-12 shrink-0 flex-col justify-center border-b px-4">
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription className="sr-only">Every model a preview can show, by kind, to search by name or number.</DialogDescription>
+          <DialogDescription className="sr-only">{t("models.everyModelAPreviewCanShowBy")}</DialogDescription>
         </div>
 
         {/* It is made anew each time the dialog opens, so that it opens on the model as it is then, with nothing searched for. */}
         <LoadedPart
           key={turn}
           part={MODELS_PART}
-          what="The models"
+          what={t("models.modelPicker.theModels")}
           standIn={isFailed => <SearchDraft {...MODEL_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
           leavesRoom
           props={{

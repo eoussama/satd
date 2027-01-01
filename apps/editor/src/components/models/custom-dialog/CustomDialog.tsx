@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { findLastFocus } from "../../../core/command-menu/field.helper.ts";
 import { CUSTOM_MODELS_PART } from "../../../core/consts/part.const.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
@@ -33,14 +34,13 @@ function CustomDialog(): JSX.Element {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent finalFocus={findLastFocus} className="flex flex-col gap-0 dialog-parts p-0 sm:max-w-[36rem]">
         <div className="flex shrink-0 flex-col gap-1 border-b px-4 py-3 pr-12">
-          <DialogTitle>Custom models</DialogTitle>
+          <DialogTitle>{t("models.customDialog.customModels")}</DialogTitle>
           <DialogDescription className="text-xs text-pretty">
-            The models your server hands its players, on open.mp and SA-MP 0.3.DL. Their files stay in this browser with your projects.
-            A project file names them and does not hold them.
+            {t("models.theModelsYourServerHandsItsPlayers")}
           </DialogDescription>
         </div>
 
-        <LoadedPart part={CUSTOM_MODELS_PART} what="The custom models" props={{}} />
+        <LoadedPart part={CUSTOM_MODELS_PART} what={t("models.theCustomModels")} props={{}} />
       </DialogContent>
     </Dialog>
   );

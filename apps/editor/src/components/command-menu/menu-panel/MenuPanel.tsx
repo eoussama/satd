@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { IMenuItem } from "../../../core/types/menu.type.ts";
 import type { IMenuPanelProps } from "../../../core/types/props/menu-panel.props.type.ts";
 
+import { t } from "@satd/language";
 import { ArrowLeft, Search } from "lucide-react";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
 import { readLeftCaret } from "../../../core/ahead/ahead.helper.ts";
@@ -44,7 +45,7 @@ function describeEnter(item: IMenuItem | undefined): string | null {
     return null;
   }
 
-  return item.open !== undefined ? "Open" : item.active !== undefined ? "Switch" : "Choose";
+  return item.open !== undefined ? t("commandMenu.menuPanel.open") : item.active !== undefined ? t("commandMenu.menuPanel.switch") : t("commandMenu.menuPanel.choose");
 }
 
 /**
@@ -79,7 +80,7 @@ function MenuPanel(props: IMenuPanelProps): JSX.Element {
 
   const { ref, window, height, reveal } = useVirtualList<HTMLDivElement>(lines.length, MENU_ROW_HEIGHT, 4);
   const line = lines.findIndex(candidate => "item" in candidate && candidate.index === active);
-  const said = items.length === 0 ? listing.note ?? "Nothing is listed" : `${listing.note ?? ""} ${items.length} ${items.length === 1 ? "result" : "results"}`.trim();
+  const said = items.length === 0 ? listing.note ?? t("commandMenu.nothingIsListed") : `${listing.note ?? ""} ${t("common.results", { count: items.length })}`.trim();
 
   // What the rows call is the menu as it is by then, and never changes itself: a row renders again only when what it shows does.
   useLayoutEffect(() => {
@@ -128,12 +129,12 @@ function MenuPanel(props: IMenuPanelProps): JSX.Element {
               <>
                 {depth > 0 && (
                   <Tooltip>
-                    <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Back" tabIndex={-1} className="-ml-1.5" onMouseDown={event => event.preventDefault()} onClick={menu.back} />}>
+                    <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("commandMenu.menuPanel.back")} tabIndex={-1} className="-ml-1.5" onMouseDown={event => event.preventDefault()} onClick={menu.back} />}>
                       <ArrowLeft className="size-4" />
                     </TooltipTrigger>
 
                     <TooltipContent align="start">
-                      Back
+                      {t("commandMenu.menuPanel.back")}
                       <Kbd>Esc</Kbd>
                     </TooltipContent>
                   </Tooltip>

@@ -2,6 +2,7 @@ import type { FocusEvent, JSX, KeyboardEvent } from "react";
 
 import type { IScreenSizeProps } from "../../../core/types/props/screen-size.props.type.ts";
 
+import { t } from "@satd/language";
 import { useRef, useState } from "react";
 import { parseNumber } from "../../../core/properties/number.helper.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
@@ -98,11 +99,11 @@ function ScreenSize(props: IScreenSizeProps): JSX.Element {
   };
 
   return (
-    <div role="group" aria-label="Custom screen size" className="relative h-6 shrink-0" style={{ width: room }} onBlur={onBlur}>
+    <div role="group" aria-label={t("layout.customScreenSize")} className="relative h-6 shrink-0" style={{ width: room }} onBlur={onBlur}>
       <div className="absolute inset-y-0 right-0 z-10 flex min-w-30 items-center gap-1 bg-panel" style={{ width: room }}>
         <Input
           autoFocus
-          aria-label="Screen width"
+          aria-label={t("layout.screenSize.screenWidth")}
           inputMode="numeric"
           spellCheck={false}
           autoComplete="off"
@@ -116,7 +117,7 @@ function ScreenSize(props: IScreenSizeProps): JSX.Element {
         <span aria-hidden="true" className="text-muted-foreground">×</span>
 
         <Input
-          aria-label="Screen height"
+          aria-label={t("layout.screenSize.screenHeight")}
           inputMode="numeric"
           spellCheck={false}
           autoComplete="off"

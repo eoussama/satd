@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IGiveButtonProps } from "../../../core/types/props/give-button.props.type.ts";
 
+import { t } from "@satd/language";
 import { FileUp } from "lucide-react";
 import { askForCustomFiles } from "../../../core/custom/custom.helper.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
@@ -27,7 +28,7 @@ function GiveButton(props: IGiveButtonProps): JSX.Element | null {
   return (
     <Button variant="outline" size="sm" className={className} onClick={() => void askForCustomFiles(lost)}>
       <FileUp className="size-3.5" />
-      Give its files
+      {t("models.giveItsFiles")}
     </Button>
   );
 }

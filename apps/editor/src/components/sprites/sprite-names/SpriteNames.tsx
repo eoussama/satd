@@ -3,6 +3,7 @@ import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 import type { ISpritePickerProps } from "../../../core/types/props/sprite-picker.props.type.ts";
 
 import { SPRITE_LIBRARIES } from "@satd/catalog";
+import { t } from "@satd/language";
 import { Search } from "lucide-react";
 import { useRef, useState } from "react";
 import { SPRITE_SEARCH } from "../../../core/consts/picker.const.ts";
@@ -102,7 +103,7 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
 
   return (
     <div data-slot="sprite-names" className="flex min-h-0 flex-1 flex-col">
-      <p aria-live="polite" className="sr-only">{count === 1 ? "1 texture" : `${count} textures`}</p>
+      <p aria-live="polite" className="sr-only">{t("common.textures", { count })}</p>
 
       <div className="relative flex shrink-0 items-center border-b p-2">
         <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
@@ -123,8 +124,8 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
       </div>
 
       <div className="flex shrink-0 items-center justify-between gap-3 border-b bg-panel px-3 py-1.5 text-xs text-pretty text-muted-foreground">
-        <span>These are the names. Their pictures are in your game files.</span>
-        <Button variant="outline" size="sm" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>Game files</Button>
+        <span>{t("sprites.theseAreTheNamesTheirPicturesAre")}</span>
+        <Button variant="outline" size="sm" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>{t("sprites.spriteNames.gameFiles")}</Button>
       </div>
 
       <div className="min-h-0 flex-1 scroll-p-2 overflow-y-auto p-2" onKeyDown={onListKeyDown}>
@@ -155,7 +156,7 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
           </section>
         ))}
 
-        {count === 0 && <p className="p-2 text-xs text-muted-foreground">No library and no texture matches.</p>}
+        {count === 0 && <p className="p-2 text-xs text-muted-foreground">{t("sprites.noLibraryAndNoTextureMatches2")}</p>}
       </div>
     </div>
   );

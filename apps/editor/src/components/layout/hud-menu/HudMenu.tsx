@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { Gauge } from "lucide-react";
 import { DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "../../ui/dropdown-menu.tsx";
 import HudItems from "../hud-items/HudItems.tsx";
@@ -17,7 +18,7 @@ function HudMenu(): JSX.Element {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         <Gauge />
-        HUD
+        {t("layout.hudMenu.hud")}
       </DropdownMenuSubTrigger>
 
       <DropdownMenuSubContent className="min-w-48">

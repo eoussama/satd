@@ -6,6 +6,7 @@ import type { IPaletteDrag } from "../../../core/types/palette.type.ts";
 import type { IPaletteColorProps } from "../../../core/types/props/palette-color.props.type.ts";
 import type { IColorGoal } from "../../../core/types/sample.type.ts";
 
+import { t } from "@satd/language";
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { readPalettesPart, toValueChange } from "../../../core/palette/add.helper.ts";
@@ -56,7 +57,7 @@ function PaletteColor(props: IPaletteColorProps): JSX.Element {
    * @param back - What has the keys again after that
    * @returns What the color is taken for
    */
-  const toGoal = (back: IColorGoal["back"]): IColorGoal => ({ hint: `Click to take a color for ${name} of ${palette.name}`, give: taken => onSet(toGivenColor(taken, value)), back });
+  const toGoal = (back: IColorGoal["back"]): IColorGoal => ({ hint: t("palettes.clickToTakeAColorForName", { name, name2: palette.name }), give: taken => onSet(toGivenColor(taken, value)), back });
 
   // The page can go in the middle of a drag, as with a palette another window deletes. What was dragged is given up then.
   useEffect(() => () => dragRef.current?.end(false), []);
@@ -66,11 +67,11 @@ function PaletteColor(props: IPaletteColorProps): JSX.Element {
       <div className="flex h-6 items-center gap-1">
         {onBack !== undefined && (
           <Tooltip>
-            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Back" className="-ms-1" onClick={onBack} />}>
+            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("palettes.paletteColor.back")} className="-ms-1" onClick={onBack} />}>
               <ChevronLeft />
             </TooltipTrigger>
 
-            <TooltipContent side="top" align="start">Back</TooltipContent>
+            <TooltipContent side="top" align="start">{t("palettes.paletteColor.back")}</TooltipContent>
           </Tooltip>
         )}
 
@@ -79,13 +80,13 @@ function PaletteColor(props: IPaletteColorProps): JSX.Element {
 
       <div className="flex gap-1.5">
         <ColorName palette={palette} color={color} fresh={fresh} isFirst={fresh !== null} />
-        <ColorInput title="Value" value={value} isFirst={fresh === null} className="w-26 flex-none" onSet={onSet} />
+        <ColorInput title={t("palettes.paletteColor.value")} value={value} isFirst={fresh === null} className="w-26 flex-none" onSet={onSet} />
       </div>
 
       <ColorTracks
         color={value}
         onStart={() => {
-          dragRef.current = readPalettesPart().dragPalette(palette.id, `Change ${name}`);
+          dragRef.current = readPalettesPart().dragPalette(palette.id, t("common.changeName", { name }));
         }}
         onChange={next => dragRef.current?.move(toValueChange(id, next))}
         onEnd={(keep) => {
@@ -98,7 +99,7 @@ function PaletteColor(props: IPaletteColorProps): JSX.Element {
 
       <div className="flex min-h-6 items-center justify-between gap-1">
         <span data-slot="palette-use" className="min-w-0 text-[0.6875rem] leading-4 text-pretty text-muted-foreground">{use}</span>
-        <Button variant="ghost" size="sm" aria-label={`Delete ${name}`} className="-me-1 px-1.5" onClick={onRemove}>Delete</Button>
+        <Button variant="ghost" size="sm" aria-label={t("palettes.deleteName", { name })} className="-me-1 px-1.5" onClick={onRemove}>{t("palettes.paletteColor.delete")}</Button>
       </div>
     </div>
   );

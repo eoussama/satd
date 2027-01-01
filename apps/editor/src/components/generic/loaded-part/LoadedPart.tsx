@@ -4,6 +4,7 @@ import type { JSX, KeyboardEvent } from "react";
 import type { IAheadKey } from "../../../core/types/ahead.type.ts";
 import type { ILoadedPartProps } from "../../../core/types/props/loaded-part.props.type.ts";
 
+import { t } from "@satd/language";
 import { createElement, useLayoutEffect, useRef } from "react";
 import { holdKey, isGivingUp, playKeys } from "../../../core/ahead/ahead.helper.ts";
 import { findFirstFocus, POPUP } from "../../../core/dialog/focus.helper.ts";
@@ -85,7 +86,7 @@ function LoadedPart<TProps extends object>(props: ILoadedPartProps<TProps>): JSX
     <div ref={placeRef} className="flex flex-1 flex-col" onKeyDown={onKeyDown}>
       {typeof standIn === "function" ? standIn(error !== null) : standIn}
       {error === null
-        ? leavesRoom && <p data-first-focus={standIn === undefined || undefined} tabIndex={standIn === undefined ? 0 : undefined} className="animate-late flex flex-1 items-center justify-center p-5 text-xs text-muted-foreground outline-none">Loading</p>
+        ? leavesRoom && <p data-first-focus={standIn === undefined || undefined} tabIndex={standIn === undefined ? 0 : undefined} className="animate-late flex flex-1 items-center justify-center p-5 text-xs text-muted-foreground outline-none">{t("generic.loadedPart.loading")}</p>
         : <LoadFailure what={what} error={error} onRetry={retry} />}
     </div>
   );

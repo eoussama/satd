@@ -1,9 +1,11 @@
+import type { TTextKey } from "@satd/language";
 import type { TScope } from "@satd/model";
 import type { JSX } from "react";
 
 import type { TCommand } from "../../../core/enums/command.enum.ts";
 import type { ILayerScopeProps } from "../../../core/types/props/layer-scope.props.type.ts";
 
+import { t } from "@satd/language";
 import { EScope } from "@satd/model";
 import { Eye, EyeOff } from "lucide-react";
 import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
@@ -14,6 +16,15 @@ import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import LayerAction from "../layer-action/LayerAction.tsx";
 
 
+
+/**
+ * @description
+ * What the button of a scope does, which hides or shows all of it
+ */
+const SCOPE_HINTS = {
+  [EScope.GLOBAL]: { hide: "layers.hideAllGlobalTextdraws", show: "layers.showAllGlobalTextdraws" },
+  [EScope.PLAYER]: { hide: "layers.hideAllPerPlayerTextdraws", show: "layers.showAllPerPlayerTextdraws" },
+} as const satisfies Readonly<Record<TScope, Readonly<Record<"hide" | "show", TTextKey>>>>;
 
 /**
  * @description
@@ -55,7 +66,7 @@ function LayerScope(props: ILayerScopeProps): JSX.Element {
       {count === 0
         ? <span className="size-6 shrink-0" />
         : (
-            <LayerAction action="hide-scope" command={SCOPE_COMMANDS[scope]} shown={hidden} hint={`${hidden ? "Show" : "Hide"} all ${title.toLowerCase()} TextDraws`} onClick={() => toggleScopeHidden(scope)}>
+            <LayerAction action="hide-scope" command={SCOPE_COMMANDS[scope]} shown={hidden} hint={t(SCOPE_HINTS[scope][hidden ? "show" : "hide"])} onClick={() => toggleScopeHidden(scope)}>
               {hidden ? <EyeOff /> : <Eye />}
             </LayerAction>
           )}

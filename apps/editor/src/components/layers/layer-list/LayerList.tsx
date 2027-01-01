@@ -5,11 +5,12 @@ import type { JSX, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 
 import type { IDropPlace, ILayerListPlace, IListSelection, IPickMode, TLayerRow } from "../../../core/types/layer.type.ts";
 
-import { EMemberKind, listGroupsAround, moveMembers } from "@satd/model";
+import { t } from "@satd/language";
+import { EMemberKind, EScope, listGroupsAround, moveMembers } from "@satd/model";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { isField } from "../../../core/commands/shortcut.helper.ts";
 import { LAYER_ARROW, LAYER_DRAG_SLOP, LAYER_INDENT, LAYER_INDENT_DEEPEST, LAYER_ROW_HEIGHT } from "../../../core/consts/layers.const.ts";
-import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
+import { SCOPE_ACTIONS, SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
 import { isSameSelection } from "../../../core/document/selection.helper.ts";
 import { findAround } from "../../../core/group/inside.helper.ts";
 import { withAdded } from "../../../core/group/reach.helper.ts";
@@ -644,7 +645,7 @@ function LayerList(): JSX.Element {
       const { change, history } = useDocumentStore.getState();
       const { state } = history.present;
       const isRegrouped = dropped.units.some(unit => findAround(state, unit) !== target.group);
-      const label = isCrossing(state, dropped.units, dropped.place) ? `Move to ${SCOPE_TITLES[target.scope].toLowerCase()}` : !isRegrouped ? "Reorder" : target.group === null ? "Move out of the group" : "Move into the group";
+      const label = isCrossing(state, dropped.units, dropped.place) ? t(target.scope === EScope.PLAYER ? "layers.moveToPerPlayer" : "layers.moveToGlobal") : !isRegrouped ? t("layers.layerList.reorder") : target.group === null ? t("layers.moveOutOfTheGroup") : t("layers.moveIntoTheGroup");
 
       change(label, before => moveMembers(before, toPicked(dropped.units), target));
       // What went into a closed group shows where it went.
@@ -828,8 +829,8 @@ function LayerList(): JSX.Element {
   if (design.textdraws.length === 0 && search === "") {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 px-6 text-center text-xs text-muted-foreground">
-        <p className="font-medium text-foreground">No TextDraws yet</p>
-        <p>Pick one in the toolbox, and draw it on the canvas, or drag it there.</p>
+        <p className="font-medium text-foreground">{t("layers.noTextdrawsYet")}</p>
+        <p>{t("layers.pickOneInTheToolboxAndDraw")}</p>
       </div>
     );
   }
@@ -842,8 +843,8 @@ function LayerList(): JSX.Element {
         {finder}
 
         <div data-slot="layers-unfound" className="flex flex-col items-start gap-2 p-3 text-xs text-pretty text-muted-foreground">
-          <p>No layer has that in its name, its text or its kind.</p>
-          <Button variant="outline" size="sm" onClick={onShowAll}>Show all</Button>
+          <p>{t("layers.noLayerHasThatInItsName")}</p>
+          <Button variant="outline" size="sm" onClick={onShowAll}>{t("layers.layerList.showAll")}</Button>
         </div>
       </>
     );
@@ -876,7 +877,7 @@ function LayerList(): JSX.Element {
           <div
             ref={listRef}
             role="tree"
-            aria-label="Layers"
+            aria-label={t("layers.layerList.layers")}
             aria-multiselectable="true"
             aria-activedescendant={current === null || currentIndex === -1 ? undefined : toLayerRowId(current)}
             tabIndex={0}
@@ -890,7 +891,7 @@ function LayerList(): JSX.Element {
             onFocus={() => currentIndex !== -1 && isKeyboardWorked() && reveal(currentIndex)}
           >
             {scopes.map(({ scope, count, items }) => (
-              <div key={scope} role="group" aria-label={`${SCOPE_TITLES[scope]}, ${count} of ${SCOPE_LIMITS[scope]}`}>
+              <div key={scope} role="group" aria-label={t("layers.layerList.scopetitlesCountOfScopelimits", { scopeTitles: SCOPE_TITLES[scope], count, scopeLimits: SCOPE_LIMITS[scope] })}>
                 {items.map(({ row, index }) => {
                   if (row.type === "scope") {
                     return <LayerScope key="scope" scope={row.scope} count={row.count} top={index * LAYER_ROW_HEIGHT} />;
@@ -955,7 +956,7 @@ function LayerList(): JSX.Element {
             >
               {crossing && (
                 <span className={cn("absolute right-1 rounded-sm bg-primary-fill px-1 text-[0.6875rem] leading-4 font-medium text-primary-foreground", drag.place.into === null ? "-top-2" : "top-1.5")}>
-                  {`Make ${SCOPE_TITLES[drag.place.target.scope].toLowerCase()}`}
+                  {SCOPE_ACTIONS[drag.place.target.scope]}
                 </span>
               )}
             </div>

@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { ArrowLeftToLine, ArrowRightToLine, Copy, History, PencilLine, Pin, PinOff, X } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { duplicateProject } from "../../../core/project/manage.helper.ts";
@@ -24,57 +25,57 @@ function TabMenu(): JSX.Element {
   const isPinned = useCommand(ECommand.PIN_TAB).active === true;
 
   return (
-    <ContextMenuContent aria-label="Open projects" className="min-w-56" finalFocus={() => !useTabsStore.getState().renaming}>
-      <CommandMenuItem command={ECommand.PIN_TAB} label={isPinned ? "Unpin" : "Pin"}>
+    <ContextMenuContent aria-label={t("tabs.tabMenu.openProjects")} className="min-w-56" finalFocus={() => !useTabsStore.getState().renaming}>
+      <CommandMenuItem command={ECommand.PIN_TAB} label={isPinned ? t("tabs.tabMenu.unpin") : t("tabs.tabMenu.pin")}>
         {isPinned ? <PinOff /> : <Pin />}
       </CommandMenuItem>
 
       <ContextMenuItem disabled={isAway} onClick={() => useTabsStore.getState().rename(true)}>
         <PencilLine />
-        Rename
+        {t("common.rename")}
         <ContextMenuShortcut>F2</ContextMenuShortcut>
       </ContextMenuItem>
 
       <ContextMenuItem disabled={isAway} onClick={() => void duplicateProject()}>
         <Copy />
-        Duplicate
+        {t("tabs.tabMenu.duplicate")}
       </ContextMenuItem>
 
       <ContextMenuSeparator />
 
-      <CommandMenuItem command={ECommand.MOVE_TAB_LEFT} label="Move left">
+      <CommandMenuItem command={ECommand.MOVE_TAB_LEFT} label={t("tabs.tabMenu.moveLeft")}>
         <ArrowLeftToLine />
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.MOVE_TAB_RIGHT} label="Move right">
+      <CommandMenuItem command={ECommand.MOVE_TAB_RIGHT} label={t("tabs.tabMenu.moveRight")}>
         <ArrowRightToLine />
       </CommandMenuItem>
 
       <ContextMenuSeparator />
 
-      <CommandMenuItem command={ECommand.CLOSE_PROJECT} label="Close">
+      <CommandMenuItem command={ECommand.CLOSE_PROJECT} label={t("tabs.tabMenu.close")}>
         <X />
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.CLOSE_OTHERS} label="Close all others">
+      <CommandMenuItem command={ECommand.CLOSE_OTHERS} label={t("tabs.closeAllOthers")}>
         <span className="size-4" />
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.CLOSE_LEFT} label="Close all to the left">
+      <CommandMenuItem command={ECommand.CLOSE_LEFT} label={t("tabs.closeAllToTheLeft")}>
         <span className="size-4" />
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.CLOSE_RIGHT} label="Close all to the right">
+      <CommandMenuItem command={ECommand.CLOSE_RIGHT} label={t("tabs.closeAllToTheRight")}>
         <span className="size-4" />
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.CLOSE_SAVED} label="Close all saved">
+      <CommandMenuItem command={ECommand.CLOSE_SAVED} label={t("tabs.closeAllSaved")}>
         <span className="size-4" />
       </CommandMenuItem>
 
       <ContextMenuSeparator />
 
-      <CommandMenuItem command={ECommand.REOPEN_PROJECT} label="Reopen closed">
+      <CommandMenuItem command={ECommand.REOPEN_PROJECT} label={t("tabs.tabMenu.reopenClosed")}>
         <History />
       </CommandMenuItem>
     </ContextMenuContent>

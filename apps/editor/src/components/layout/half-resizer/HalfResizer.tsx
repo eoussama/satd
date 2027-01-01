@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { useHalfResize } from "../../../hooks/half-resize.hook.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
@@ -26,7 +27,7 @@ function HalfResizer(): JSX.Element {
               ref={ref}
               role="separator"
               tabIndex={0}
-              aria-label="Resize properties and layers"
+              aria-label={t("layout.resizePropertiesAndLayers")}
               aria-orientation="horizontal"
               aria-valuemin={0}
               aria-valuemax={100}
@@ -38,8 +39,8 @@ function HalfResizer(): JSX.Element {
         />
 
         <TooltipContent side="top" className="h-auto flex-col items-start gap-0.5 py-1">
-          <span>Drag to share the height, double-click for even halves</span>
-          <span className="text-muted-foreground">Arrow keys move it too, and Enter evens them</span>
+          <span>{t("layout.dragToShareTheHeightDoubleClick")}</span>
+          <span className="text-muted-foreground">{t("layout.arrowKeysMoveItTooAndEnter")}</span>
         </TooltipContent>
       </Tooltip>
     </div>

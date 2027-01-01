@@ -2,6 +2,7 @@ import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 
 import type { ITextPropertyProps } from "../../../core/types/props/text-property.props.type.ts";
 
+import { t } from "@satd/language";
 import { isSpriteFont, MAX_SPRITE_TEXT_LENGTH, MAX_TEXT_LENGTH } from "@satd/model";
 import { useId, useLayoutEffect, useRef } from "react";
 import { TEXT_FIELD } from "../../../core/consts/fields.const.ts";
@@ -159,7 +160,7 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
           autoCapitalize="off"
           rows={sprites ? 1 : 3}
           value={isMixed(text) ? "" : text}
-          placeholder={isMixed(text) ? "Mixed" : undefined}
+          placeholder={isMixed(text) ? t("properties.textProperty.mixed") : undefined}
           className={cn("max-h-40 font-mono leading-4 break-all", sprites && "min-h-6 py-0.75")}
           onFocus={({ relatedTarget }) => {
             // The dots are of this stay, and what they do is part of its step.
@@ -174,17 +175,17 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
 
       <div ref={words.rowRef} className="relative flex flex-wrap items-center justify-between gap-x-2 text-[0.6875rem] leading-4 text-muted-foreground">
         {words.colors !== null && <ColorDots className="-ms-1.25 -me-4 -my-1" colors={words.colors} describedBy={words.note === null ? undefined : noteId} onPick={words.pick} onLeave={words.leave} onTravel={words.travel} />}
-        {!pickable && words.colors === null && <span>{sprites ? "As LD_SPAC:white" : "Enter types ~n~, a new line"}</span>}
+        {!pickable && words.colors === null && <span>{sprites ? t("properties.textProperty.asLdSpacWhite") : t("properties.enterTypesNANewLine")}</span>}
 
         <span data-slot="text-length" className={cn("pointer-events-none ml-auto shrink-0 tabular-nums", length !== null && length > limit && "text-destructive")}>
-          <span aria-hidden="true">{length === null ? "Mixed" : isTight && length > 999 ? length : `${length} / ${limit}`}</span>
-          <span className="sr-only">{length === null ? `The ${sprites ? "textures" : "texts"} differ` : `${length} of ${limit} bytes`}</span>
+          <span aria-hidden="true">{length === null ? t("properties.textProperty.mixed") : isTight && length > 999 ? length : `${length} / ${limit}`}</span>
+          <span className="sr-only">{length === null ? t(sprites ? "properties.theTexturesDiffer" : "properties.theTextsDiffer") : t("properties.textProperty.lengthOfLimitBytes", { length, limit })}</span>
         </span>
 
         {words.note !== null && words.colors !== null && <p id={noteId} data-slot="words-note" className="pointer-events-none absolute inset-x-0 top-full z-10 mt-1.5 rounded-xl border border-edge bg-popover px-2 py-1.5 text-pretty text-popover-foreground shadow-md">{words.note}</p>}
       </div>
 
-      {isUnseen && <p ref={unseenRef} id={unseenId} data-slot="unseen" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">None of it shows: its letters are 0 wide. Give Letters an X, such as 0.3.</p>}
+      {isUnseen && <p ref={unseenRef} id={unseenId} data-slot="unseen" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">{t("properties.noneOfItShowsItsLettersAre")}</p>}
     </div>
   );
 }

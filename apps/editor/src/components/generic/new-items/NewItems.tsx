@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import CommandMenuItem from "../command-menu-item/CommandMenuItem.tsx";
@@ -18,19 +19,19 @@ import PrefabItems from "../prefab-items/PrefabItems.tsx";
 function NewItems(): JSX.Element {
   return (
     <>
-      <CommandMenuItem command={ECommand.NEW_TEXTDRAW} label="Text">
+      <CommandMenuItem command={ECommand.NEW_TEXTDRAW} label={t("generic.newItems.text")}>
         <KindIcon kind={ETextDrawKind.TEXT} />
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.NEW_BOX} label="Box">
+      <CommandMenuItem command={ECommand.NEW_BOX} label={t("generic.newItems.box")}>
         <KindIcon kind={ETextDrawKind.BOX} />
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.NEW_SPRITE} label="Sprite">
+      <CommandMenuItem command={ECommand.NEW_SPRITE} label={t("generic.newItems.sprite")}>
         <KindIcon kind={ETextDrawKind.SPRITE} />
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.NEW_PREVIEW} label="Model preview">
+      <CommandMenuItem command={ECommand.NEW_PREVIEW} label={t("generic.newItems.modelPreview")}>
         <KindIcon kind={ETextDrawKind.PREVIEW} />
       </CommandMenuItem>
 

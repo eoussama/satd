@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
 
+import { t } from "@satd/language";
 import { KIND_COLOR_FIELDS } from "../../../core/consts/fields.const.ts";
 import ColorProperty from "../color-property/ColorProperty.tsx";
 import PropertyRow from "../property-row/PropertyRow.tsx";
@@ -18,8 +19,8 @@ import PropertySection from "../property-section/PropertySection.tsx";
  */
 function BehindSection(props: ITextDrawsProps): JSX.Element {
   return (
-    <PropertySection title="Behind the model">
-      <PropertyRow label="Color">
+    <PropertySection title={t("properties.behindTheModel")}>
+      <PropertyRow label={t("properties.behindSection.color")}>
         <ColorProperty textdraws={props.textdraws} field={KIND_COLOR_FIELDS.behind} />
       </PropertyRow>
     </PropertySection>

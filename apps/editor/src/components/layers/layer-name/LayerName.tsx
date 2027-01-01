@@ -2,6 +2,7 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 
 import type { ILayerNameProps } from "../../../core/types/props/layer-name.props.type.ts";
 
+import { t } from "@satd/language";
 import { EMemberKind } from "@satd/model";
 import { useId, useRef, useState } from "react";
 import { isFieldLeft } from "../../../core/command-menu/field.helper.ts";
@@ -100,7 +101,7 @@ function LayerName(props: ILayerNameProps): JSX.Element {
     <div className="relative min-w-0 flex-1">
       <Input
         autoFocus
-        aria-label={isGroup ? "Group name" : "TextDraw name"}
+        aria-label={isGroup ? t("layers.layerName.groupName") : t("layers.layerName.textdrawName")}
         aria-invalid={problem !== null || undefined}
         aria-describedby={problem === null ? undefined : problemId}
         spellCheck={false}

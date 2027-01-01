@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IFolderButtonProps } from "../../../core/types/props/folder-button.props.type.ts";
 
+import { t } from "@satd/language";
 import { FolderSync } from "lucide-react";
 import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
 import { bringFolderBack } from "../../../core/game/game.helper.ts";
@@ -27,7 +28,7 @@ function FolderButton(props: IFolderButtonProps): JSX.Element {
   return (
     <Button variant="outline" size="sm" className={props.className} disabled={isReading} onClick={() => void bringFolderBack()}>
       <FolderSync className="size-3.5" />
-      {isUnread ? "Read the folder again" : "Bring the folder back"}
+      {isUnread ? t("models.readTheFolderAgain") : t("models.bringTheFolderBack")}
     </Button>
   );
 }

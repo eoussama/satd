@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { ChevronDown, Grid3x3, Play, Search, SeparatorHorizontal, SeparatorVertical, Trash2 } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { GRID_SIZES } from "../../../core/consts/view.const.ts";
@@ -66,11 +67,11 @@ function ViewMenu(): JSX.Element {
     <DropdownMenu>
       <Tooltip>
         <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" className="gap-1 px-2 text-foreground" />} />}>
-          View
+          {t("layout.viewMenu.view")}
           <ChevronDown className="size-3.5 text-muted-foreground max-lg:hidden" />
         </TooltipTrigger>
 
-        <TooltipContent>View menu</TooltipContent>
+        <TooltipContent>{t("layout.viewMenu.viewMenu")}</TooltipContent>
       </Tooltip>
 
       <DropdownMenuContent className="min-w-52" finalFocus={() => !useDialogStore.getState().menu}>
@@ -81,10 +82,10 @@ function ViewMenu(): JSX.Element {
         <DropdownMenuSeparator />
 
         <DropdownMenuRadioGroup value={mode} onValueChange={next => next !== mode && outline.run()}>
-          <DropdownMenuRadioItem value={EViewMode.GAME} disabled={!outline.available}>Game</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value={EViewMode.GAME} disabled={!outline.available}>{t("layout.viewMenu.game")}</DropdownMenuRadioItem>
 
           <DropdownMenuRadioItem value={EViewMode.OUTLINE}>
-            Outline
+            {t("layout.viewMenu.outline")}
             {outline.shortcut !== null && <DropdownMenuShortcut>{outline.shortcut}</DropdownMenuShortcut>}
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
@@ -92,19 +93,19 @@ function ViewMenu(): JSX.Element {
         {reason === EOutlineReason.NO_GAME && (
           <DropdownMenuItem onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>
             <span className="size-4" />
-            Game files
+            {t("layout.viewMenu.gameFiles")}
           </DropdownMenuItem>
         )}
 
         {reason === EOutlineReason.NO_WEBGL && (
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="pl-8">This browser gives no WebGL2</DropdownMenuLabel>
+            <DropdownMenuLabel className="pl-8">{t("layout.thisBrowserGivesNoWebgl2")}</DropdownMenuLabel>
           </DropdownMenuGroup>
         )}
 
         {reason === EOutlineReason.NOT_PAINTED && (
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="pl-8">The graphics card paints nothing now</DropdownMenuLabel>
+            <DropdownMenuLabel className="pl-8">{t("layout.theGraphicsCardPaintsNothingNow")}</DropdownMenuLabel>
           </DropdownMenuGroup>
         )}
 
@@ -118,14 +119,14 @@ function ViewMenu(): JSX.Element {
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <Grid3x3 />
-            Grid size
+            {t("layout.viewMenu.gridSize")}
           </DropdownMenuSubTrigger>
 
           <DropdownMenuSubContent>
             <DropdownMenuRadioGroup value={gridSize} onValueChange={setGridSize}>
               {GRID_SIZES.map(size => (
                 <DropdownMenuRadioItem key={size} value={size} closeOnClick>
-                  {size === 1 ? "1 unit" : `${size} units`}
+                  {t("common.units", { count: size })}
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
@@ -134,11 +135,11 @@ function ViewMenu(): JSX.Element {
 
         <DropdownMenuSeparator />
 
-        <CommandMenuItem command={ECommand.NEW_HORIZONTAL_GUIDE} label="New horizontal guide…">
+        <CommandMenuItem command={ECommand.NEW_HORIZONTAL_GUIDE} label={t("layout.newHorizontalGuide")}>
           <SeparatorHorizontal />
         </CommandMenuItem>
 
-        <CommandMenuItem command={ECommand.NEW_VERTICAL_GUIDE} label="New vertical guide…">
+        <CommandMenuItem command={ECommand.NEW_VERTICAL_GUIDE} label={t("layout.newVerticalGuide")}>
           <SeparatorVertical />
         </CommandMenuItem>
 
@@ -148,11 +149,11 @@ function ViewMenu(): JSX.Element {
 
         <DropdownMenuSeparator />
 
-        <CommandMenuCheckboxItem command={ECommand.TOGGLE_SIDE} label="Side panel" />
-        <CommandMenuCheckboxItem command={ECommand.TOGGLE_PROPERTIES} label="Properties" />
-        <CommandMenuCheckboxItem command={ECommand.TOGGLE_LAYERS} label="Layers" />
-        <CommandMenuCheckboxItem command={ECommand.TOGGLE_SHEET} label="Text" />
-        <CommandMenuCheckboxItem command={ECommand.TOGGLE_PAWN} label="Pawn code" />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_SIDE} label={t("layout.viewMenu.sidePanel")} />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_PROPERTIES} label={t("layout.viewMenu.properties")} />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_LAYERS} label={t("layout.viewMenu.layers")} />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_SHEET} label={t("layout.viewMenu.text")} />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_PAWN} label={t("layout.viewMenu.pawnCode")} />
 
         <DropdownMenuSeparator />
 
@@ -162,7 +163,7 @@ function ViewMenu(): JSX.Element {
 
         <DropdownMenuSeparator />
 
-        <CommandMenuItem command={ECommand.COMMAND_MENU} label="Command menu…">
+        <CommandMenuItem command={ECommand.COMMAND_MENU} label={t("layout.viewMenu.commandMenu")}>
           <Search />
         </CommandMenuItem>
       </DropdownMenuContent>

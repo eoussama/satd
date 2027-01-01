@@ -2,6 +2,7 @@ import type { JSX, KeyboardEvent } from "react";
 
 import type { IPaletteSwatchesProps } from "../../../core/types/props/palette-swatches.props.type.ts";
 
+import { t } from "@satd/language";
 import { formatHexColor } from "@satd/model";
 import { Plus } from "lucide-react";
 import { memo, useId, useRef, useState } from "react";
@@ -33,7 +34,7 @@ function PaletteSwatches(props: IPaletteSwatchesProps): JSX.Element {
   const [gone, setGone] = useState<string>();
   const listRef = useRef<HTMLDivElement>(null);
   const headingId = useId();
-  const add = `Add this color to ${name}`;
+  const add = t("palettes.addThisColorToName", { name });
   const stop = [gone, followed].find(known => colors.some(color => color.id === known)) ?? colors[0]?.id;
 
   /**

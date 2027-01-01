@@ -3,6 +3,7 @@ import type { JSX } from "react";
 
 import type { IIgnorableProps } from "../../../core/types/props/ignorable.props.type.ts";
 
+import { t } from "@satd/language";
 import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
 import { nameField } from "../../../core/properties/meaning.helper.ts";
 import NumberProperty from "../number-property/NumberProperty.tsx";
@@ -14,7 +15,7 @@ import PropertyRow from "../property-row/PropertyRow.tsx";
  * @description
  * What the row is called, which is what its fields are called by first
  */
-const LABEL = "Letters";
+const LABEL = t("properties.lettersProperty.letters");
 
 /**
  * @description
@@ -29,7 +30,7 @@ function LettersProperty(props: IIgnorableProps): TNullable<JSX.Element> {
   return (
     <PropertyRow label={LABEL} ignored={ignored}>
       <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.letterX} title={nameField(LABEL, NUMBER_FIELDS.letterX.title)} />
-      <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.letterY} title={nameField(LABEL, NUMBER_FIELDS.letterY.title)} hint="How tall the letters are. A box alone is as tall as a line of them." />
+      <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.letterY} title={nameField(LABEL, NUMBER_FIELDS.letterY.title)} hint={t("properties.howTallTheLettersAreABox")} />
     </PropertyRow>
   );
 }

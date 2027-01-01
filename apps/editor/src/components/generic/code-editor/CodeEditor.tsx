@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ICodeEditorProps } from "../../../core/types/props/code-editor.props.type.ts";
 
+import { t } from "@satd/language";
 import { CODE_PART } from "../../../core/consts/part.const.ts";
 import CodeDraft from "../code-draft/CodeDraft.tsx";
 import LoadedPart from "../loaded-part/LoadedPart.tsx";
@@ -22,7 +23,7 @@ function CodeEditor(props: ICodeEditorProps): JSX.Element {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-stage">
-      <LoadedPart part={CODE_PART} what="The field" props={props} standIn={<CodeDraft {...given} />} />
+      <LoadedPart part={CODE_PART} what={t("generic.codeEditor.theField")} props={props} standIn={<CodeDraft {...given} />} />
     </div>
   );
 }

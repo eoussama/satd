@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { History } from "lucide-react";
 import { useState } from "react";
 import { listPlain } from "../../../core/prefab/plain.helper.ts";
@@ -31,7 +32,7 @@ function RecentMenu(): JSX.Element {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         <History />
-        Open recent
+        {t("project.recentMenu.openRecent")}
       </DropdownMenuSubTrigger>
 
       <DropdownMenuSubContent className="max-h-80 w-64">
@@ -39,12 +40,12 @@ function RecentMenu(): JSX.Element {
           <DropdownMenuItem key={project.id} className="h-auto flex-col items-start gap-0 py-1" onClick={() => void switchProject(project.id)}>
             <span className="max-w-full truncate">{project.name}</span>
             <span className="text-xs text-muted-foreground tabular-nums group-data-highlighted/dropdown-menu-item:text-accent-foreground/80">
-              {`${formatCount(project.count)} · ${tabs.some(tab => tab.id === project.id) ? "open" : formatAge(project.updatedAt, now)}`}
+              {`${formatCount(project.count)} · ${tabs.some(tab => tab.id === project.id) ? t("project.recentMenu.open") : formatAge(project.updatedAt, now)}`}
             </span>
           </DropdownMenuItem>
         ))}
 
-        {others.length === 0 && <DropdownMenuItem disabled>No other project</DropdownMenuItem>}
+        {others.length === 0 && <DropdownMenuItem disabled>{t("project.noOtherProject")}</DropdownMenuItem>}
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   );

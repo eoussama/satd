@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { useId } from "react";
 import { TYPING_HELP_ID } from "../../../core/consts/typing.const.ts";
 import { RULER_SIZE } from "../../../core/consts/view.const.ts";
@@ -47,7 +48,7 @@ function Stage(): JSX.Element {
             <div
               ref={ref}
               role="application"
-              aria-label="Canvas"
+              aria-label={t("layout.stage.canvas")}
               aria-describedby={id}
               data-slot="canvas"
               tabIndex={0}
@@ -61,7 +62,7 @@ function Stage(): JSX.Element {
       </ContextMenu>
 
       <CanvasDescription id={id} />
-      <p id={TYPING_HELP_ID} hidden>Enter for a new line, Escape when you are done</p>
+      <p id={TYPING_HELP_ID} hidden>{t("layout.enterForANewLineEscapeWhen")}</p>
       <CanvasWords />
 
       <div className="pointer-events-none absolute right-0 top-8 z-10 flex flex-col items-center gap-2 px-3 low:px-1" style={{ left: hasRulers ? RULER_SIZE : 0 }}>

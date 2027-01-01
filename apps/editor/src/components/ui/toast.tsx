@@ -1,4 +1,5 @@
 import { Toast as ToastPrimitive } from "@base-ui/react/toast";
+import { t } from "@satd/language";
 import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/core/utils/cn";
@@ -68,7 +69,7 @@ function ToastClose({ className, ...props }: ToastPrimitive.Close.Props) {
   return (
     <ToastPrimitive.Close
       data-slot="toast-close"
-      aria-label="Dismiss"
+      aria-label={t("ui.toast.dismiss")}
       aria-hidden={undefined}
       className={cn(className)}
       render={<Button variant="ghost" size="icon-sm" />}

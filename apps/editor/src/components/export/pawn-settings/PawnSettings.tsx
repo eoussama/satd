@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { RotateCcw } from "lucide-react";
 import { hasHome, isPainted } from "../../../core/export/options.helper.ts";
 import { isSameOptions } from "../../../core/export/settings.helper.ts";
@@ -36,7 +37,7 @@ function PawnSettings(): JSX.Element {
       {!isSameOptions(used, initial) && (
         <Button variant="ghost" className="-mx-2 my-1 shrink-0 justify-start gap-1.5 px-2" onClick={() => setPawn(initial)}>
           <RotateCcw className="size-3.5" />
-          Reset the options
+          {t("export.resetTheOptions")}
         </Button>
       )}
     </>

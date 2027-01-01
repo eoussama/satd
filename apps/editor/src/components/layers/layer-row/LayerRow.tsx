@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ILayerRowProps } from "../../../core/types/props/layer-row.props.type.ts";
 
+import { t } from "@satd/language";
 import { Eye, EyeOff, Lock, LockOpen } from "lucide-react";
 import { memo } from "react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -97,18 +98,18 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
           )}
 
       {severity !== null && (
-        <LayerAction action="issues" shown hint={`${formatSeverity(severity)}: show the issues`} onClick={onShowIssues}>
+        <LayerAction action="issues" shown hint={t("layers.severityShowTheIssues", { severity: formatSeverity(severity) })} onClick={onShowIssues}>
           <IssueMark severity={severity} />
         </LayerAction>
       )}
 
       {textdraw.selectable && <ClickMark />}
 
-      <LayerAction action="lock" command={ECommand.TOGGLE_LOCKED} shown={locked} hint={locked ? "Unlock" : "Lock"} onClick={() => useDocumentStore.getState().setLocked([id], !locked)}>
+      <LayerAction action="lock" command={ECommand.TOGGLE_LOCKED} shown={locked} hint={locked ? t("layers.layerRow.unlock") : t("layers.layerRow.lock")} onClick={() => useDocumentStore.getState().setLocked([id], !locked)}>
         {locked ? <Lock /> : <LockOpen />}
       </LayerAction>
 
-      <LayerAction action="hide" command={ECommand.TOGGLE_HIDDEN} shown={hidden} hint={hidden ? "Show" : "Hide"} onClick={() => useDocumentStore.getState().setHidden([id], !hidden)}>
+      <LayerAction action="hide" command={ECommand.TOGGLE_HIDDEN} shown={hidden} hint={hidden ? t("layers.layerRow.show") : t("layers.layerRow.hide")} onClick={() => useDocumentStore.getState().setHidden([id], !hidden)}>
         {hidden ? <EyeOff /> : <Eye />}
       </LayerAction>
     </div>

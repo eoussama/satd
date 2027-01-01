@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { useState, useSyncExternalStore } from "react";
 import { runCommand } from "../../../core/commands/command.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -50,16 +51,16 @@ function PrefabNotice(): TNullable<JSX.Element> {
     return null;
   }
 
-  const subject = names.length > NAMED ? `${names.length} prefabs` : joinNames(names);
+  const subject = names.length > NAMED ? t("common.prefabs", { count: names.length }) : joinNames(names);
 
   return (
     <StageNote
-      label="Newer prefabs"
+      label={t("prefabs.prefabNotice.newerPrefabs")}
       slot="prefab-notice"
       icon={<KindIcon kind={EToolKind.PREFAB} className="size-3.5 shrink-0" />}
-      text={`${subject} ${names.length === 1 ? "was" : "were"} changed since ${names.length === 1 ? "its" : "their"} copies here.`}
-      action="Bring up to date"
-      leave="Leave them as they are"
+      text={t("prefabs.subjectChangedSinceCopies", { count: names.length, subject })}
+      action={t("prefabs.bringUpToDate")}
+      leave={t("prefabs.leaveThemAsTheyAre")}
       onAct={() => runCommand(ECommand.UPDATE_COPIES)}
       onDismiss={() => setDismissed([...dismissed, key])}
     />

@@ -1,6 +1,7 @@
 import type * as React from "react";
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { t } from "@satd/language";
 import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -87,9 +88,9 @@ function DialogContent({
               )}
             >
               <XIcon />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{t("ui.dialog.close")}</span>
             </TooltipTrigger>
-            <TooltipContent>Close</TooltipContent>
+            <TooltipContent>{t("ui.dialog.close")}</TooltipContent>
           </Tooltip>
         )}
       </DialogPrimitive.Popup>

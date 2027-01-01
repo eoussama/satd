@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IPrefabTileProps } from "../../../core/types/props/prefab-tile.props.type.ts";
 
+import { t } from "@satd/language";
 import { ClipboardCopy, Component, Ellipsis, FileDown, PencilLine, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { editPrefab } from "../../../core/prefab/copies.helper.ts";
@@ -68,41 +69,41 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
 
       <DropdownMenu>
         <Tooltip>
-          <TooltipTrigger render={<DropdownMenuTrigger ref={menuRef} render={<Button variant="ghost" size="icon-sm" aria-label={`More of ${name}`} className="absolute inset-e-0.5 bottom-1 text-muted-foreground" />} />}>
+          <TooltipTrigger render={<DropdownMenuTrigger ref={menuRef} render={<Button variant="ghost" size="icon-sm" aria-label={t("prefabs.prefabTile.moreOfName", { name })} className="absolute inset-e-0.5 bottom-1 text-muted-foreground" />} />}>
             <Ellipsis className="size-3.5" />
           </TooltipTrigger>
 
-          <TooltipContent className="h-auto min-h-6 py-0.75 wrap-anywhere whitespace-normal">{`More of ${name}`}</TooltipContent>
+          <TooltipContent className="h-auto min-h-6 py-0.75 wrap-anywhere whitespace-normal">{t("prefabs.prefabTile.moreOfName", { name })}</TooltipContent>
         </Tooltip>
 
         <DropdownMenuContent align="end" className="min-w-48" finalFocus={() => !isRenaming}>
           <DropdownMenuItem onClick={() => void edit()}>
             <Component />
-            Edit the original
+            {t("prefabs.editTheOriginal")}
           </DropdownMenuItem>
 
           <DropdownMenuItem onClick={() => setIsRenaming(true)}>
             <PencilLine />
-            Rename
+            {t("prefabs.prefabTile.rename")}
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
 
           <DropdownMenuItem onClick={() => void savePrefab(prefab)}>
             <FileDown />
-            Save to a file
+            {t("prefabs.saveToAFile")}
           </DropdownMenuItem>
 
           <DropdownMenuItem onClick={() => void copyPrefab(prefab)}>
             <ClipboardCopy />
-            Copy as text
+            {t("prefabs.copyAsText")}
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
 
           <DropdownMenuItem variant="destructive" onClick={() => void removePrefab(id)}>
             <Trash2 />
-            Delete
+            {t("prefabs.prefabTile.delete")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

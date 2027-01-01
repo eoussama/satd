@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, GalleryHorizontal } from "lucide-react";
 import { formatCommandShortcut } from "../../../core/commands/keymap.helper.ts";
 import { PLACE_COMMANDS } from "../../../core/consts/tab.const.ts";
@@ -38,7 +39,7 @@ function ProjectsMenu(): TNullable<JSX.Element> {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         <GalleryHorizontal />
-        Open projects
+        {t("tabs.projectsMenu.openProjects")}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="max-w-80">
         <DropdownMenuRadioGroup value={on}>

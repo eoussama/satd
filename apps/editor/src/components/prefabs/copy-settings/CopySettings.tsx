@@ -3,6 +3,7 @@ import type { JSX } from "react";
 
 import type { ICopySettingsProps } from "../../../core/types/props/copy-settings.props.type.ts";
 
+import { t } from "@satd/language";
 import { Undo2 } from "lucide-react";
 import { useRef } from "react";
 import { explainUngiven, listCopyTargets, LOCKED_REASON, takeBackGiven } from "../../../core/prefab/given.helper.ts";
@@ -39,7 +40,7 @@ function CopySettings(props: ICopySettingsProps): TNullable<JSX.Element> {
 
   return (
     <>
-      <fieldset ref={ref} tabIndex={-1} disabled={problem !== null} data-slot="copy-settings" aria-label="Settings of the prefab" className="flex min-w-0 flex-col gap-1.5 rounded-md focus-frame disabled:pointer-events-none disabled:opacity-50 disabled:**:disabled:opacity-100">
+      <fieldset ref={ref} tabIndex={-1} disabled={problem !== null} data-slot="copy-settings" aria-label={t("prefabs.settingsOfThePrefab")} className="flex min-w-0 flex-col gap-1.5 rounded-md focus-frame disabled:pointer-events-none disabled:opacity-50 disabled:**:disabled:opacity-100">
         {targets.map((target) => {
           const { isGiven, setting: { id, name } } = target;
 
@@ -53,7 +54,7 @@ function CopySettings(props: ICopySettingsProps): TNullable<JSX.Element> {
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`Put back ${name}`}
+                      aria-label={t("prefabs.copySettings.putBackName", { name })}
                       className={cn(!isGiven && "invisible")}
                       onClick={() => {
                         // The button goes with what it put back, and the focus would go with it.
@@ -66,14 +67,14 @@ function CopySettings(props: ICopySettingsProps): TNullable<JSX.Element> {
                   <Undo2 className="size-3.5" />
                 </TooltipTrigger>
 
-                <TooltipContent align="end">Put it back as the prefab has it</TooltipContent>
+                <TooltipContent align="end">{t("prefabs.putItBackAsThePrefabHas")}</TooltipContent>
               </Tooltip>
             </PropertyRow>
           );
         })}
       </fieldset>
 
-      {problem === LOCKED_REASON && <p className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">It is locked. Unlock it to change what it is set to.</p>}
+      {problem === LOCKED_REASON && <p className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">{t("prefabs.itIsLockedUnlockItToChange")}</p>}
     </>
   );
 }

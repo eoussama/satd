@@ -3,6 +3,7 @@ import type { JSX } from "react";
 
 import type { TSide } from "../../../core/enums/side.enum.ts";
 
+import { t } from "@satd/language";
 import { useLayoutEffect, useState } from "react";
 import { returnFocus } from "../../../core/command-menu/field.helper.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
@@ -60,8 +61,8 @@ function CommandMenu(): JSX.Element {
           aside === ESide.RIGHT && "right-2 left-auto",
         )}
       >
-        <DialogTitle className="sr-only">Command menu</DialogTitle>
-        <DialogDescription className="sr-only">Type to find anything the editor does or sets. The arrow keys go from one to the next, and Enter does it.</DialogDescription>
+        <DialogTitle className="sr-only">{t("commandMenu.commandMenu")}</DialogTitle>
+        <DialogDescription className="sr-only">{t("commandMenu.typeToFindAnythingTheEditorDoes")}</DialogDescription>
 
         <MenuPlace key={opening.count} start={typed} onAside={setAside} onType={setTyped} />
       </DialogContent>

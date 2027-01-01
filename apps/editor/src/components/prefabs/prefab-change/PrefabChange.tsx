@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IPrefabChangeProps } from "../../../core/types/props/prefab-change.props.type.ts";
 
+import { t } from "@satd/language";
 import { Undo2 } from "lucide-react";
 import { Button } from "../../ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
@@ -25,7 +26,7 @@ function PrefabChange(props: IPrefabChangeProps): JSX.Element {
       <span className="min-w-0 flex-1 truncate text-muted-foreground">{what}</span>
 
       <Tooltip>
-        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Put back ${said}`} disabled={problem !== null} focusableWhenDisabled className="text-muted-foreground" onClick={onPutBack} />}>
+        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("prefabs.prefabChange.putBackSaid", { said })} disabled={problem !== null} focusableWhenDisabled className="text-muted-foreground" onClick={onPutBack} />}>
           <Undo2 className="size-3.5" />
         </TooltipTrigger>
 

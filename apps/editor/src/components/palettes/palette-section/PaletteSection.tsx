@@ -4,6 +4,7 @@ import type { JSX } from "react";
 
 import type { TGoalMaker } from "../../../core/types/sample.type.ts";
 
+import { t } from "@satd/language";
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { EAsk } from "../../../core/enums/ask.enum.ts";
@@ -148,12 +149,12 @@ function PaletteSection(): JSX.Element {
   return (
     <section ref={sectionRef} aria-labelledby={headingId} data-slot="palette-section" className="flex flex-col border-b px-3 py-2.5 has-data-[slot=palette-row]:pb-1.5">
       <div className="flex h-5 items-center justify-between gap-1">
-        <h3 id={headingId} className="text-xs font-semibold">Palettes</h3>
+        <h3 id={headingId} className="text-xs font-semibold">{t("palettes.paletteSection.palettes")}</h3>
         <PaletteNew />
       </div>
 
       <p aria-live="polite" data-slot="palettes-unkept" className={cn("text-[0.6875rem] leading-4 text-pretty text-warning", !isKept && "mt-1")}>
-        {!isKept && "This browser does not keep changes to palettes. A project keeps those it uses."}
+        {!isKept && t("palettes.thisBrowserDoesNotKeepChangesTo")}
       </p>
 
       {listed.length > 0 && (
@@ -179,7 +180,7 @@ function PaletteSection(): JSX.Element {
             ))}
           </div>
 
-          <PopoverContent aria-label={color?.name ?? "Color of a palette"} data-steps="" initialFocus={findFirstFocus} finalFocus={findKeys} side="left" align="start" sideOffset={({ positioner, side }) => getBesideOffset(document.getElementById(trigger ?? ""), positioner.width, side)}>
+          <PopoverContent aria-label={color?.name ?? t("palettes.colorOfAPalette")} data-steps="" initialFocus={findFirstFocus} finalFocus={findKeys} side="left" align="start" sideOffset={({ positioner, side }) => getBesideOffset(document.getElementById(trigger ?? ""), positioner.width, side)}>
             {palette !== undefined && color !== undefined && page !== null && (
               <PaletteColor
                 key={trigger}

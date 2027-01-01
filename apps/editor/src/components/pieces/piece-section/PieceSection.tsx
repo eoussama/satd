@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IPiecesProps } from "../../../core/types/props/pieces.props.type.ts";
 
+import { t } from "@satd/language";
 import { EPieceSetting, isSpriteFont, listGroupTextDraws, MAX_TEXTURES } from "@satd/model";
 import { Fragment, useRef } from "react";
 import { PIECE_TITLES } from "../../../core/consts/piece.const.ts";
@@ -85,24 +86,24 @@ function PieceSection(props: IPiecesProps): JSX.Element {
               <PrefabSettingButton title={field.title} toPlaces={() => listPiecePlaces(pieces, field.setting.key)} />
             </PropertyRow>
 
-            {field.setting.key === EPieceSetting.DOTS && <p className={`-mt-0.5 ${NOTE_CLASS}`}>{`Takes ${sprites} of the game's ${MAX_TEXTURES} sprites.`}</p>}
+            {field.setting.key === EPieceSetting.DOTS && <p className={`-mt-0.5 ${NOTE_CLASS}`}>{t("pieces.takesSpritesOfTheGamesMaxtexturesSprites", { sprites, maxTextures: MAX_TEXTURES })}</p>}
             {field.setting.key === EPieceSetting.THICKNESS && thin !== null && <p className={`-mt-0.5 ${NOTE_CLASS}`}>{thin}</p>}
           </Fragment>
         ))}
       </fieldset>
 
-      {isLocked && <p className={NOTE_CLASS}>It is locked. Unlock it to change what it is set to.</p>}
+      {isLocked && <p className={NOTE_CLASS}>{t("pieces.itIsLockedUnlockItToChange")}</p>}
       {clear !== null && <p className={NOTE_CLASS}>{clear}</p>}
       {solid !== undefined && <p data-slot="solid" className={NOTE_CLASS}>{solid}</p>}
 
       {unfit.length > 0 && !isLocked && (
         <>
-          <p className={NOTE_CLASS}>{shapes.size === 1 && unfit.length === pieces.length ? `Made for ${[...shapes].join("")}, and this screen is ${getScreenShape(screen)}.` : `Some were made for a screen of another shape than ${getScreenShape(screen)}.`}</p>
+          <p className={NOTE_CLASS}>{shapes.size === 1 && unfit.length === pieces.length ? t("pieces.madeForShapeAndThisScreenIs", { shape: [...shapes].join(""), screen: getScreenShape(screen) }) : t("pieces.someWereMadeForAScreenOf", { screenShape: getScreenShape(screen) })}</p>
 
           <div className="flex">
             <Tooltip>
-              <TooltipTrigger render={<Button variant="outline" size="sm" className="flex-1" onClick={fit} />}>Fit to this screen</TooltipTrigger>
-              <TooltipContent>Have its corners round and its lines even on this screen</TooltipContent>
+              <TooltipTrigger render={<Button variant="outline" size="sm" className="flex-1" onClick={fit} />}>{t("pieces.fitToThisScreen")}</TooltipTrigger>
+              <TooltipContent>{t("pieces.haveItsCornersRoundAndItsLines")}</TooltipContent>
             </Tooltip>
           </div>
         </>
@@ -111,9 +112,9 @@ function PieceSection(props: IPiecesProps): JSX.Element {
       {first !== undefined && others.length === 0 && <ByHand meant={{ group: first, part: null }} />}
 
       <div ref={restRef} tabIndex={-1} className="flex flex-wrap gap-1.5 rounded-md focus-frame">
-        {others.length > 0 && <CommandTextButton command={ECommand.GROUP} hint="Hold them together as one" />}
-        <CommandTextButton command={ECommand.UNGROUP} hint="Take it apart into plain TextDraws, and leave each where it is" />
-        <CommandTextButton command={ECommand.MAKE_PREFAB} hint="Save it to be put again and again, on any screen of any project" />
+        {others.length > 0 && <CommandTextButton command={ECommand.GROUP} hint={t("pieces.holdThemTogetherAsOne")} />}
+        <CommandTextButton command={ECommand.UNGROUP} hint={t("pieces.takeItApartIntoPlainTextdrawsAnd")} />
+        <CommandTextButton command={ECommand.MAKE_PREFAB} hint={t("pieces.saveItToBePutAgainAnd")} />
       </div>
     </PropertySection>
   );

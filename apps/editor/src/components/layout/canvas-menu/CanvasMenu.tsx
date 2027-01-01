@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { ClipboardPaste, Maximize, Plus, SquareDashedMousePointer } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { returnsFocus } from "../../../core/utils/focus.ts";
@@ -24,7 +25,7 @@ function CanvasMenu(): JSX.Element {
   const empty = useToolStore(state => state.menuOnNothing);
 
   return (
-    <ContextMenuContent aria-label="Canvas" className="min-w-52" finalFocus={returnsFocus}>
+    <ContextMenuContent aria-label={t("layout.canvasMenu.canvas")} className="min-w-52" finalFocus={returnsFocus}>
       {empty
         ? (
             <>
@@ -35,7 +36,7 @@ function CanvasMenu(): JSX.Element {
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <Plus />
-                  New
+                  {t("layout.canvasMenu.new")}
                 </DropdownMenuSubTrigger>
 
                 <DropdownMenuSubContent>

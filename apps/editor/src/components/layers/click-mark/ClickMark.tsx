@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { MousePointerClick } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
@@ -21,7 +22,7 @@ function ClickMark(): JSX.Element {
         <MousePointerClick className="size-3" />
       </TooltipTrigger>
 
-      <TooltipContent align="end">Players can click it</TooltipContent>
+      <TooltipContent align="end">{t("layers.playersCanClickIt")}</TooltipContent>
     </Tooltip>
   );
 }

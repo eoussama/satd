@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IPrefabSettingPageProps } from "../../../core/types/props/prefab-setting-page.props.type.ts";
 
+import { t } from "@satd/language";
 import { EPieceValue } from "@satd/model";
 import { Unlink } from "lucide-react";
 import { useState } from "react";
@@ -50,20 +51,20 @@ function PrefabSettingPage(props: IPrefabSettingPageProps): JSX.Element {
       <h2 className="font-semibold text-pretty">{taken === null ? words.offer : words.taken}</h2>
 
       <div className="flex items-center gap-2">
-        <span aria-hidden="true" className="shrink-0 text-muted-foreground">Name</span>
+        <span aria-hidden="true" className="shrink-0 text-muted-foreground">{t("prefabs.prefabSettingPage.name")}</span>
 
         {taken === null
           ? (
               <>
-                <PrefabSettingName title="Name of the new setting" name={fresh} onType={setTyped} onName={onAdd} />
-                <Button size="sm" disabled={typed.trim() === ""} focusableWhenDisabled onClick={() => onAdd(typed)}>Add</Button>
+                <PrefabSettingName title={t("prefabs.nameOfTheNewSetting")} name={fresh} onType={setTyped} onName={onAdd} />
+                <Button size="sm" disabled={typed.trim() === ""} focusableWhenDisabled onClick={() => onAdd(typed)}>{t("prefabs.prefabSettingPage.add")}</Button>
               </>
             )
           : (
               <>
                 <PrefabSettingName
                   key={taken.name}
-                  title="Name of the setting"
+                  title={t("prefabs.nameOfTheSetting")}
                   name={taken.name}
                   onName={(name, isLeft) => {
                     renameSetting(taken, name);
@@ -101,8 +102,8 @@ function PrefabSettingPage(props: IPrefabSettingPageProps): JSX.Element {
       {taken !== null && <span data-slot="setting-use" className="text-muted-foreground">{describeTakers(document, taken.id)}</span>}
 
       {others.length > 0 && (
-        <div role="group" aria-label="Or use an existing one" className="flex flex-col">
-          <span aria-hidden="true" className="text-muted-foreground">Or use an existing one</span>
+        <div role="group" aria-label={t("prefabs.orUseAnExistingOne")} className="flex flex-col">
+          <span aria-hidden="true" className="text-muted-foreground">{t("prefabs.orUseAnExistingOne")}</span>
 
           {/* It is as far to the edge as what is over it, and its ground reaches a little farther. */}
           <div className="-mx-1 mt-1 flex max-h-36 flex-col overflow-y-auto">

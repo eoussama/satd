@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IPrefabSettingFieldProps } from "../../../core/types/props/prefab-setting-field.props.type.ts";
 
+import { t } from "@satd/language";
 import { EPieceValue } from "@satd/model";
 import { changeTarget, toSettingLabel, toStepped, toTargetFollowing, toTargetGoal, toValue, updateTarget } from "../../../core/prefab/target.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
@@ -32,7 +33,7 @@ function PrefabSettingField(props: IPrefabSettingFieldProps): JSX.Element {
       return (
         <ColorField
           title={name}
-          action={`Pick a color for ${name}`}
+          action={t("prefabs.pickAColorForName", { name })}
           value={isMixed(value) ? value : Number(value)}
           following={toTargetFollowing(target)}
           isStep

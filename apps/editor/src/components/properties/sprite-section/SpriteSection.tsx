@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ITextDrawSectionProps } from "../../../core/types/props/textdraw-section.props.type.ts";
 
+import { t } from "@satd/language";
 import { KIND_COLOR_FIELDS, TEXTURE_FIELD } from "../../../core/consts/fields.const.ts";
 import ColorProperty from "../color-property/ColorProperty.tsx";
 import FontProperty from "../font-property/FontProperty.tsx";
@@ -24,12 +25,12 @@ function SpriteSection(props: ITextDrawSectionProps): JSX.Element {
   const { textdraws, hasFont = false } = props;
 
   return (
-    <PropertySection title="Sprite">
-      <PropertyRow label="Picture" tall>
+    <PropertySection title={t("properties.spriteSection.sprite")}>
+      <PropertyRow label={t("properties.spriteSection.picture")} tall>
         <TextProperty textdraws={textdraws} field={TEXTURE_FIELD} />
       </PropertyRow>
 
-      <PropertyRow label="Tint">
+      <PropertyRow label={t("properties.spriteSection.tint")}>
         <ColorProperty textdraws={textdraws} field={KIND_COLOR_FIELDS.sprite} />
       </PropertyRow>
 

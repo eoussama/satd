@@ -2,6 +2,7 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 
 import type { IDocumentNameProps } from "../../../core/types/props/document-name.props.type.ts";
 
+import { t } from "@satd/language";
 import { useRef, useState } from "react";
 import { isFieldLeft } from "../../../core/command-menu/field.helper.ts";
 import { toProjectWord } from "../../../core/project/rename.helper.ts";
@@ -90,7 +91,7 @@ function DocumentName(props: IDocumentNameProps): JSX.Element {
   return (
     <Input
       autoFocus
-      aria-label={word === "prefab" ? "Prefab name" : "Project name"}
+      aria-label={word === "prefab" ? t("layout.documentName.prefabName") : t("layout.documentName.projectName")}
       spellCheck={false}
       autoComplete="off"
       data-free-name=""

@@ -2,6 +2,7 @@ import type { FocusEvent, JSX, KeyboardEvent } from "react";
 
 import type { IPrefabNameProps } from "../../../core/types/props/prefab-name.props.type.ts";
 
+import { t } from "@satd/language";
 import { useRef } from "react";
 import { isFieldLeft } from "../../../core/command-menu/field.helper.ts";
 import { renamePrefab } from "../../../core/prefab/manage.helper.ts";
@@ -62,7 +63,7 @@ function PrefabName(props: IPrefabNameProps): JSX.Element {
   return (
     <Input
       autoFocus
-      aria-label="Prefab name"
+      aria-label={t("prefabs.prefabName.prefabName")}
       spellCheck={false}
       autoComplete="off"
       defaultValue={name}

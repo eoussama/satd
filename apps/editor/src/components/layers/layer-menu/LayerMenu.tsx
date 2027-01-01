@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { returnsFocus } from "../../../core/utils/focus.ts";
 import EditItems from "../../generic/edit-items/EditItems.tsx";
 import { ContextMenuContent } from "../../ui/context-menu.tsx";
@@ -15,7 +16,7 @@ import { ContextMenuContent } from "../../ui/context-menu.tsx";
  */
 function LayerMenu(): JSX.Element {
   return (
-    <ContextMenuContent aria-label="Layers" finalFocus={returnsFocus}>
+    <ContextMenuContent aria-label={t("layers.layerMenu.layers")} finalFocus={returnsFocus}>
       <EditItems />
     </ContextMenuContent>
   );

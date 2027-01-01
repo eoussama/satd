@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { IFailureScreenProps } from "../../../core/types/props/failure-screen.props.type.ts";
 
 import { toError } from "@eoussama/core";
+import { t } from "@satd/language";
 import { useEffect, useId, useRef } from "react";
 import { goOnKeeping, loadAgain, loadEmpty } from "../../../core/app/failure.helper.ts";
 import { REPOSITORY_URL } from "../../../core/consts/about.const.ts";
@@ -55,16 +56,16 @@ function FailureScreen(props: IFailureScreenProps): JSX.Element {
         className="m-auto grid w-full max-w-md gap-4 rounded-xl border border-edge bg-popover p-4 text-sm text-popover-foreground shadow-md"
       >
         <div className="flex flex-col gap-1.5">
-          <h1 id={`${textId}-title`} className="leading-5 font-semibold">Something went wrong</h1>
-          <p id={`${textId}-message`} className="text-pretty text-muted-foreground">The editor stopped. What was saved is kept in this browser, and shows again once the page is reloaded. If that stops it again, open an empty project: yours stays on its tab.</p>
+          <h1 id={`${textId}-title`} className="leading-5 font-semibold">{t("layout.somethingWentWrong")}</h1>
+          <p id={`${textId}-message`} className="text-pretty text-muted-foreground">{t("layout.theEditorStoppedWhatWasSavedIs")}</p>
         </div>
 
         <p className="line-clamp-3 rounded-md bg-stage px-2 py-1.5 font-mono text-xs wrap-anywhere text-muted-foreground select-text">{toError(error).message}</p>
 
         <div className="flex flex-wrap justify-end gap-2">
-          <a tabIndex={0} className={`${BUTTON_CLASS} border-input hover:bg-muted active:bg-accent`} href={REPOSITORY_URL} target="_blank" rel="noreferrer">Report it on GitHub</a>
-          <button type="button" tabIndex={0} className={`${BUTTON_CLASS} border-input hover:bg-muted active:bg-accent`} onClick={() => void loadEmpty()}>Open an empty project</button>
-          <button ref={againRef} type="button" tabIndex={0} className={`${BUTTON_CLASS} border-transparent bg-primary-fill text-primary-foreground [--frame-offset:2px] hover:bg-primary-fill/90 active:bg-primary-fill/82`} onClick={() => void loadAgain()}>Reload</button>
+          <a tabIndex={0} className={`${BUTTON_CLASS} border-input hover:bg-muted active:bg-accent`} href={REPOSITORY_URL} target="_blank" rel="noreferrer">{t("layout.reportItOnGithub")}</a>
+          <button type="button" tabIndex={0} className={`${BUTTON_CLASS} border-input hover:bg-muted active:bg-accent`} onClick={() => void loadEmpty()}>{t("layout.openAnEmptyProject")}</button>
+          <button ref={againRef} type="button" tabIndex={0} className={`${BUTTON_CLASS} border-transparent bg-primary-fill text-primary-foreground [--frame-offset:2px] hover:bg-primary-fill/90 active:bg-primary-fill/82`} onClick={() => void loadAgain()}>{t("layout.failureScreen.reload")}</button>
         </div>
       </div>
     </main>

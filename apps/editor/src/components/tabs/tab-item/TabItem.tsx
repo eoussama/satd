@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import type { TTabMark } from "../../../core/enums/tab-mark.enum.ts";
 import type { ITabItemProps } from "../../../core/types/props/tab-item.props.type.ts";
 
+import { t } from "@satd/language";
 import { AppWindow, CircleAlert, CircleDot, LoaderCircle, Pin, X } from "lucide-react";
 import { memo, useState } from "react";
 import { TAB_MARK_WORDS, TAB_PANEL_ID } from "../../../core/consts/tab.const.ts";
@@ -101,7 +102,7 @@ const TabItem = memo((props: ITabItemProps): JSX.Element => {
       </TooltipTrigger>
 
       <TooltipContent align="start" className="h-auto min-h-6 py-0.75 wrap-anywhere whitespace-normal">
-        {crossed && !pinned ? "Close" : said}
+        {crossed && !pinned ? t("tabs.tabItem.close") : said}
         {crossed && !pinned && on && <CommandKeys command={ECommand.CLOSE_PROJECT} />}
       </TooltipContent>
     </Tooltip>

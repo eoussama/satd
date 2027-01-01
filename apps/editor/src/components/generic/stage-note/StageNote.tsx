@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IStageNoteProps } from "../../../core/types/props/stage-note.props.type.ts";
 
+import { t } from "@satd/language";
 import { X } from "lucide-react";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { Button } from "../../ui/button.tsx";
@@ -36,7 +37,7 @@ function StageNote(props: IStageNoteProps): JSX.Element {
       </Button>
 
       <Tooltip>
-        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Dismiss" onClick={onDismiss} />}>
+        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("generic.stageNote.dismiss")} onClick={onDismiss} />}>
           <X className="size-3.5" />
         </TooltipTrigger>
 

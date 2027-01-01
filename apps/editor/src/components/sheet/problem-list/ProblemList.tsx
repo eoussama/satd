@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IProblemListProps } from "../../../core/types/props/problem-list.props.type.ts";
 
+import { t } from "@satd/language";
 import { useMemo } from "react";
 import NoteDrawer from "../../generic/note-drawer/NoteDrawer.tsx";
 
@@ -17,14 +18,14 @@ import NoteDrawer from "../../generic/note-drawer/NoteDrawer.tsx";
  */
 function ProblemList(props: IProblemListProps): JSX.Element {
   const { problems, onPick } = props;
-  const notes = useMemo(() => problems.map(({ line, message, name, severity }, index) => ({ key: String(index), severity, title: `Line ${line}`, place: name, message })), [problems]);
+  const notes = useMemo(() => problems.map(({ line, message, name, severity }, index) => ({ key: String(index), severity, title: t("common.line", { line }), place: name, message })), [problems]);
   const count = problems.length;
 
   return (
     <NoteDrawer
-      label="Problems"
-      listLabel="Problems of the text"
-      said={count === 0 ? "No problems" : `${count} ${count === 1 ? "problem" : "problems"}`}
+      label={t("sheet.problemList.problems")}
+      listLabel={t("sheet.problemsOfTheText")}
+      said={count === 0 ? t("sheet.problemList.noProblems") : t("common.problems", { count })}
       notes={notes}
       picked={null}
       onPick={({ key }) => {

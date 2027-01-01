@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ILoadFailureProps } from "../../../core/types/props/load-failure.props.type.ts";
 
+import { t } from "@satd/language";
 import { reopenEditor } from "../../../core/app/reopen.helper.ts";
 import { Button } from "../../ui/button.tsx";
 
@@ -20,11 +21,11 @@ function LoadFailure(props: ILoadFailureProps): JSX.Element {
 
   return (
     <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-5 text-center text-xs text-pretty text-muted-foreground">
-      <p className="max-w-80">{`${what} could not be loaded. ${error.message}`}</p>
+      <p className="max-w-80">{t("generic.whatCouldNotBeLoadedMessage", { what, message: error.message })}</p>
 
       {error.needsReload
-        ? <Button data-first-focus variant="outline" size="sm" onClick={() => void reopenEditor()}>Reload</Button>
-        : <Button data-first-focus variant="outline" size="sm" onClick={onRetry}>Try again</Button>}
+        ? <Button data-first-focus variant="outline" size="sm" onClick={() => void reopenEditor()}>{t("generic.loadFailure.reload")}</Button>
+        : <Button data-first-focus variant="outline" size="sm" onClick={onRetry}>{t("generic.loadFailure.tryAgain")}</Button>}
     </div>
   );
 }

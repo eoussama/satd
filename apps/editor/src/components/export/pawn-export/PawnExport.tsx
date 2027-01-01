@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { TReach } from "../../../core/enums/reach.enum.ts";
 import type { IChoice } from "../../../core/types/choice.type.ts";
 
+import { t } from "@satd/language";
 import { Copy, Download } from "lucide-react";
 import { useMemo } from "react";
 import { findLineStarts, formatLines } from "../../../core/code/code.helper.ts";
@@ -52,8 +53,8 @@ function PawnExport(): JSX.Element {
   // Hiding is the editor's alone, so what is hidden is written too, and that is said.
   const unseen = textdraws.filter(textdraw => hidden.has(textdraw.id)).length;
   const reaches: ReadonlyArray<IChoice<TReach>> = [
-    { value: EReach.ALL, label: `All ${document.textdraws.length}`, hint: "Every TextDraw of the document." },
-    { value: EReach.SELECTED, label: `Selected ${count}`, hint: "Only what is selected, in the order of the document." },
+    { value: EReach.ALL, label: t("export.allCount", { count: document.textdraws.length }), hint: t("export.everyTextdrawOfTheDocument") },
+    { value: EReach.SELECTED, label: t("export.selectedCount", { count }), hint: t("export.onlyWhatIsSelectedInTheOrder") },
   ];
 
   return (
@@ -62,7 +63,7 @@ function PawnExport(): JSX.Element {
         <div className="flex w-82 shrink-0 flex-col overflow-y-auto border-r px-4 py-2 max-sm:w-full max-sm:border-r-0 max-sm:border-b">
           {count > 0 && <OptionChoice label="TextDraws" value={reach} choices={reaches} onChange={useScriptStore.getState().setReach} />}
 
-          <OptionChoice label="Server" value={target} choices={TARGET_CHOICES} onChange={next => useExportStore.getState().setPawn({ target: next })} />
+          <OptionChoice label={t("export.pawnExport.server")} value={target} choices={TARGET_CHOICES} onChange={next => useExportStore.getState().setPawn({ target: next })} />
           <PawnSettings />
         </div>
 
@@ -73,17 +74,17 @@ function PawnExport(): JSX.Element {
 
       <DialogFooter className="items-center border-t px-4 py-3">
         <p className="mr-auto min-w-0 sm:truncate text-xs text-muted-foreground tabular-nums">
-          {isEmpty ? "" : `${toFileName(document.name, PAWN_FILE)}, ${formatCount(textdraws.length)}${unseen === 0 ? "" : `, ${unseen} of them hidden here`}, ${formatLines(lines)}`}
+          {isEmpty ? "" : `${toFileName(document.name, PAWN_FILE)}, ${formatCount(textdraws.length)}${unseen === 0 ? "" : `, ${t("export.countOfThemHiddenHere", { count: unseen })}`}, ${formatLines(lines)}`}
         </p>
 
         <Button variant="outline" disabled={isEmpty} onClick={() => runCommand(ECommand.DOWNLOAD_AS_PAWN)}>
           <Download className="size-3.5" />
-          Download
+          {t("export.pawnExport.download")}
         </Button>
 
         <Button data-first-focus disabled={isEmpty} onClick={() => runCommand(ECommand.COPY_AS_PAWN)}>
           <Copy className="size-3.5" />
-          Copy
+          {t("export.pawnExport.copy")}
         </Button>
       </DialogFooter>
     </>

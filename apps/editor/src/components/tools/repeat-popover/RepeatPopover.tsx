@@ -4,6 +4,7 @@ import type { JSX, KeyboardEvent, PointerEvent } from "react";
 import type { INumberLimits } from "../../../core/types/number.type.ts";
 import type { IGrid } from "../../../core/types/repeat.type.ts";
 
+import { t } from "@satd/language";
 import { EAxis } from "@satd/snap";
 import { Grid2x2Plus } from "lucide-react";
 import { useId, useRef } from "react";
@@ -205,24 +206,24 @@ function RepeatPopover(): TNullable<JSX.Element> {
           <h2 className="min-w-0 flex-1 font-semibold">{REPEAT_TITLE}</h2>
         </div>
 
-        <PropertyRow label="Columns">
-          {toField("×", "Columns", COUNT_LIMITS, grid => grid.columns, columns => ({ columns }), GRID_COUNT_PIXELS)}
+        <PropertyRow label={t("tools.repeatPopover.columns")}>
+          {toField("×", t("tools.repeatPopover.columns"), COUNT_LIMITS, grid => grid.columns, columns => ({ columns }), GRID_COUNT_PIXELS)}
         </PropertyRow>
 
-        <PropertyRow label="Rows">
-          {toField("×", "Rows", COUNT_LIMITS, grid => grid.rows, rows => ({ rows }), GRID_COUNT_PIXELS)}
+        <PropertyRow label={t("tools.repeatPopover.rows")}>
+          {toField("×", t("tools.repeatPopover.rows"), COUNT_LIMITS, grid => grid.rows, rows => ({ rows }), GRID_COUNT_PIXELS)}
         </PropertyRow>
 
-        <PropertyRow label="Gap">
-          {toField("X", "Gap, across", getGapLimits(repeated, EAxis.X), grid => grid.gap.x, (x, { gap }) => ({ gap: { ...gap, x } }))}
-          {toField("Y", "Gap, down", getGapLimits(repeated, EAxis.Y), grid => grid.gap.y, (y, { gap }) => ({ gap: { ...gap, y } }))}
+        <PropertyRow label={t("tools.repeatPopover.gap")}>
+          {toField("X", t("tools.repeatPopover.gapAcross"), getGapLimits(repeated, EAxis.X), grid => grid.gap.x, (x, { gap }) => ({ gap: { ...gap, x } }))}
+          {toField("Y", t("tools.repeatPopover.gapDown"), getGapLimits(repeated, EAxis.Y), grid => grid.gap.y, (y, { gap }) => ({ gap: { ...gap, y } }))}
         </PropertyRow>
 
         <p id={id} role="status" className={cn("mt-1.5 text-xs text-pretty tabular-nums", isTooMuch ? "text-destructive-foreground" : "text-muted-foreground")}>{describeGrid(asked, repeated)}</p>
 
         <div className="mt-1.5 flex flex-wrap justify-end gap-2" onPointerDownCapture={takeTyped}>
-          <Button variant="outline" onClick={cancelGrid}>Cancel</Button>
-          <Button disabled={isTooMuch || countCells(asked) < 2} focusableWhenDisabled aria-describedby={id} onClick={keepGrid}>Repeat</Button>
+          <Button variant="outline" onClick={cancelGrid}>{t("tools.repeatPopover.cancel")}</Button>
+          <Button disabled={isTooMuch || countCells(asked) < 2} focusableWhenDisabled aria-describedby={id} onClick={keepGrid}>{t("tools.repeatPopover.repeat")}</Button>
         </div>
       </PopoverContent>
     </Popover>

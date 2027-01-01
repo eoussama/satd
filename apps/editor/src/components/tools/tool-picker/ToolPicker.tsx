@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import type { TPut } from "../../../core/types/prefab.type.ts";
 import type { IPicked, TPickedKind } from "../../../core/types/tool.type.ts";
 
+import { t } from "@satd/language";
 import { X } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
 import { takeTool } from "../../../core/commands/create.helper.ts";
@@ -158,11 +159,11 @@ function ToolPicker(): JSX.Element {
           <h2 className="flex-1 truncate font-semibold">{PICKER_TITLES[kind]}</h2>
 
           <Tooltip>
-            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Close" onClick={() => useToolStore.getState().openPicker(null)} />}>
+            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("tools.toolPicker.close")} onClick={() => useToolStore.getState().openPicker(null)} />}>
               <X className="size-3.5" />
             </TooltipTrigger>
 
-            <TooltipContent>Close</TooltipContent>
+            <TooltipContent>{t("tools.toolPicker.close")}</TooltipContent>
           </Tooltip>
         </div>
 
@@ -172,7 +173,7 @@ function ToolPicker(): JSX.Element {
               <LoadedPart
                 key={turn}
                 part={SPRITES_PART}
-                what="The sprites"
+                what={t("tools.toolPicker.theSprites")}
                 standIn={isFailed => <SearchDraft {...SPRITE_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
                 leavesRoom
                 props={{
@@ -190,7 +191,7 @@ function ToolPicker(): JSX.Element {
               <LoadedPart
                 key={turn}
                 part={MODELS_PART}
-                what="The models"
+                what={t("tools.toolPicker.theModels")}
                 standIn={isFailed => <SearchDraft {...MODEL_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
                 leavesRoom
                 props={{
@@ -212,7 +213,7 @@ function ToolPicker(): JSX.Element {
               <LoadedPart
                 key={turn}
                 part={PREFABS_PART}
-                what="The prefabs"
+                what={t("tools.toolPicker.thePrefabs")}
                 standIn={isFailed => <SearchDraft {...PREFAB_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
                 leavesRoom
                 props={{
@@ -229,7 +230,7 @@ function ToolPicker(): JSX.Element {
             )
           : null}
 
-        <p className="shrink-0 border-t px-3 py-1.5 text-xs text-pretty text-muted-foreground">Pick one and click the screen, or drag it there.</p>
+        <p className="shrink-0 border-t px-3 py-1.5 text-xs text-pretty text-muted-foreground">{t("tools.pickOneAndClickTheScreenOr")}</p>
       </PopoverContent>
     </Popover>
   );

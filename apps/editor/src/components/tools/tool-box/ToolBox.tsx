@@ -1,5 +1,6 @@
 import type { JSX, KeyboardEvent } from "react";
 
+import { t } from "@satd/language";
 import { Hand, MousePointer2 } from "lucide-react";
 import { DRAW_TOOLS, STAGE_TOOLS } from "../../../core/consts/tool.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -51,18 +52,18 @@ function ToolBox(): JSX.Element {
   return (
     <div
       role="toolbar"
-      aria-label="Tools"
+      aria-label={t("tools.toolBox.tools")}
       aria-orientation="vertical"
       data-area="toolbox"
       className="flex w-11 shrink-0 flex-col items-center gap-0.75 overflow-x-hidden overflow-y-auto border-r bg-panel py-1.5 pl-px [scrollbar-width:none] *:shrink-0 [&::-webkit-scrollbar]:hidden"
       onFocus={revealFocused}
       onKeyDown={onKeyDown}
     >
-      <ToolButton command={ECommand.SELECT_TOOL} title="Select" kind={null} on={tool === null && !hand}>
+      <ToolButton command={ECommand.SELECT_TOOL} title={t("tools.toolBox.select")} kind={null} on={tool === null && !hand}>
         <MousePointer2 className="size-4.5" />
       </ToolButton>
 
-      <ToolButton command={ECommand.HAND_TOOL} title="Hand" kind={null} on={hand}>
+      <ToolButton command={ECommand.HAND_TOOL} title={t("tools.toolBox.hand")} kind={null} on={hand}>
         <Hand className="size-4.5" />
       </ToolButton>
 

@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ISize } from "@satd/viewport";
 import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 
+import { t } from "@satd/language";
 import { EScope, MAX_TEXTURES } from "@satd/model";
 import { useRef, useState } from "react";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
@@ -133,16 +134,16 @@ function DocumentProperties(): JSX.Element {
 
   return (
     <div className="flex flex-col">
-      {isPrefab && <LoadedPart part={PREFAB_SETTINGS_PART} what="The settings of the prefab" props={{}} standIn={<PropertySection title="Settings of this prefab">{null}</PropertySection>} />}
+      {isPrefab && <LoadedPart part={PREFAB_SETTINGS_PART} what={t("properties.theSettingsOfThePrefab")} props={{}} standIn={<PropertySection title={t("properties.settingsOfThisPrefab")}>{null}</PropertySection>} />}
 
-      <PropertySection title="Screen">
-        <PropertyRow label="Size">
+      <PropertySection title={t("properties.documentProperties.screen")}>
+        <PropertyRow label={t("properties.documentProperties.size")}>
           {(["width", "height"] as const).map(side => (
             <NumberField
               key={side}
               label={side === "width" ? "W" : "H"}
-              title={side === "width" ? "Width" : "Height"}
-              hint="The resolution the game's screen is laid out at, in pixels."
+              title={side === "width" ? t("properties.documentProperties.width") : t("properties.documentProperties.height")}
+              hint={t("properties.theResolutionTheGamesScreenIsLaid")}
               value={screen[side]}
               step={1}
               min={SCREEN_MIN[side]}
@@ -163,25 +164,25 @@ function DocumentProperties(): JSX.Element {
           ))}
         </PropertyRow>
 
-        <PropertyRow label="Shape">
+        <PropertyRow label={t("properties.documentProperties.shape")}>
           <span className="text-xs tabular-nums">{getScreenShape(screen)}</span>
         </PropertyRow>
 
         <BackgroundProperty />
       </PropertySection>
 
-      <LoadedPart part={PALETTE_SECTION_PART} what="The palettes" props={{}} standIn={<PropertySection title="Palettes">{null}</PropertySection>} />
+      <LoadedPart part={PALETTE_SECTION_PART} what={t("properties.documentProperties.thePalettes")} props={{}} standIn={<PropertySection title={t("properties.documentProperties.palettes")}>{null}</PropertySection>} />
 
       <HudProperties />
 
-      <PropertySection title="Canvas">
-        <PropertyRow label="Grid">
-          <Switch aria-label="Grid" checked={options.grid} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GRID)} />
+      <PropertySection title={t("properties.documentProperties.canvas")}>
+        <PropertyRow label={t("properties.documentProperties.grid")}>
+          <Switch aria-label={t("properties.documentProperties.grid")} checked={options.grid} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GRID)} />
 
           <NumberField
-            label="Every"
-            title="Every, grid size"
-            hint="How far apart the lines of the grid are, in canvas units."
+            label={t("properties.documentProperties.every")}
+            title={t("properties.everyGridSize")}
+            hint={t("properties.howFarApartTheLinesOfThe")}
             value={options.gridSize}
             step={1}
             min={GRID_SIZE_MIN}
@@ -201,23 +202,23 @@ function DocumentProperties(): JSX.Element {
           />
         </PropertyRow>
 
-        <PropertyRow label="Rulers">
-          <Switch aria-label="Rulers" checked={options.rulers} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.RULERS)} />
+        <PropertyRow label={t("properties.documentProperties.rulers")}>
+          <Switch aria-label={t("properties.documentProperties.rulers")} checked={options.rulers} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.RULERS)} />
         </PropertyRow>
 
-        <PropertyRow label="Guides">
-          <Switch aria-label="Guides" checked={options.guides} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GUIDES)} />
+        <PropertyRow label={t("properties.documentProperties.guides")}>
+          <Switch aria-label={t("properties.documentProperties.guides")} checked={options.guides} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GUIDES)} />
         </PropertyRow>
 
-        <PropertyRow label="Snapping">
-          <Switch aria-label="Snapping" checked={options.snapping} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.SNAPPING)} />
+        <PropertyRow label={t("properties.documentProperties.snapping")}>
+          <Switch aria-label={t("properties.documentProperties.snapping")} checked={options.snapping} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.SNAPPING)} />
         </PropertyRow>
       </PropertySection>
 
-      <PropertySection title="Document">
-        <PropertyRow label="Name">
+      <PropertySection title={t("properties.documentProperties.document")}>
+        <PropertyRow label={t("properties.documentProperties.name")}>
           <Input
-            aria-label="Name"
+            aria-label={t("properties.documentProperties.name")}
             spellCheck={false}
             autoComplete="off"
             data-free-name=""
@@ -237,15 +238,15 @@ function DocumentProperties(): JSX.Element {
           </PropertyRow>
         ))}
 
-        <PropertyRow label="Texture slots">
+        <PropertyRow label={t("properties.documentProperties.textureSlots")}>
           <span className={cn("text-xs tabular-nums", slotless.size > 0 && "text-destructive")}>
-            {slotless.size > 0 ? `${slots} / ${MAX_TEXTURES}, ${slotless.size} left out` : `${slots} / ${MAX_TEXTURES}`}
+            {slotless.size > 0 ? t("properties.slotsMaxtexturesCountLeftOut", { slots, maxTextures: MAX_TEXTURES, count: slotless.size }) : `${slots} / ${MAX_TEXTURES}`}
           </span>
         </PropertyRow>
 
-        <PropertyRow label="Models">
-          <span className="flex-1 text-xs tabular-nums">{`${customs} custom`}</span>
-          <Button variant="outline" size="sm" aria-label="Manage custom models" onClick={() => useDialogStore.getState().openCustoms()}>Manage</Button>
+        <PropertyRow label={t("properties.documentProperties.models")}>
+          <span className="flex-1 text-xs tabular-nums">{t("commandMenu.countCustom", { count: customs })}</span>
+          <Button variant="outline" size="sm" aria-label={t("properties.manageCustomModels")} onClick={() => useDialogStore.getState().openCustoms()}>{t("properties.documentProperties.manage")}</Button>
         </PropertyRow>
       </PropertySection>
     </div>

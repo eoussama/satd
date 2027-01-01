@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IPlayScreenProps } from "../../../core/types/props/play-screen.props.type.ts";
 
+import { t } from "@satd/language";
 import { useId } from "react";
 import { usePlayStore } from "../../../state/play.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
@@ -34,7 +35,7 @@ function PlayScreen(props: IPlayScreenProps): JSX.Element {
         <div
           ref={boardRef}
           role="group"
-          aria-label="The game's screen"
+          aria-label={t("play.theGamesScreen")}
           aria-describedby={id}
           data-slot="play-board"
           data-first-focus
@@ -46,7 +47,7 @@ function PlayScreen(props: IPlayScreenProps): JSX.Element {
           {zones.map(zone => <PlayZone key={zone.id} zone={zone} screen={screen} isLive={isSelecting} isShown={showsAreas} />)}
 
           <p id={id} hidden>
-            {count === 0 ? "Nothing on it can be clicked." : `${count === 1 ? "1 TextDraw" : `${count} TextDraws`} on it can be clicked. The Tab key goes from one to the next, and Enter clicks.`}
+            {count === 0 ? t("play.nothingOnItCanBeClicked") : t("play.countOnItCanBeClicked", { count })}
           </p>
         </div>
       </div>

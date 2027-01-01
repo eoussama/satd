@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import type { TProperty } from "../../../core/enums/property.enum.ts";
 import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
 
+import { t } from "@satd/language";
 import { isSpriteFont, isTextFont } from "@satd/model";
 import { KIND_COLOR_FIELDS } from "../../../core/consts/fields.const.ts";
 import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
@@ -48,19 +49,19 @@ function EdgeSection(props: ITextDrawsProps): JSX.Element {
   const unread = ignored(EProperty.SHADOW);
 
   return (
-    <PropertySection title="Outline and shadow" ignored={reason}>
-      <PropertyRow label="Size" note={showIgnored && unread !== null && <IgnoredMark subject="Shadow" reason={unread} />}>
+    <PropertySection title={t("properties.outlineAndShadow")} ignored={reason}>
+      <PropertyRow label={t("properties.edgeSection.size")} note={showIgnored && unread !== null && <IgnoredMark subject={t("properties.edgeSection.shadow")} reason={unread} />}>
         <PropertyPart ignored={null}>
-          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.outline} title="Outline size" />
+          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.outline} title={t("properties.edgeSection.outlineSize")} />
         </PropertyPart>
 
         <PropertyPart ignored={unread}>
-          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.shadow} title="Shadow size" />
+          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.shadow} title={t("properties.edgeSection.shadowSize")} />
         </PropertyPart>
       </PropertyRow>
 
       {hasColor && (
-        <PropertyRow label="Color" ignored={ignored(EProperty.BACKGROUND_COLOR)}>
+        <PropertyRow label={t("properties.edgeSection.color")} ignored={ignored(EProperty.BACKGROUND_COLOR)}>
           <ColorProperty textdraws={textdraws} field={KIND_COLOR_FIELDS.edge} />
         </PropertyRow>
       )}

@@ -2,6 +2,7 @@ import type { FocusEvent, JSX, KeyboardEvent } from "react";
 
 import type { IPaletteNameProps } from "../../../core/types/props/palette-name.props.type.ts";
 
+import { t } from "@satd/language";
 import { useRef } from "react";
 import { isFieldLeft } from "../../../core/command-menu/field.helper.ts";
 import { givePaletteName } from "../../../core/palette/section.helper.ts";
@@ -64,7 +65,7 @@ function PaletteName(props: IPaletteNameProps): JSX.Element {
     <Input
       ref={reveal}
       autoFocus
-      aria-label="Name of the palette"
+      aria-label={t("palettes.nameOfThePalette")}
       spellCheck={false}
       autoComplete="off"
       data-free-name=""

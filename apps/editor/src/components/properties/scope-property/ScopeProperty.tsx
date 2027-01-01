@@ -2,8 +2,9 @@ import type { JSX } from "react";
 
 import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
 
+import { t } from "@satd/language";
 import { SCOPE_OPTIONS } from "../../../core/consts/options.const.ts";
-import { SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
+import { SCOPE_ACTIONS } from "../../../core/consts/scope.const.ts";
 import { setScope } from "../../../core/layers/reorder.helper.ts";
 import { getShared } from "../../../core/properties/mixed.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
@@ -34,12 +35,12 @@ function ScopeProperty(props: ITextDrawsProps): JSX.Element {
     if (option !== undefined) {
       const { selection, change } = useDocumentStore.getState();
 
-      change(`Make ${SCOPE_TITLES[option.value].toLowerCase()}`, document => setScope(document, selection, option.value));
+      change(SCOPE_ACTIONS[option.value], document => setScope(document, selection, option.value));
     }
   };
 
   return (
-    <ToggleGroup aria-label="Scope" className="h-auto w-full flex-wrap" value={typeof scope === "number" ? [String(scope)] : []} onValueChange={onChange}>
+    <ToggleGroup aria-label={t("properties.scopeProperty.scope")} className="h-auto w-full flex-wrap" value={typeof scope === "number" ? [String(scope)] : []} onValueChange={onChange}>
       {SCOPE_OPTIONS.map(({ value, label }) => <ToggleGroupItem key={value} value={String(value)} className="h-5 min-w-max">{label}</ToggleGroupItem>)}
     </ToggleGroup>
   );

@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { CLICK_FIELD } from "../../../core/consts/fields.const.ts";
 import { writeSelectCall } from "../../../core/play/select.helper.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
@@ -29,7 +30,7 @@ function PlayWords(): JSX.Element {
   const isSelecting = usePlayStore(state => state.isSelecting);
   const click = usePlayStore(state => state.click);
   const isHidden = useDocumentStore(({ hidden, history }) => hidden.size > 0 && history.present.state.textdraws.some(({ id, selectable }) => selectable && hidden.has(id)));
-  const start = <CodeLine code={writeSelectCall({ hoverColor, hoverNamed }, document, settings)} label="Copy the line that starts the selection" said="Copied the line that starts the selection" />;
+  const start = <CodeLine code={writeSelectCall({ hoverColor, hoverNamed }, document, settings)} label={t("play.copyTheLineThatStartsTheSelection")} said={t("play.copiedTheLineThatStartsTheSelection")} />;
 
   /**
    * @description
@@ -42,8 +43,8 @@ function PlayWords(): JSX.Element {
       return (
         <p>
           {isHidden
-            ? "What can be clicked on this screen is hidden in the editor."
-            : `Nothing on this screen can be clicked. “${CLICK_FIELD.title}”, in the properties of a TextDraw, switches it on.`}
+            ? t("play.whatCanBeClickedOnThisScreen")
+            : t("play.nothingOnThisScreenCanBeClicked", { title: CLICK_FIELD.title })}
         </p>
       );
     }
@@ -51,7 +52,7 @@ function PlayWords(): JSX.Element {
     if (!isSelecting) {
       return (
         <>
-          <span>A player selects nothing until your script calls</span>
+          <span>{t("play.aPlayerSelectsNothingUntilYourScript")}</span>
           {" "}
           {start}
         </>
@@ -59,25 +60,25 @@ function PlayWords(): JSX.Element {
     }
 
     if (zones.every(zone => zone.place === null)) {
-      return <p>Nothing here reacts to a click. What can be clicked has no width or no height for one, which are set under Place, or something else lies over all of it.</p>;
+      return <p>{t("play.nothingHereReactsToAClickWhat")}</p>;
     }
 
     return (
       <>
         <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1">
-          Your script starts this with
+          {t("play.yourScriptStartsThisWith")}
           {" "}
           {start}
         </span>
         {" "}
 
         {click === null
-          ? <span>Point at something and click it. What the script is told shows here.</span>
+          ? <span>{t("play.pointAtSomethingAndClickItWhat")}</span>
           : (
               <span key={click.count} className="inline-flex max-w-full animate-told flex-wrap items-center justify-center gap-x-2 gap-y-1">
-                and is told
+                {t("play.andIsTold")}
                 {" "}
-                <CodeLine code={click.call} label="Copy the callback" said="Copied the callback" />
+                <CodeLine code={click.call} label={t("play.copyTheCallback")} said={t("play.copiedTheCallback")} />
               </span>
             )}
       </>

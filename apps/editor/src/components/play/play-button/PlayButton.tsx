@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { Play } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { useCommand } from "../../../hooks/command.hook.ts";
@@ -29,7 +30,7 @@ function PlayButton(): JSX.Element {
       </TooltipTrigger>
 
       <TooltipContent>
-        {`${title} as in the game`}
+        {t("play.titleAsInTheGame", { title })}
         <CommandKeys command={ECommand.PREVIEW} />
       </TooltipContent>
     </Tooltip>

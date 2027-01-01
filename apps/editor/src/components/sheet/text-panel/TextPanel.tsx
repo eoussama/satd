@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { TEXT_PART } from "../../../core/consts/part.const.ts";
 import { useSheetStore } from "../../../state/sheet.state.ts";
 import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
@@ -18,7 +19,7 @@ import SheetPlace from "../sheet-place/SheetPlace.tsx";
 function TextPanel(): JSX.Element {
   const asked = useSheetStore(state => state.asked);
 
-  return <LoadedPart part={TEXT_PART} what="The text" props={{}} standIn={asked === null ? undefined : <SheetPlace typed={asked} />} />;
+  return <LoadedPart part={TEXT_PART} what={t("sheet.textPanel.theText")} props={{}} standIn={asked === null ? undefined : <SheetPlace typed={asked} />} />;
 }
 
 export default TextPanel;

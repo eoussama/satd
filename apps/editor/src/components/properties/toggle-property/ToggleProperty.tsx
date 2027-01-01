@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ITogglePropertyProps } from "../../../core/types/props/toggle-property.props.type.ts";
 
+import { t } from "@satd/language";
 import { toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { changeField, getSharedField } from "../../../core/properties/readers.helper.ts";
@@ -30,7 +31,7 @@ function ToggleProperty(props: ITogglePropertyProps): JSX.Element {
         onCheckedChange={checked => changeField(field, toSetEdit(field, checked))}
       />
 
-      {isMixed(value) && <span className="text-xs text-muted-foreground">Mixed</span>}
+      {isMixed(value) && <span className="text-xs text-muted-foreground">{t("properties.toggleProperty.mixed")}</span>}
     </>
   );
 }

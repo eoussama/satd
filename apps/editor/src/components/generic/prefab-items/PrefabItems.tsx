@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { PIECE_KINDS, PIECE_TITLES } from "../../../core/consts/piece.const.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
 import { addPiece } from "../../../core/piece/place.helper.ts";
@@ -24,7 +25,7 @@ function PrefabItems(): JSX.Element {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         <KindIcon kind={EToolKind.PREFAB} />
-        Prefab
+        {t("generic.prefabItems.prefab")}
       </DropdownMenuSubTrigger>
 
       <DropdownMenuSubContent className="max-h-80 max-w-64 overflow-y-auto">

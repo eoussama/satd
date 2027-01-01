@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IPanelResizerProps } from "../../../core/types/props/panel-resizer.props.type.ts";
 
+import { t } from "@satd/language";
 import { PANELS } from "../../../core/consts/panel.const.ts";
 import { usePanelResize } from "../../../hooks/panel-resize.hook.ts";
 import { usePanelWidth } from "../../../hooks/panel-width.hook.ts";
@@ -20,7 +21,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  */
 function PanelResizer(props: IPanelResizerProps): JSX.Element {
   const { panel } = props;
-  const { title, widths } = PANELS[panel];
+  const { resize, widths } = PANELS[panel];
   const width = usePanelWidth(panel);
   const { dragging, handlers } = usePanelResize(panel);
 
@@ -31,9 +32,9 @@ function PanelResizer(props: IPanelResizerProps): JSX.Element {
           <div
             role="separator"
             tabIndex={0}
-            aria-label={`Resize ${title.toLowerCase()} panel`}
+            aria-label={resize}
             aria-orientation="vertical"
-            aria-valuetext={`${width} pixels`}
+            aria-valuetext={t("common.pixels", { count: width })}
             aria-valuenow={width}
             aria-valuemin={widths.min}
             aria-valuemax={widths.max}
@@ -45,8 +46,8 @@ function PanelResizer(props: IPanelResizerProps): JSX.Element {
       />
 
       <TooltipContent side="left" className="h-auto flex-col items-start gap-0.5 py-1">
-        <span>Drag to resize, double-click to reset</span>
-        <span className="text-muted-foreground">Arrow keys resize it too, and Enter resets</span>
+        <span>{t("layout.dragToResizeDoubleClickToReset")}</span>
+        <span className="text-muted-foreground">{t("layout.arrowKeysResizeItTooAndEnter")}</span>
       </TooltipContent>
     </Tooltip>
   );

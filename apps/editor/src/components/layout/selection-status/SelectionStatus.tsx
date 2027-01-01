@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { useEffect, useRef } from "react";
 import { getSelectedTextDraws } from "../../../core/document/selection.helper.ts";
 import { getGroupTitle } from "../../../core/group/name.helper.ts";
@@ -39,7 +40,7 @@ function SelectionStatus(): TNullable<JSX.Element> {
     const next = describeSize(getSelectedTextDraws(state), readScreenLayout(), state);
 
     if (next !== null && unitsRef.current !== null && pixelsRef.current !== null) {
-      unitsRef.current.textContent = `${next.units} units`;
+      unitsRef.current.textContent = t("layout.sizeUnits", { size: next.units });
       pixelsRef.current.textContent = next.pixels;
     }
   }), []);
@@ -51,22 +52,22 @@ function SelectionStatus(): TNullable<JSX.Element> {
   return (
     <div className="ml-2 flex min-w-0 items-center gap-3 max-md:hidden">
       {group !== null && (
-        <span title="Selection" className="flex min-w-0 items-center gap-1.5 text-foreground">
+        <span title={t("layout.selectionStatus.selection")} className="flex min-w-0 items-center gap-1.5 text-foreground">
           <GroupIcon copy={group.copy} className="size-3.5 shrink-0" />
           <span className="max-w-32 truncate">{getGroupTitle(group)}</span>
         </span>
       )}
 
       {group === null && textdraws.length === 1 && (
-        <span title="Selection" className="flex min-w-0 items-center gap-1.5 text-foreground">
+        <span title={t("layout.selectionStatus.selection")} className="flex min-w-0 items-center gap-1.5 text-foreground">
           <KindIcon kind={getTextDrawKind(first)} className="size-3.5 shrink-0" />
           <span className="max-w-32 truncate">{first.name}</span>
         </span>
       )}
 
-      <span ref={unitsRef} title="Size of the selection, in canvas units" className="shrink-0 text-foreground">{`${size.units} units`}</span>
+      <span ref={unitsRef} title={t("layout.sizeOfTheSelectionInCanvasUnits")} className="shrink-0 text-foreground">{t("layout.sizeUnits", { size: size.units })}</span>
       <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-border max-xl:hidden" />
-      <span ref={pixelsRef} title="Size of the selection, in pixels of the target screen" className="shrink-0 max-xl:hidden">{size.pixels}</span>
+      <span ref={pixelsRef} title={t("layout.sizeOfTheSelectionInPixelsOf")} className="shrink-0 max-xl:hidden">{size.pixels}</span>
     </div>
   );
 }
