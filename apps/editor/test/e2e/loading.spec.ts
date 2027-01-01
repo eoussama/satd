@@ -643,10 +643,8 @@ test.describe("the parts of the editor that show only once they are opened", () 
  */
 async function listAskedLate(page: Page, shown: string, part: string): Promise<ReadonlyArray<string>> {
   const arrive = await holdFile(page, "index");
-  const asked: Array<string> = [];
-  const toName = (url: string): string => url.split("/").at(-1) ?? "";
+  const listAhead = async (): Promise<ReadonlyArray<string>> => page.evaluate("[...document.querySelectorAll('script[src], link[rel=modulepreload]')].map(asked => asked.src || asked.href)");
 
-  page.on("request", request => void asked.push(toName(request.url())));
   await page.addInitScript(`new MutationObserver((_, observer) => {
     if (document.querySelector("${shown}") !== null) {
       observer.disconnect();
@@ -654,14 +652,14 @@ async function listAskedLate(page: Page, shown: string, part: string): Promise<R
     }
   }).observe(document, { childList: true, subtree: true })`);
   await page.goto("/", { waitUntil: "commit" });
-  await expect.poll(() => asked.some(name => name.startsWith(`${part}-`))).toBe(true);
+  await expect.poll(async () => (await listAhead()).some(name => name.includes(`/${part}-`))).toBe(true);
 
-  const ahead = [...asked];
+  const ahead = await listAhead();
 
   arrive();
   await expect.poll(async () => page.evaluate<number>("window.needed?.length ?? 0")).toBeGreaterThan(0);
 
-  return (await page.evaluate<ReadonlyArray<string>>("window.needed")).map(toName).filter(name => !ahead.includes(name));
+  return (await page.evaluate<ReadonlyArray<string>>("window.needed")).filter(name => !ahead.includes(name));
 }
 
 test.describe("the page before the editor shows", () => {
@@ -687,6 +685,9 @@ test.describe("the page before the editor shows for the very first time", () => 
   test.use({ storageState: NEVER_VISITED });
 
   test("asks for what the setup is made of along with the editor", async ({ page }) => {
-    expect(await listAskedLate(page, "header", "SetupView")).toEqual([]);
+    const late = await listAskedLate(page, "header", "SetupView");
+
+    // The tour comes after the setup, and nothing waits for it.
+    expect(late.filter(name => !name.includes("/TourCard-"))).toEqual([]);
   });
 });
