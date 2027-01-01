@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { TYPING_HELP_ID } from "../../../core/consts/typing.const.ts";
 import { RULER_SIZE } from "../../../core/consts/view.const.ts";
 import { EViewOption } from "../../../core/enums/view-option.enum.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
@@ -35,6 +36,16 @@ describe("the stage", () => {
     expect(game.tagName).toBe("CANVAS");
     expect(canvas().firstElementChild).toBe(game);
     expect(Array.from(canvas().querySelectorAll("canvas"), canvas => canvas.dataset.layer)).toEqual(["content", "game", "client", "overlay"]);
+  });
+
+  it("should have beside it what a screen reader is told of a text that is typed on it, hidden until it is asked for", () => {
+    render(<TooltipProvider><Stage /></TooltipProvider>);
+
+    const help = document.getElementById(TYPING_HELP_ID);
+
+    expect(help?.textContent).toBe("Enter for a new line, Escape when you are done");
+    expect(help?.hidden).toBe(true);
+    expect(canvas().contains(help)).toBe(false);
   });
 
   it("should say once, beside the canvases and not on them, that it shows the document in outline", () => {
