@@ -455,6 +455,28 @@ test.describe("the editor without a mouse", () => {
     await expect(dialog).toBeHidden();
   });
 
+  test("keeps the keys in a dialog as something beside it is pressed that does not close it, and from the editor behind", async ({ page }) => {
+    await setTextDraws(page, ICONS);
+
+    const dialog = page.getByRole("dialog");
+    const hasFocus = async (): Promise<boolean> => page.evaluate("document.activeElement.closest('[role=dialog]') !== null");
+
+    for (const keys of ["ControlOrMeta+,", "ControlOrMeta+k", "ControlOrMeta+e"]) {
+      await layer(page, "A").click();
+      await press(page, keys);
+      await expect.poll(hasFocus).toBe(true);
+      // The right button does the same, and brings a menu of the browser that has the keys.
+      await page.mouse.click(20, 700, { button: "middle" });
+      expect(await hasFocus()).toBe(true);
+      await press(page, "Delete", "t");
+      await expect(dialog).toBeVisible();
+      await press(page, "Escape");
+      await expect(dialog).toBeHidden();
+      await expect(page.getByRole("toolbar", { name: "Tools" }).getByRole("button", { name: "Select", exact: true })).toHaveAttribute("aria-pressed", "true");
+      expect(await readTextDraws(page)).toHaveLength(3);
+    }
+  });
+
   test("runs what works while typing from every field a name is typed in, with that name", async ({ page }) => {
     await withoutFilePickers(page);
     await openEditor(page);
