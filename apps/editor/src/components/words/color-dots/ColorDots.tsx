@@ -14,7 +14,7 @@ import { getKeymap } from "../../../core/shortcuts/keymap.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { isShortcutPress } from "../../../core/utils/keyboard.ts";
 import { getPlatform } from "../../../core/utils/platform.ts";
-import { getDotColor } from "../../../core/words/color.helper.ts";
+import { getDotColor, isLight } from "../../../core/words/color.helper.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
@@ -42,7 +42,7 @@ function keepFocus(event: MouseEvent): void {
  */
 function ColorDots(props: IColorDotsProps): JSX.Element {
   const { className, colors, describedBy, isStop = true, onLeave, onPick, onTravel, side = "top" } = props;
-  const { hasOwn, isBlocked, on } = colors;
+  const { hasOwn, isBlocked, on, own } = colors;
   const [gone, setGone] = useState<TNullable<TWordColor>>(null);
   const stop = gone ?? on ?? EWordColor.OWN;
 
@@ -116,7 +116,7 @@ function ColorDots(props: IColorDotsProps): JSX.Element {
             >
               <svg aria-hidden="true" viewBox="0 0 14 14" className="size-3.5">
                 <circle cx="7" cy="7" r="6.5" fill={toCssColor(getDotColor(dot, colors))} className="stroke-track" />
-                {isOwn && <path d="M2.6 11.4 11.4 2.6" className="stroke-popover" strokeWidth="1.5" />}
+                {isOwn && <path d="M2.6 11.4 11.4 2.6" strokeWidth="1.5" style={{ stroke: isLight(own) ? "var(--casing)" : "var(--primary-foreground)" }} />}
               </svg>
 
               {isOn && <span className="absolute inset-0.5 rounded-full border-2 border-primary forced-color-adjust-auto" />}
