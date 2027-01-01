@@ -1,7 +1,5 @@
 import type { BrowserContext, Page } from "@playwright/test";
 
-import process from "node:process";
-
 import { expect, test } from "@playwright/test";
 
 import { TIP_PAUSE, TIP_THANKS } from "../../src/core/consts/support.const.ts";
@@ -110,11 +108,10 @@ test.describe("the window of the editor once it is installed", () => {
     await expect(settings.getByText("San Andreas Textdraw Editor", { exact: true })).toBeVisible();
   });
 
-  test("is one of its own in a real window of an app, and none in full screen", async ({ browserName, playwright }) => {
+  test("is one of its own in a real window of an app, and none in full screen", async ({ baseURL, browserName, playwright }) => {
     test.skip(browserName !== "chromium", "Only Chrome can be told to open a page as an app.");
 
-    const url = `http://localhost:${Number(process.env.E2E_PORT) || 4173}/`;
-    const context = await playwright.chromium.launchPersistentContext("", { channel: "chromium", args: [`--app=${url}`], serviceWorkers: "block", viewport: { width: 1280, height: 720 } });
+    const context = await playwright.chromium.launchPersistentContext("", { channel: "chromium", args: [`--app=${baseURL}/`], serviceWorkers: "block", viewport: { width: 1280, height: 720 } });
     const page = context.pages()[0]!;
 
     // Nobody was in this browser before.
