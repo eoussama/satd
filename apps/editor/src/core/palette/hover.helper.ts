@@ -61,7 +61,7 @@ interface ILostHover extends THover {
 
   /**
    * @description
-   * Whether its palette was taken out of the text of the project. It is back only once the project has it again then, whatever the browser has.
+   * Whether it was taken out of the text of the project, its palette or its line alone. It is back only once the project has it again then, whatever the browser has.
    */
   readonly isTakenOut: boolean;
 }
@@ -81,9 +81,10 @@ const lost = new Map<string, ILostHover>();
  * @param project - The id of the project
  * @param hover - The color, and what it follows
  * @param palettes - The palettes there are
+ * @param isTakenOut - Whether what is gone was taken out of the text of the project. It was not unless given.
  * @returns The two, which are the very ones they were where there is nothing to bring together
  */
-export function settleOpenHover(project: string, hover: THover, palettes: ReadonlyArray<IPalette>): THover {
+export function settleOpenHover(project: string, hover: THover, palettes: ReadonlyArray<IPalette>, isTakenOut: boolean = false): THover {
   const known = lost.get(project);
 
   if (hover.hoverNamed === null) {
@@ -95,7 +96,7 @@ export function settleOpenHover(project: string, hover: THover, palettes: Readon
   const next = settleHover(hover, palettes);
 
   if (next.hoverNamed === null) {
-    lost.set(project, { hoverColor: next.hoverColor, hoverNamed: hover.hoverNamed, isTakenOut: false });
+    lost.set(project, { hoverColor: next.hoverColor, hoverNamed: hover.hoverNamed, isTakenOut });
   }
   else {
     lost.delete(project);
@@ -162,7 +163,7 @@ export function bringHover(): void {
 
   const document = readPresent();
   const palettes = hoverNamed === null && lost.get(project)?.isTakenOut === true ? document.palettes : listFollowed(document);
-  const next = settleOpenHover(project, { hoverColor, hoverNamed }, palettes);
+  const next = settleOpenHover(project, { hoverColor, hoverNamed }, palettes, isWritten(document));
   const lacking = palettes.slice(document.palettes.length).find(({ id }) => id === next.hoverNamed?.palette);
 
   setHoverColor(next.hoverColor, next.hoverNamed);
