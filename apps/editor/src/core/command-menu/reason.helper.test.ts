@@ -61,6 +61,16 @@ describe("why a command cannot run", () => {
     expect(explain(ECommand.RENAME)).toBe("A name is given to one TextDraw or one group");
   });
 
+  it("should be that there is no TextDraw of the kind, for what goes by all of them and not by what is selected", () => {
+    const ids = [ECommand.SELECT_NEXT, ECommand.SELECT_PREVIOUS, ECommand.TOGGLE_HIDDEN_GLOBAL, ECommand.TOGGLE_HIDDEN_PLAYER];
+    const none = "There is no TextDraw to select";
+
+    expect(ids.map(explain)).toEqual([none, none, "There is no global TextDraw", "There is no per-player TextDraw"]);
+
+    fillDocument({ id: "One" });
+    expect(ids.map(explain)).toEqual([null, null, null, "There is no per-player TextDraw"]);
+  });
+
   it("should be that a guide is selected where one is in the place of the TextDraws, and that there are none to remove", () => {
     expect(explain(ECommand.REMOVE_GUIDES)).toBe("The project has no guides");
 
