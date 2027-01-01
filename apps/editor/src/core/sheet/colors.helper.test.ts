@@ -19,10 +19,11 @@ let view: EditorView;
  * Show the text in a field with its colors
  *
  * @param onPick - What is told of the color whose square is clicked
+ * @param source - The text
  */
-function show(onPick: (spot: ISheetColorSpot) => void = () => {}): void {
-  view = new EditorView({ state: EditorState.create({ doc: SOURCE, extensions: [readingField, pickedField, commentsField, createColors((_, spot) => onPick(spot))] }) });
-  view.dispatch({ effects: setReading.of(readSheet(SOURCE)) });
+function show(onPick: (spot: ISheetColorSpot) => void = () => {}, source: string = SOURCE): void {
+  view = new EditorView({ state: EditorState.create({ doc: source, extensions: [readingField, pickedField, commentsField, createColors((_, spot) => onPick(spot))] }) });
+  view.dispatch({ effects: setReading.of(readSheet(source)) });
 }
 
 /**
@@ -49,6 +50,14 @@ describe("the colors of the text", () => {
     expect(pieces("text-code-string")).toEqual(["\"#FFF\""]);
     expect(pieces("text-code-tag")).toEqual(["a", "b"]);
     expect(pieces("whitespace-nowrap")).not.toContain("\"#FFF\"");
+  });
+
+  it("should break what is as long as a line, as the name of a palette, which would make every line as wide otherwise", () => {
+    show(undefined, "@palette \"The police of Los Santos\" {\n  $gold: #F2C14E;\n}\na { color: $The_police_of_Los_Santos.gold; }\n");
+
+    expect(pieces("text-code-tag")).toEqual(["\"The police of Los Santos\"", "a"]);
+    expect(pieces("text-code-keyword")).toContain("$The_police_of_Los_Santos.gold");
+    expect(pieces("whitespace-nowrap")).toEqual(["@palette", "$gold", "#F2C14E", "a", "color"]);
   });
 
   it("should pick a color of the line the caret is on with a key, the last one before it or else the first, and leave the key alone on a line without one", () => {
