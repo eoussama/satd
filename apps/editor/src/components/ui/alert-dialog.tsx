@@ -3,7 +3,6 @@ import type * as React from "react";
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/core/utils/cn";
-import { usePopupFocus } from "@/hooks/popup-focus.hook";
 
 
 
@@ -35,12 +34,8 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
-  initialFocus,
-  finalFocus,
   ...props
-}: Omit<AlertDialogPrimitive.Popup.Props, "ref">) {
-  const focus = usePopupFocus(initialFocus, finalFocus);
-
+}: AlertDialogPrimitive.Popup.Props) {
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
@@ -51,7 +46,6 @@ function AlertDialogContent({
           className,
         )}
         {...props}
-        {...focus}
       />
     </AlertDialogPortal>
   );

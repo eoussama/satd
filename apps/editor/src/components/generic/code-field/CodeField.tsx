@@ -7,7 +7,6 @@ import type { ICodeEditorProps } from "../../../core/types/props/code-editor.pro
 import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import { copyMark } from "../../../core/code/note.helper.ts";
 import { attachPawn } from "../../../core/code/pawn-field.helper.ts";
-import { isFocusFree } from "../../../core/dialog/focus.helper.ts";
 import MarkIcons from "../../layers/mark-icons/MarkIcons.tsx";
 
 
@@ -45,11 +44,7 @@ function CodeField(props: ICodeEditorProps): JSX.Element {
     const field = attach(ref.current, iconsRef.current);
 
     fieldRef.current = field;
-
-    // A dialog that opens with it gives it the focus. One that arrives later has it from the field that stood in for it, unless that lost it by then.
-    if (isFocusFree(null)) {
-      field.focus();
-    }
+    field.focus();
 
     return () => {
       fieldRef.current = null;

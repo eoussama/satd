@@ -1,12 +1,9 @@
-import type { IAheadKey } from "../../../core/types/ahead.type.ts";
-
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ESide } from "../../../core/enums/side.enum.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
-import { pressAhead } from "../../../test/keys.ts";
 import { fillDocument } from "../../../test/menu.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import MenuPanel from "./MenuPanel.tsx";
@@ -24,14 +21,13 @@ const HEIGHT = 390;
  * Render the menu
  *
  * @param start - What was typed before it was there
- * @param ahead - What was pressed after that
  * @returns Where it is to stand, and its field
  */
-function open(start: string = "", ahead?: ReadonlyArray<IAheadKey>): { readonly field: HTMLElement; readonly onAside: ReturnType<typeof vi.fn> } {
+function open(start: string = ""): { readonly field: HTMLElement; readonly onAside: ReturnType<typeof vi.fn> } {
   const onAside = vi.fn();
 
   act(() => useDialogStore.getState().openMenu());
-  render(<TooltipProvider><MenuPanel start={start} ahead={ahead} onAside={onAside} /></TooltipProvider>);
+  render(<TooltipProvider><MenuPanel start={start} onAside={onAside} /></TooltipProvider>);
 
   return { field: screen.getByRole("combobox"), onAside };
 }
@@ -74,20 +70,6 @@ describe("what the command menu holds", () => {
     expect((field as HTMLInputElement).value).toBe("undo");
     expect((field as HTMLInputElement).selectionStart).toBe(4);
     expect(on()).toBe("Undo, Edit, There is nothing to undo, Ctrl+Z");
-  });
-
-  it("should do all that was pressed before it was there in its order, with no frame in between, and in the level that opened what came after Enter", async () => {
-    vi.stubGlobal("requestAnimationFrame", () => 0);
-    open("", pressAhead("ArrowDown", "ArrowDown", "ArrowUp"));
-    await act(async () => {});
-    expect(on()).toBe("New box, Document, B");
-    cleanup();
-
-    open("background", pressAhead("Enter", "ArrowDown"));
-    await act(async () => {});
-    expect(screen.getByRole("combobox", { name: "Background" })).toBe(document.activeElement);
-    expect(on()).toBe("White");
-    vi.unstubAllGlobals();
   });
 
   it("should list what answers under quiet headings, with the letters marked", () => {

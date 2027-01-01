@@ -1,8 +1,7 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
-import { pressAhead } from "../../../test/keys.ts";
 import SpriteNames from "./SpriteNames.tsx";
 
 
@@ -35,11 +34,10 @@ describe("the names of the sprites", () => {
     expect(field.value).toBe("");
   });
 
-  it("should go on with what was typed before it was loaded, Enter included", async () => {
+  it("should go on with what was typed before it was loaded, Enter included", () => {
     const onPick = vi.fn();
 
-    render(<SpriteNames text="hud:radardisc" ahead={{ text: "beat:cir", keys: pressAhead("Enter") }} onPick={onPick} />);
-    await act(async () => {});
+    render(<SpriteNames text="hud:radardisc" ahead={{ text: "beat:cir", rows: 0, isEntered: true }} onPick={onPick} />);
 
     expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("beat:cir");
     expect(onPick.mock.calls).toEqual([["LD_BEAT:circle"]]);
@@ -48,15 +46,13 @@ describe("the names of the sprites", () => {
   it("should be gone through with the arrows that were pressed before it was loaded, and pick what they lead to", async () => {
     const onPick = vi.fn();
 
-    render(<SpriteNames text="hud:fist" ahead={{ text: "", keys: pressAhead("ArrowDown", "ArrowDown", "ArrowDown") }} onPick={onPick} />);
-    await act(async () => {});
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("hud:radarRingPlane");
+    render(<SpriteNames text="hud:fist" ahead={{ text: "", rows: 3, isEntered: false }} onPick={onPick} />);
+    await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("hud:radarRingPlane"));
     expect(onPick).not.toHaveBeenCalled();
     cleanup();
 
-    render(<SpriteNames text="hud:fist" ahead={{ text: "", keys: pressAhead("ArrowDown", "ArrowDown", "Enter") }} onPick={onPick} />);
-    await act(async () => {});
-    expect(onPick.mock.calls).toEqual([["hud:radardisc"]]);
+    render(<SpriteNames text="hud:fist" ahead={{ text: "", rows: 2, isEntered: true }} onPick={onPick} />);
+    await waitFor(() => expect(onPick.mock.calls).toEqual([["hud:radardisc"]]));
   });
 
   it("should be gone to from the field with the arrow down, at the one that is set, and gone through with the arrow keys", () => {

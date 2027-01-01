@@ -10,5 +10,6 @@ export * from "./piece-kind.enum.ts";
 export * from "./piece-setting.enum.ts";
 export * from "./piece-value.enum.ts";
 export * from "./scope.enum.ts";
+export * from "./setting-field.enum.ts";
 export * from "./severity.enum.ts";
 export * from "./sprite-library.enum.ts";

@@ -5,7 +5,6 @@ import type { IModelPickerProps } from "../../../core/types/props/model-picker.p
 import { ChevronDown } from "lucide-react";
 import { MODELS_PART } from "../../../core/consts/part.const.ts";
 import { MODEL_SEARCH } from "../../../core/consts/picker.const.ts";
-import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { useAskedOpen } from "../../../hooks/asked-open.hook.ts";
 import { useModelName } from "../../../hooks/model-name.hook.ts";
@@ -40,7 +39,7 @@ function ModelPicker(props: IModelPickerProps): JSX.Element {
         <ChevronDown className="size-3.5 text-muted-foreground" />
       </DialogTrigger>
 
-      <DialogContent initialFocus={findFirstFocus} finalFocus={findFocus} className="flex h-[36rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[min(50rem,calc(100%-2rem))]">
+      <DialogContent finalFocus={findFocus} className="flex h-[36rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[min(50rem,calc(100%-2rem))]">
         <div className="flex h-12 shrink-0 flex-col justify-center border-b px-4">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="sr-only">Every model a preview can show, by kind, to search by name or number.</DialogDescription>

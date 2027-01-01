@@ -188,13 +188,8 @@ describe("the grid while its numbers are asked for", () => {
 
     // Past the last field the canvas has the keys, and not what tells the popover that it is left.
     openGrid();
-
-    const guard = mount("guard");
-
-    // It hands the focus on to the other side of the popover by itself, which is gone by then.
-    guard.setAttribute("data-base-ui-focus-guard", "");
-    guard.addEventListener("focusin", () => popover.focus());
-    guard.focus();
+    mount("guard").setAttribute("data-base-ui-focus-guard", "");
+    document.querySelector<HTMLElement>("[data-slot=guard]")?.focus();
     expect(document.activeElement).toBe(canvas);
   });
 

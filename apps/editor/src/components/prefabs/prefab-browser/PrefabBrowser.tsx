@@ -109,7 +109,7 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
     }
   };
 
-  usePickerStart(inputRef, ahead?.keys, true);
+  usePickerStart(inputRef, ahead, found.length > 0, pickFirst);
 
   /**
    * @description
@@ -199,7 +199,7 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
 
         <Input
           ref={inputRef}
-          data-first-focus
+          autoFocus
           type="search"
           aria-label={PREFAB_SEARCH.label}
           placeholder={PREFAB_SEARCH.placeholder}

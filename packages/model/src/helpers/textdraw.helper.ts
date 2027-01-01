@@ -1,7 +1,7 @@
-import type { IPreview, ITextDraw, IVector2, IVector3, TNamedColors, TTextDrawInit } from "../types/index.ts";
+import type { IPreview, ITextDraw, IVector2, IVector3, TNamedColors, TSettingLinks, TTextDrawInit } from "../types/index.ts";
 
 import { DEFAULT_TEXTDRAW } from "../consts/index.ts";
-import { EColorField } from "../enums/index.ts";
+import { EColorField, ESettingField } from "../enums/index.ts";
 import { toFloat32 } from "./float.helper.ts";
 import { isTextSizePlace } from "./font.helper.ts";
 
@@ -83,6 +83,19 @@ function createNamed(init: TNamedColors = {}): TNamedColors | undefined {
 
 /**
  * @description
+ * Take which settings of a prefab a TextDraw takes, as a value of its own
+ *
+ * @param init - The setting each of its fields takes
+ * @returns The same, or undefined where none takes any
+ */
+function createSettingLinks(init: TSettingLinks = {}): TSettingLinks | undefined {
+  const links = Object.values(ESettingField).flatMap(field => init[field] === undefined ? [] : [[field, init[field]] as const]);
+
+  return links.length === 0 ? undefined : Object.fromEntries(links);
+}
+
+/**
+ * @description
  * Create a TextDraw, filling whatever it is not given from the defaults.
  * The TextDraw shares nothing with what it is created from, so changing one later leaves the other alone.
  * The game holds a position, a letter size, a text size, a rotation and a zoom as 32-bit floats.
@@ -102,6 +115,7 @@ function createNamed(init: TNamedColors = {}): TNamedColors | undefined {
  */
 export function createTextDraw(init: TTextDrawInit): ITextDraw {
   const named = createNamed(init.named);
+  const settings = createSettingLinks(init.settings);
 
   return {
     id: init.id,
@@ -125,6 +139,7 @@ export function createTextDraw(init: TTextDrawInit): ITextDraw {
     selectable: init.selectable ?? DEFAULT_TEXTDRAW.selectable,
     preview: createPreview(init.preview),
     ...named === undefined ? null : { named },
+    ...settings === undefined ? null : { settings },
   };
 }
 

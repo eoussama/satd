@@ -17,17 +17,17 @@ import {
   findLineEnd,
   findLineStart,
   findSheetProperty,
-  isColorSetting,
+  getSheetSettingKind,
   listSheetColors,
   SHEET_COPY_PROPERTIES,
   SHEET_KEYWORDS,
   SHEET_PROPERTIES,
   tokenizeSheet,
 } from "@satd/dsl";
-import { isSpriteFont } from "@satd/model";
+import { EPieceValue, isSpriteFont } from "@satd/model";
 import { FONT_TITLES } from "../consts/fields.const.ts";
 import { SHEET_HINTS, SHEET_WORD_HINTS } from "../consts/sheet-hint.const.ts";
-import { describeProperty, findRuleAt, formatHeld } from "./hint.helper.ts";
+import { describeProperty, findRuleAt, formatHeld, SETTING_KINDS } from "./hint.helper.ts";
 
 
 
@@ -48,6 +48,7 @@ const HELD_KINDS: Readonly<Record<TSheetPropertyKind, TSheetValueKind>> = {
   [ESheetPropertyKind.ALIGNMENT]: ESheetValueKind.WORD,
   [ESheetPropertyKind.PIECE]: ESheetValueKind.WORD,
   [ESheetPropertyKind.SETTINGS]: ESheetValueKind.TEXT,
+  [ESheetPropertyKind.GIVEN]: ESheetValueKind.TEXT,
 };
 
 /**
@@ -64,14 +65,17 @@ const VEHICLE_NUMBERS: ReadonlyArray<ISheetSuggestion> = [{ label: "-1", detail:
 
 /**
  * @description
- * List the named values of the text that hold what a property takes
+ * List the settings of a prefab and the named values of the text that hold what a property takes
  *
  * @param reading - What the text says
  * @param kind - What the property takes
  * @returns The names, each with what it holds
  */
 function listHeld(reading: ISheetReading, kind: TSheetPropertyKind): Array<ISheetSuggestion> {
-  return [...reading.variables]
+  const settings = reading.settings.flatMap(({ definitions }) => definitions).flatMap(({ name, setting }) => setting === null ? [] : [[name, { kind: SETTING_KINDS[setting.kind], value: setting.value }] as const]);
+  const names = new Set(settings.map(([name]) => name));
+
+  return [...settings, ...[...reading.variables].filter(([name]) => !names.has(name))]
     .filter(([, held]) => held?.kind === HELD_KINDS[kind])
     .map(([label, held]) => ({ label, detail: formatHeld(held), ...held?.kind === ESheetValueKind.COLOR && { color: Number(held.value) } }));
 }
@@ -86,7 +90,7 @@ function listHeld(reading: ISheetReading, kind: TSheetPropertyKind): Array<IShee
  * @returns The colors, each with its palette beside it
  */
 function listColors(reading: ISheetReading, others: ReadonlyArray<IPalette> = []): Array<ISheetSuggestion> {
-  const taken = new Set(reading.variables.keys());
+  const taken = new Set([...reading.variables.keys(), ...reading.settings.flatMap(({ definitions }) => definitions.map(({ name }) => name))]);
 
   // One that cannot be read has its name all the same.
   const own = reading.palettes.map((block, index): IPalette => ({
@@ -176,6 +180,12 @@ const STATEMENTS: ReadonlyArray<ISheetSuggestion> = [
 
 /**
  * @description
+ * What can stand outside every block in the text of a prefab besides
+ */
+const SETTINGS_STATEMENT: ISheetSuggestion = { label: ESheetAtWord.SETTINGS, insert: `${ESheetAtWord.SETTINGS} {\n}`, back: 2, info: SHEET_WORD_HINTS[ESheetAtWord.SETTINGS].means };
+
+/**
+ * @description
  * Tell what the text can go on with where the caret is: the properties of a block, the words a property takes, the names of colors,
  * the named values of the text, the colors of palettes, the textures a sprite can name and the models a preview can show.
  * In a comment and in the text of a text there is nothing to go on with, nor where a color of a palette is named.
@@ -201,6 +211,7 @@ export function suggest(reading: ISheetReading, source: string, offset: number, 
   const isIn = ({ closed, end, open }: { readonly closed: boolean; readonly end: number; readonly open: number }): boolean => offset > open && (!closed || offset < end + by);
   const group = reading.groups.findLast(isIn);
   const isInPalette = reading.palettes.some(isIn);
+  const isInNames = isInPalette || reading.settings.some(isIn);
 
   if (last?.kind === ESheetTokenKind.COMMENT && (line + last.end === offset)) {
     return null;
@@ -229,11 +240,13 @@ export function suggest(reading: ISheetReading, source: string, offset: number, 
       return typed === "" && !isAsked ? null : { from, options: [...NAMED_COLORS, ...names, ...isInPalette ? [] : listColors(reading)] };
     }
 
-    // What is ready-made is set to a color behind the name of one, and to nothing else that goes by a name.
+    // What is ready-made is set to a color behind the name of one, and to nothing else that goes by a name but the settings of a prefab.
     if (spec?.kind === ESheetPropertyKind.SETTINGS) {
       const name = tokens.findLast(token => line + token.end <= from);
+      const kind = name?.kind === ESheetTokenKind.TEXT ? getSheetSettingKind(String(name.value)) : null;
+      const settings = reading.settings.flatMap(({ definitions }) => definitions).flatMap(({ name: label, setting }) => setting !== null && setting.kind === kind ? [{ label, detail: setting.name }] : []);
 
-      return name?.kind === ESheetTokenKind.TEXT && isColorSetting(String(name.value)) ? { from, options: listValues(reading, { ...spec, kind: ESheetPropertyKind.COLOR }, knowledge) } : null;
+      return kind === EPieceValue.COLOR ? { from, options: listValues(reading, { ...spec, kind: ESheetPropertyKind.COLOR }, knowledge) } : settings.length > 0 ? { from, options: settings } : null;
     }
 
     const count = tokens.slice(opening + 3).filter(token => line + token.end <= from).length;
@@ -241,7 +254,7 @@ export function suggest(reading: ISheetReading, source: string, offset: number, 
     return isNil(spec) || count >= spec.count ? null : { from, options: listValues(reading, spec, knowledge) };
   }
 
-  if (isOpenText || isInPalette || (first !== undefined && line + first.start !== from) || (typed === "" && !isAsked)) {
+  if (isOpenText || isInNames || (first !== undefined && line + first.start !== from) || (typed === "" && !isAsked)) {
     return null;
   }
 
@@ -259,5 +272,5 @@ export function suggest(reading: ISheetReading, source: string, offset: number, 
     return { from, options: [...listProperties(reading, -1, own, hasValue), ...STATEMENTS.slice(0, 1)] };
   }
 
-  return { from, options: STATEMENTS };
+  return { from, options: knowledge.isPrefab === true ? [...STATEMENTS, SETTINGS_STATEMENT] : STATEMENTS };
 }

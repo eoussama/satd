@@ -30,8 +30,8 @@ import { goToTab } from "../tabs/going.helper.ts";
 import { findWork } from "../tabs/work.helper.ts";
 import { parsePrefabs } from "./file.helper.ts";
 import { listNewer } from "./follow.helper.ts";
+import { readPrefabs } from "./known.helper.ts";
 import { toPrefab, toPrefabProject, watchLibrary } from "./library.helper.ts";
-import { readPrefabs } from "./own.helper.ts";
 
 
 

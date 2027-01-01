@@ -131,6 +131,21 @@ export const scaleNumbers: TScaler = (textdraws, stretch) => textdraws.map((text
 
 /**
  * @description
+ * Tell how a prefab is scaled to a copy of it
+ *
+ * @param prefab - The prefab
+ * @param copy - What the group of the copy says
+ * @returns How places are scaled on each axis
+ */
+export function toStretch(prefab: Pick<IPrefab, "origin">, copy: Pick<ICopy, "place" | "scale">): Readonly<Record<"x" | "y", IAxisStretch>> {
+  const { origin } = prefab;
+  const { place, scale } = copy;
+
+  return { x: { from: origin.x, to: place.x, factor: scale.x }, y: { from: origin.y, to: place.y, factor: scale.y } };
+}
+
+/**
+ * @description
  * Put the TextDraws of a prefab where those of a copy of it go, and as large
  *
  * @param prefab - The prefab
@@ -144,5 +159,5 @@ export function placeParts(prefab: IPrefab, copy: Pick<ICopy, "place" | "scale">
 
   return x === 1 && y === 1
     ? textdraws.map(textdraw => shiftPart(textdraw, { x: place.x - origin.x, y: place.y - origin.y }))
-    : scale(textdraws, { x: { from: origin.x, to: place.x, factor: x }, y: { from: origin.y, to: place.y, factor: y } });
+    : scale(textdraws, toStretch(prefab, copy));
 }

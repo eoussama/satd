@@ -105,28 +105,10 @@ const BREAKING: ReadonlySet<string> = new Set([ECodeTone.COMMENT, ECodeTone.STRI
 
 /**
  * @description
- * Make the look of each kind of piece of the text
- *
- * @param isWhole - Whether no line is broken in the middle of one, unless it is a kind every line can be broken in
- * @returns The looks
- */
-function createTones(isWhole: boolean): Readonly<Record<TCodeTone, Decoration>> {
-  return Object.fromEntries(Object.entries(CODE_COLORS)
-    .map(([tone, name]) => [tone, Decoration.mark({ class: isWhole && !BREAKING.has(tone) ? `${name} whitespace-nowrap` : name })])) as Record<TCodeTone, Decoration>;
-}
-
-/**
- * @description
  * The look of each kind of piece of the text
  */
-const TONES = createTones(true);
-
-/**
- * @description
- * The look of a piece that is as long as a line of a narrow panel, as the name of a palette or what is written with that can be.
- * It is broken where it has to be: kept whole it would make the text wider than the panel, and every other line with it.
- */
-const LONG_TONES = createTones(false);
+const TONES = Object.fromEntries(Object.entries(CODE_COLORS)
+  .map(([tone, name]) => [tone, Decoration.mark({ class: BREAKING.has(tone) ? name : `${name} whitespace-nowrap` })])) as Readonly<Record<TCodeTone, Decoration>>;
 
 /**
  * @description
@@ -218,7 +200,7 @@ export function createColors(onPick: (view: EditorView, spot: ISheetColorSpot, e
       const { colors, spans } = highlightSheet(view.state.sliceDoc(low, high), 0, high - low, comments.map(comment => ({ start: comment.start - low, end: comment.end - low })));
 
       for (const { start: head, end: tail, tone } of spans) {
-        ranges.push((tail - head < WRAPPED_LENGTH ? TONES : LONG_TONES)[tone].range(low + head, low + tail));
+        ranges.push(TONES[tone].range(low + head, low + tail));
       }
 
       for (let place = start; place <= end;) {

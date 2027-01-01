@@ -11,7 +11,7 @@ import { listMeantChanges } from "./copies.helper.ts";
 
 /**
  * @description
- * Say in words what was changed on a copy of a prefab
+ * Say in words what was changed by hand on a copy of a prefab. What it was given for the settings of the prefab is none of that.
  *
  * @param document - The document
  * @param meant - The copy, with the parts of it that are meant
@@ -35,5 +35,5 @@ export function describeChanges(document: IDocument, meant: IMeantCopy): Readonl
   };
 
   // One that is there goes by the name it has here, and one that was taken out by that of the original.
-  return listMeantChanges(document, meant).map(change => sayChange(change, part => (change.kind === ECopyChange.FIELD ? parts?.get(part)?.name : undefined) ?? readName(part)));
+  return listMeantChanges(document, meant).filter(change => change.kind !== ECopyChange.SETTING).map(change => sayChange(change, part => (change.kind === ECopyChange.FIELD ? parts?.get(part)?.name : undefined) ?? readName(part)));
 }

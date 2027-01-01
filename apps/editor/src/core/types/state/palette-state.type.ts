@@ -26,7 +26,7 @@ export interface IPaletteState {
 
   /**
    * @description
-   * The palettes that are being typed in the text of the project that is on and that the browser is yet to hear of, by their ids, each as the browser had it as that began.
+   * The palettes that are typed in in the text of the project that is on and that the browser is yet to hear of, by their ids, each as the browser had it as that began.
    * The project has others for that moment, and is as in the browser all the same. The map is never changed in place.
    */
   readonly typed: ReadonlyMap<string, IPalette>;
@@ -52,7 +52,7 @@ export interface IPaletteState {
 
   /**
    * @description
-   * Take which palettes are being typed and are yet to come to the browser
+   * Take which palettes are typed in and are yet to come to the browser
    *
    * @param typed - Each as the browser had it as that began, by its id
    */

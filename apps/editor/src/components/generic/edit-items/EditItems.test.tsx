@@ -86,13 +86,6 @@ describe("the edit items", () => {
     ]);
   });
 
-  it("should have what deletes them in red, and nothing else", () => {
-    useDocumentStore.getState().select(["a"]);
-    open();
-
-    expect(screen.getAllByRole("menuitem").filter(item => item.dataset.variant === "destructive").map(item => item.textContent)).toEqual([expect.stringMatching(/^Delete/)]);
-  });
-
   it("should go into a group in the place of changing what a TextDraw shows, and take it apart", () => {
     editNest({ Card: ["a", "b"] });
     selectUnits([toGroupUnit("Card")]);

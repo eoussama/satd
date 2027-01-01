@@ -36,7 +36,7 @@ function GameColors(props: IGameColorsProps): JSX.Element {
                 />
               )}
             >
-              <span className="absolute inset-0 inset-ring-popover in-aria-pressed:rounded-[inherit] in-aria-pressed:inset-ring-2" style={{ backgroundColor: toCssColor(swatch.color) }} />
+              <span className="absolute inset-0" style={{ backgroundColor: toCssColor(swatch.color) }} />
             </TooltipTrigger>
 
             <TooltipContent>{`${swatch.title}, ${formatHexColor(swatch.color)}`}</TooltipContent>

@@ -1,17 +1,18 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument, INamedColor, IPalette, IPaletteColor, TNamedColors } from "@satd/model";
 
-import type { ISheetChange, ISheetColor, ISheetDefinition, ISheetOutline, ISheetPalette, ISheetRange, ISheetSlot, ISheetToken, ISheetValue } from "../types/index.ts";
+import type { ISheetChange, ISheetColor, ISheetDefinition, ISheetOutline, ISheetPalette, ISheetPlaced, ISheetRange, ISheetSlot, ISheetToken, ISheetValue } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { isColorName } from "@satd/model";
 
 import { COLOR_FIELDS } from "../consts/index.ts";
 import { ESheetAtWord, ESheetProperty, ESheetTokenKind, ESheetValueKind } from "../enums/index.ts";
-import { findAttachedStart, insertSheetDeclarations, insertSheetRule, removeSheetDeclaration, removeSheetRule } from "./block.helper.ts";
+import { insertSheetRule, removeSheetRule } from "./block.helper.ts";
 import { applySheetChanges, composeSheetChanges } from "./change.helper.ts";
 import { findColorName, formatSheetColor } from "./color.helper.ts";
-import { findLineEnd, findLineStart, getIndent, getIndentUnit, getLineEnding, isBlank, isFreeRest, skipLineEnding } from "./line.helper.ts";
+import { closeLineComment, placeSheetDefinitions, withLineComment } from "./define.helper.ts";
+import { findLineEnd, getIndentUnit, getLineEnding, isBlank, skipLineEnding } from "./line.helper.ts";
 import { formatSheetName } from "./name.helper.ts";
 import { findSheetValue } from "./outline.helper.ts";
 import { createSheetNamer, listPaletteWords, listSheetColors } from "./palette.helper.ts";
@@ -172,20 +173,6 @@ export function orderSheetPalettes(known: ReadonlyArray<Pick<IPalette, "id">>, w
 
 /**
  * @description
- * Take a statement with the comment behind it, where nothing else follows it on its line
- *
- * @param source - The text
- * @param range - The statement
- * @returns Where both stand
- */
-function withComment(source: string, range: ISheetRange): ISheetRange {
-  const lineEnd = findLineEnd(source, range.end);
-
-  return { start: range.start, end: isFreeRest(source.slice(range.end, lineEnd)) ? range.end + source.slice(range.end, lineEnd).trimEnd().length : range.end };
-}
-
-/**
- * @description
  * Write a color in the place of another, after 0x where that was
  *
  * @param source - The text
@@ -237,21 +224,6 @@ function rewriteColor(source: string, written: IWrittenColor, color: IPaletteCol
 
 /**
  * @description
- * Have a comment that goes on to the end of its line be one that ends by itself, for a place where something follows it
- *
- * @param line - A statement, with a comment behind it or none
- * @param length - How long the statement is by itself
- * @returns The line
- */
-function closeComment(line: string, length: number): string {
-  const [statement, comment] = [line.slice(0, length), line.slice(length)];
-  const text = comment.trimStart().slice(2).trim();
-
-  return !comment.trimStart().startsWith("//") ? line : text.includes("*/") ? statement : `${statement} /* ${text} */`;
-}
-
-/**
- * @description
  * Write the definition of a color that is new in a palette: as the text had it already where it moves in, or as it is printed
  *
  * @param writing - The text
@@ -268,11 +240,11 @@ function writeDefinition(writing: IWriting, palette: string, color: IPaletteColo
     return `$${color.name}: ${formatSheetColor(color.color)};`;
   }
 
-  const { end } = withComment(source, from);
+  const { end } = withLineComment(source, from);
   const isPlain = from.value?.kind === ESheetValueKind.COLOR || from.value?.kind === ESheetValueKind.WORD;
   const said = isPlain && from.value !== null ? source.slice(from.start, from.value.end) : `$${color.name}: ${formatSheetColor(color.color)}`;
 
-  return isInline ? closeComment(`${said};${source.slice(from.end, end)}`, said.length + 1) : `${said};${source.slice(from.end, end)}`;
+  return isInline ? closeLineComment(`${said};${source.slice(from.end, end)}`, said.length + 1) : `${said};${source.slice(from.end, end)}`;
 }
 
 /**
@@ -304,7 +276,7 @@ function listWritten(block: ISheetPalette, known: IPalette): ReadonlyMap<string,
 function rewritePalette(writing: IWriting, block: ISheetPalette, known: IPalette, wanted: IPalette): Array<ISheetChange> {
   const { comments, ending, source, unit } = writing;
   const written = listWritten(block, known);
-  const changes: Array<ISheetChange> = known.name === wanted.name ? [] : [{ ...block.head, text: `${ESheetAtWord.PALETTE} ${formatSheetName(wanted.name)}` }];
+  const changes: ReadonlyArray<ISheetChange> = known.name === wanted.name ? [] : [{ ...block.head, text: `${ESheetAtWord.PALETTE} ${formatSheetName(wanted.name)}` }];
   const left = new Set(written.keys());
 
   // A color that is new goes by the line of its name that cannot be read, if there is one, and mends it.
@@ -316,90 +288,19 @@ function rewritePalette(writing: IWriting, block: ISheetPalette, known: IPalette
     return entry === undefined || (old === undefined && entry.before !== null) || !left.delete(name) ? null : entry;
   });
 
-  const kept = found.flatMap((entry, index) => entry === null ? [] : [{ entry, color: wanted.colors[index] }]);
-  const slots = kept.map(({ entry }) => entry.main).toSorted((first, second) => first.start - second.start);
   const gone = [...left].flatMap(name => written.get(name)?.before === null ? [] : written.get(name)?.definitions ?? []);
-  const isInline = (range: ISheetRange): boolean => !isFreeRest(source.slice(range.end, findLineEnd(source, range.end))) || !isBlank(source.slice(findLineStart(source, range.start), range.start));
 
-  for (const [index, { color, entry }] of kept.entries()) {
-    const slot = slots[index] ?? entry.main;
+  const items = wanted.colors.map((color, index): ISheetPlaced => {
+    const entry = found[index] ?? null;
 
-    if (color !== undefined && slot === entry.main) {
-      changes.push(...rewriteColor(source, entry, color));
-    }
-    else if (color !== undefined) {
-      // The lines stay where they are, and what stands in them trades places.
-      const { end, start } = withComment(source, entry.main);
-      const own = rewriteColor(source, { ...entry, definitions: [entry.main] }, color).map(change => ({ ...change, start: change.start - start, end: change.end - start }));
-      const statement = applySheetChanges(source.slice(start, entry.main.end), own);
-      const closed = statement.endsWith(";") ? statement : `${statement};`;
-      const line = `${closed}${source.slice(entry.main.end, end)}`;
+    return {
+      written: entry,
+      rewrite: isAlone => entry === null ? [] : rewriteColor(source, isAlone ? { ...entry, definitions: [entry.main] } : entry, color),
+      write: isInline => writeDefinition(writing, wanted.id, color, isInline),
+    };
+  });
 
-      changes.push({ ...withComment(source, slot), text: isInline(slot) ? closeComment(line, closed.length) : line });
-      changes.push(...entry.definitions.filter(definition => definition !== entry.main).map(definition => removeSheetDeclaration(source, withComment(source, definition))));
-    }
-  }
-
-  // Each run of new ones goes in behind the color that is before it.
-  let run: Array<IPaletteColor> = [];
-  let last: TNullable<ISheetDefinition> = null;
-  let passed = 0;
-
-  /**
-   * @description
-   * Write the run where it belongs
-   *
-   * @param next - The definition that comes after it, or null when none does
-   */
-  const putIn = (next: TNullable<ISheetDefinition>): void => {
-    const added = (inline: boolean): Array<string> => run.map(color => writeDefinition(writing, wanted.id, color, inline));
-    const [first] = block.definitions;
-
-    if (run.length === 0) {
-      return;
-    }
-
-    if (last !== null) {
-      changes.push(insertSheetDeclarations(source, { ...block, declarations: [last] }, added(!isFreeRest(source.slice(last.end, findLineEnd(source, last.end)))), ending, unit));
-    }
-    else if (next !== null) {
-      const top = findLineStart(source, findAttachedStart(source, comments, next.start));
-
-      changes.push(isBlank(source.slice(findLineStart(source, next.start), next.start))
-        ? { start: top, end: top, text: added(false).map(line => `${getIndent(source, next.start)}${line}${ending}`).join("") }
-        : { start: next.start, end: next.start, text: `${added(true).join(" ")} ` });
-    }
-    else if (first !== undefined && gone.includes(first)) {
-      // All there was is gone, and what is new stands in the place of the first.
-      gone.splice(gone.indexOf(first), 1);
-      changes.push({ ...withComment(source, first), text: added(isInline(first)).join(isInline(first) ? " " : `${ending}${getIndent(source, first.start)}`) });
-    }
-    else {
-      changes.push(insertSheetDeclarations(source, { ...block, declarations: [] }, added(!source.slice(block.open, block.end).includes(ending)), ending, unit));
-    }
-
-    run = [];
-  };
-
-  for (const [index, entry] of found.entries()) {
-    const color = wanted.colors[index];
-
-    if (entry === null && color !== undefined) {
-      run.push(color);
-    }
-    else if (entry !== null) {
-      const slot = slots[passed] ?? entry.main;
-
-      putIn(slot);
-      last = slot;
-      passed++;
-    }
-  }
-
-  putIn(null);
-  changes.push(...gone.map(definition => removeSheetDeclaration(source, withComment(source, definition))));
-
-  return changes;
+  return [...changes, ...placeSheetDefinitions({ source, comments, ending, unit }, block, items, gone)];
 }
 
 /**
@@ -413,7 +314,7 @@ function rewritePalette(writing: IWriting, block: ISheetPalette, known: IPalette
  * @param document - The document the text is to say, with its TextDraws in the order of the rules
  * @returns The definitions, each by what tells the color it is
  */
-function findMoved(source: string, outline: ISheetOutline, added: ReadonlyArray<readonly [palette: string, color: IPaletteColor]>, document: Pick<IDocument, "groups" | "textdraws">): ReadonlyMap<string, ISheetDefinition> {
+function findMoved(source: string, outline: ISheetOutline, added: ReadonlyArray<readonly [palette: string, color: IPaletteColor]>, document: Pick<IDocument, "groups" | "settings" | "textdraws">): ReadonlyMap<string, ISheetDefinition> {
   const moved = new Map<string, ISheetDefinition>();
 
   for (const [palette, color] of added) {
@@ -448,10 +349,12 @@ function findMoved(source: string, outline: ISheetOutline, added: ReadonlyArray<
     const follows = [
       ...outline.rules.flatMap((_, index) => [...COLOR_FIELDS].flatMap(([property, field]) => check(findSheetValue(outline, index, property), document.textdraws[index]?.named?.[field]))),
       ...outline.groups.flatMap(({ declarations, id }) => {
-        const named: TNamedColors<string> = document.groups.find(group => group.id === id)?.piece?.named ?? {};
+        const { copy, piece } = document.groups.find(group => group.id === id) ?? {};
+        const named: TNamedColors<string> = piece?.named ?? copy?.named ?? {};
 
-        return declarations.filter(({ property }) => property === ESheetProperty.PIECE_SETTINGS).flatMap(({ values }) => values.flatMap((value, place) => check(value, named[String(values[place - 1]?.value)])));
+        return declarations.filter(({ property }) => property === ESheetProperty.PIECE_SETTINGS || property === ESheetProperty.PREFAB_SETTINGS).flatMap(({ values }) => values.flatMap((value, place) => check(value, named[String(values[place - 1]?.value)])));
       }),
+      ...outline.settings.flatMap(({ definitions }) => definitions).flatMap(({ name, values: [value] }) => check(value, document.settings?.find(({ id }) => name === `$${id}`)?.named)),
     ];
 
     if (follows.length > 0 && follows.every(Boolean)) {
@@ -477,7 +380,8 @@ function findMoved(source: string, outline: ISheetOutline, added: ReadonlyArray<
  */
 function rewriteUses({ moved, outline, source }: Pick<IWriting, "moved" | "outline" | "source">, now: ReadonlyArray<IPalette>, next: ReadonlyArray<IPalette>, isAligned: boolean = true): Array<ISheetChange> {
   const [before, after] = [listMeanings(now), listMeanings(next)];
-  const own = new Set(outline.definitions.map(({ name }) => name));
+  const set = outline.settings.flatMap(({ definitions }) => definitions);
+  const own = new Set([...outline.definitions, ...set].map(({ name }) => name));
   const into = new Map([...moved].map(([key, { name }]) => [name, key]));
   const taken = new Set([...own].filter(name => !into.has(name)));
   const namer = createSheetNamer(next, taken);
@@ -494,7 +398,8 @@ function rewriteUses({ moved, outline, source }: Pick<IWriting, "moved" | "outli
    * @returns What to replace, nothing where it stays
    */
   const rewrite = (value: TNullable<ISheetValue> | undefined, alpha?: ISheetValue): Array<ISheetChange> => {
-    if (value?.kind !== ESheetValueKind.VARIABLE) {
+    // What takes a setting of a prefab goes by that, whatever color the setting follows.
+    if (value?.kind !== ESheetValueKind.VARIABLE || value.setting !== undefined) {
       return [];
     }
 
@@ -521,14 +426,15 @@ function rewriteUses({ moved, outline, source }: Pick<IWriting, "moved" | "outli
 
   const declarations = [...outline.rules, ...outline.groups].flatMap(block => block.declarations);
   const declared = declarations.filter(({ property }) => property !== null && COLOR_FIELDS.has(property));
-  // What is ready-made says its colors among whatever else it is set to, each with the alpha of its own behind it, if it has one.
-  const set = declarations.filter(({ property }) => property === ESheetProperty.PIECE_SETTINGS);
+  // What is ready-made says its colors among whatever else it is set to, and a copy of a prefab among what it was given, each with the alpha of its own behind it, if it has one.
+  const lines = declarations.filter(({ property }) => property === ESheetProperty.PIECE_SETTINGS || property === ESheetProperty.PREFAB_SETTINGS);
 
   return [
     ...declared.flatMap(({ values: [value, alpha] }) => rewrite(value, alpha)),
-    ...set.flatMap(({ values: settings }) => settings.flatMap((value, place) => rewrite(value, value.named?.alpha === undefined ? undefined : settings[place + 1]))),
+    ...lines.flatMap(({ values: settings }) => settings.flatMap((value, place) => rewrite(value, value.named?.alpha === undefined ? undefined : settings[place + 1]))),
     ...outline.definitions.filter(definition => !into.has(definition.name)).flatMap(({ value }) => rewrite(value)),
     ...outline.palettes.flatMap(({ definitions }) => definitions).flatMap(({ value }) => rewrite(value)),
+    ...set.flatMap(({ values: [value, alpha] }) => rewrite(value, value?.named?.alpha === undefined ? undefined : alpha)),
   ];
 }
 
@@ -543,7 +449,7 @@ function rewriteUses({ moved, outline, source }: Pick<IWriting, "moved" | "outli
  * @returns What to take out
  */
 function removeAll(source: string, comments: ReadonlyArray<ISheetToken>, blocks: ReadonlyArray<ISheetRange>, definitions: ReadonlyArray<ISheetRange>): Array<ISheetChange> {
-  const goners = [...blocks.map(range => ({ range, above: comments })), ...definitions.map(range => ({ range: withComment(source, range), above: [] }))];
+  const goners = [...blocks.map(range => ({ range, above: comments })), ...definitions.map(range => ({ range: withLineComment(source, range), above: [] }))];
   let changes: Array<ISheetChange> = [];
 
   for (const { above, range } of goners.toSorted((first, second) => second.range.start - first.range.start)) {
@@ -563,9 +469,9 @@ function removeAll(source: string, comments: ReadonlyArray<ISheetToken>, blocks:
  * @returns What to put into the text
  */
 function insertPalette(source: string, before: TNullable<number>, block: string): ISheetChange {
-  const { outline: { definitions, groups, name, palettes, rules } } = parseSheet(source);
+  const { outline: { definitions, groups, name, palettes, rules, settings } } = parseSheet(source);
   const comments = tokenizeSheet(source).tokens.filter(token => token.kind === ESheetTokenKind.COMMENT);
-  const [first] = [...definitions, ...groups, ...palettes, ...rules].toSorted((one, other) => one.start - other.start);
+  const [first] = [...definitions, ...groups, ...palettes, ...rules, ...settings].toSorted((one, other) => one.start - other.start);
   const isUnderName = isDefined(name) && (first === undefined || name.start < first.start);
   const slot: ISheetSlot = isDefined(before) ? { after: palettes[before] ?? null, before: null } : isUnderName ? { after: name, before: null } : { after: null, before: first ?? null };
   const ending = getLineEnding(source);
@@ -622,7 +528,7 @@ export function insertSheetPalette(source: string, palette: Pick<IPalette, "colo
  * @param unit - What the sheet indents by, which is looked up unless given
  * @returns What to replace, in the order of the text
  */
-export function writeSheetPalettes(source: string, outline: ISheetOutline, known: ReadonlyArray<TNullable<IPalette>>, document: Pick<IDocument, "groups" | "palettes" | "textdraws">, unit: string = getIndentUnit(source)): Array<ISheetChange> {
+export function writeSheetPalettes(source: string, outline: ISheetOutline, known: ReadonlyArray<TNullable<IPalette>>, document: Pick<IDocument, "groups" | "palettes" | "settings" | "textdraws">, unit: string = getIndentUnit(source)): Array<ISheetChange> {
   const ending = getLineEnding(source);
   const isSame = isSameSheetNames(known, document.palettes);
   // A color that is dragged is written several times a second, and nothing but its value is another then.

@@ -267,13 +267,6 @@ describe("what all the parts of a setting are given together", () => {
     expect(find(changed, "gradient_1").color).toBe(0x000000FF);
     expect(find(changed, "gradient_6").color).not.toBe(find(linked, "gradient_6").color);
 
-    // A lock keeps none of it from that, as it keeps nothing else from following, while another color than before is for what is free.
-    const locked = ["gradient_1", "gradient_6"];
-    const repainted = act(linked, document => settleColors(document, { ...document, palettes: changed.palettes }), locked);
-
-    expect(repainted).toEqual(changed);
-    expect(act(linked, document => settleColors(document, set({ from: 0x000000FF })(document)), locked).textdraws.filter(({ own }) => own !== undefined).map(({ id }) => id)).toEqual(["gradient_1", "gradient_6"]);
-
     const panel = { ...make(EPieceKind.PANEL), palettes: [palette] };
     const given = act(panel, document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, color: 0x6FB7E9FF, named: { color: link } })) }));
 
@@ -298,19 +291,6 @@ describe("the parts of something ready-made", () => {
     // A drag counts from where it began, whatever it went through.
     expect(act(before, document => document)).toBe(before);
     expect(act(round, set({ corner: 0 })).textdraws.map(({ id }) => id)).toEqual(["panel_fill", "panel_sides"]);
-  });
-
-  it("should have names of their own where they come into several things at once", () => {
-    const first = make(EPieceKind.PANEL, { corner: 0 });
-    const second = renameGroup(first, "panel", { id: "other", name: "other" });
-    const before = { ...first, textdraws: [...first.textdraws, ...second.textdraws.map(textdraw => ({ ...textdraw, id: "other_fill", name: "other_fill" }))], groups: [...first.groups, ...second.groups] };
-    const values = { ...readPiece(before).piece.values, corner: 8 };
-    const after = act(before, document => ({ ...document, groups: document.groups.map(group => ({ ...group, piece: { ...group.piece!, values } })) }));
-
-    expect(after.textdraws).toHaveLength(12);
-    expect(new Set(after.textdraws.map(({ id }) => id)).size).toBe(12);
-    expect(new Set(after.textdraws.map(({ name }) => name)).size).toBe(12);
-    expect(after.textdraws.filter(({ part }) => part === "panel_top_left").map(({ id }) => id)).toEqual(["panel_top_left", "panel_top_left2"]);
   });
 
   it("should stay away once they were taken out, until they are put back", () => {

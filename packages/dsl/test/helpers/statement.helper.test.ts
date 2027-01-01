@@ -46,6 +46,10 @@ function outline(source: string, statement: TAnyStatement): string {
     return `@palette ${JSON.stringify(statement.name)}${statement.closed ? "" : "!"} [ ${statement.definitions.map(member => outline(source, member)).join(" ")} ]`;
   }
 
+  if (statement.kind === "settings") {
+    return `@settings${statement.closed ? "" : "!"} [ ${statement.definitions.map(member => outline(source, member)).join(" ")} ]`;
+  }
+
   const values = statement.values.map(value => `${value.kind}<${source.slice(value.start, value.end)}>`).join(" ");
   const broken = statement.kind === "declaration" && statement.broken ? "!" : "";
 

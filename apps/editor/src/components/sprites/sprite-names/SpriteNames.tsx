@@ -54,7 +54,7 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
     }
   };
 
-  usePickerStart(inputRef, ahead?.keys, true);
+  usePickerStart(inputRef, ahead, true, pickFirst);
 
   /**
    * @description
@@ -109,7 +109,7 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
 
         <Input
           ref={inputRef}
-          data-first-focus
+          autoFocus
           type="search"
           aria-label={SPRITE_SEARCH.label}
           placeholder={SPRITE_SEARCH.placeholder}

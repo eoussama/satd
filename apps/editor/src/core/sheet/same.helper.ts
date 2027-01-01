@@ -1,19 +1,19 @@
 import type { ITextDraw } from "@satd/model";
 
-import { EColorField, isSameNamed } from "@satd/model";
+import { EColorField, ESettingField, isSameNamed } from "@satd/model";
 
 
 
 /**
  * @description
- * Check if two TextDraws have the same value in every field, their ids, their names, what their colors follow and what they are of a prefab included
+ * Check if two TextDraws have the same value in every field, their ids, their names, what their colors follow, which settings they take and what they are of a prefab included
  *
  * @param first - A TextDraw
  * @param second - Another TextDraw
  * @returns True if nothing tells one from the other, false otherwise
  */
 export function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
-  return first === second || (first.id === second.id && first.name === second.name && first.group === second.group && isSamePart(first, second) && isAlike(first, second) && isFollowingAlike(first, second));
+  return first === second || (first.id === second.id && first.name === second.name && first.group === second.group && isSamePart(first, second) && isAlike(first, second) && isFollowingAlike(first, second) && isTakingAlike(first, second));
 }
 
 /**
@@ -26,6 +26,18 @@ export function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
  */
 export function isFollowingAlike(first: ITextDraw, second: ITextDraw): boolean {
   return first.named === second.named || Object.values(EColorField).every(field => isSameNamed(first.named?.[field], second.named?.[field]));
+}
+
+/**
+ * @description
+ * Check if two TextDraws take the same settings of a prefab
+ *
+ * @param first - A TextDraw
+ * @param second - Another TextDraw
+ * @returns True if each takes what the other does, or both take none, false otherwise
+ */
+export function isTakingAlike(first: ITextDraw, second: ITextDraw): boolean {
+  return first.settings === second.settings || Object.values(ESettingField).every(field => first.settings?.[field] === second.settings?.[field]);
 }
 
 /**

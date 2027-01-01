@@ -1,7 +1,8 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, INamedColor, INamedPlace } from "@satd/model";
+import type { IDocument, INamedColor, INamedPlace, TPieceSetting } from "@satd/model";
 
-import { EColorField, listNamed } from "@satd/model";
+import { listNamed } from "@satd/model";
+import { isPiece } from "@satd/prefab";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createLaid } from "../piece/laid.helper.ts";
@@ -11,18 +12,32 @@ import { findWork, listLoaded } from "../tabs/work.helper.ts";
 
 /**
  * @description
+ * Leave out of what some colors follow what they have from elsewhere
+ *
+ * @param named - What each follows, if any does
+ * @param isTaken - Tells which are had from elsewhere
+ * @returns What the others follow
+ */
+function omitTaken<T extends string>(named: Partial<Readonly<Record<T, INamedColor>>> | undefined, isTaken: (field: T) => boolean): Partial<Record<T, INamedColor>> {
+  return Object.fromEntries(Object.entries(named ?? {}).filter(([field]) => !isTaken(field as T))) as Partial<Record<T, INamedColor>>;
+}
+
+/**
+ * @description
  * List the colors in a document that follow one of a palette as somebody would count them: what is ready-made has one for each color it is set to,
- * and none for the parts that have it from there
+ * and none for the parts that have it from there, and a setting of a prefab is one for all that takes it. What a copy was given for a setting is what is drawn of it.
  *
  * @param document - The document
  * @returns Each, and where it is
  */
 export function listUses(document: IDocument): ReadonlyArray<INamedPlace> {
   const isLaid = createLaid(document);
-  const laid = new Set(document.textdraws.flatMap(textdraw => Object.values(EColorField).filter(field => isLaid(textdraw, field)).map(field => JSON.stringify([textdraw.id, field]))));
-  const places = listNamed(document);
 
-  return laid.size === 0 ? places : places.filter(({ field, holder }) => !laid.has(JSON.stringify([holder, field])));
+  return listNamed({
+    ...document,
+    textdraws: document.textdraws.filter(({ named }) => named !== undefined).map(textdraw => ({ ...textdraw, named: omitTaken(textdraw.named, field => isLaid(textdraw, field)) })),
+    groups: document.groups.filter(isPiece).map(group => ({ ...group, piece: { ...group.piece, named: omitTaken(group.piece.named, (field: TPieceSetting) => group.piece.settings?.[field] !== undefined) } })),
+  });
 }
 
 /**

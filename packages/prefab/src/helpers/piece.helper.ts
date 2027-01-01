@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IDocument, IGroup, IGroupMember, IPiece, IPieceShape, ITextDraw, IVector2, TMember, TOwnField, TPieceSetting, TScope } from "@satd/model";
 import type { TPieceLetters } from "@satd/piece";
 
-import type { IFollowing, IStretch, TCopyChanged } from "../types/index.ts";
+import type { IFollowing, IStretch, TCopyChanged, THandChange } from "../types/index.ts";
 import type { TPair } from "./compare.helper.ts";
 import type { TPrefabContent } from "./make.helper.ts";
 
@@ -10,7 +10,7 @@ import { EMemberKind, EOwnField, isSameNamed, isTextFont, readHolders, toGroupMe
 import { countParts, fitPiece, layPiece, readPartSettings, withPieceValue } from "@satd/piece";
 import { ECopyChange } from "../enums/index.ts";
 import { createArrangement, findChanged } from "./compare.helper.ts";
-import { isSameField, isSameValue } from "./field.helper.ts";
+import { isSameField, isSameValue, withoutOwn } from "./field.helper.ts";
 import { followMember } from "./member.helper.ts";
 import { stretchPlace, tidyNumber } from "./place.helper.ts";
 import { findCommonMove } from "./version.helper.ts";
@@ -31,7 +31,6 @@ import { findCommonMove } from "./version.helper.ts";
  * - A part that is gone was taken out and stays away, and parts in another order or in other groups stay where they were put.
  * - A part that is locked stays as it is, and what it would have become is by hand from then on. Where all of them are locked, whatever reaches it was meant
  *   for all of it, as its numbers in the properties are, and it goes along whole.
- * - A color of a palette that changes reaches what is locked as well, here as in everything that follows one: what is made of it is made of the color it is now.
  */
 
 /**
@@ -48,8 +47,7 @@ export interface IPieceSettling {
 
   /**
    * @description
-   * Makes what gives a part that comes in a name and an id that are free in the document, and takes note of each it gives.
-   * It is asked for once for all that comes in with a change, and only where something does.
+   * Makes what gives a part that comes in a name and an id that are free in the document. It is asked for where one does, and not before.
    */
   readonly toNames: () => Pick<IFollowing, "nameTextDraw">;
 
@@ -138,40 +136,6 @@ function isSameShape(first: IPieceShape, second: IPieceShape): boolean {
     && isSameValue(first.place, second.place) && isSameValue(first.size, second.size)
     && first.screen.width === second.screen.width && first.screen.height === second.screen.height
     && keys.every(key => first.values[key] === second.values[key] && isSameNamed(first.named?.[key], second.named?.[key])));
-}
-
-/**
- * @description
- * Check if nothing of what a group says is other but the numbers of colors that follow the same of a palette as before, which is another one by now
- *
- * @param before - What it said
- * @param after - What it says
- * @returns True if so, false otherwise, as where it says the same
- */
-function isRepainted(before: IPieceShape, after: IPieceShape): boolean {
-  const followed = (Object.keys(after.named ?? {}) as Array<TPieceSetting>).filter(key => isSameNamed(before.named?.[key], after.named?.[key]));
-
-  return !isSameShape(before, after) && isSameShape({ ...before, values: { ...before.values, ...Object.fromEntries(followed.map(key => [key, after.values[key]])) } }, after);
-}
-
-/**
- * @description
- * Have all that comes into a document with one change named by one, which knows what it gave to the first thing as it names what comes into the next
- *
- * @param settling - What gives names, and tells what is locked
- * @returns The same with that
- */
-function nameTogether(settling: IPieceSettling): IPieceSettling {
-  let names: TNullable<ReturnType<IPieceSettling["toNames"]>> = null;
-
-  return {
-    ...settling,
-    toNames: () => {
-      names ??= settling.toNames();
-
-      return names;
-    },
-  };
 }
 
 /**
@@ -308,9 +272,12 @@ function layAnew(member: IGroupMember, piece: IPiece, parts: ReadonlyMap<string,
   const names = coming.length === 0 ? null : toNames();
   const called = new Map(coming.map(({ id, name }) => [id, names?.nameTextDraw(name) ?? { id, name }]));
 
+  const document: IDocument = { version: 1, name: "", textdraws: wanted, groups: [], palettes: [] };
+
   // It is brought to what the recipe gives as a copy is to its prefab.
   const { members } = followMember(member, { prefab: "", name: "", version: 0, place: ORIGIN, scale: { x: 1, y: 1 }, without: piece.without, isArranged: piece.isArranged }, { textdraws: known, groups: new Map() }, {
-    prefab: { id: "", version: 1, shaped: 1, origin: ORIGIN, document: { version: 1, name: "", textdraws: wanted, groups: [], palettes: [] } },
+    prefab: { id: "", version: 1, shaped: 1, origin: ORIGIN, document },
+    placed: document,
     following: {
       nameTextDraw: name => called.get(name) ?? { id: name, name },
       nameGroup: name => ({ id: name, name }),
@@ -463,9 +430,7 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
   }));
   const was = readStanding(before, olds, id => [...homes.values()].includes(id));
   const isRearranged = createArrangement(before, after);
-  const naming = nameTogether(settling);
   const changes = new Map<string, IStanding>();
-  const repainted = new Set<string>();
 
   for (const [id, now] of standing) {
     const old = was.get(homes.get(id) ?? id);
@@ -493,10 +458,6 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
     if (isOther || old.piece !== now.piece || old.parts.size !== now.parts.size || pairs.some(([first, second]) => first !== second)) {
       changes.set(id, readChange(old, now, pairs, after, isOther, readKept(now.parts, settling)));
     }
-
-    if (isRepainted(old.piece, now.piece)) {
-      repainted.add(id);
-    }
   }
 
   return changes.size === 0
@@ -504,7 +465,7 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
     : withMembers(after, changeGroups(toMembers(after), (member) => {
         const change = changes.get(member.group.id);
 
-        return change === undefined ? null : layAnew(member, change.piece, change.parts, repainted.has(member.group.id) ? { toNames: naming.toNames } : naming);
+        return change === undefined ? null : layAnew(member, change.piece, change.parts, settling);
       }));
 }
 
@@ -520,14 +481,13 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
 export function layPieces(document: IDocument, groups: Iterable<string>, settling: IPieceSettling): IDocument {
   const meant = new Set(groups);
   const standing = readStanding(document, readHolders(document.groups), id => meant.has(id));
-  const naming = nameTogether(settling);
 
   return standing.size === 0
     ? document
     : withMembers(document, changeGroups(toMembers(document), (member) => {
         const known = standing.get(member.group.id);
 
-        return known === undefined ? null : layAnew(member, known.piece, known.parts, naming);
+        return known === undefined ? null : layAnew(member, known.piece, known.parts, settling);
       }));
 }
 
@@ -558,7 +518,7 @@ export function createPieceContent(shape: IPieceShape, name: string, scope: TSco
  * @param group - The id of its group
  * @returns The changes, part by part in the drawing order, and then what is of the whole. There are none for a group that is nothing ready-made.
  */
-export function listByHand(document: IDocument, group: string): Array<TCopyChanged> {
+export function listByHand(document: IDocument, group: string): Array<THandChange> {
   const known = readStanding(document, readHolders(document.groups), id => id === group).get(group);
 
   if (known === undefined) {
@@ -569,9 +529,9 @@ export function listByHand(document: IDocument, group: string): Array<TCopyChang
   const names = new Set(without.length === 0 ? [] : layPiece(known.piece).map(({ id }) => id));
 
   return [
-    ...[...parts].flatMap(([part, { own = [] }]) => own.map((field): TCopyChanged => ({ kind: ECopyChange.FIELD, part, field }))),
+    ...[...parts].flatMap(([part, { own = [] }]) => own.map((field): THandChange => ({ kind: ECopyChange.FIELD, part, field }))),
     // One that was taken out and that it would not have now anyway is no change that is seen.
-    ...without.filter(part => names.has(part)).map((part): TCopyChanged => ({ kind: ECopyChange.WITHOUT, part })),
+    ...without.filter(part => names.has(part)).map((part): THandChange => ({ kind: ECopyChange.WITHOUT, part })),
     ...isArranged ? [{ kind: ECopyChange.ORDER } as const] : [],
   ];
 }
@@ -598,12 +558,7 @@ export function putPieceBack(document: IDocument, group: string, changes: Readon
 
   return {
     ...document,
-    textdraws: document.textdraws.map((textdraw) => {
-      const { own = [], ...rest } = textdraw;
-      const kept = ids.has(textdraw.id) ? own.filter(field => !isMeant(textdraw.id, field)) : own;
-
-      return kept.length === own.length ? textdraw : kept.length === 0 ? rest : { ...rest, own: kept };
-    }),
+    textdraws: document.textdraws.map(textdraw => ids.has(textdraw.id) ? withoutOwn(textdraw, field => isMeant(textdraw.id, field)) : textdraw),
     groups: document.groups.map(other => other.id !== group
       ? other
       : {

@@ -5,7 +5,6 @@ import type { ISpritePickerProps } from "../../../core/types/props/sprite-picker
 import { Images } from "lucide-react";
 import { SPRITES_PART } from "../../../core/consts/part.const.ts";
 import { SPRITE_SEARCH } from "../../../core/consts/picker.const.ts";
-import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { useAskedOpen } from "../../../hooks/asked-open.hook.ts";
 import { useTypedAhead } from "../../../hooks/typed-ahead.hook.ts";
@@ -50,7 +49,7 @@ function SpritePicker(props: ISpritePickerProps): JSX.Element | null {
         <TooltipContent align="end">Pick a sprite</TooltipContent>
       </Tooltip>
 
-      <DialogContent initialFocus={findFirstFocus} finalFocus={findFocus} className="flex h-[34rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[min(46rem,calc(100%-2rem))]">
+      <DialogContent finalFocus={findFocus} className="flex h-[34rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[min(46rem,calc(100%-2rem))]">
         <div className="flex h-12 shrink-0 flex-col justify-center border-b px-4">
           <DialogTitle>Pick a sprite</DialogTitle>
           <DialogDescription className="sr-only">The sprite libraries of your game and of your custom models, and the textures each holds.</DialogDescription>

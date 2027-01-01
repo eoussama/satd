@@ -18,10 +18,10 @@ import { getSelectedUnits } from "../group/unit.helper.ts";
 import { editPieces } from "../piece/value.helper.ts";
 import { parsePrefabs, serializePrefabs } from "../prefab/file.helper.ts";
 import { importPrefabs } from "../prefab/import.helper.ts";
+import { readPrefabs } from "../prefab/known.helper.ts";
 import { watchLibrary } from "../prefab/library.helper.ts";
 import { makePrefab } from "../prefab/make.helper.ts";
 import { changePrefab } from "../prefab/manage.helper.ts";
-import { readPrefabs } from "../prefab/own.helper.ts";
 import { addPrefab } from "../prefab/place.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
@@ -171,22 +171,6 @@ describe("what is ready-made and follows a palette", () => {
     useDocumentStore.getState().undo();
 
     expect(read(findWork("one")?.document.history.present.state)).toEqual(toWhole(GOLD, INK));
-  });
-
-  it("should have what is worked out between two colors made anew in a tab that is not on as well, as it is in the one that is", async () => {
-    const { change } = useDocumentStore.getState();
-    const strips = (from: IDocument | undefined): ReadonlyArray<number> | undefined => from?.textdraws.filter(({ group }) => group === "gradient").map(({ color }) => color);
-
-    change("Add Gradient", before => putPiece(before, EPieceKind.GRADIENT, { from: 0x000000FF, steps: 3 }));
-    change("Change to", before => editPieces(before, ["gradient"], piece => withNamedSetting(piece, EPieceSetting.TO, follow("gold"))));
-    changePalette("shop", () => regild(0x808080FF));
-
-    expect(strips(document())).toEqual([0x000000FF, 0x404040FF, 0x808080FF]);
-
-    await goToTab("two");
-    changePalette("shop", () => regild(0x404040FF));
-
-    expect(strips(findWork("one")?.document.history.present.state)).toEqual([0x000000FF, 0x202020FF, 0x404040FF]);
   });
 
   it("should follow it still from a prefab that is made of it, and its copies with it", async () => {

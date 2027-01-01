@@ -15,10 +15,14 @@ import CanvasSettings from "../../components/settings/canvas-settings/CanvasSett
 import EditorSettings from "../../components/settings/editor-settings/EditorSettings.tsx";
 import { TooltipProvider } from "../../components/ui/tooltip.tsx";
 import { useExportStore } from "../../state/export.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { nest } from "../../test/groups.ts";
 import { fillDocument, readTextDraw, toRows } from "../../test/menu.ts";
 import { keepPalettes, SHOP } from "../../test/palettes.ts";
+import { editCopies } from "../../test/prefabs.ts";
+import { editPrefabAlone, makeCard } from "../../test/settings.ts";
 import { REFERENCE_LINKS } from "../consts/about.const.ts";
 import { BACKGROUND_OPTIONS } from "../consts/background.const.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
@@ -34,6 +38,7 @@ import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { EProperty } from "../enums/property.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
+import { selectUnits, toGroupUnit } from "../group/unit.helper.ts";
 import { toPropertyControls } from "./property.helper.ts";
 import { listOwnItems, ROOT_PAGE } from "./root.helper.ts";
 
@@ -215,6 +220,28 @@ describe("everything the editor does and sets, in the command menu", () => {
     const found = SHOP.colors.map(({ name }) => toRows(ROOT_PAGE.list(name)).some(row => row.title === name && row.place === SHOP.name));
 
     expect(found, "the colors of the palettes are listed in core/command-menu/palette.helper.ts").toEqual([true, true]);
+  });
+
+  it("should have every setting of a prefab, by the name it has on the tab of the prefab and on a copy", () => {
+    const card = makeCard();
+    const names = card.document.settings?.map(({ name }) => name) ?? [];
+
+    /**
+     * @description
+     * List the settings the menu finds by their names
+     *
+     * @param place - Where it says they are
+     * @returns The names
+     */
+    const list = (place: string): ReadonlyArray<string> => names.filter(name => toRows(ROOT_PAGE.list(name)).some(row => row.title === name && row.place === place));
+
+    editPrefabAlone(card);
+    expect(list("Settings of this prefab"), "the settings of prefabs are listed in core/command-menu/given.helper.ts").toEqual(names);
+
+    useProjectStore.setState({ prefab: null });
+    editCopies(nest("other"), card, 0);
+    selectUnits([toGroupUnit("Card")]);
+    expect(list("Copy of Card")).toEqual(names);
   });
 
   it("should have every page the editor leads to", () => {

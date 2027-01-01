@@ -14,6 +14,7 @@ A sheet describes a document of `@satd/model`: TextDraws in draw order, each fie
 - [Properties](#properties)
 - [Named values](#named-values)
 - [Palettes](#palettes)
+- [Settings of a prefab](#settings-of-a-prefab)
 - [Arithmetic](#arithmetic)
 - [Groups](#groups)
 - [Copies of a prefab](#copies-of-a-prefab)
@@ -86,7 +87,7 @@ A comment is a blank. A `/*` that nothing closes runs to the end of its own line
 | ----------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Word        | A letter or `_`, then letters, digits, `_` and `-`                                           | Properties, keywords, color names, names                                                             |
 | Variable    | `$`, a letter or `_`, then letters, digits and `_`. Then a `.` and another such name, if any | A named value. No hyphen, so `($a-1)` is `$a` minus 1. With a `.`, a color of a [palette](#palettes) |
-| At-word     | `@` and a word                                                                               | `@group`, `@name` and `@palette`, the three there are                                                |
+| At-word     | `@` and a word                                                                               | `@group`, `@name`, `@palette` and `@settings`, the four there are                                    |
 | Number      | Digits, digits with a point and digits, or a point and digits                                | `320`, `0.48`, `.5`                                                                                  |
 | Color       | `#` and 3, 4, 6 or 8 hexadecimal digits, or `0x` and 8 of them                               | `#F2C14E`, `0x000000B4`                                                                              |
 | Text        | Between two double quotes, on one line                                                       | `"Welcome"`                                                                                          |
@@ -123,10 +124,12 @@ A text holds any character as it is, except a double quote, a backslash and a li
 
 ```text
 sheet       = { statement }
-statement   = name | definition | palette | group | rule
+statement   = name | definition | palette | settings | group | rule
 name        = "@name" TEXT end
 definition  = VARIABLE ":" value end
 palette     = "@palette" ( WORD | TEXT ) "{" { definition } "}"
+settings    = "@settings" "{" { setting } "}"
+setting     = VARIABLE ":" value { value } end
 group       = "@group" [ WORD | TEXT ] "{" { declaration | group | rule } "}"
 rule        = ( WORD | TEXT ) "{" { declaration } "}"
 declaration = WORD ":" value { [ "," ] value } end
@@ -143,13 +146,14 @@ unary       = { "-" | "+" } ( NUMBER | VARIABLE | "(" sum ")" )
 | `@name "Bank";`         | The name of the document. Left out, it is `""`                                                    |
 | `$gold: #F2C14E;`       | A [named value](#named-values)                                                                    |
 | `@palette Shop { ... }` | A [palette](#palettes): it draws nothing, and holds named colors that go on being followed        |
+| `@settings { ... }`     | The [settings of a prefab](#settings-of-a-prefab), which each copy of it can have its own of      |
 | `@group panel { ... }`  | A [group](#groups): it draws nothing, holds the rules in it together, and places and dresses them |
 | `title { ... }`         | A rule: one TextDraw, named `title`                                                               |
 | `color: $gold;`         | A declaration: one property of the block it stands in                                             |
 
 - Rules make TextDraws in the order they are written, the rules of a group where the group stands. That is the order of the document, which is draw order.
 - A rule holds declarations and nothing else. Only a group holds rules, and groups nest, 32 deep at most.
-- `@name`, a palette and a definition stand outside every block. In a palette stand the definitions of its colors, and nothing else.
+- `@name`, a palette, the settings and a definition stand outside every block. In a palette stand the definitions of its colors, in the settings those of each setting, and nothing else.
 - A declaration, a definition and `@name` are each on one line, from the first token to the end. Nothing runs over a line end: not a text, not a value, not parentheses.
 - The semicolon is CSS's, and the printer always writes it. A line end ends a declaration as well, so a semicolon forgotten at the end of a line is no problem. Several declarations share a line when semicolons part them: `resume { text: "Resume"; }`.
 - A comma between two values is allowed and means nothing: `position: 320, 200` is `position: 320 200`.
@@ -351,6 +355,46 @@ A palette that is not closed ends before the first line that is neither a defini
 | A canvas edit | Writes the name of the color something follows, or its value once it follows none. A palette that is changed is [written where it stands](#changing-the-palettes), with the names that go by it |
 | Ids           | None are written. A palette has the id its name gives, as [a TextDraw](#ids) has, and each of its colors that of its own name. An editor that knows others puts them in their place             |
 
+## Settings of a prefab
+
+A [prefab](#copies-of-a-prefab) can have things each copy of it has its own of: a color, a text or a number, such as how full a bar is. They are its settings. The text of a prefab has them in one block, and what takes one is written with its name.
+
+```text
+@settings {
+  $name: "Pistol";
+  $accent: $gold;
+  $stock: 80 0 100;
+}
+
+card_name {
+  text: $name;
+}
+
+card_price {
+  text: "$1,200";
+  color: $accent;
+}
+```
+
+- `@settings` has no name: a prefab has them once. A second block is read as more of the first.
+- A line is `$name: value;`. The value is a color, a text or a number, and that is what the setting is. A color can be one of a [palette](#palettes), and follows it, with an alpha of its own behind it if it has one.
+- The name is the id of the setting: letters, digits and `_`, and 31 characters at most. Everything that takes the setting goes by it, and the copies in every project as well.
+- What people call the setting comes of the id, as `$text_color` is Text color. Where it is called otherwise, that stands behind the value as a text: `$c2: #FFFFFFFF "Colour of the lid";`.
+- A number has the least and the most it can be behind it. They are what everything that takes it allows, and the editor writes them.
+- A setting can take its value from a name that stands above it, and is a setting of its own all the same.
+- `text`, `color`, `box-color` and `background-color` take one, and so does what something [ready-made](#what-comes-ready-made) is set to: `piece-settings: "full" $stock "color" $accent;`. Anywhere else, and in a sum, the name is the value and nothing more. So is it in a `text` that is the name of a sprite. With an alpha of its own behind it a color takes no setting, and follows the color of the palette alone.
+- A setting is meant before a named value that is called so, and before a color of a palette, which is written with the word of its palette in front then: `$Shop.gold`.
+- A named value outside the block that names one, as `$title: $accent;`, is that setting. What uses `$title` takes it. So does what has it from a group.
+- The block that is not closed ends as [a palette](#palettes) does.
+
+A document that is no prefab has no settings. An editor reads the block there as named values, and leaves it where it is.
+
+| What          | Does                                                                                                                                                                                                                                                                 |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compiles to   | A setting of the document. What takes it has its value, with the setting it takes beside it                                                                                                                                                                          |
+| The printer   | Writes the block behind the palettes, and what takes one as its name                                                                                                                                                                                                 |
+| A canvas edit | Writes the name of the setting something takes, or its value once it takes none. A setting that is changed is written where it stands, a new one behind the one before it, and one that is gone goes with its line: what was written with its name is the value it had |
+
 ## Arithmetic
 
 ```text
@@ -493,6 +537,7 @@ What the group says:
 | `prefab-scale`    | Two floats | How many times as large as the prefab the copy is                                              | `1 1`                    |
 | `prefab-without`  | Parts      | The parts of the prefab that were taken out of the copy                                        | None                     |
 | `prefab-arranged` | One switch | Whether what is in the copy was put in another order than the prefab has, or into other groups | `false`                  |
+| `prefab-settings` | Settings   | What the copy was given for the [settings](#settings-of-a-prefab) of the prefab                | Each is as in the prefab |
 
 What the rules and the groups in it say:
 
@@ -504,6 +549,8 @@ What the rules and the groups in it say:
 - Each of these is of its own block. No rule has one from a group around it.
 - A part is a part of the nearest copy around it. Outside every copy a `part` says nothing, and so does one that a rule or a group above it in the same copy has.
 - A group that says it is a copy and has no part in it is a plain group of the document.
+- What a copy was given is written as the id of each setting and its value behind it: `prefab-settings: "accent" #E5484DFF "name" "Rifle" "stock" 10;`. A color can be one of a [palette](#palettes), with an alpha of its own behind it or without. The parts have the values by themselves, and nothing here knows which setting is for what: the editor does, and lays the copy out with them once one is typed over. One the prefab has no setting for stays there and does nothing, until the prefab has it again.
+- A number does not say of itself that it is a color. The printer is told by whoever knows the prefab, and writes a color for a number over 65535 where nobody does. Both are read as the same.
 - When a rule is changed on the canvas, what was changed is added to its `own` in the same step.
 - A version only says which of two is the later one. The same prefab can be in another version in another browser, or after it was changed and changed back, so the editor says that a prefab was changed since only where the copy would change with it.
 
@@ -596,15 +643,15 @@ The language reports the text and nothing else. A shadow of 300, a text of 900 b
 | `invalid-color`                  | Error    | `#12345`, `0xFF0000`                                                                                           | The value sets nothing                                                                                                        |
 | `invalid-text`                   | Error    | A text between single quotes                                                                                   | The value sets nothing                                                                                                        |
 | `invalid-statement`              | Error    | A line that starts no statement                                                                                | Skips the line                                                                                                                |
-| `invalid-name`                   | Error    | What stands before a `{` is not one word or one text. A color of a palette whose name is too long or has a `.` | Makes the rule all the same, named by what stands there. A group or a palette is read with no name, and the color is not read |
+| `invalid-name`                   | Error    | What stands before a `{` is not one word or one text. A color of a palette or a setting whose name is too long or has a `.` | Makes the rule all the same, named by what stands there. A group or a palette is read with no name, and the color is not read |
 | `expected-colon`                 | Error    | A property or a variable with no `:` after it                                                                  | Skips the line                                                                                                                |
 | `expected-value`                 | Error    | No value where one must stand: after a colon, after `@name`, beside a comma, or where a second colon stands    | Goes on with what is there                                                                                                    |
-| `expected-block`                 | Error    | A `@group` or a `@palette` with no `{`                                                                         | Skips the line                                                                                                                |
+| `expected-block`                 | Error    | A `@group`, a `@palette` or a `@settings` with no `{`                                                         | Skips the line                                                                                                                |
 | `unclosed-block`                 | Error    | A `}` is missing                                                                                               | Closes the block where the next one starts                                                                                    |
 | `unexpected-close`               | Error    | A `}` that closes nothing                                                                                      | Skips it                                                                                                                      |
 | `missing-semicolon`              | Warning  | A second declaration starts on the same line with no `;` before it                                             | Reads both                                                                                                                    |
 | `unknown-at-rule`                | Error    | `@media`, `@import`, `@gruop`, an `@name` with a block                                                         | Reads one with a block as a group, and skips any other                                                                        |
-| `misplaced-statement`            | Error    | A declaration outside every block. A definition, `@name` or a palette inside one                               | Skips the line, or the palette                                                                                                |
+| `misplaced-statement`            | Error    | A declaration outside every block. A definition, `@name`, a palette or the settings inside one                 | Skips the line, or the block                                                                                                  |
 | `too-deep`                       | Error    | Groups or parentheses more than 32 deep                                                                        | Reads the group as one that gives nothing, or no value                                                                        |
 | `too-many`                       | Error    | A palette after the 64th. A color of one after the 256th                                                       | Reads none beyond that                                                                                                        |
 | `unknown-property`               | Error    | `colour`, `width`, `letterSize`                                                                                | The declaration sets nothing                                                                                                  |
@@ -612,7 +659,7 @@ The language reports the text and nothing else. A shadow of 300, a text of 900 b
 | `duplicate-property`             | Warning  | A property twice in one block                                                                                  | The later one counts                                                                                                          |
 | `unknown-variable`               | Error    | A `$name` that has no value: nothing defines it, or what defines it could not be read                          | The value sets nothing                                                                                                        |
 | `ambiguous-variable`             | Error    | A `$name` that is a color in more than one palette                                                             | The value sets nothing                                                                                                        |
-| `duplicate-definition`           | Warning  | A second `$name:` of one name, in one palette or outside all, or a second `@name`                              | The later one counts                                                                                                          |
+| `duplicate-definition`           | Warning  | A second `$name:` of one name, in one palette, among the settings or outside all, or a second `@name`          | The later one counts                                                                                                          |
 | `duplicate-id`                   | Error    | An `id` that a TextDraw above has                                                                              | The rule takes the id its name gives                                                                                          |
 | `unknown-function`               | Error    | `rgb(...)`, `calc(...)`, `var(...)`                                                                            | The value sets nothing                                                                                                        |
 | `wrong-value-count`              | Error    | `position: 320`, `shadow: 1 2`, `color: red 128`                                                               | Uses the values there are, and reads none too many                                                                            |
@@ -662,7 +709,7 @@ Any other unknown property, word, color name or variable that is within two chan
 6. The end of the text closes whatever is open. A `}` too many is skipped.
 7. A group that is still open at the end of the text is read a second time with indentation as a witness: it ends before the first rule or group that starts no further right than its own `@group`. So while the `}` of a group is being typed, the rules below it do not move and do not take its look. Text whose groups are all closed is never read by indentation, and a `}` that is there closes the innermost block that is open, wherever it stands.
 8. A named value whose definition has a problem is reported there, and again at each place that uses it.
-9. A palette that is not closed ends before the first line that is none of its colors, and a line of a closed one that is none is skipped.
+9. A palette that is not closed ends before the first line that is none of its colors, and a line of a closed one that is none is skipped. So it is with the settings of a prefab.
 10. An at-word that is none of the three and has a block is read as a group, so that a mistyped `@group` does not lose its rules. So is an `@name` that is given a block, which it does not take.
 
 ### Three broken sheets
@@ -748,8 +795,8 @@ The document has four TextDraws. The three rows are at 320 150, with a letter si
 
 `printSheet(document)` gives one text for one document. It has no options and reads nothing but the document.
 
-1. If the name of the document is not `""`: `@name "...";`, then a blank line. Then each palette, in the order of the document: `@palette`, its name and `{`, a line for each of its colors, and `}`, with a blank line after it.
-2. One rule for each TextDraw, in the order of the document, with one blank line between rules. No named value but those of the palettes, no arithmetic, no comment. What is in a group of the document stands in `@group name {` and `}`, indented by two spaces for each group around it, with a blank line before and after the group. A group with no name is `@group {`. No origin is written, and nothing a group shares.
+1. If the name of the document is not `""`: `@name "...";`, then a blank line. Then each palette, in the order of the document: `@palette`, its name and `{`, a line for each of its colors, and `}`, with a blank line after it. Then the settings, if there are any: `@settings {`, a line for each, and `}`, with a blank line after it.
+2. One rule for each TextDraw, in the order of the document, with one blank line between rules. No named value but those of the palettes and the settings, no arithmetic, no comment. What is in a group of the document stands in `@group name {` and `}`, indented by two spaces for each group around it, with a blank line before and after the group. A group with no name is `@group {`. No origin is written, and nothing a group shares.
 3. A rule is its name, a space and `{`, then its declarations, then `}`, each on a line of its own. A TextDraw with nothing to declare is `name {` and `}`.
 4. The name is written as it is when it is a word, and as a text otherwise. So is that of a palette.
 5. A declaration is indented by two spaces and written `property: value;`, with one space between values and no comma.
@@ -757,9 +804,9 @@ The document has four TextDraws. The three rows are at 320 150, with a letter si
 7. `id` is written only when it is not the id [the name gives](#ids), and is the first line of its block. What a [copy of a prefab](#copies-of-a-prefab) says comes next, a `part` before an `own`, and the version and the place of a copy always. What is [ready-made](#what-comes-ready-made) says what it is, its place, its screen and all of its settings always. A blank line follows what a group says of itself.
 8. A float is written by `formatFloat32` of the model: the shortest decimal that reads back as the same float32, with no exponent.
 9. A number is written as the shortest decimal that reads back as the same number, in full, with no exponent. Every zero is written `0`.
-10. A color is `#` and eight hexadecimal digits in upper case. One that follows a color of a palette is the name of that, with the word of its palette where another has the name too, and the alpha of its own behind it, if it has one. It is written also where it is the default. A switch is `true` or `false`, an alignment `left`, `center` or `right`, a scope `global` or `player`, and a font its digit.
+10. A color is `#` and eight hexadecimal digits in upper case. One that follows a color of a palette is the name of that, with the word of its palette where another has the name too, and the alpha of its own behind it, if it has one. It is written also where it is the default. So is a value that takes a setting, as the name of that. A switch is `true` or `false`, an alignment `left`, `center` or `right`, a scope `global` or `player`, and a font its digit.
 11. A text is written between double quotes. `"` and `\` get a backslash, and U+000A, U+000D and U+0009 are `\n`, `\r` and `\t`. The characters from U+0020 to U+007E and from U+00A1 to U+00FF, without U+00AD, are written as they are, which covers every letter the game's fonts have. Everything else is `\u{...}` in upper case with no zero in front: one escape for a code point, and one for half a surrogate pair that has no partner.
-12. Lines end in LF, and the text ends with one. A document with no name, no palette and no TextDraw is the empty text.
+12. Lines end in LF, and the text ends with one. A document with no name, no palette, no setting and no TextDraw is the empty text.
 
 The list of characters that are written as they are is fixed here and taken from no table of Unicode, so every engine prints the same bytes, and nothing invisible is ever in a printed sheet.
 
@@ -815,7 +862,7 @@ It checks the first promise itself, by parsing what it wrote. An edit that names
 
 | Effect     | When                                                                                                                                                                |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `detached` | A named value or arithmetic was replaced by the value itself, so that the place no longer follows the name. A color of a palette is none of these: it was let go of |
+| `detached` | A named value or arithmetic was replaced by the value itself, so that the place no longer follows the name. A color of a palette and a setting are none of these: it was let go of |
 | `adjusted` | A declaration was added or rewritten that no edit named, to keep a TextDraw as it was: an `id`, a place, a look its group gave it                                   |
 
 ### Setting a field
@@ -876,7 +923,6 @@ What is grouped, taken apart or put into another group on the canvas is written 
 - A group goes into another one as it is written. Its origin and what it shares go on to work, and are not rewritten.
 - A rule that leaves a group, or whose group is taken apart, says from then on what the group gave it: its place counted from what is around it now, and a line for each thing the group shared. Those lines are listed as `adjusted`.
 - A named value, and `@name`, stand outside every block. One that stands among the rules that are grouped goes above the group.
-- So does what stands among them outside every block and cannot be read, as it was typed: in the group a `}` too many would close it, and a line that was left behind such a `}` would be one the group shares.
 - Of what is ready-made only the settings that are others are written, each where it stands, and one that was not there behind the last. The line is written whole only where something in it cannot be read.
 - A rule that shares its line with something else gets a line of its own as it is grouped.
 
@@ -923,6 +969,15 @@ shop_title {
 ```
 
 `writeSheetPalettes` does all of that but the last, for an editor that writes many changes at a time.
+
+### Changing the settings
+
+`writeSheetSettingsBlock` brings the [settings](#settings-of-a-prefab) of a text to those of a document, in the same way and before the rules are looked at:
+
+1. A setting is changed where it stands: its value as it is written, after `0x` where it was, and the whole of its line where its name or its limits are others. The lines stay where they are when the order is another, and what stands in them trades places.
+2. One that is new goes in behind the one before it. The first brings the block with it, behind the last palette, or else under `@name`, or above everything. One that is gone goes with its line, and the last takes the block along.
+3. What is written with the name of one that is gone is what it was: the name of the color it followed, or its value. So is what is written with a name that a new one takes now, and that was a named value or a color of a palette.
+4. One that the document did not have before stays as it is written: nothing takes it yet, as while it is typed. But where it says just what a setting does that the text lacks, its name was typed over: the line has the id again, with what the setting is called then behind the value.
 
 ### The last resort
 
@@ -1005,6 +1060,7 @@ close {
 | `ESheetAtWord`      | The three at-words                                                                                             |
 | `printSheetPalette` | A palette to the lines of its block                                                                            |
 | `createSheetNamer`  | The palettes of a text to the names its colors are written with                                                |
+| `printSheetSettings` | The settings of a prefab to the lines of their block                                                          |
 | `nameSheetPalettes` | A document to the same one with its palettes under the ids their names give                                    |
 | `COLOR_NAMES`       | The color names and their colors                                                                               |
 | `SHEET_EXTENSION`   | `.tds`                                                                                                         |

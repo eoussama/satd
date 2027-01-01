@@ -1,6 +1,6 @@
 import type { EditorView } from "@codemirror/view";
 import type { TNullable } from "@eoussama/core";
-import type { ISheetChange, ISheetPalette, ISheetRange, TSheetProblemCode, TSheetProperty, TSheetScalar, TSheetValueKind } from "@satd/dsl";
+import type { ISheetChange, ISheetPalette, ISheetRange, ISheetSettings, TSheetProblemCode, TSheetProperty, TSheetScalar, TSheetValueKind } from "@satd/dsl";
 import type { ICopy, IDocument, IGroup, INamedColor, IPalette, IPiece, ITextDraw, TColor, TSeverity } from "@satd/model";
 
 import type { ICodeSpan } from "./code.type.ts";
@@ -51,7 +51,7 @@ export interface ISheetPlace extends ISheetRange {
 
   /**
    * @description
-   * The id it writes on a line of its own, though a rule above may have it, or null when it leaves it to its name
+   * The id it writes on a line of its own, or null when it leaves it to its name
    */
   readonly claim: TNullable<string>;
 
@@ -96,7 +96,7 @@ export interface ISheetCluster extends ISheetRange {
 
   /**
    * @description
-   * The id it writes, though a group above may have it, or null when it leaves its id to its name
+   * The id it writes, or null when it leaves its id to its name
    */
   readonly claim: TNullable<string>;
 
@@ -184,6 +184,12 @@ export interface ISheetHeld {
    * The color of a palette it is, by the ids the text gives those, left out for one that is of none
    */
   readonly named?: INamedColor;
+
+  /**
+   * @description
+   * The setting of a prefab it is, by its id, left out for one that is none
+   */
+  readonly setting?: string;
 }
 
 /**
@@ -262,7 +268,13 @@ export interface ISheetReading {
 
   /**
    * @description
-   * The statements outside every block that are neither a rule nor a group: the name of the document, the named values and the palettes
+   * The blocks of the settings of a prefab, in the order they are written. There is one unless the user wrote more, and none in most texts.
+   */
+  readonly settings: ReadonlyArray<ISheetSettings>;
+
+  /**
+   * @description
+   * The statements outside every block that are neither a rule nor a group: the name of the document, the named values, the palettes and the settings
    */
   readonly statements: ReadonlyArray<ISheetRange>;
 
@@ -350,7 +362,7 @@ export interface ISheetFrame {
 
   /**
    * @description
-   * Whether something is to be written into the part that follows a color of a palette, whose names it needs then
+   * Whether something is to be written into the part that follows a color of a palette or takes a setting, whose names it needs then
    */
   readonly isFollowing?: boolean;
 }
@@ -672,6 +684,12 @@ export interface ISheetKnowledge {
    * The palettes of the browser that the document does not have
    */
   readonly palettes: ReadonlyArray<IPalette>;
+
+  /**
+   * @description
+   * Whether the document is a prefab, whose text can have settings. It is none unless it is said.
+   */
+  readonly isPrefab?: boolean;
 }
 
 /**

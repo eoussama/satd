@@ -38,6 +38,17 @@ describe("a part of a text as a text of its own", () => {
     expect(createFragment(painted, null, "a { shadow: $row; }").source).toBe("  //\n$row: 18;\na { shadow: $row; }\n");
   });
 
+  it("should have the settings of a prefab where one is named or taken, each as it is held, with the palettes they follow", () => {
+    const block = "@palette Shop {\n  $gold: #F2C14EFF;\n}\n@settings {\n  $accent: $gold;\n  $bad: ;\n}\n$title: $accent;\n$row: 18;\na { }\n";
+    const held = "@palette Shop {\n$gold: #F2C14EFF;\n}\n@settings {\n$accent: $gold;\n$bad:;\n}\n";
+
+    expect(createFragment(readSheet(block), null, "a { color: $accent; }").source).toBe(`  //\n${held}a { color: $accent; }\n`);
+    expect(createFragment(readSheet(block), null, "a { color: $title; }").source).toBe(`  //\n${held}$title: $accent;\na { color: $title; }\n`);
+    expect(createFragment(readSheet(block), null, "a { }", { isFollowing: true }).source).toBe(`  //\n${held}a { }\n`);
+    expect(createFragment(readSheet(block), null, "a { shadow: $row; }").source).toBe("  //\n$row: 18;\na { shadow: $row; }\n");
+    expect(createFragment(readSheet("@settings { $a: 5 0 9; }\na { }"), null, "a { shadow: $a; }").source).toBe("  //\n@settings {\n$a: 5 0 9;\n}\na { shadow: $a; }\n");
+  });
+
   it("should have around it what it is to be written into with", () => {
     const { range, source } = createFragment(reading, null, "a { ", { indent: "    ", lent: "\n}" });
 

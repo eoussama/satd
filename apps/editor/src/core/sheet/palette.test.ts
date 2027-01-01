@@ -13,7 +13,7 @@ import { PALETTES_PART } from "../consts/part.const.ts";
 import { SHEET_PAUSE, SHEET_SETTLE } from "../consts/sheet.const.ts";
 import { EPaletteStanding } from "../enums/palette-standing.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
-import { changePalette, takeSharedPalettes } from "../palette/change.helper.ts";
+import { changePalette } from "../palette/change.helper.ts";
 import { listPalettes } from "../palette/list.helper.ts";
 import { watchPalettes } from "../palette/watch.helper.ts";
 import { findChange } from "./diff.helper.ts";
@@ -498,15 +498,8 @@ describe("the palettes of the text", () => {
       type("#F2C14EFF", "#112233");
       expect(shared()).toEqual([SHOP]);
       expect(standing()).toBe(EPaletteStanding.SHARED);
-      // Nor is the project brought back to what the browser has until then.
-      expect(takeSharedPalettes()).toBe(false);
       goTo("// Mine");
       expect(standing()).toBe(EPaletteStanding.SHARED);
-
-      // Once it has heard of it, what it had before that is another color as any other is.
-      usePaletteStore.getState().put("shop", SHOP);
-      expect(standing()).toBe(EPaletteStanding.OTHER);
-      usePaletteStore.getState().put("shop", regild(0x112233FF));
 
       // Another window gives it a color of its own while something is typed here.
       type("#112233", "#445566");

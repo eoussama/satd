@@ -1,9 +1,14 @@
 import type { ITypedAhead } from "../core/types/ahead.type.ts";
 
 import { useState } from "react";
-import { NOTHING_AHEAD } from "../core/ahead/ahead.helper.ts";
 
 
+
+/**
+ * @description
+ * Nothing typed yet
+ */
+const NOTHING: ITypedAhead = { text: "", rows: 0, isEntered: false };
 
 /**
  * @description
@@ -13,7 +18,7 @@ import { NOTHING_AHEAD } from "../core/ahead/ahead.helper.ts";
  * @returns What was typed since it was opened, and what takes what is typed
  */
 export function useTypedAhead(turn: number): readonly [ahead: ITypedAhead, setAhead: (ahead: ITypedAhead) => void] {
-  const [kept, setKept] = useState({ turn, ahead: NOTHING_AHEAD });
+  const [kept, setKept] = useState({ turn, ahead: NOTHING });
 
-  return [kept.turn === turn ? kept.ahead : NOTHING_AHEAD, ahead => setKept({ turn, ahead })];
+  return [kept.turn === turn ? kept.ahead : NOTHING, ahead => setKept({ turn, ahead })];
 }

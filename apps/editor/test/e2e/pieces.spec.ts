@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { openPawn, openText, readPawn } from "./helpers/code.helper.ts";
-import { canvasToWindow, property, readSteps, readTextDraws, tool } from "./helpers/document.helper.ts";
+import { canvasToWindow, property, readSteps, tool } from "./helpers/document.helper.ts";
 import { readNest, readUnits, setNest } from "./helpers/group.helper.ts";
 import { menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { pick, readFrame, readPieces } from "./helpers/piece.helper.ts";
@@ -299,26 +299,6 @@ test.describe("what comes ready-made", () => {
     await page.reload();
     await expect(tool(page, "Prefab")).toBeVisible();
     await expect.poll(async () => readPieces(page)).toEqual(before);
-  });
-
-  test("has corners with names of their own where several are made round at once, and is there once the editor is opened again", async ({ page }) => {
-    await pick(page, "rounded rectangle");
-    await page.keyboard.press("Enter");
-    await property(page, "Corner").fill("0");
-    await page.keyboard.press("Enter");
-    await pressOnCanvas(page, "ControlOrMeta+d");
-    await page.evaluate("window.__SATD__.document.getState().select([], window.__SATD__.document.getState().history.present.state.groups.flatMap(({ id, piece }) => piece === undefined ? [] : [id]))");
-    await property(page, "Corner").fill("8");
-    await page.keyboard.press("Enter");
-
-    const names = (await readTextDraws(page)).filter(({ name }) => name.startsWith("panel_")).map(({ id }) => id);
-
-    expect(names).toHaveLength(12);
-    expect(new Set(names).size).toBe(12);
-    await waitUntilSaved(page);
-    await page.reload();
-    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
-    expect((await readPieces(page)).map(({ values }) => values.corner)).toEqual([8, 8]);
   });
 
   test("tells a script how wide a bar is when it is full, and has the steps of a ring in one array", async ({ page }) => {

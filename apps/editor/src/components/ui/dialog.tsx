@@ -5,7 +5,6 @@ import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/core/utils/cn";
-import { usePopupFocus } from "@/hooks/popup-focus.hook";
 
 
 
@@ -47,16 +46,12 @@ function DialogContent({
   overlayClassName,
   overlayProps,
   showCloseButton = true,
-  initialFocus,
-  finalFocus,
   ...props
-}: Omit<DialogPrimitive.Popup.Props, "ref"> & {
+}: DialogPrimitive.Popup.Props & {
   overlayClassName?: string;
   overlayProps?: DialogPrimitive.Backdrop.Props;
   showCloseButton?: boolean;
 }) {
-  const focus = usePopupFocus(initialFocus, finalFocus);
-
   return (
     <DialogPortal>
       <DialogOverlay className={overlayClassName} {...overlayProps} />
@@ -67,7 +62,6 @@ function DialogContent({
           className,
         )}
         {...props}
-        {...focus}
       >
         {children}
         {showCloseButton && (

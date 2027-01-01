@@ -4,7 +4,7 @@ import type { TPieceKind, TPieceSetting } from "../enums/index.ts";
 import type { INamedColor, IPieceShape, TPieceSettingInfo, TPieceValue, TPieceValues } from "../types/index.ts";
 
 import { PIECE_SETTINGS } from "../consts/index.ts";
-import { EPieceValue } from "../enums/index.ts";
+import { EPieceSetting, EPieceText, EPieceValue } from "../enums/index.ts";
 import { isSameNamed } from "./palette.helper.ts";
 
 
@@ -19,6 +19,21 @@ import { isSameNamed } from "./palette.helper.ts";
  */
 export function findPieceSetting(kind: TPieceKind, key: TPieceSetting): TNullable<TPieceSettingInfo> {
   return PIECE_SETTINGS[kind].find(setting => setting.key === key) ?? null;
+}
+
+/**
+ * @description
+ * Check if something ready-made shows anything of one of its settings as it is set: a ring that says how full it is has no text of its own,
+ * and one that says nothing no color for that
+ *
+ * @param values - What it is set to
+ * @param key - The setting
+ * @returns True if it does, false otherwise
+ */
+export function isPieceSettingUsed(values: TPieceValues, key: TPieceSetting): boolean {
+  const said = values[EPieceSetting.TEXT_KIND];
+
+  return key === EPieceSetting.TEXT ? said === undefined || said === EPieceText.OWN : key !== EPieceSetting.TEXT_COLOR || said !== EPieceText.NONE;
 }
 
 /**

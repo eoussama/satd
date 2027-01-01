@@ -1,9 +1,14 @@
-import { createDocument, createTextDraw, EPieceKind, PIECE_SETTINGS, withNamedColor } from "@satd/model";
+import { createDocument, createTextDraw, EPieceKind, PIECE_SETTINGS, withGiven, withNamedColor } from "@satd/model";
+import { settleSettings } from "@satd/prefab";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { nest } from "../../test/groups.ts";
 import { follow, GILDED, keepPalettes, openPainted, SHOP } from "../../test/palettes.ts";
 import { editPiece } from "../../test/pieces.ts";
+import { editCopies, knowPrefabs } from "../../test/prefabs.ts";
+import { editPrefabAlone, makeCard } from "../../test/settings.ts";
 import { leaveFor } from "../../test/tabs.ts";
 import { followPieces } from "../piece/color.helper.ts";
 import { describeUse } from "./use.helper.ts";
@@ -43,6 +48,25 @@ describe("how often a color of a palette is used", () => {
     editPiece(EPieceKind.GRADIENT);
     followPieces({ action: "Paint", setting: PIECE_SETTINGS.gradient[0]! }, follow("gold"));
     expect(use("gold")).toBe("Used once here");
+  });
+
+  it("should be one for a setting of a prefab, whatever number of things takes it, and what is drawn of a copy", () => {
+    const card = makeCard();
+    const named = { ...card.document, palettes: [SHOP], settings: card.document.settings?.map(setting => setting.id === "accent" ? { ...setting, named: follow("gold") } : setting) };
+
+    editPrefabAlone({ ...card, document: settleSettings(card.document, named) });
+    expect(use("gold")).toBe("Used once here");
+
+    useProjectStore.setState({ prefab: null });
+    keepPalettes(SHOP);
+    knowPrefabs(card);
+    editCopies({ ...nest("other"), palettes: [SHOP] }, card, 0);
+    useDocumentStore.getState().change("Give", document => ({ ...document, groups: document.groups.map(group => group.copy === undefined ? group : { ...group, copy: withGiven(group.copy, "accent", { value: 0xF2C14EFF, named: follow("gold") }) }) }));
+
+    const drawn = useDocumentStore.getState().history.present.state.textdraws.filter(textdraw => textdraw.named?.color?.color === "gold");
+
+    expect(drawn.length).toBeGreaterThan(2);
+    expect(use("gold")).toBe(`Used ${drawn.length} times here`);
   });
 
   it("should tell of the other projects that are open where any of them uses it", () => {

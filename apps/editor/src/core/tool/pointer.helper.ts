@@ -36,9 +36,9 @@ import { getSelectedUnits, readUnitText, selectUnits, toUnitText } from "../grou
 import { readGuideList } from "../guide/change.helper.ts";
 import { findGuide } from "../guide/guide.helper.ts";
 import { findRuler } from "../guide/place.helper.ts";
-import { isSampleKey } from "../sample/tool.helper.ts";
 import { findHandleAt, HANDLE_CURSORS, toStageRect } from "../stage/handle.helper.ts";
 import { noteAltUsed } from "../utils/alt-key.ts";
+import { findCanvas } from "../utils/focus.ts";
 import { isMainHeld, isMainPress } from "../utils/press.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
 import { readViewMode } from "../view/mode.helper.ts";
@@ -245,6 +245,19 @@ function getToolCursor(tool: TNullable<TTool>, keys: IDragKeys): string {
  */
 function isHandHeld(event: PointerEvent): boolean {
   return event.pointerType === "touch" || event.pointerType === "pen";
+}
+
+/**
+ * @description
+ * Check if a key that is pressed is for the color picker: an arrow key or Enter, while the tool is taken up and the canvas has the keys
+ *
+ * @param event - The key going down
+ * @returns True if it is, false otherwise
+ */
+function isSampleKey(event: KeyboardEvent): boolean {
+  const { altKey, ctrlKey, isComposing, key, metaKey } = event;
+
+  return useToolStore.getState().tool === EStageTool.COLOR && (key.startsWith("Arrow") || key === "Enter") && !(altKey || ctrlKey || metaKey || isComposing) && document.activeElement === findCanvas();
 }
 
 /**
@@ -907,8 +920,8 @@ export function attachPointer(container: HTMLElement): () => void {
       }
     }
 
-    // They would move what is selected and edit it otherwise. While what reads the screen is on its way they are held for it, by what takes the tool up.
-    if (press === null && !event.isComposing && isSampleKey(event) && SAMPLE_PART.get() !== null) {
+    // They would move what is selected and edit it otherwise. They are kept from that also while what reads the screen is on its way.
+    if (press === null && isSampleKey(event)) {
       event.preventDefault();
       event.stopImmediatePropagation();
       SAMPLE_PART.get()?.pressSampleKey(event);

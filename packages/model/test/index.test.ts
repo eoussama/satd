@@ -1,4 +1,4 @@
-import type { IColorChannels, IColored, ICopy, IDocument, IGroup, IGroupMember, IIssue, IMemberKey, IMemberPlace, INamedChange, INamedColor, INamedPlace, IPalette, IPaletteColor, IParseProblem, IPicked, IPiece, IPieceChoiceSetting, IPieceColorSetting, IPieceNumberSetting, IPieceScreen, IPieceShape, IPieceTextSetting, IPreview, ISpriteText, ITextDraw, ITextDrawMember, IVector2, IVector3, TAlignment, TArrange, TColor, TColorField, TDocumentInit, TFont, TIssueCode, TKeyAction, TMember, TMemberKind, TNamedColors, TOwnField, TPieceDirection, TPieceKind, TPieceSetting, TPieceSettingInfo, TPieceText, TPieceValue, TPieceValueKind, TPieceValues, TPreviewFont, TScope, TSeverity, TSpriteFont, TSpriteLibrary, TTextDrawInit, TTextFont } from "../src/index.ts";
+import type { IColorChannels, IColored, ICopy, IDocument, IGroup, IGroupMember, IIssue, IMemberKey, IMemberPlace, INamedChange, INamedColor, INamedPlace, IPalette, IPaletteColor, IParseProblem, IPicked, IPiece, IPieceChoiceSetting, IPieceColorSetting, IPieceNumberSetting, IPieceScreen, IPieceShape, IPieceTextSetting, IPreview, ISetting, ISettingLimits, ISettingPlace, ISettingTaker, ISettingValue, ISpriteText, ITextDraw, ITextDrawMember, IVector2, IVector3, TAlignment, TArrange, TColor, TColorField, TDocumentInit, TFont, TIssueCode, TKeyAction, TMember, TMemberKind, TNamedColors, TOwnField, TPieceDirection, TPieceKind, TPieceSetting, TPieceSettingInfo, TPieceText, TPieceValue, TPieceValueKind, TPieceValues, TPreviewFont, TScope, TSettingField, TSettingKind, TSettingLinks, TSettingValues, TSeverity, TSpriteFont, TSpriteLibrary, TTextDrawInit, TTextFont } from "../src/index.ts";
 
 import { isObject } from "@eoussama/core";
 import { describe, expect, it } from "vitest";
@@ -52,6 +52,7 @@ describe("the model", () => {
       "EPieceText",
       "EPieceValue",
       "EScope",
+      "ESettingField",
       "ESeverity",
       "ESpriteLibrary",
       "MAX_GLOBAL_TEXTDRAWS",
@@ -73,38 +74,50 @@ describe("the model", () => {
       "bringPalettes",
       "canGroup",
       "changeInside",
+      "clampSetting",
       "createDocument",
       "createPieceValues",
       "createTextDraw",
       "dropLooseColors",
+      "dropLooseSettings",
+      "dropTakers",
       "dropUnusedPalettes",
       "findFreeColorName",
       "findPaletteColor",
       "findPickedMembers",
       "findPieceSetting",
+      "findSetting",
       "followAgain",
       "formatDecimalColor",
       "formatFloat32",
       "formatHexColor",
+      "getGiven",
       "getGroupDepth",
       "getMemberDepth",
       "getNamedColor",
+      "getSettingKind",
+      "getSettingLimits",
       "groupMembers",
       "isColorName",
       "isDrawnWith",
       "isHolder",
+      "isPieceSettingUsed",
       "isPieceValue",
       "isPreviewFont",
       "isSameNamed",
       "isSamePalette",
+      "isSameSettingValue",
+      "isSettingValue",
       "isSpriteFont",
       "isTextFont",
       "isTextSizePlace",
       "isVariableName",
+      "keepNamedColor",
       "listGroupTextDraws",
       "listGroupsAround",
       "listMemberTextDraws",
       "listNamed",
+      "listTakers",
       "lowerMembers",
       "lowerToBottom",
       "moveMembers",
@@ -134,17 +147,24 @@ describe("the model", () => {
       "toGroupMember",
       "toMembers",
       "toNamedColor",
+      "toSettingId",
+      "toSettingName",
+      "toTakenSettings",
       "toWrittenDocument",
       "ungroupMembers",
       "validateDocument",
       "validateName",
       "validateTextDraw",
       "withAlpha",
+      "withGiven",
       "withMembers",
       "withNamedColor",
       "withNamedSetting",
       "withPalette",
       "withPaletteColor",
+      "withPieceSetting",
+      "withSettings",
+      "withTextDrawSetting",
     ]);
   });
 
@@ -173,6 +193,11 @@ describe("the model", () => {
     expectType<IPieceShape>();
     expectType<IPieceTextSetting>();
     expectType<IPreview>();
+    expectType<ISetting>();
+    expectType<ISettingLimits>();
+    expectType<ISettingPlace>();
+    expectType<ISettingTaker>();
+    expectType<ISettingValue>();
     expectType<ISpriteText>();
     expectType<ITextDraw>();
     expectType<ITextDrawMember>();
@@ -200,6 +225,10 @@ describe("the model", () => {
     expectType<TPieceValues>();
     expectType<TPreviewFont>();
     expectType<TScope>();
+    expectType<TSettingField>();
+    expectType<TSettingKind>();
+    expectType<TSettingLinks>();
+    expectType<TSettingValues>();
     expectType<TSeverity>();
     expectType<TSpriteFont>();
     expectType<TSpriteLibrary>();

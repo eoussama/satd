@@ -1,6 +1,5 @@
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "@/core/utils/cn";
-import { usePopupFocus } from "@/hooks/popup-focus.hook";
 
 
 
@@ -19,16 +18,12 @@ function PopoverContent({
   side = "bottom",
   sideOffset = 4,
   anchor,
-  initialFocus,
-  finalFocus,
   ...props
-}: Omit<PopoverPrimitive.Popup.Props, "ref">
+}: PopoverPrimitive.Popup.Props
   & Pick<
     PopoverPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "anchor"
   >) {
-  const focus = usePopupFocus(initialFocus, finalFocus);
-
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Positioner
@@ -49,7 +44,6 @@ function PopoverContent({
             className,
           )}
           {...props}
-          {...focus}
         />
       </PopoverPrimitive.Positioner>
     </PopoverPrimitive.Portal>

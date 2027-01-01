@@ -27,8 +27,7 @@ import { tokenizeSheet } from "./token.helper.ts";
  * 1. What is gone is taken out. A group goes whole when every TextDraw in it is gone.
  * 2. A group that is taken apart loses its at-word, its declarations and its brace, and what is in it comes one step back to the left.
  * 3. What stands elsewhere is moved, a group with everything in it, and what is new is put in.
- * 4. A named value that would come to stand in a new group goes above it, and so does a closing brace too many, which would close it.
- *    A rule that shares its line gets a line of its own.
+ * 4. A named value that would come to stand in a new group goes above it, and a rule that shares its line gets a line of its own.
  * 5. A new group is written around what is in it, which goes one step to the right. A group that is called otherwise gets its new name.
  *
  * What the rules say is not looked at here. A rule that leaves a group or comes into one is brought to its TextDraw afterward (edit.helper.ts).
@@ -306,25 +305,25 @@ function make(work: IArranging, changes: ReadonlyArray<ISheetChange>): void {
 
 /**
  * @description
- * Take parts out of the text, each with the comment lines right above it. Of the blank lines around several that go together one stays.
+ * Take blocks out of the text, each with the comment lines right above it. Of the blank lines around several that go together one stays.
  *
  * @param work - The text that is arranged
- * @param ranges - Where the parts stand, none in another
- * @returns What to take out, and each part as it is written, both in the order of the text
+ * @param blocks - The blocks, none in another
+ * @returns What to take out, and each block as it is written
  */
-function takeRanges(work: IArranging, ranges: ReadonlyArray<ISheetRange>): readonly [gaps: Array<ISheetChange>, texts: Array<string>] {
+function takeBlocks(work: IArranging, blocks: ReadonlyArray<TBlock>): readonly [gaps: Array<ISheetChange>, texts: ReadonlyMap<TBlock, string>] {
   const { comments, text: source } = work;
-  const texts: Array<string> = [];
+  const texts = new Map<TBlock, string>();
   const gaps: Array<ISheetChange> = [];
   let current = source;
 
   // From the last to the first: each is taken out of the text as the ones after it leave it, and told as in the text there was.
-  for (const range of ranges.toSorted((first, second) => second.start - first.start)) {
-    const { change, text } = removeSheetRule(current, comments, range);
+  for (const block of blocks.toSorted((first, second) => second.at.start - first.at.start)) {
+    const { change, text } = removeSheetRule(current, comments, block.at);
     let { end } = change;
 
     // One that shares its line is given without what the line is indented by.
-    texts.push(change.start === range.start ? `${getIndent(source, range.start)}${text}` : text);
+    texts.set(block, change.start === block.at.start ? `${getIndent(source, block.at.start)}${text}` : text);
     current = `${current.slice(0, change.start)}${current.slice(change.end)}`;
 
     for (let gap = gaps.at(-1); gap !== undefined && end > gap.start; gap = gaps.at(-1)) {
@@ -335,22 +334,7 @@ function takeRanges(work: IArranging, ranges: ReadonlyArray<ISheetRange>): reado
     gaps.push({ start: change.start, end, text: "" });
   }
 
-  return [gaps.reverse(), texts.reverse()];
-}
-
-/**
- * @description
- * Take blocks out of the text, each with the comment lines right above it. Of the blank lines around several that go together one stays.
- *
- * @param work - The text that is arranged
- * @param blocks - The blocks, none in another
- * @returns What to take out, and each block as it is written
- */
-function takeBlocks(work: IArranging, blocks: ReadonlyArray<TBlock>): readonly [gaps: Array<ISheetChange>, texts: ReadonlyMap<TBlock, string>] {
-  const sorted = blocks.toSorted((first, second) => first.at.start - second.at.start);
-  const [gaps, texts] = takeRanges(work, sorted.map(({ at }) => at));
-
-  return [gaps, new Map(sorted.map((block, index) => [block, texts[index] ?? ""]))];
+  return [gaps.reverse(), texts];
 }
 
 /**
@@ -764,51 +748,8 @@ function findUnnamed(source: string, planned: ReadonlyArray<TSheetPlanned>, outl
 
 /**
  * @description
- * List what stands in a part of the text outside every block and says nothing, line by line, as a closing brace too many and what is left of a rule after it.
- * In a group it would say something: the brace would close it, and a declaration would be one it shares.
- * Only what is between the blocks there is looked at, which is next to nothing however long the text is.
- *
- * @param work - The text that is arranged, in which everything is found
- * @param part - The part of the text
- * @param statements - What stands outside every block and does say something
- * @returns Where it stands, in the order of the text
- */
-function listLoose(work: IArranging, part: ISheetRange, statements: ReadonlyArray<ISheetRange>): Array<ISheetRange> {
-  const { root, text: source } = work;
-  const known = [...statements, ...root.members.map(({ at }) => at)].filter(({ end, start }) => end > part.start && start < part.end).toSorted((first, second) => first.start - second.start);
-  const loose: Array<ISheetRange> = [];
-  let from = part.start;
-
-  for (const next of [...known, { start: part.end, end: part.end }]) {
-    let last: TNullable<{ readonly start: number; end: number }> = null;
-
-    for (const token of tokenizeSheet(source.slice(from, next.start)).tokens) {
-      const [start, end] = [from + token.start, from + token.end];
-
-      if (token.kind === ESheetTokenKind.COMMENT) {
-        continue;
-      }
-
-      if (last !== null && start <= findLineEnd(source, last.end)) {
-        last.end = end;
-      }
-      // A semicolon by itself is nothing wherever it stands.
-      else if (source.slice(start, end) !== ";") {
-        last = { start, end };
-        loose.push(last);
-      }
-    }
-
-    from = Math.max(from, next.end);
-  }
-
-  return loose;
-}
-
-/**
- * @description
- * Make room for the groups that are to be written: what they go around gets lines of its own, and what stands in no group goes above the group
- * it would come to stand in: a named value, a palette, the name of the document, and what cannot be read, as a closing brace too many, which would close it
+ * Make room for the groups that are to be written: what they go around gets lines of its own, and a named value, a palette or the name of the document,
+ * which stand in no group, go above the group they would come to stand in
  *
  * @param work - The text that is arranged
  * @param wraps - The groups that are to be written
@@ -824,7 +765,8 @@ function makeRoom(work: IArranging, wraps: ReadonlyArray<IWrap>): TNullable<bool
   }
 
   const { comments, ending, outline, text: source } = work;
-  const said = [...outline.definitions, ...outline.palettes, ...isNil(outline.name) ? [] : [outline.name]];
+  // One goes with the comment behind it.
+  const statements = [...outline.definitions, ...outline.palettes, ...outline.settings, ...isNil(outline.name) ? [] : [outline.name]].map(({ end, start }) => ({ start, end: isFreeRest(source.slice(end, findLineEnd(source, end))) ? findLineEnd(source, end) : end }));
   // The line is broken in the place of the blanks there, once between two groups that share it, and where one starts with another.
   const breaks = new Map<number, ISheetChange>();
 
@@ -848,15 +790,13 @@ function makeRoom(work: IArranging, wraps: ReadonlyArray<IWrap>): TNullable<bool
   const changes = [...breaks.values()];
 
   for (const { first, last } of changes.length > 0 ? [] : wraps.filter(({ depth }) => depth === 0)) {
-    const part = { start: findLineStart(source, findAttachedStart(source, comments, first.at.start)), end: last.at.end };
-    // One goes with the comment behind it.
-    const inside = [...said.filter(({ start }) => start >= part.start && start < part.end), ...listLoose(work, part, said)]
-      .map(({ end, start }) => ({ start, end: isFreeRest(source.slice(end, findLineEnd(source, end))) ? findLineEnd(source, end) : end }));
+    const top = findLineStart(source, findAttachedStart(source, comments, first.at.start));
+    const inside = statements.filter(({ start }) => start >= top && start < last.at.end).toSorted((one, other) => one.start - other.start);
 
     if (inside.length > 0) {
-      const [gaps, texts] = takeRanges(work, inside);
+      const removals = inside.map(statement => removeSheetRule(source, comments, statement));
 
-      changes.push({ start: part.start, end: part.start, text: `${texts.join(ending)}${ending}${ending}` }, ...gaps);
+      changes.push({ start: top, end: top, text: `${removals.map(({ text }) => text).join(ending)}${ending}${ending}` }, ...removals.map(({ change }) => change));
     }
   }
 
@@ -941,7 +881,7 @@ function writeGroups(work: IArranging, wraps: ReadonlyArray<IWrap>, unnamed: Rea
 /**
  * @description
  * Put the rules and the groups of a text where they are to stand, a pass over the text in each step, and leave everything else as it is written:
- * comments, blank lines, named values, palettes, and the origin and the shared declarations of every group that stays.
+ * comments, blank lines, named values, palettes, the settings of a prefab, and the origin and the shared declarations of every group that stays.
  * A rule that is planned and not written yet is written with nothing between its braces, and one that comes into a group or leaves one
  * keeps its lines: what each says is to be brought to its TextDraw afterward.
  * See "Groups on the canvas" in docs/dsl.md.

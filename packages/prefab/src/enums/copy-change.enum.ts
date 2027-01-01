@@ -27,6 +27,12 @@ export const ECopyChange = {
    * How large it is as a whole
    */
   SIZE: "size",
+
+  /**
+   * @description
+   * What it was given for a setting of the prefab. It is none that was made by hand, and is put back all the same.
+   */
+  SETTING: "setting",
 } as const;
 
 export type TCopyChange = (typeof ECopyChange)[keyof typeof ECopyChange];

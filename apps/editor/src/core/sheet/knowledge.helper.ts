@@ -6,6 +6,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useModelStore } from "../../state/model.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { getCustomName, toCustomLibrary } from "../custom/entry.helper.ts";
 import { readLibrary } from "../game/libraries.helper.ts";
 import { requestModelNames } from "../model/name.helper.ts";
@@ -68,7 +69,7 @@ export async function requestSprites(): Promise<void> {
  * the ones of the project, and what the user's own game calls the others, and the palettes of the browser that the project does not have.
  * What is not known of the user's game yet is asked for.
  *
- * @returns The textures, the models and the palettes
+ * @returns The textures, the models and the palettes, and whether the project is a prefab
  */
 export function readKnowledge(): ISheetKnowledge {
   const customs = useCustomStore.getState().customs.map(custom => ({ id: custom.model, name: getCustomName(custom) }));
@@ -83,5 +84,5 @@ export function readKnowledge(): ISheetKnowledge {
   // A library is known by the same name whatever its letter case, and is as the user's game has it where that is known.
   const read = new Set(own.map(sprite => sprite.toLowerCase()));
 
-  return { sprites: [...own, ...KNOWN_SPRITES.filter(sprite => !read.has(sprite.toLowerCase()))], models: [...customs, ...CATALOG_MODELS, ...names], palettes };
+  return { sprites: [...own, ...KNOWN_SPRITES.filter(sprite => !read.has(sprite.toLowerCase()))], models: [...customs, ...CATALOG_MODELS, ...names], palettes, isPrefab: useProjectStore.getState().prefab !== null };
 }

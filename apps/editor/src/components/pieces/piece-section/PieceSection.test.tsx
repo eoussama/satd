@@ -8,11 +8,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { selectUnits, toTextDrawUnit } from "../../../core/group/unit.helper.ts";
 import { useSelectedTextDraws } from "../../../hooks/selected-textdraws.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useProjectStore } from "../../../state/project.state.ts";
 import { usePropertiesStore } from "../../../state/properties.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { nest } from "../../../test/groups.ts";
 import { follow, keepPalettes, SHOP } from "../../../test/palettes.ts";
 import { editPiece, putPiece, readSaid, readTextDraw } from "../../../test/pieces.ts";
+import { editPrefabAlone, makeCard } from "../../../test/settings.ts";
 import SelectionProperties from "../../properties/selection-properties/SelectionProperties.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 
@@ -75,6 +77,19 @@ describe("the properties of what is ready-made", () => {
     expect(screen.getByRole("button", { name: "Ungroup" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Make a prefab" })).toBeDefined();
     expect(screen.queryByText(/Made for/)).toBeNull();
+  });
+
+  it("should have a button in a prefab beside each that lets every copy have its own, but for what is one of a few", () => {
+    const buttons = (): ReadonlyArray<string | null> => [...document.querySelectorAll("[data-slot=setting-button]")].map(button => button.getAttribute("aria-label"));
+
+    editPrefabAlone(makeCard());
+    render(<Selected />);
+    act(() => useDocumentStore.getState().select([], ["bar"]));
+    expect(rows()).toEqual(["Full", "Color", "Background", "Border", "Direction"]);
+    expect(buttons()).toEqual(["Each copy can have its own number: Stock", "Each copy can have its own color: Accent", "Let each copy have its own color: Background", "Let each copy have its own number: Border"]);
+
+    act(() => useProjectStore.setState({ prefab: null }));
+    expect(buttons()).toEqual([]);
   });
 
   it("should set a number, a color, a text and a direction, each as one step", () => {

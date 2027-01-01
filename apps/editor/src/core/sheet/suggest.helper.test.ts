@@ -16,12 +16,13 @@ const KNOWLEDGE = { sprites: ["LD_BEAT:chit", "hud:fist"], models: [{ id: 411, n
  *
  * @param text - The text, with a bar for the caret
  * @param isAsked - Whether the user asked for it, which only typing is unless given
+ * @param isPrefab - Whether it is the text of a prefab, which it is not unless given
  * @returns What it can go on with, or null, and what is typed of it already
  */
-function ask(text: string, isAsked: boolean = false): { options: ReadonlyArray<ISheetSuggestion>; labels: ReadonlyArray<string>; typed: string } | null {
+function ask(text: string, isAsked: boolean = false, isPrefab: boolean = false): { options: ReadonlyArray<ISheetSuggestion>; labels: ReadonlyArray<string>; typed: string } | null {
   const offset = text.indexOf("|");
   const source = text.replace("|", "");
-  const found = suggest(readSheet(source), source, offset, isAsked, KNOWLEDGE);
+  const found = suggest(readSheet(source), source, offset, isAsked, { ...KNOWLEDGE, isPrefab });
 
   return found === null ? null : { options: found.options, labels: found.options.map(option => option.label), typed: source.slice(found.from, offset) };
 }
@@ -62,6 +63,12 @@ describe("what the text can go on with", () => {
       expect(ask("@|")?.labels).toEqual(["@group", "@name", "@palette"]);
       expect(ask("@pal|")?.options.at(-1)).toMatchObject({ insert: "@palette \"\" {\n}", back: 5 });
     });
+
+    it("should be the settings besides in the text of a prefab, and nothing between their braces", () => {
+      expect(ask("@|", false, true)?.labels).toEqual(["@group", "@name", "@palette", "@settings"]);
+      expect(ask("@set|", false, true)?.options.at(-1)).toMatchObject({ insert: "@settings {\n}", back: 2 });
+      expect(ask("@settings {\n  a|\n}", false, true)).toBeNull();
+    });
   });
 
   describe("after a colon", () => {
@@ -79,6 +86,18 @@ describe("what the text can go on with", () => {
       expect(found?.options[3]).toEqual({ label: "aliceblue", color: 0xF0F8FFFF });
       expect(ask("$gold: gold; $row: 18;\na { shadow: $| }")).toMatchObject({ labels: ["$row"], typed: "$" });
       expect(ask("$side: left;\na { alignment: | }")?.labels).toContain("$side");
+    });
+
+    it("should be the settings of a prefab that are what it takes, before the named values, and for what is ready-made by what each is set to", () => {
+      const settings = "@settings { $accent: #F2C14E; $name: \"Pistol\"; $stock: 80 0 100; $bad: ; }\n$accent: 1; $row: 18;\n";
+
+      expect(ask(`${settings}a { color: $| }`)?.options[0]).toEqual({ label: "$accent", detail: "#F2C14EFF", color: 0xF2C14EFF });
+      expect(ask(`${settings}a { text: $| }`)?.labels).toEqual(["$name"]);
+      expect(ask(`${settings}a { shadow: $| }`)?.labels).toEqual(["$stock", "$row"]);
+      expect(ask(`${settings}@group b { piece-settings: "full" $| }`)?.options).toEqual([{ label: "$stock", detail: "Stock" }]);
+      expect(ask(`${settings}@group b { piece-settings: "color" $| }`)?.labels[0]).toBe("$accent");
+      expect(ask("@group b { piece-settings: \"full\" $| }")).toBeNull();
+      expect(ask("@palette Shop { $gold: red; }\n@settings { $gold: blue; }\na { color: $| }")?.labels.slice(0, 2)).toEqual(["$gold", "$Shop.gold"]);
     });
 
     it("should be the colors of the palettes for a color, each as it is written there with its palette beside it, and then those of the browser", () => {

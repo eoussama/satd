@@ -46,12 +46,8 @@ export function useVirtualList<T extends HTMLElement>(count: number, rowHeight: 
     }
   }, [count, rowHeight, overscan]);
 
-  const measureRef = useRef(measure);
-
   useLayoutEffect(() => {
     const scroller = ref.current;
-
-    measureRef.current = measure;
 
     if (scroller === null) {
       return;
@@ -69,13 +65,11 @@ export function useVirtualList<T extends HTMLElement>(count: number, rowHeight: 
     };
   }, [measure]);
 
-  // A browser tells of the scrolling only with the next frame. The row is there before that, for the key that comes next to find it.
   const reveal = useCallback((index: number): void => {
     const scroller = ref.current;
 
     if (scroller !== null) {
       scroller.scrollTop = getRevealScroll(scroller.scrollTop, scroller.clientHeight, rowHeight, index);
-      measureRef.current();
     }
   }, [rowHeight]);
 

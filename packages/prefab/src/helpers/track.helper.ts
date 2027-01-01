@@ -8,7 +8,8 @@ import { EOwnField, readHolders } from "@satd/model";
 import { createArrangement, findChanged } from "./compare.helper.ts";
 
 import { isCopy, listCopies } from "./copy.helper.ts";
-import { isSameValue } from "./field.helper.ts";
+import { isSameField, isSameValue } from "./field.helper.ts";
+import { isSameGiven, takeGiven } from "./given.helper.ts";
 import { tidyNumber } from "./place.helper.ts";
 import { findCommonMove } from "./version.helper.ts";
 
@@ -23,6 +24,9 @@ import { findCommonMove } from "./version.helper.ts";
  * - A field of a TextDraw that has another value is its own. A color that follows one of a palette is no other as that changes or goes, but as it is let go of.
  * - What was moved as a whole only stands elsewhere, and so does what is wrapped at a place of the canvas and goes along.
  * - A part that is gone was taken out, and parts in another order or in other groups were arranged.
+ * - What everything that takes a setting of the prefab was given alike is what the copy has for that setting, and no change by hand.
+ * - Where the copy says in the same step that it was given something else for a setting, as where a text is pasted over another, what the prefab comes to with that
+ *   is no change by hand, and all else is.
  * - What itself says how the copy stands to its prefab, as following it does, putting something back and scaling the copy as a whole, is left as it says.
  */
 
@@ -35,6 +39,34 @@ import { findCommonMove } from "./version.helper.ts";
  * @returns True if it has, or nobody knows, false otherwise
  */
 export type TIsPart = (copy: ICopy, part: string) => boolean;
+
+/**
+ * @description
+ * What is asked for as what was changed on copies is noted
+ */
+export interface ITracking {
+
+  /**
+   * @description
+   * Tells of a part something was, as the copy says it, whether the prefab has one by that. One it does not have, as while that is typed over,
+   * was none that can be missing. Every one is taken to be in it unless it is given.
+   */
+  readonly isPart?: TIsPart;
+
+  /**
+   * @description
+   * Finds the document of the prefab a copy is as, with what the copy was given for its settings, or null where nobody knows it or it has no settings.
+   * Nobody does unless it is given. What was changed on everything that takes a setting of it alike is what the copy has for that.
+   */
+  readonly toDocument?: (copy: ICopy, id: string) => TNullable<IDocument>;
+
+  /**
+   * @description
+   * Finds the same document with everything in it where the copy is to have it, and as large, for a copy that was given something for a setting in the same step
+   * as its TextDraws were changed. What they have from there nobody changed by hand. Nobody knows it unless it is given.
+   */
+  readonly toPlaced?: (copy: ICopy, id: string) => TNullable<IDocument>;
+}
 
 /**
  * @description
@@ -141,11 +173,12 @@ function findTracked(before: IDocument, after: IDocument): ReadonlyMap<string, I
  *
  * @param before - The document before
  * @param after - The document after
- * @param isPart - Tells of a part something was, as the copy says it, whether the prefab has one by that. One it does not have, as while that is typed over,
- * was none that can be missing. Every one is taken to be in it unless given.
+ * @param tracking - What tells of the prefabs of the copies
  * @returns The document after with that noted, which is the very one it was when there is nothing to note
  */
-export function trackCopies(before: IDocument, after: IDocument, isPart: TIsPart = () => true): IDocument {
+export function trackCopies(before: IDocument, after: IDocument, tracking: ITracking = {}): IDocument {
+  const { isPart = () => true, toDocument = () => null, toPlaced = () => null } = tracking;
+
   if (before === after || !after.groups.some(isCopy) || (before.textdraws === after.textdraws && before.groups === after.groups)) {
     return after;
   }
@@ -178,11 +211,25 @@ export function trackCopies(before: IDocument, after: IDocument, isPart: TIsPart
     const offset = isSaid || edited.length === 0 ? null : findCommonMove(pairs);
     const isShifted = offset !== null && !isSameValue(offset, { x: 0, y: 0 });
 
-    for (const pair of edited) {
-      const fields = findChanged(pair, isSaid, after.palettes).filter(field => !(isShifted && field === EOwnField.POSITION) && pair[1].own?.includes(field) !== true);
+    const place = isShifted ? { x: tidyNumber(copy.place.x + offset.x), y: tidyNumber(copy.place.y + offset.y) } : copy.place;
+    // Whoever has one take a setting from the prefab again brings its TextDraws to that as well.
+    const placed = edited.length === 0 || isSameGiven(copy, old) ? null : toPlaced({ ...copy, place }, id);
+    const meant = new Map(placed?.textdraws.map(textdraw => [textdraw.id, textdraw]));
+    const others = new Map(edited.flatMap((pair) => {
+      const [, { own = [], part = "" }] = pair;
+      const from = meant.get(part);
+      const fields = findChanged(pair, isSaid, after.palettes).filter(field => !(isShifted && field === EOwnField.POSITION) && !own.includes(field) && (from === undefined || !isSameField(pair[1], from, field)));
 
-      if (fields.length > 0) {
-        changed.set(pair[1].id, fields);
+      return fields.length === 0 ? [] : [[part, fields] as const];
+    }));
+    const document = others.size === 0 ? null : toDocument(copy, id);
+    const [given, byHand] = document === null ? [copy, others] : takeGiven(copy, others, pairs, document);
+
+    for (const [, { id: own, part = "" }] of byHand.size === 0 ? [] : edited) {
+      const fields = byHand.get(part);
+
+      if (fields !== undefined) {
+        changed.set(own, fields);
       }
     }
 
@@ -190,12 +237,12 @@ export function trackCopies(before: IDocument, after: IDocument, isPart: TIsPart
     const without = copy.without.some(part => parts.has(part)) || missing.length > 0 ? [...copy.without.filter(part => !parts.has(part)), ...missing] : copy.without;
     const isArranged = copy.isArranged || (!old.isArranged && isRearranged(pairs));
 
-    if (isShifted || without !== copy.without || isArranged !== copy.isArranged) {
+    if (isShifted || given !== copy || without !== copy.without || isArranged !== copy.isArranged) {
       copies.set(id, {
-        ...copy,
+        ...given,
         without,
         isArranged,
-        place: isShifted ? { x: tidyNumber(copy.place.x + offset.x), y: tidyNumber(copy.place.y + offset.y) } : copy.place,
+        place,
       });
     }
   }

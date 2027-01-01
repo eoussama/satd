@@ -78,3 +78,16 @@ export function readParts(document: Pick<IDocument, "groups" | "textdraws">): Re
 
   return parts;
 }
+
+/**
+ * @description
+ * Have a TextDraw be the part of a prefab it is there, with nothing of its own. Which settings of the prefab it takes is known there.
+ *
+ * @param textdraw - The TextDraw, as the prefab has it
+ * @returns The part
+ */
+export function toTextDrawPart(textdraw: ITextDraw): ITextDraw {
+  const { own: _own, settings: _settings, ...rest } = textdraw;
+
+  return { ...rest, part: textdraw.id };
+}

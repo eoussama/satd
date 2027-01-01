@@ -1,5 +1,3 @@
-import type { IPalette } from "@satd/model";
-
 import { canUndo } from "@satd/history";
 import { createDocument, withNamedColor } from "@satd/model";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -18,7 +16,6 @@ import { readWork } from "../tabs/work.helper.ts";
 import { changePalette } from "./change.helper.ts";
 import { followPalettes } from "./follow.helper.ts";
 import { changeHover, endHover, followHover, settleHover, settleKeptHover, settleOpenHover, showHover, toHoverFollowing } from "./hover.helper.ts";
-import { markWritten } from "./settle.helper.ts";
 import { describeUse } from "./use.helper.ts";
 import { watchPalettes } from "./watch.helper.ts";
 
@@ -110,100 +107,6 @@ describe("the hover color and the palettes", () => {
     followHover(follow("ink"));
     changePalette("shop", () => null);
     expect(read()).toEqual([0x10141FFF, null, []]);
-  });
-
-  it("should be free once its palette is taken out of the text, which is not brought back by it, and follow again once the text has that again", () => {
-    const type = (...palettes: ReadonlyArray<IPalette>): void => useDocumentStore.getState().change("Edit as text", (document) => {
-      const next = { ...document, palettes };
-
-      markWritten(next);
-
-      return next;
-    });
-
-    followHover(follow("gold"));
-    type();
-    expect(read()).toEqual([GOLD, null, []]);
-
-    // Whatever else is done to the palettes of the browser, it stays out.
-    changePalette("other", () => null);
-    keepPalettes(makePalette("bank", { mint: 1 }, "Bank"));
-    expect(read()).toEqual([GOLD, null, []]);
-    type(SHOP);
-    expect(read()).toEqual([GOLD, follow("gold"), ["Los Santos"]]);
-
-    type();
-    useDocumentStore.getState().undo();
-    expect(read()).toEqual([GOLD, follow("gold"), ["Los Santos"]]);
-    useDocumentStore.getState().redo();
-    expect(read()).toEqual([GOLD, null, []]);
-
-    // Picked again, it is there again.
-    followHover(follow("gold"));
-    expect(read()).toEqual([GOLD, follow("gold"), ["Los Santos"]]);
-  });
-
-  it("should leave a text its palette was taken out of without it, whichever way an undo or a redo comes there", () => {
-    const type = (name: string, ...palettes: ReadonlyArray<IPalette>): void => useDocumentStore.getState().change("Edit as text", (document) => {
-      const next = { ...document, name, palettes };
-
-      markWritten(next);
-
-      return next;
-    });
-    const { undo } = useDocumentStore.getState();
-    const without = [GOLD, null, []];
-    const withIt = [GOLD, follow("gold"), ["Los Santos"]];
-
-    followHover(follow("gold"));
-    type("Cut");
-    type("Cut, and on");
-    type("Pasted", SHOP);
-    expect(read()).toEqual(withIt);
-
-    undo();
-    expect(read()).toEqual(without);
-    undo();
-    expect(read()).toEqual(without);
-    undo();
-    expect(read()).toEqual(withIt);
-    useDocumentStore.getState().redo();
-    expect(read()).toEqual(without);
-  });
-
-  it("should not bring a palette back to the text that is taken out of it after the line of the color it follows was", () => {
-    const type = (...palettes: ReadonlyArray<IPalette>): void => useDocumentStore.getState().change("Edit as text", (document) => {
-      const next = { ...document, palettes };
-
-      markWritten(next);
-
-      return next;
-    });
-
-    followHover(follow("gold"));
-    type({ ...SHOP, colors: SHOP.colors.filter(({ id }) => id !== "gold") });
-    expect(read()).toEqual([GOLD, null, ["Los Santos"]]);
-    type();
-    expect(read()).toEqual([GOLD, null, []]);
-    type(SHOP);
-    expect(read()).toEqual([GOLD, follow("gold"), ["Los Santos"]]);
-  });
-
-  it("should have its palette in a document that was typed before it followed anything, and is gone back to", () => {
-    const type = (name: string): void => useDocumentStore.getState().change("Edit as text", (document) => {
-      const next = { ...document, name };
-
-      markWritten(next);
-
-      return next;
-    });
-
-    type("A");
-    type("B");
-    followHover(follow("gold"));
-    useDocumentStore.getState().undo();
-
-    expect(read()).toEqual([GOLD, follow("gold"), ["Los Santos"]]);
   });
 
   it("should follow again what an undo brings back, unless it is another color by then", () => {

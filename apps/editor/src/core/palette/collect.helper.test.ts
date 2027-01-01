@@ -1,13 +1,16 @@
 import type { IDocument, INamedColor } from "@satd/model";
 
 import { parseSheet } from "@satd/dsl";
-import { createDocument, createTextDraw, EFont, EPieceKind, listNamed, settleColors } from "@satd/model";
+import { createDocument, createTextDraw, EFont, EPieceKind, findSetting, listNamed, settleColors } from "@satd/model";
 import { describe, expect, it } from "vitest";
 import GUIDE from "../../../../../docs/ai.md?raw";
 
+import { useDocumentStore } from "../../state/document.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { follow, GILDED, SHOP } from "../../test/palettes.ts";
 import { putPiece } from "../../test/pieces.ts";
+import { editCopies, knowPrefabs } from "../../test/prefabs.ts";
+import { giveCopy, makeCard } from "../../test/settings.ts";
 import { collectColors, collectPalette, followColors, hasColors } from "./collect.helper.ts";
 import { settleAside } from "./settle.helper.ts";
 
@@ -103,6 +106,33 @@ describe("a palette of the colors a project has", () => {
     expect(followed.textdraws.filter(({ own }) => own !== undefined)).toEqual([]);
     expect(followed.textdraws.find(({ id }) => id === "button_fill")?.named).toEqual({ color: link("red", 0x80) });
     expect(followColors(followed, palette)).toBe(followed);
+  });
+
+  it("should have a setting of a prefab once, which follows then with everything that takes it, and have a copy say so of what it was given", () => {
+    const card = makeCard();
+
+    expect(collectColors(card.document)).toEqual([0xF2C14EFF]);
+
+    const palette = collectPalette(card.document, "Own");
+    const followed = settleAside(card.document, { ...followColors(card.document, palette), palettes: [palette] });
+    const link = { palette: palette.id, color: "yellow" };
+
+    expect(findSetting(followed, "accent")?.named).toEqual(link);
+    expect(followed.textdraws.filter(({ id }) => ["price", "bar_fill", "button_fill"].includes(id)).map(({ named, own }) => [named?.color, own])).toEqual([[link, undefined], [link, undefined], [link, undefined]]);
+    expect(followColors(followed, palette)).toBe(followed);
+
+    knowPrefabs(card);
+    editCopies(make({}), card, 0);
+    giveCopy("Card", "accent", 0xFF0000FF);
+
+    const red = collectPalette(useDocumentStore.getState().history.present.state, "Red");
+
+    useDocumentStore.getState().change("Make a palette", document => ({ ...followColors(document, red), palettes: [red] }));
+
+    const { groups, textdraws } = useDocumentStore.getState().history.present.state;
+
+    expect(groups.find(({ id }) => id === "Card")?.copy).toMatchObject({ values: { accent: 0xFF0000FF }, named: { accent: { palette: red.id, color: "red" } } });
+    expect(textdraws.filter(({ color }) => color === 0xFF0000FF).every(({ named, own }) => named?.color?.palette === red.id && own === undefined)).toBe(true);
   });
 
   it("should have the 24 that are used most, each under a name of its own", () => {

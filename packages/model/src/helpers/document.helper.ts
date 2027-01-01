@@ -1,16 +1,17 @@
 import type { TNonEmptyArray, TNullable, TResult, TValueOf } from "@eoussama/core";
 
-import type { TOwnField } from "../enums/index.ts";
-import type { ICopy, IDocument, IGroup, INamedColor, IPalette, IPaletteColor, IParseProblem, IPiece, IPreview, ITextDraw, IVector2, IVector3, TColor, TDocumentInit, TNamedColors } from "../types/index.ts";
+import type { TOwnField, TPieceSetting } from "../enums/index.ts";
+import type { ICopy, IDocument, IGroup, INamedColor, IPalette, IPaletteColor, IParseProblem, IPiece, IPreview, ISetting, ITextDraw, IVector2, IVector3, TColor, TDocumentInit, TNamedColors, TSettingLinks } from "../types/index.ts";
 
 import { isNil, isObject, tryCatchSync } from "@eoussama/core";
 
 import { DEFAULT_TEXTDRAW, DOCUMENT_VERSION, MAX_GROUP_DEPTH, MAX_PALETTE_COLORS, MAX_PALETTES, PIECE_SETTINGS, PIECE_VERSION } from "../consts/index.ts";
-import { EAlignment, EColorField, EFont, EOwnField, EPieceKind, EPieceValue, EScope } from "../enums/index.ts";
+import { EAlignment, EColorField, EFont, EOwnField, EPieceKind, EPieceValue, EScope, ESettingField } from "../enums/index.ts";
 import { DocumentError } from "../errors/index.ts";
 import { formatFloat32, toFloat32 } from "./float.helper.ts";
 import { dropLooseColors, findFreeColorName, isColorName, toColorName } from "./palette.helper.ts";
 import { createPieceValues, isPieceValue } from "./piece.helper.ts";
+import { dropLooseSettings, isSettingValue } from "./setting.helper.ts";
 import { createTextDraw } from "./textdraw.helper.ts";
 import { settleGroups } from "./tree.helper.ts";
 
@@ -22,7 +23,7 @@ import { settleGroups } from "./tree.helper.ts";
  * The document keeps its own lists, so adding to the ones it is created from leaves it alone.
  * Its groups are brought to the rules groups keep, as settleGroups does it.
  *
- * @param init - The name of the document, and its TextDraws, their groups and the palettes their colors follow if it has any
+ * @param init - The name of the document, and its TextDraws, their groups, the palettes their colors follow and its settings if it has any
  * @returns The document
  */
 export function createDocument(init: TDocumentInit): IDocument {
@@ -32,6 +33,7 @@ export function createDocument(init: TDocumentInit): IDocument {
     textdraws: [...(init.textdraws ?? [])],
     groups: [...(init.groups ?? [])],
     palettes: [...(init.palettes ?? [])],
+    ...(init.settings ?? []).length === 0 ? null : { settings: [...(init.settings ?? [])] },
   });
 }
 
@@ -61,7 +63,7 @@ function toWrittenMember<T extends IGroup | ITextDraw>(member: T): Omit<T, "grou
 
 /**
  * @description
- * Give a document as a value to write as JSON: what it says of groups and of palettes is left out where there is nothing to say.
+ * Give a document as a value to write as JSON: what it says of groups, of palettes and of settings is left out where there is nothing to say.
  * So a document without them is written as it was before there were any, and what reads documents and knows nothing of them
  * leaves out what is written of them and reads all the rest. The numbers are as the document holds them.
  *
@@ -69,13 +71,14 @@ function toWrittenMember<T extends IGroup | ITextDraw>(member: T): Omit<T, "grou
  * @returns The value, which readDocument reads the document from again
  */
 export function toWrittenDocument(document: IDocument): object {
-  const { groups, palettes, textdraws, ...fields } = document;
+  const { groups, palettes, settings = [], textdraws, ...fields } = document;
 
   return {
     ...fields,
     textdraws: textdraws.map(toWrittenMember),
     ...groups.length === 0 ? null : { groups: groups.map(toWrittenMember) },
     ...palettes.length === 0 ? null : { palettes },
+    ...settings.length === 0 ? null : { settings },
   };
 }
 
@@ -382,6 +385,26 @@ function readStrings(value: unknown, path: string, problems: Array<IParseProblem
 
 /**
  * @description
+ * Read what a copy of a prefab was given for the settings of that. Nothing of it is worth refusing a document for: what it has is there without it.
+ * Which settings there are is not known here, so each value that is one of any is taken.
+ *
+ * @param value - The values, each by the id of its setting
+ * @param links - What the colors among them follow
+ * @returns The two, each left out where there is nothing to it
+ */
+function readGiven(value: unknown, links: unknown): Pick<ICopy, "named" | "values"> {
+  const values = Object.entries(isObject(value) ? value : {}).filter(([, given]) => isSettingValue(EPieceValue.NUMBER, given) || isSettingValue(EPieceValue.TEXT, given));
+  const named = Object.entries(isObject(links) ? links : {}).flatMap(([setting, link]) => {
+    const read = values.some(([known, given]) => known === setting && isSettingValue(EPieceValue.COLOR, given)) ? readNamedColor(link) : undefined;
+
+    return read === undefined ? [] : [[setting, read] as const];
+  });
+
+  return { ...values.length === 0 ? null : { values: Object.fromEntries(values) as ICopy["values"] }, ...named.length === 0 ? null : { named: Object.fromEntries(named) } };
+}
+
+/**
+ * @description
  * Read which prefab a group is a copy of
  *
  * @param value - The value to read
@@ -390,7 +413,7 @@ function readStrings(value: unknown, path: string, problems: Array<IParseProblem
  * @returns What it says of that, with a stand-in for whatever in it is not what the format expects
  */
 function readCopy(value: unknown, path: string, problems: Array<IParseProblem>): ICopy {
-  const { isArranged, name, place, prefab, scale, version, without } = isObject(value) ? value : reject<Partial<Record<keyof ICopy, unknown>>>(problems, path, "an object", {});
+  const { isArranged, name, named, place, prefab, scale, values, version, without } = isObject(value) ? value : reject<Partial<Record<keyof ICopy, unknown>>>(problems, path, "an object", {});
 
   return {
     prefab: readString(prefab, `${path}.prefab`, problems),
@@ -400,7 +423,22 @@ function readCopy(value: unknown, path: string, problems: Array<IParseProblem>):
     scale: readVector2(scale, `${path}.scale`, problems),
     without: readStrings(without, `${path}.without`, problems),
     isArranged: readBoolean(isArranged, `${path}.isArranged`, problems),
+    ...readGiven(values, named),
   };
+}
+
+/**
+ * @description
+ * Read which settings of the prefab it is in something takes, in the same way: one that is not there, or not what it is said to be, is left out once all of the document is read
+ *
+ * @param value - The value to read
+ * @param fields - What can take one
+ * @returns The id of the setting each takes, or undefined where none does
+ */
+function readSettingLinks<T extends string>(value: unknown, fields: ReadonlyArray<T>): TSettingLinks<T> | undefined {
+  const links = isObject(value) ? fields.flatMap(field => typeof value[field] === "string" ? [[field, value[field]] as const] : []) : [];
+
+  return links.length === 0 ? undefined : Object.fromEntries(links) as TSettingLinks<T>;
 }
 
 /**
@@ -439,6 +477,8 @@ function readPiece(value: unknown): TNullable<IPiece> {
     return link === undefined ? [] : [[key, link] as const];
   });
 
+  const taken = readSettingLinks<TPieceSetting>(value.settings, settings.map(({ key }) => key));
+
   return !said.every(setting => isPieceValue(setting, values[setting.key]))
     ? null
     : {
@@ -451,6 +491,7 @@ function readPiece(value: unknown): TNullable<IPiece> {
         ...links.length === 0 ? null : { named: Object.fromEntries(links) },
         without,
         isArranged,
+        ...taken === undefined ? null : { settings: taken },
       };
 }
 
@@ -586,6 +627,33 @@ function readPaletteFields(value: unknown, path: string, problems: Array<IParseP
 
 /**
  * @description
+ * Read the settings of a prefab. They are optional, and nothing of them is worth refusing a document for: each that is none is left out, and so is one that has the id
+ * of one before it. What a number is kept within is not read, since it follows from what takes it.
+ *
+ * @param value - The value to read
+ * @returns The settings, those among them that nothing takes
+ */
+function readSettings(value: unknown): Array<ISetting> {
+  const ids = new Set<string>();
+
+  return (Array.isArray(value) ? value : []).flatMap((entry: unknown): Array<ISetting> => {
+    const { id, kind: said, name, named, value: given } = isObject(entry) ? entry : {};
+    const kind = ([EPieceValue.COLOR, EPieceValue.NUMBER, EPieceValue.TEXT] as const).find(known => known === said);
+    const link = kind === EPieceValue.COLOR ? readNamedColor(named) : undefined;
+
+    // The text of a prefab names a setting by its id, which has to be a name there.
+    if (kind === undefined || typeof id !== "string" || !isColorName(id) || typeof name !== "string" || ids.has(id) || !isSettingValue(kind, given)) {
+      return [];
+    }
+
+    ids.add(id);
+
+    return [{ id, name, kind, value: given, ...link === undefined ? null : { named: link } }];
+  });
+}
+
+/**
+ * @description
  * Read a palette from a value that stands by itself, such as one the browser keeps. It is read as one of a document is.
  *
  * @param value - The value to read
@@ -671,6 +739,7 @@ function readTextDraw(value: unknown, path: string, problems: Array<IParseProble
     selectable: readBoolean(value.selectable, `${path}.selectable`, problems),
     preview: readPreview(value.preview, `${path}.preview`, problems),
     named: readNamed(value.named),
+    settings: readSettingLinks(value.settings, Object.values(ESettingField)),
   });
 }
 
@@ -702,7 +771,7 @@ function readFields(value: unknown, problems: Array<IParseProblem>): IDocument {
     ? Array.from(value.textdraws, (textdraw: unknown, index) => readTextDraw(textdraw, `textdraws[${index}]`, problems, ids, depths))
     : reject(problems, "textdraws", "a list", []);
 
-  return dropLooseColors(createDocument({ name, textdraws, groups, palettes: readPalettes(value.palettes, problems) }));
+  return dropLooseSettings(dropLooseColors(createDocument({ name, textdraws, groups, palettes: readPalettes(value.palettes, problems), settings: readSettings(value.settings) })));
 }
 
 /**
@@ -728,6 +797,7 @@ function isNonEmpty<T>(items: Array<T>): items is TNonEmptyArray<T> {
  * Which prefab a group is a copy of, which part of it something is and what of it is its own are optional as well.
  * So is what a group is of what comes ready-made. One of which that says something that is not so is a plain group.
  * So are the palettes, and which color of them a color follows. The number of the color counts: what it is said to follow and does not is left out.
+ * So are the settings of a prefab, and what takes them. What something has counts there as well.
  * A position, a letter size, a text size, a rotation and a zoom are brought to the float32 nearest to what is
  * given, which is how the game holds them, so 0.48 is read as the same number a TextDraw is created with.
  * One too large for a float32 is refused. The whole numbers are read as they are given: the shadow, the outline,

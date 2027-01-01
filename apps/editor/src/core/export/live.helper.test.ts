@@ -9,7 +9,10 @@ import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { nest } from "../../test/groups.ts";
 import { GILDED, keepPalettes, regild, SHOP } from "../../test/palettes.ts";
+import { editCopies, knowPrefabs } from "../../test/prefabs.ts";
+import { giveCopy, makeCard } from "../../test/settings.ts";
 import { leaveFor } from "../../test/tabs.ts";
 import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES } from "../consts/export.const.ts";
 import { EPaletteColors } from "../enums/palette-colors.enum.ts";
@@ -198,6 +201,18 @@ describe("the code that follows the document", () => {
     vi.advanceTimersByTime(WRITING_DELAY);
 
     expect(shown()).toContain("// Hands\nt1 = ");
+  });
+
+  it("should say of a bar in a copy of a prefab what a script needs to move it, as of any other, with what the copy was given", () => {
+    knowPrefabs(makeCard());
+    editCopies(nest("other"), makeCard(), 0);
+    hold();
+    expect(shown()).toContain("// bar, 80% full. bar_fill is 72.667 wide when it is full");
+
+    giveCopy("Card", "stock", 20);
+    vi.advanceTimersByTime(FRAME);
+    expect(shown()).toContain("// bar, 20% full. bar_fill is 72.667 wide when it is full");
+    expect(useDocumentStore.getState().history.present.state.groups.some(({ piece }) => piece !== undefined)).toBe(false);
   });
 
   it("should follow what the colors of palettes are called, and what they come to, where they are written by their names", () => {

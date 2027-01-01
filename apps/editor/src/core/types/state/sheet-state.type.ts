@@ -58,18 +58,6 @@ export interface ISheetState {
 
   /**
    * @description
-   * How many characters of that stand behind the caret
-   */
-  behind: number;
-
-  /**
-   * @description
-   * Whether the keys went elsewhere after that was typed: it comes into the text all the same, and the field takes no keys then
-   */
-  isLeft: boolean;
-
-  /**
-   * @description
    * Begin with the text of a project that is opened, in place of the text there was
    *
    * @param kept - The text the project was kept with, or null for one that was kept with none
@@ -106,20 +94,13 @@ export interface ISheetState {
    * @description
    * Have the field of the text take the keys as soon as it is there
    *
-   * @param typed - All that was typed for it while it was on its way, what was typed before that unless given
-   * @param behind - How many characters of that stand behind the caret, none unless given
+   * @param typed - All that was typed for it while it was on its way, nothing unless given
    */
-  ask: (typed?: string, behind?: number) => void;
+  ask: (typed?: string) => void;
 
   /**
    * @description
-   * Take note that the keys went elsewhere before the field of the text was there. What was typed for it by then is typed there all the same.
-   */
-  letGo: () => void;
-
-  /**
-   * @description
-   * Take note that the field of the text is there, and has what was typed for it
+   * Take note that the field of the text has the keys, or that they went elsewhere before it was there
    */
   answer: () => void;
 }

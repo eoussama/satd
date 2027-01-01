@@ -94,15 +94,13 @@ export function findRings(textdraws: ReadonlyArray<ITextDraw>, groups: ReadonlyA
       return place === null ? [] : [{ textdraw, place }];
     });
 
-    // One that was locked as the ring was given fewer stays where it was, beyond those there are now.
-    const length = Math.max(countSteps(piece)[0], ...steps.map(({ place }) => place + 1));
     const scopes = new Set<TScope>(steps.map(({ textdraw }) => textdraw.scope));
     const [scope, ...others] = scopes;
     const [stem, ...stems] = new Set(steps.map(({ textdraw }) => textdraw.name.replace(/_?\d+$/, "")));
 
     return scope === undefined || others.length > 0
       ? []
-      : [{ group: id, name: stem === undefined || stem === "" || stems.length > 0 ? STEPS : stem, scope, length, places: new Map(steps.map(({ place, textdraw }) => [textdraw.id, place])) }];
+      : [{ group: id, name: stem === undefined || stem === "" || stems.length > 0 ? STEPS : stem, scope, length: countSteps(piece)[0], places: new Map(steps.map(({ place, textdraw }) => [textdraw.id, place])) }];
   });
 }
 

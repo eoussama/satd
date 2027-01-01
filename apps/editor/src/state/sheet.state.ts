@@ -12,7 +12,7 @@ import { create } from "zustand";
  * State management store for the text the document is written as.
  * It starts with a project that has none.
  */
-export const useSheetStore = create<ISheetState>((set, get) => ({
+export const useSheetStore = create<ISheetState>(set => ({
 
   /**
    * @description
@@ -58,24 +58,12 @@ export const useSheetStore = create<ISheetState>((set, get) => ({
 
   /**
    * @description
-   * How many characters of that stand behind the caret
-   */
-  behind: 0,
-
-  /**
-   * @description
-   * Whether the keys went elsewhere after that was typed
-   */
-  isLeft: false,
-
-  /**
-   * @description
    * Begin with the text of a project that is opened
    *
    * @param kept - The text the project was kept with, or null
    */
   open(kept: TNullable<string>): void {
-    set({ kept, said: null, typed: null, draft: null, note: null, caret: null, asked: null, behind: 0, isLeft: false });
+    set({ kept, said: null, typed: null, draft: null, note: null, caret: null, asked: null });
   },
 
   /**
@@ -114,31 +102,17 @@ export const useSheetStore = create<ISheetState>((set, get) => ({
    * @description
    * Have the field of the text take the keys as soon as it is there
    *
-   * @param typed - All that was typed for it while it was on its way, what was typed before that unless given
-   * @param behind - How many characters of that stand behind the caret, none unless given
+   * @param typed - All that was typed for it while it was on its way, nothing unless given
    */
-  ask(typed: string = get().asked ?? "", behind: number = 0): void {
-    set({ asked: typed, behind, isLeft: false });
+  ask(typed: string = ""): void {
+    set({ asked: typed });
   },
 
   /**
    * @description
-   * Take note that the keys went elsewhere before the field of the text was there. Where nothing was typed for it, it is asked for nothing anymore.
-   */
-  letGo(): void {
-    if (get().asked === "") {
-      get().answer();
-    }
-    else {
-      set({ isLeft: true });
-    }
-  },
-
-  /**
-   * @description
-   * Take note that the field of the text is there, and has what was typed for it
+   * Take note that the field of the text has the keys, or that they went elsewhere before it was there
    */
   answer(): void {
-    set({ asked: null, behind: 0, isLeft: false });
+    set({ asked: null });
   },
 }));

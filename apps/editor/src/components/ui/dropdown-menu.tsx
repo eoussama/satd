@@ -2,7 +2,6 @@ import type * as React from "react";
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
-import { keepTaken } from "@/core/dialog/focus.helper";
 import { cn } from "@/core/utils/cn";
 
 
@@ -21,7 +20,6 @@ function DropdownMenuContent({
   side = "bottom",
   sideOffset = 4,
   className,
-  finalFocus,
   ...props
 }: MenuPrimitive.Popup.Props
   & Pick<
@@ -44,7 +42,6 @@ function DropdownMenuContent({
             "z-50 max-h-(--available-height) min-w-48 overflow-x-hidden overflow-y-auto rounded-xl border border-edge bg-popover p-1 text-popover-foreground shadow-md outline-none",
             className,
           )}
-          finalFocus={keepTaken(finalFocus)}
           {...props}
         />
       </MenuPrimitive.Positioner>
@@ -64,7 +61,7 @@ function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       data-variant={variant}
       className={cn(
-        "group/dropdown-menu-item relative flex h-7 cursor-default items-center gap-2 rounded-md px-2 text-sm select-none highlight-frame data-highlighted:bg-accent data-highlighted:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/15 data-[variant=destructive]:data-highlighted:text-destructive-foreground data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([data-kind])]:text-muted-foreground data-highlighted:[&_svg:not([data-kind])]:text-accent-foreground data-[variant=destructive]:[&_svg:not([data-kind])]:text-current [&_svg:not([class*='size-'])]:size-4",
+        "group/dropdown-menu-item relative flex h-7 cursor-default items-center gap-2 rounded-md px-2 text-sm select-none highlight-frame data-highlighted:bg-accent data-highlighted:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/15 data-[variant=destructive]:data-highlighted:text-destructive-foreground data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([data-kind])]:text-muted-foreground data-highlighted:[&_svg:not([data-kind])]:text-accent-foreground [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}

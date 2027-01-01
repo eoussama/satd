@@ -6,7 +6,7 @@ import type { listMeantByHand } from "../piece/own.helper.ts";
 import type { IKnownPrefab, ILaidBy, IMeantCopy } from "../types/prefab.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
-import { EMemberKind, readHolders } from "@satd/model";
+import { EMemberKind, findSetting, readHolders } from "@satd/model";
 import { ECopyChange, isAhead, isBehind, listChanges, makeUnique, putBack, readParts } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
@@ -15,10 +15,11 @@ import { useViewStore } from "../../state/view.state.ts";
 import { getSelectedUnits } from "../group/unit.helper.ts";
 import { withoutByHand } from "../piece/own.helper.ts";
 import { switchProject } from "../project/manage.helper.ts";
-import { findPrefab, readUnlike, startTraces, updateHere } from "./follow.helper.ts";
+import { findPrefab, startTraces, updateHere } from "./follow.helper.ts";
 import { followIn } from "./naming.helper.ts";
 import { isPlaceable } from "./own.helper.ts";
 import { createScaler } from "./scale.helper.ts";
+import { readUnlike } from "./unlike.helper.ts";
 
 
 
@@ -127,16 +128,18 @@ export async function editOriginal(): Promise<boolean> {
 
 /**
  * @description
- * List what was changed on a copy, of the parts of it that are meant
+ * List what was changed on a copy, of the parts of it that are meant. What it was given for a setting the prefab has no longer is none that shows.
  *
  * @param document - The document
  * @param meant - The copy
  * @returns The changes. What is of the copy as a whole is only among them when all of it is meant.
  */
 export function listMeantChanges(document: IDocument, meant: IMeantCopy): ReadonlyArray<TCopyChanged> {
-  const { id, parts } = meant;
+  const { id, parts, prefab } = meant;
 
-  return listChanges(document, id).filter(change => parts === null || (change.kind === ECopyChange.FIELD && parts.has(change.part)));
+  return listChanges(document, id).filter(change => parts === null
+    ? change.kind !== ECopyChange.SETTING || findSetting(prefab.document, change.setting) !== undefined
+    : change.kind === ECopyChange.FIELD && parts.has(change.part));
 }
 
 /**
@@ -203,7 +206,8 @@ export function putBackOn(changed: ReadonlyArray<readonly [meant: IMeantCopy, ch
 
 /**
  * @description
- * Check if a lock keeps what was changed on a copy: a TextDraw that is locked keeps what it has of its own, and a copy with one in it its size and its order
+ * Check if a lock keeps what was changed on a copy: a TextDraw that is locked keeps what it has of its own, and a copy with one in it its size and its order.
+ * What a copy was given for a setting is of all of it, and is kept where all of it is locked.
  *
  * @param document - The document
  * @param group - The id of the group of the copy
@@ -218,7 +222,18 @@ function isKeptByLock(document: IDocument, group: string, change: TCopyChanged):
     return false;
   }
 
-  return change.kind === ECopyChange.FIELD ? locked.has(parts.get(change.part)?.id ?? "") : Array.from(parts.values()).some(({ id }) => locked.has(id));
+  const inside = Array.from(parts.values());
+
+  switch (change.kind) {
+    case ECopyChange.FIELD:
+      return locked.has(parts.get(change.part)?.id ?? "");
+
+    case ECopyChange.SETTING:
+      return inside.every(({ id }) => locked.has(id));
+
+    default:
+      return inside.some(({ id }) => locked.has(id));
+  }
 }
 
 /**
@@ -254,10 +269,38 @@ export function listMeantOwn(): ReadonlyArray<readonly [meant: IMeantCopy, chang
 
 /**
  * @description
+ * Turn copies of prefabs in the project that is on into plain groups that follow nothing. What is ready-made in the prefab is that in the group as well, with what the copy had.
+ *
+ * @param document - The document
+ * @param groups - The ids of their groups. One that is no copy of a prefab this browser has stays as it is.
+ * @returns The document, which is the very one it was where none of them is one
+ */
+export function unfollow(document: IDocument, groups: ReadonlyArray<string>): IDocument {
+  const meant = document.groups.filter(({ copy, id }) => groups.includes(id) && findPrefab(copy) !== null).map(({ id }) => id);
+
+  return meant.length === 0 ? document : makeUnique(document, meant, { toPrefab: findPrefab, following: followIn(document, createScaler(useGameStore.getState().data, useViewStore.getState().screen)) });
+}
+
+/**
+ * @description
+ * Have what is ready-made in the copies of prefabs say that it is, for whoever writes what a document has: a copy does not, since it follows the prefab,
+ * and a script that moves a bar has to know how wide that is when it is full all the same. Nothing else of the document is another.
+ *
+ * @param document - The document
+ * @returns The document, which is the very one it was where no copy has anything ready-made in it
+ */
+export function revealPieces(document: IDocument): IDocument {
+  const copies = document.groups.filter(({ copy }) => findPrefab(copy)?.document.groups.some(({ piece }) => piece !== undefined) === true);
+
+  return copies.length === 0 ? document : unfollow(document, copies.map(({ id }) => id));
+}
+
+/**
+ * @description
  * Turn the copies that are meant into plain groups that follow nothing, as one step. Nothing that is drawn changes.
  */
 export function makeMeantUnique(): void {
   const ids = readCopies().map(({ id }) => id);
 
-  useDocumentStore.getState().change(UNIQUE_LABEL, document => makeUnique(document, ids));
+  useDocumentStore.getState().change(UNIQUE_LABEL, document => unfollow(document, ids));
 }

@@ -2,9 +2,8 @@ import type { IDocument, ITextDraw } from "@satd/model";
 
 import type { ISheetReading, ISheetWritten } from "../types/sheet.type.ts";
 
-import { invariant } from "@eoussama/core";
 import { applySheetChanges, ESheetProperty, printSheet } from "@satd/dsl";
-import { createDocument, createTextDraw, EAlignment, groupMembers, settleColors } from "@satd/model";
+import { createDocument, createTextDraw, EAlignment, settleColors } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { applyChange, createDraw, drawChange, drawDocument, drawPalettes, PAINTED_SHEET, WRITTEN_SHEET } from "../../test/sheet.ts";
@@ -255,69 +254,6 @@ describe("writing a change of the canvas into the text", () => {
     expect(reprinted).toBe(true);
     expect(reading.source).toBe("@group {\n  a {\n    position: 0.0000001 0;\n  }\n}\n");
     expect(changes).toHaveLength(1);
-  });
-
-  it("should take in nothing but what is grouped where a brace is too many, and leave the text as it was typed", () => {
-    const reading = readSheet("// first\na { }\n}\n\n// second\nb { }\nc { }\n");
-    const [document] = toDocument(reading, "Untitled");
-    const written = writeSheet(reading, document, groupMembers(document, { groups: [], textdraws: ["a", "b"] }, { id: "g", name: "g" }), reading);
-
-    expect(written.reprinted).toBe(false);
-    expect(written.reading.source).toBe("}\n\n@group g {\n  // first\n  a { }\n\n  // second\n  b { }\n}\nc { }\n");
-    expect(written.reading).toEqual(readSheet(written.reading.source));
-  });
-
-  it("should leave each rule its id where one writes an id that a rule above it had, and that one is called otherwise or goes", () => {
-    const source = "// first\nrow { }\n\n// pasted\ncopy { id: \"row\"; shadow: 1; }\n";
-    const reading = readSheet(source);
-    const [document] = toDocument(reading, "Untitled");
-
-    expect(document.textdraws.map(({ id }) => id)).toEqual(["row", "copy"]);
-
-    const renamed = writeSheet(reading, document, { ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "row" ? { ...textdraw, id: "title", name: "title" } : textdraw) }, reading);
-
-    expect(renamed.reprinted).toBe(false);
-    expect(renamed.reading.source).toBe("// first\ntitle { }\n\n// pasted\ncopy { id: \"copy\"; shadow: 1; }\n");
-    expect(renamed.reading).toEqual(readSheet(renamed.reading.source));
-
-    const removed = writeSheet(reading, document, { ...document, textdraws: document.textdraws.slice(1) }, reading);
-
-    expect(removed.reprinted).toBe(false);
-    expect(removed.reading).toEqual(readSheet(removed.reading.source));
-    expect(removed.reading.textdraws.map(({ id }) => id)).toEqual(["copy"]);
-  });
-
-  it("should not go by what a rule was where the id it writes is told by a named value, or is given to one above it", () => {
-    // The last writes an id that was not refused but cannot be read.
-    for (const source of ["$id: \"row\";\nrow { }\ncopy { id: $id; }\n", "row { }\nrow { }\ncopy { id: \"title\"; }\n", "row { id: \"row\":; }\n"]) {
-      const reading = readSheet(source);
-      const [document] = toDocument(reading, "Untitled");
-      const [first, ...others] = document.textdraws;
-
-      invariant(first !== undefined, "the text has a rule");
-
-      const after = { ...document, textdraws: [{ ...first, id: "title", name: "title" }, ...others.map(textdraw => textdraw.id === "title" ? { ...textdraw, id: "copy" } : textdraw)] };
-      const written = writeSheet(reading, document, after, reading);
-
-      expect(written.reading).toEqual(readSheet(written.reading.source));
-      expect(isSaid(written.reading, after)).toBe(true);
-    }
-  });
-
-  it("should print all of the text anew when what moves away leaves the braces of others to close something else", () => {
-    // The rule that was pasted into the other one closed it. Without it the brace at the end of that one closes it again, and no longer the group.
-    const reading = readSheet("@group g {\n  a { tex\nnew { }\nt: \"A\"; }\n  b { }\n}\nc { }\n");
-    const [document] = toDocument(reading, "Untitled");
-    const [first, second, ...others] = document.textdraws;
-
-    invariant(first !== undefined && second !== undefined, "the text has the two rules");
-    expect(document.textdraws.map(textdraw => [textdraw.id, textdraw.group])).toEqual([["a", "g"], ["new", "g"], ["b", null], ["c", null]]);
-
-    const after = { ...document, textdraws: [second, first, ...others] };
-    const written = writeSheet(reading, document, after, reading);
-
-    expect(written.reprinted).toBe(true);
-    expect(isSaid(readSheet(written.reading.source), after)).toBe(true);
   });
 
   it("should say the document it is given and leave the rest as it was typed, whatever is done to it and however broken it is", () => {

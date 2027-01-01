@@ -2,7 +2,6 @@ import type { TNullable } from "@eoussama/core";
 import type { ComponentType, JSX } from "react";
 
 import { createElement, useEffect, useState } from "react";
-import { flushSync } from "react-dom";
 import { SAMPLE_PART } from "../../../core/consts/part.const.ts";
 import { EStageTool } from "../../../core/enums/stage-tool.enum.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
@@ -21,9 +20,7 @@ function ColorTool(): TNullable<JSX.Element> {
   const [lens, setLens] = useState<TNullable<ComponentType>>(() => SAMPLE_PART.get()?.default ?? null);
 
   useEffect(() => {
-    // It is there before the keys that waited for it are pressed.
-    // eslint-disable-next-line react/dom-no-flush-sync
-    void SAMPLE_PART.arrival.then(part => flushSync(() => setLens(() => part.default)));
+    void SAMPLE_PART.arrival.then(part => setLens(() => part.default));
   }, []);
 
   return isOn && lens !== null ? createElement(lens) : null;
