@@ -6,6 +6,12 @@ import type { TPopupFocus, TPopupWay } from "../types/focus.type.ts";
 
 /**
  * @description
+ * What opens over the editor and is given the focus as it does: a dialog, what opens beside a field, and the picker beside the toolbox
+ */
+export const POPUP = ":is([data-slot=dialog-content], [data-slot=popover-content], [data-slot=tool-picker])";
+
+/**
+ * @description
  * Find what a dialog, or what opens beside a field, gives the focus to as it opens: whatever in it is marked with `data-first-focus`.
  * A button or a field with `autoFocus` takes the focus before the dialog has noted where it was, and the focus would be lost as the dialog closes.
  *
@@ -13,7 +19,7 @@ import type { TPopupFocus, TPopupWay } from "../types/focus.type.ts";
  */
 export function findFirstFocus(): HTMLElement | true {
   // One dialog can take the place of another, which is still there for a moment as it fades.
-  return document.querySelector<HTMLElement>(":is([data-slot=dialog-content], [data-slot=popover-content])[data-open] [data-first-focus]:not(:disabled)") ?? true;
+  return document.querySelector<HTMLElement>(`${POPUP}[data-open] [data-first-focus]:not(:disabled)`) ?? true;
 }
 
 /**

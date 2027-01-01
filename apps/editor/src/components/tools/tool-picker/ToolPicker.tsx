@@ -11,6 +11,7 @@ import { KINDS } from "../../../core/consts/kind.const.ts";
 import { MODELS_PART, PREFABS_PART, SPRITES_PART } from "../../../core/consts/part.const.ts";
 import { MODEL_SEARCH, PREFAB_SEARCH, SPRITE_SEARCH } from "../../../core/consts/picker.const.ts";
 import { PICKER_TITLES } from "../../../core/consts/tool.const.ts";
+import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
 import { readPickedPrefab } from "../../../core/prefab/pick.helper.ts";
 import { carryTool } from "../../../core/tool/carry.helper.ts";
@@ -138,6 +139,7 @@ function ToolPicker(): JSX.Element {
         alignOffset={40}
         aria-label={PICKER_TITLES[kind]}
         data-slot="tool-picker"
+        initialFocus={findFirstFocus}
         finalFocus={false}
         // It gets lower with the window for that, down to where too little of what there is to pick would show. In one lower still it lies over the tabs, all of it on the screen.
         className="h-140 max-h-[min(var(--available-height),max(--spacing(72),calc(100dvh-5.75rem)))] w-87 overflow-hidden p-0"

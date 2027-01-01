@@ -24,6 +24,12 @@ describe("what a dialog gives the focus to first", () => {
     expect(findFirstFocus()).toBe(document.querySelector("[data-first-focus]"));
   });
 
+  it("should be what is marked in the picker beside the toolbox", () => {
+    document.body.innerHTML = "<div data-slot=\"tool-picker\" data-open><button>Close</button><input data-first-focus></div>";
+
+    expect(findFirstFocus()).toBe(document.querySelector("input"));
+  });
+
   it("should be left to the dialog when nothing is marked, or what is cannot have the focus", () => {
     expect(findFirstFocus()).toBe(true);
 

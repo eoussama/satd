@@ -133,7 +133,7 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
 
                 <Input
                   ref={inputRef}
-                  autoFocus
+                  data-first-focus
                   type="search"
                   aria-label={PREFAB_SEARCH.label}
                   placeholder={PREFAB_SEARCH.placeholder}
