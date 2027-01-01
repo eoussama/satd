@@ -237,6 +237,8 @@ The editor colors a word by the tokens around it, and holds every other letter t
 | A token before a word that does not fit stays on the line before | The nearest there is: the first word of a line that wrapped has every plain color, and only some lighter ones     |
 | `~k~` is a key wherever it stands in a text with a key in it     | Nothing at all where a single `k` would stand between two tokens there                                             |
 
+Where a letter outside of the word cannot keep its color, for either of the two reasons in the table, the editor says so before the word is colored. A lighter color that no letter of the word can have where it stands is passed by.
+
 The distance that tells which color looks most like another is taken in Oklab. Another hue counts four times as much in it as another lightness, so a gray goes to white or to black, and not to a green that is as light as it is.
 
 ### When the rest of the text is lost
