@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { useModelStore } from "../../state/model.state.ts";
 import { createRecordingContext } from "../../test/context.ts";
+import { sides } from "../../test/frame.ts";
 import { nest } from "../../test/groups.ts";
 import { layOut } from "../../test/layout.ts";
 import { putPiece } from "../../test/pieces.ts";
@@ -72,14 +73,14 @@ function paint(painted: IContentFrame, isOutlined?: (id: string) => boolean): Ar
 
 /**
  * @description
- * Pick the rectangles a painting filled in the color of the outlines, at one opacity
+ * Pick the lines along the sides of the rectangles a painting drew in the color of the outlines, at one opacity
  *
  * @param calls - The calls of the painting
  * @param alpha - The opacity: 1 for a box or a picture, 0.5 for the rectangle around a line of text
- * @returns The rectangles, each as x, y, width and height
+ * @returns The lines, each as x, y, width and height
  */
-function rects(calls: ReadonlyArray<IContextCall>, alpha: number = 1): Array<ReadonlyArray<unknown>> {
-  return calls.filter(call => call.method === "fillRect" && call.state.fillStyle === "outline" && call.state.globalAlpha === alpha).map(call => call.args);
+function rects(calls: ReadonlyArray<IContextCall>, alpha: number = 1): Array<ReadonlyArray<number>> {
+  return sides(calls.filter(({ state }) => state.globalAlpha === alpha), "outline");
 }
 
 /**
@@ -279,7 +280,7 @@ describe("the outline painter", () => {
       // The sprite, the box and the line of the text. Each is stroked along the middle of the lines that lie over it.
       expect(calls.filter(call => call.method === "rect")).toHaveLength(3);
       expect(numbers(calls.find(call => call.method === "rect"))).toEqual([100.5, 100.5, 63, 63]);
-      expect(calls.indexOf(shade ?? calls[0]!)).toBeLessThan(calls.findIndex(call => call.method === "fillRect"));
+      expect(calls.indexOf(shade ?? calls[0]!)).toBeLessThan(calls.findIndex(call => call.method === "strokeRect"));
     });
 
     it("should write every word in the color of text, over a dark edge of its own", () => {
@@ -606,7 +607,7 @@ describe("the outline painter", () => {
     it("should be a dot where it is when the game draws nothing of it", () => {
       const empty = createTextDraw({ id: "e", name: "Empty", text: "", position: { x: 100, y: 100 } });
 
-      expect(rects(paint(frame([empty])))).toEqual([[100, 100, 1, 1], [100, 100, 1, 1], [100, 100, 1, 1], [100, 100, 1, 1]]);
+      expect(rects(paint(frame([empty])))).toEqual([[100, 100, 1, 1]]);
     });
   });
 
@@ -671,17 +672,24 @@ describe("the outline painter", () => {
     });
 
     it("should be a single line for a rectangle that has no width", () => {
-      const [top, , left] = rects(paint(frame([{ ...SPRITE, textSize: { x: 0, y: 64 } }])));
+      expect(rects(paint(frame([{ ...SPRITE, textSize: { x: 0, y: 64 } }])))).toEqual([[100, 100, 1, 64]]);
+      expect(rects(paint(frame([{ ...SPRITE, textSize: { x: 64, y: 0 } }])))).toEqual([[100, 100, 64, 1]]);
+    });
 
-      expect(top).toEqual([100, 100, 1, 1]);
-      expect(left).toEqual([100, 100, 1, 64]);
+    it("should have let go of the diagonals of the pictures before it writes, since a browser takes a path along with each change of the scale", () => {
+      const calls = paint(frame([SPRITE, TEXT, { ...TEXT, id: "u", position: { x: 300, y: 300 } }]));
+      const first = calls.findIndex(call => call.method === "setTransform");
+      const path = calls.slice(0, first).filter(({ method }) => ["beginPath", "ellipse", "lineTo", "moveTo", "rect"].includes(method));
+
+      expect(calls.slice(0, first).some(({ method }) => method === "lineTo")).toBe(true);
+      expect(path.at(-1)?.method).toBe("beginPath");
     });
 
     it("should be in the order of the document, kind by kind: the rectangles, the quiet lines, what the lines say, what the pictures are of, the names", () => {
       const calls = paint(frame([{ ...SPRITE, textSize: { x: 200, y: 64 } }, { ...TEXT, position: { x: 300, y: 300 } }, { ...BOX, position: { x: 100, y: 300 }, textSize: { x: 250, y: 0 } }]));
       const at = (find: (call: IContextCall) => boolean): number => calls.findIndex(find);
-      const lastRect = calls.findLastIndex(call => call.method === "fillRect" && call.state.globalAlpha === 1);
-      const firstQuiet = at(call => call.method === "fillRect" && call.state.globalAlpha === 0.5);
+      const lastRect = calls.findLastIndex(call => call.method === "strokeRect" && call.state.globalAlpha === 1);
+      const firstQuiet = at(call => call.method === "strokeRect" && call.state.globalAlpha === 0.5);
       const stroke = at(call => call.method === "stroke");
       const said = at(call => call.method === "fillText" && call.state.fillStyle === "text");
       const caption = at(call => call.args[0] === "hud:radardisc");
@@ -736,15 +744,15 @@ describe("the outline painter", () => {
       const calls = paintPointed(change);
 
       expect(texts(calls, "hover").map(call => call.args[0])).toEqual(["Buy", SPRITE.text]);
-      expect(calls.filter(call => call.method === "fillRect" && call.state.fillStyle === "hover").map(call => call.args)[0]).toEqual([100, 100, 200, 1]);
+      expect(calls.filter(call => call.method === "strokeRect" && call.state.strokeStyle === "hover").map(call => call.args)).toEqual([[100.5, 100.5, 199, 63]]);
       expect(calls.filter(call => call.method === "stroke").at(-1)?.state.strokeStyle).toBe("hover");
     });
 
     it("should keep the color of its box, and of the quiet rectangle around its letters", () => {
-      const colors = paintPointed().filter(call => call.method === "fillRect").map(call => call.state.fillStyle);
+      const colors = paintPointed().filter(call => call.method === "strokeRect").map(call => call.state.strokeStyle);
 
-      // The four sides of the picture, those of the box, and those around the letters.
-      expect(colors).toEqual([...Array.from({ length: 4 }).fill("hover"), ...Array.from({ length: 8 }).fill("outline")]);
+      // The sides of the picture, those of the box, and those around the letters.
+      expect(colors).toEqual(["hover", "outline", "outline"]);
     });
 
     /**

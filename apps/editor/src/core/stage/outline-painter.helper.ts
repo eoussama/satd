@@ -608,20 +608,22 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
   /**
    * @description
-   * Draw the four sides of a rectangle as sharp lines inside its edges. One with no width or no height is a single line.
+   * Draw the four sides of a rectangle as sharp lines inside its edges, all at once: a screen full of TextDraws has thousands of them.
+   * One with no width or no height is a single line, which is filled, since a stroke would end short of it.
    *
-   * @param context - The context to draw on
+   * @param context - The context to draw on, which fills and strokes in the color of the lines, and strokes as thick as they are
    * @param rect - The rectangle, in whole device pixels
    * @param line - How thick the lines are, in device pixels
    */
   const strokeRect = (context: CanvasRenderingContext2D, rect: IRect, line: number): void => {
-    const width = Math.max(rect.width, line);
-    const height = Math.max(rect.height, line);
+    const { height, width, x, y } = rect;
 
-    context.fillRect(rect.x, rect.y, width, line);
-    context.fillRect(rect.x, rect.y + height - line, width, line);
-    context.fillRect(rect.x, rect.y, line, height);
-    context.fillRect(rect.x + width - line, rect.y, line, height);
+    if (width <= line || height <= line) {
+      context.fillRect(x, y, Math.max(width, line), Math.max(height, line));
+    }
+    else {
+      context.strokeRect(x + line / 2, y + line / 2, width - line, height - line);
+    }
   };
 
   /**
@@ -717,6 +719,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
     context.globalAlpha = STAGE_SHADE_ALPHA;
     context.strokeStyle = theme.shade;
     context.lineWidth = line * 3;
+    context.lineJoin = "round";
     context.beginPath();
 
     for (const [index, outline] of shown.entries()) {
@@ -857,13 +860,20 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
         const lines = isShaded ? colors.text : colors.outline;
 
+        const drawIn = (style: string): void => {
+          context.fillStyle = style;
+          context.strokeStyle = style;
+        };
+
         context.globalAlpha = 1;
-        context.fillStyle = lines;
+        context.lineWidth = line;
+        context.lineJoin = "miter";
+        drawIn(lines);
 
         for (const [index, outline] of shown.entries()) {
           if (outline.frame !== null && isDrawn(index) && !isJoined[index]) {
             if (tint !== undefined) {
-              context.fillStyle = outline.isPicture ? tint : lines;
+              drawIn(outline.isPicture ? tint : lines);
             }
 
             strokeRect(context, locate(outline.frame), line);
@@ -872,7 +882,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
         if (joined.length > 0) {
           context.strokeStyle = tint ?? lines;
-          context.lineWidth = line;
+          // What is round in it meets what is not at any angle.
+          context.lineJoin = "round";
           context.beginPath();
           joined.filter(({ members }) => members.some(isDrawn)).forEach(contour => traceLines(context, contour.lines, line));
           context.stroke();
@@ -880,9 +891,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
         // The rectangle around a line of text is quieter than a box, and so are the diagonals of a picture.
         context.globalAlpha = QUIET_ALPHA;
-        context.fillStyle = lines;
-        context.strokeStyle = tint ?? lines;
-        context.lineWidth = line;
+        context.lineJoin = "miter";
+        drawIn(lines);
         context.beginPath();
 
         for (const [index, outline] of shown.entries()) {
@@ -899,7 +909,10 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
           }
         }
 
+        context.strokeStyle = tint ?? lines;
         context.stroke();
+        // A browser takes the path it has along with each change of the scale, and every line of text below is one: that of a thousand pictures would cost more than the letters.
+        context.beginPath();
         context.globalAlpha = 1;
 
         // Every line is set in the one size the letters were measured at, with the canvas scaled to the size it shows at:
@@ -956,9 +969,11 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
             // The edge is drawn with the canvas scaled as well: it is kept to its width across letters that are stretched, and is a little thinner over them.
             const thickness = STAGE_SHADE_WIDTH * ratio / (scale * Math.max(1, Math.sqrt(squeeze)));
 
-            context.lineWidth = thickness;
-
             if (text.inks === null) {
+              if (isShaded) {
+                context.lineWidth = thickness;
+              }
+
               fill(own);
               write(context, text.text, 0, 0, isShaded);
 
