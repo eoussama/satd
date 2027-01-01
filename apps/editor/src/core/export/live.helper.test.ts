@@ -215,6 +215,17 @@ describe("the code that follows the document", () => {
     expect(useDocumentStore.getState().history.present.state.groups.some(({ piece }) => piece !== undefined)).toBe(false);
   });
 
+  it("should say it of a bar in a copy that is in a prefab as well, in the copies of that", () => {
+    const inside = editCopies(nest("other"), makeCard(), 0);
+    const shelf = { ...makeCard(), id: "shelf", document: { ...inside, name: "Shelf" } };
+
+    knowPrefabs(makeCard(), shelf);
+    editCopies(nest("more"), shelf, 0);
+    hold();
+
+    expect(shown()).toContain("// bar, 80% full. bar_fill is 72.667 wide when it is full");
+  });
+
   it("should follow what the colors of palettes are called, and what they come to, where they are written by their names", () => {
     keepPalettes(SHOP);
     useDocumentStore.getState().open(createDocument({ name: "Shop", palettes: [SHOP], textdraws: [createTextDraw({ id: "a", name: "a", ...GILDED })] }));

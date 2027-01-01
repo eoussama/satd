@@ -209,7 +209,9 @@ export function trackCopies(before: IDocument, after: IDocument, tracking: ITrac
   for (const [id, { copy, from, old, pairs, parts }] of findTracked(before, after)) {
     const edited = pairs.filter(([textdraw, now]) => textdraw !== now);
     const isSaid = !isSameValue(copy.place, old.place) || !isSameValue(copy.scale, old.scale);
-    const offset = isSaid || edited.length === 0 ? null : findCommonMove(pairs);
+    // One that is put back goes to where the prefab has it, and takes the copy nowhere, though it may be all there is of that.
+    const isPutBack = edited.some(([textdraw, now]) => textdraw.own?.includes(EOwnField.POSITION) === true && now.own?.includes(EOwnField.POSITION) !== true);
+    const offset = isSaid || isPutBack || edited.length === 0 ? null : findCommonMove(pairs);
     const isShifted = offset !== null && !isSameValue(offset, { x: 0, y: 0 });
 
     const place = isShifted ? { x: tidyNumber(copy.place.x + offset.x), y: tidyNumber(copy.place.y + offset.y) } : copy.place;
