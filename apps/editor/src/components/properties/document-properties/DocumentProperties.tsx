@@ -5,7 +5,7 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 import { EScope, MAX_TEXTURES } from "@satd/model";
 import { useRef, useState } from "react";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
-import { PALETTE_SECTION_PART } from "../../../core/consts/part.const.ts";
+import { PALETTE_SECTION_PART, PREFAB_SETTINGS_PART } from "../../../core/consts/part.const.ts";
 import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../../../core/consts/screen.const.ts";
 import { GRID_SIZE_MAX, GRID_SIZE_MIN } from "../../../core/consts/view.const.ts";
@@ -19,6 +19,7 @@ import { useScreenLayout } from "../../../hooks/screen-layout.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
+import { useProjectStore } from "../../../state/project.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import NumberField from "../../generic/number-field/NumberField.tsx";
@@ -36,6 +37,7 @@ import PropertySection from "../property-section/PropertySection.tsx";
  * @description
  * What the properties panel shows while nothing is selected: the settings of the screen, of the canvas and of the document, by what is changed most.
  *
+ * - Settings of this prefab, on the tab of one: what each of its copies can have its own of.
  * - Screen: the resolution the game's screen is laid out at, in pixels, and its shape. The view fits the screen again when it changes.
  *   And what the screen shows behind the TextDraws: black, a color, a checkerboard, or a picture of the user's own.
  * - Palettes: the colors that go by a name, and what is done with them.
@@ -61,6 +63,7 @@ function DocumentProperties(): JSX.Element {
   const originRef = useRef<ISize>(screen);
   const { slots, slotless } = useScreenLayout();
   const customs = useCustomStore(state => state.customs.length);
+  const isPrefab = useProjectStore(state => state.prefab !== null);
   const players = textdraws.filter(textdraw => textdraw.scope === EScope.PLAYER).length;
   const counts = [
     [SCOPE_TITLES[EScope.GLOBAL], textdraws.length - players, SCOPE_LIMITS[EScope.GLOBAL]],
@@ -130,6 +133,8 @@ function DocumentProperties(): JSX.Element {
 
   return (
     <div className="flex flex-col">
+      {isPrefab && <LoadedPart part={PREFAB_SETTINGS_PART} what="The settings of the prefab" props={{}} standIn={<PropertySection title="Settings of this prefab">{null}</PropertySection>} />}
+
       <PropertySection title="Screen">
         <PropertyRow label="Size">
           {(["width", "height"] as const).map(side => (

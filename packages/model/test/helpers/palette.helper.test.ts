@@ -9,7 +9,7 @@ import { MAX_NAME_LENGTH, MAX_PALETTE_COLORS, MAX_PALETTES } from "../../src/con
 import { EColorField } from "../../src/enums/color-field.enum.ts";
 import { withAlpha } from "../../src/helpers/color.helper.ts";
 import { parseDocument, serializeDocument } from "../../src/helpers/document.helper.ts";
-import { bringPalettes, dropLooseColors, dropUnusedPalettes, findFreeColorName, findPaletteColor, followAgain, getNamedColor, isColorName, isSameNamed, isSamePalette, listNamed, readUsedPalettes, settleColors, settleNamed, tidyColorName, toColorName, toNamedColor, withNamedColor, withPalette, withPaletteColor } from "../../src/helpers/palette.helper.ts";
+import { bringPalettes, dropLooseColors, dropUnusedPalettes, findFreeColorName, findPaletteColor, followAgain, getNamedColor, isColorName, isSameNamed, isSamePalette, keepNamedColor, listNamed, readUsedPalettes, settleColors, settleNamed, tidyColorName, toColorName, toNamedColor, withNamedColor, withPalette, withPaletteColor } from "../../src/helpers/palette.helper.ts";
 import { withNamedSetting } from "../../src/helpers/piece.helper.ts";
 import { createBelow } from "../fixtures/grouped.fixture.ts";
 import { edit, follow, paint, SHOP, toPalette } from "../fixtures/palette.fixture.ts";
@@ -124,6 +124,13 @@ describe("a color that follows one of a palette", () => {
 
     expect(find(faded, "a")).toMatchObject({ color: 0xF2C14E40, named: { color: follow("gold", 0x40) } });
     expect(find(back, "a").named).toEqual({ color: follow("gold") });
+  });
+
+  it("should tell what it follows once it was given another number, by that alone", () => {
+    expect(keepNamedColor([SHOP], follow("gold"), 0xF2C14E40)).toEqual(follow("gold", 0x40));
+    expect(keepNamedColor([SHOP], follow("gold", 0x40), GOLD)).toEqual(follow("gold"));
+    expect(keepNamedColor([SHOP], follow("gold"), 5)).toBeUndefined();
+    expect(keepNamedColor([], follow("gold"), GOLD)).toBeUndefined();
   });
 
   it("should change with the palette, and keep an alpha of its own", () => {

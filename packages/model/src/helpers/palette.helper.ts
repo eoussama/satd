@@ -216,6 +216,21 @@ export function toNamedColor(palette: Pick<IPalette, "id">, color: IPaletteColor
 
 /**
  * @description
+ * Tell what something follows that followed a color of a palette and was given another color since: it goes on with an alpha of its own where nothing but that is other
+ *
+ * @param palettes - The palettes there are
+ * @param named - What it followed
+ * @param color - The color it has now
+ * @returns What it follows, or undefined where it is free
+ */
+export function keepNamedColor(palettes: ReadonlyArray<IPalette>, named: INamedColor, color: TColor): INamedColor | undefined {
+  const found = findPaletteColor(palettes, named);
+
+  return found !== undefined && withAlpha(color, 0) === withAlpha(found.color, 0) ? toNamedColor({ id: named.palette }, found, toChannels(color).alpha) : undefined;
+}
+
+/**
+ * @description
  * Bring the colors of something together with the palettes they follow, once the one or the other was changed
  *
  * @param now - The colors as they are, with what they say they follow
@@ -251,7 +266,7 @@ export function settleNamed(now: IColored, before: IColored | undefined, palette
       colors[field] = meant;
     }
     else {
-      others.set(field, withAlpha(color, 0) === withAlpha(found.color, 0) ? toNamedColor({ id: link.palette }, found, toChannels(color).alpha) : undefined);
+      others.set(field, keepNamedColor(palettes, link, color));
     }
   }
 
