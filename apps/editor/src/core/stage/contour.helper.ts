@@ -219,9 +219,10 @@ function holdDisc(disc: IContourShape, flats: ReadonlyArray<IContourShape>, reac
  * Find the ring that discs stand in
  *
  * @param discs - Discs that are as large as each other
+ * @param pixel - How large the pixels are that their edges are at, in device pixels
  * @returns The rectangle around all of them where they stand in a ring, or null where they do not
  */
-function findRing(discs: ReadonlyArray<IContourShape>): TNullable<IRect> {
+function findRing(discs: ReadonlyArray<IContourShape>, pixel: number): TNullable<IRect> {
   if (discs.length < RING_LEAST) {
     return null;
   }
@@ -233,7 +234,7 @@ function findRing(discs: ReadonlyArray<IContourShape>): TNullable<IRect> {
   const { height = 0, width = 0 } = discs[0]?.rect ?? {};
 
   // Each stands as far from the middle as the others, give or take the pixel each edge is rounded to.
-  const isRing = across > 0 && down > 0 && middles.every(([x, y]) => Math.abs(Math.hypot((x - left - across) / across, (y - top - down) / down) - 1) * Math.min(across, down) < 2);
+  const isRing = across > 0 && down > 0 && middles.every(([x, y]) => Math.abs(Math.hypot((x - left - across) / across, (y - top - down) / down) - 1) * Math.min(across, down) < 2 * pixel);
 
   return isRing ? { x: left - width / 2, y: top - height / 2, width: right - left + width, height: bottom - top + height } : null;
 }
@@ -244,9 +245,10 @@ function findRing(discs: ReadonlyArray<IContourShape>): TNullable<IRect> {
  *
  * @param shapes - The shapes, in the order they are drawn
  * @param reach - How far off the edge of a rectangle a disc can be that goes with it, on each axis, in device pixels
+ * @param pixel - How large the pixels are that the edges of the shapes are at, in device pixels: one of the display unless given, and one of the game's screen over what the game view painted
  * @returns The lines, which lie inside of what they are the edge of
  */
-export function traceContours(shapes: ReadonlyArray<IContourShape>, reach: Readonly<Record<"x" | "y", number>>): ReadonlyArray<TContourLine> {
+export function traceContours(shapes: ReadonlyArray<IContourShape>, reach: Readonly<Record<"x" | "y", number>>, pixel: number = 1): ReadonlyArray<TContourLine> {
   const sizes = new Map<string, Array<IContourShape>>();
 
   for (const shape of shapes.length < RING_LEAST ? [] : shapes) {
@@ -256,7 +258,7 @@ export function traceContours(shapes: ReadonlyArray<IContourShape>, reach: Reado
   }
 
   const rings = [...sizes.values()].flatMap((discs) => {
-    const rect = findRing(discs);
+    const rect = findRing(discs, pixel);
 
     return rect === null ? [] : [{ discs, rect }];
   });
