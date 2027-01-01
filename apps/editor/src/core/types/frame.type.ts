@@ -10,6 +10,7 @@ import type { IHudImage } from "./hud.type.ts";
 import type { IScreenLayout } from "./layout.type.ts";
 import type { IGuideState } from "./state/guide-state.type.ts";
 import type { IDistances, IDragView } from "./tool.type.ts";
+import type { ITyped } from "./typing.type.ts";
 import type { IViewOptions } from "./view.type.ts";
 
 
@@ -165,7 +166,7 @@ export interface IFrame extends IContentFrame {
 
   /**
    * @description
-   * Whether what is selected has its handles, which it has not while a tool is taken up that leaves it alone
+   * Whether what is selected has its handles, which it has not while a tool is taken up that leaves it alone, and while a text is typed
    */
   readonly hasHandles: boolean;
 
@@ -180,6 +181,12 @@ export interface IFrame extends IContentFrame {
    * What a drag on the canvas shows, or null while there is none
    */
   readonly drag: TNullable<IDragView>;
+
+  /**
+   * @description
+   * The text that is typed right on the canvas, with its caret, or null while none is
+   */
+  readonly typing: TNullable<ITyped>;
 }
 
 /**
@@ -203,7 +210,7 @@ export interface IStale {
   /**
    * @description
    * Whether the overlay canvas is to be drawn again: the grid, the guides, the frames of what is selected or pointed at, the handles,
-   * what a drag shows, the rulers and the marks of the cursor
+   * what a drag shows, the caret of a text that is typed, the rulers and the marks of the cursor
    */
   readonly overlay: boolean;
 }

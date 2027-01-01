@@ -13,6 +13,7 @@ import { useScriptStore } from "../../state/script.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
+import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { PALETTES_PART } from "../consts/part.const.ts";
 import { readGuideList } from "../guide/change.helper.ts";
@@ -46,6 +47,7 @@ export function exposeStores(): void {
     prefab: usePrefabStore,
     tabs: useTabsStore,
     dialog: useDialogStore,
+    typing: useTypingStore,
     game: useGameStore,
   };
 }
