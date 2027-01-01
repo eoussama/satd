@@ -4,6 +4,7 @@ import { holdShortcuts } from "../core/ahead/ahead.helper.ts";
 import { announceCommand } from "../core/announce/command.helper.ts";
 import { isOwnShortcut, runKeyPress, undoesElsewhere } from "../core/commands/shortcut.helper.ts";
 import { STAGE_TOOLS } from "../core/consts/tool.const.ts";
+import { isCovered } from "../core/dialog/dialog.helper.ts";
 import { getKeymap } from "../core/shortcuts/keymap.helper.ts";
 import { forgetHeldTool, holdTool, letGoOfTool, readTaken } from "../core/tool/stage-tool.helper.ts";
 import { watchAltKey } from "../core/utils/alt-key.ts";
@@ -23,6 +24,7 @@ import { useSettingsStore } from "../state/settings.state.ts";
  * The window hears a press after everything it was pressed on, so whatever handles a key itself comes first.
  * A switch comes after the window instead: a click leaves the focus on it, and the shortcut that is pressed next would switch it back.
  * Nothing runs while the editor asks something, and while another window has the project that is on only what goes to another one does.
+ * While a dialog is open, what is pressed on a toast beside it does nothing to what lies under it.
  * It listens from before the editor is first painted, so there is no moment when the editor shows and its shortcuts do nothing.
  * What a shortcut does to the view is told to a screen reader, since the control that shows it does not have the focus.
  * A tool that draws nothing is there for as long as its shortcut is held, once something was done with it, and what there was before it comes back then.
@@ -41,7 +43,8 @@ export function useShortcuts(): void {
     const run = (event: KeyboardEvent): void => {
       const keymap = getKeymap(useSettingsStore.getState().settings.shortcuts);
       const taken = readTaken();
-      const command = runKeyPress(event, keymap, getPlatform(), useDialogStore.getState().question !== null, useProjectStore.getState().away !== null);
+      const dialogs = useDialogStore.getState();
+      const command = runKeyPress(event, keymap, getPlatform(), dialogs.question !== null, useProjectStore.getState().away !== null, isCovered(dialogs));
       const held = STAGE_TOOLS.find(tool => tool.command === command?.id);
 
       if (command !== null) {

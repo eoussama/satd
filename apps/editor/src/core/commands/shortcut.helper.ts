@@ -321,15 +321,17 @@ export function isOwnShortcut(press: IToldPress, keymap: TKeymap, platform: TPla
  * - A key that is held runs only a command that repeats, and a command that is not available does not run.
  * - While the editor asks a question no command runs at all: the question is answered first.
  * - While another window has the project that is on, only a command runs that does nothing to it.
+ * - While a dialog lies over the editor only a command runs from beside it, as from a toast, whose shortcuts run while typing: what lies under it is not at hand.
  *
  * @param event - The key press, as the browser tells of it
  * @param keymap - The keymap in force
  * @param platform - The kind of platform the key is pressed on
  * @param asking - Whether the editor is asking a question, which it is not unless given
  * @param away - Whether another window has the project that is on, which it has not unless given
+ * @param covered - Whether a dialog, the preview or the like lies over the editor, which none does unless given
  * @returns The command that ran, or null if the press ran none
  */
-export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPlatform, asking: boolean = false, away: boolean = false): TNullable<ICommand> {
+export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPlatform, asking: boolean = false, away: boolean = false, covered: boolean = false): TNullable<ICommand> {
   if ((event.defaultPrevented && !isResting(event.target)) || event.isComposing) {
     return null;
   }
@@ -362,7 +364,7 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
 
   event.preventDefault();
 
-  if (asking || (away && command.whileAway !== true) || (event.repeat && !command.repeats) || !command.isAvailable()) {
+  if (asking || (covered && !allowed) || (away && command.whileAway !== true) || (event.repeat && !command.repeats) || !command.isAvailable()) {
     return null;
   }
 

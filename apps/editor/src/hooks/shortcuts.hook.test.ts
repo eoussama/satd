@@ -161,6 +161,24 @@ describe("useShortcuts", () => {
     expect(count()).toBe(1);
   });
 
+  it("should do nothing to what lies under a dialog, whatever beside it has the focus, and go on with what runs while typing", () => {
+    renderHook(() => useShortcuts());
+    addNewTextDraw(ETextDrawKind.TEXT);
+    useDialogStore.getState().openSettings();
+    fireEvent.keyDown(document.body, { key: "Delete", code: "Delete" });
+    fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true });
+    fireEvent.keyDown(document.body, { key: "b", code: "KeyB" });
+
+    expect([count(), useToolStore.getState().tool]).toEqual([1, null]);
+
+    fireEvent.keyDown(document.body, { key: "k", code: "KeyK", ctrlKey: true });
+    expect(useDialogStore.getState().menu).toBe(true);
+
+    useDialogStore.setState({ menu: false, settings: false });
+    fireEvent.keyDown(document.body, { key: "Delete", code: "Delete" });
+    expect(count()).toBe(0);
+  });
+
   it("should run no command while another window has the project", () => {
     renderHook(() => useShortcuts());
     addNewTextDraw(ETextDrawKind.TEXT);

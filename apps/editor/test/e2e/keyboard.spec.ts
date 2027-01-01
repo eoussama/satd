@@ -8,12 +8,12 @@ import { SCENES } from "../../src/core/consts/scene.const.ts";
 
 import { readEdges, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openText, readText } from "./helpers/code.helper.ts";
-import { addTextDraw, canvasText, layer, property, putInMiddle, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, canvasText, layer, property, putInMiddle, readSelection, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { menuField } from "./helpers/menu.helper.ts";
 import { keepShop } from "./helpers/palette.helper.ts";
 import { prefabPicker, prefabSection, readParts } from "./helpers/prefab.helper.ts";
-import { onTab, openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, withoutFilePickers } from "./helpers/project.helper.ts";
+import { closeSettings, onTab, openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
 import { NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
@@ -254,6 +254,23 @@ test.describe("the editor without a mouse", () => {
     await expect(page.getByRole("group", { name: "Settings reset" })).toBeFocused();
     await press(page, "F6");
     expect((await readStop(page))?.name).not.toContain("Settings reset");
+  });
+
+  test("leaves what lies under a dialog alone from a toast beside it, whether the keys or a click went there", async ({ page }) => {
+    await addTextDraw(page);
+
+    const settings = await openSettings(page);
+
+    await settings.getByRole("button", { name: "Reset settings" }).press("Enter");
+    await page.getByRole("alertdialog").getByRole("button", { name: /^Reset/ }).press("Enter");
+    await toast(page, "Settings reset").getByText("Settings reset").click();
+    await press(page, "Delete", "t", "Control+z");
+    await press(page, "F6", "F6", "Backspace", "b");
+
+    expect(await readSelection(page)).toEqual(["TextDraw1"]);
+    await expect(settings).toBeVisible();
+    await closeSettings(page);
+    await expect(tool(page, "Select")).toHaveAttribute("aria-pressed", "true");
   });
 
   test("goes through the tabs of the open projects, to one, closes it and renames it, with the arrow keys, Enter, Delete and F2", async ({ page }) => {
