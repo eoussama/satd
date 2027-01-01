@@ -48,6 +48,7 @@ import { listCopyItems } from "./copy.helper.ts";
 import { listGroupItems, listIssueItems, listTextDrawItems } from "./document.helper.ts";
 import { AREA_CONTROL, PAWN_CONTROLS, PICTURE_CONTROLS, REACH_CONTROL, toResetOptionsItem } from "./export.helper.ts";
 import { listCustomItems, listGameItems, listStorageItems } from "./game.helper.ts";
+import { listSettingControls } from "./given.helper.ts";
 import { GUIDE_CONTROLS, listGuideItems } from "./guide.helper.ts";
 import { listHelpItems } from "./help.helper.ts";
 import { listModelItems, listSpriteItems, remember } from "./library.helper.ts";
@@ -161,9 +162,10 @@ export function subscribeToMenu(listener: () => void): () => void {
 
 /**
  * @description
- * List everything the menu sets: the properties of what is selected, how the document is looked at, the settings, and how the project is exported
+ * List everything the menu sets: the settings of prefabs, the properties of what is selected, how the document is looked at, the settings, and how the project is exported
  */
 const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () => [
+  ...listSettingControls(),
   ...listPropertyControls(),
   ...LOOK_CONTROLS,
   ...PLAY_CONTROLS,

@@ -6,7 +6,6 @@ import type { ISettingTarget } from "../types/setting-target.type.ts";
 
 import { getGiven, getNamedColor, isSameNamed, keepNamedColor, listGroupTextDraws, listTakers, withGiven } from "@satd/model";
 import { ECopyChange } from "@satd/prefab";
-import { useDocumentStore } from "../../state/document.state.ts";
 import { getShared } from "../properties/mixed.helper.ts";
 import { explainKept, putBackOn } from "./copies.helper.ts";
 import { getSettingNumber } from "./target.helper.ts";
@@ -125,16 +124,4 @@ export function takeBackGiven(copies: ReadonlyArray<IMeantCopy>, setting: string
  */
 export function hasGiven(copies: ReadonlyArray<IMeantCopy>): boolean {
   return copies.some(({ copy, parts }) => parts === null && copy.values !== undefined);
-}
-
-/**
- * @description
- * Read the document as it is without what only shows on the canvas while a value is tried
- *
- * @returns The document
- */
-export function readKeptDocument(): IDocument {
-  const { history } = useDocumentStore.getState();
-
-  return (history.gesture?.origin ?? history).present.state;
 }

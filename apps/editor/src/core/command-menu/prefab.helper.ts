@@ -15,6 +15,7 @@ import { readUsualPieces } from "../piece/usual.helper.ts";
 import { editPrefab, listMeantOwn, putBackOn, readCopies } from "../prefab/copies.helper.ts";
 import { describeChanges } from "../prefab/describe.helper.ts";
 import { copyPrefab, savePrefab } from "../prefab/file.helper.ts";
+import { listCopyTargets, takeBackGiven } from "../prefab/given.helper.ts";
 import { importPrefabFiles } from "../prefab/import.helper.ts";
 import { removePrefab, renamePrefab } from "../prefab/manage.helper.ts";
 import { explainUnplaceable } from "../prefab/own.helper.ts";
@@ -125,7 +126,7 @@ export const listPrefabItems: () => ReadonlyArray<IMenuItem> = remember(
 
 /**
  * @description
- * List what was changed on the one copy that is meant by what is selected, each to put back
+ * List what was changed on the one copy that is meant by what is selected, each to put back, with what it was given for the settings of its prefab before the rest
  */
 export const listChangeItems: () => ReadonlyArray<IMenuItem> = remember(
   () => [useDocumentStore.getState().history.present.state, useDocumentStore.getState().selection, useDocumentStore.getState().selectedGroups, usePrefabStore.getState().prefabs],
@@ -139,14 +140,21 @@ export const listChangeItems: () => ReadonlyArray<IMenuItem> = remember(
     }
 
     const { state } = useDocumentStore.getState().history.present;
+    const base = { group: EMenuGroup.PREFABS, words: "prefab, reset, override, change", rare: true };
 
-    return describeChanges(state, meant).map(({ change, key, subject, what }): IMenuItem => ({
-      id: `change:${key}`,
-      group: EMenuGroup.PREFABS,
-      title: subject === "" ? `Put back the ${what.toLowerCase()}` : `Put back ${what.toLowerCase()} of ${subject}`,
-      words: "prefab, reset, override, change",
-      rare: true,
-      run: () => putBackOn([[meant, [change]]]),
-    }));
+    return [
+      ...listCopyTargets(state, copies).filter(({ isGiven }) => isGiven).map(({ setting: { id, name } }): IMenuItem => ({
+        ...base,
+        id: `change:setting:${id}`,
+        title: `Put back ${name}`,
+        run: () => takeBackGiven(copies, id),
+      })),
+      ...describeChanges(state, meant).map(({ change, key, subject, what }): IMenuItem => ({
+        ...base,
+        id: `change:${key}`,
+        title: subject === "" ? `Put back the ${what.toLowerCase()}` : `Put back ${what.toLowerCase()} of ${subject}`,
+        run: () => putBackOn([[meant, [change]]]),
+      })),
+    ];
   },
 );
