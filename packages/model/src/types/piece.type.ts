@@ -1,5 +1,6 @@
 import type { EPieceValue, TPieceKind, TPieceSetting } from "../enums/index.ts";
 import type { TNamedColors } from "./palette.type.ts";
+import type { TSettingLinks } from "./setting.type.ts";
 import type { IVector2 } from "./vector.type.ts";
 
 
@@ -228,4 +229,11 @@ export interface IPiece extends IPieceShape {
    * Whether its parts were put in another order than the recipe has, or into groups of their own
    */
   readonly isArranged: boolean;
+
+  /**
+   * @description
+   * In a prefab, which of the settings of that give what it is set to. The values themselves are always there.
+   * It is left out where none does, and everywhere but in a prefab.
+   */
+  readonly settings?: TSettingLinks<TPieceSetting>;
 }
