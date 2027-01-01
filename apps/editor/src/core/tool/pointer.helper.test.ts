@@ -442,6 +442,36 @@ describe("the pointer on the canvas", () => {
       expect(useToolStore.getState().cursor).toBe("move");
     });
 
+    it("should find no handle beside the text that is typed, where none shows: a press there is for what is there", () => {
+      /**
+       * @description
+       * Check if the pointer is on a handle at a place in the middle of the height of the text
+       *
+       * @param x - The place, across
+       * @returns True if it is, false otherwise
+       */
+      const isOnHandle = (x: number): boolean => {
+        stage.pointer("pointermove", x, 340);
+
+        return useToolStore.getState().cursor.endsWith("-resize");
+      };
+
+      stage.click(130, 340);
+
+      const beside = Array.from({ length: 300 }, (_, index) => 150 + index).findLast(isOnHandle);
+
+      expect(beside).toBeDefined();
+      stage.click(130, 340);
+      stage.click(130, 340, { detail: 2 });
+      expect(typedOn()).toBe("text");
+      expect(isOnHandle(beside!)).toBe(false);
+
+      stage.click(beside!, 340);
+
+      expect(typedOn()).toBeUndefined();
+      expect(selected()).toEqual([]);
+    });
+
     it("should let go of what a finger selects in the text as a second one goes down", () => {
       stage.click(130, 340);
       stage.click(130, 340, { detail: 2 });
