@@ -10,7 +10,7 @@ import { ECommandKind } from "@satd/layout";
 import { useGameStore } from "../../state/game.state.ts";
 import { useModelStore } from "../../state/model.state.ts";
 import { VIEWS } from "../consts/model-view.const.ts";
-import { PORTRAIT_LIMIT, PORTRAIT_SIZE } from "../consts/shelf.const.ts";
+import { PORTRAIT_LIMIT, PORTRAIT_SIZE } from "../consts/portrait.const.ts";
 import { EModelView } from "../enums/model-view.enum.ts";
 import { getGameClient } from "../game/client.helper.ts";
 import { offerWork, startWork } from "../preview/work.helper.ts";

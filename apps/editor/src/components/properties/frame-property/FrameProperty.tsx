@@ -6,7 +6,7 @@ import type { TShared } from "../../../core/properties/mixed.helper.ts";
 import type { IFramePropertyProps } from "../../../core/types/props/frame-property.props.type.ts";
 
 import { useCallback, useRef } from "react";
-import { FRAME_FIELDS } from "../../../core/consts/group.const.ts";
+import { FRAME_FIELDS } from "../../../core/consts/frame-fields.const.ts";
 import { changeFrame, getFrameNumbers, readFrame, setFrame } from "../../../core/group/frame.helper.ts";
 import { useScreenLayout } from "../../../hooks/screen-layout.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";

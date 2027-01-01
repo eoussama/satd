@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 
 import { useLayoutEffect, useRef } from "react";
-import { LENS_PIXELS } from "../../../core/consts/sample.const.ts";
+import { LENS_PIXELS } from "../../../core/consts/lens.const.ts";
 import { followSample } from "../../../core/sample/lens.helper.ts";
 
 
