@@ -55,6 +55,27 @@ export function isFocusFree(popup: TNullable<Element>): boolean {
 
 /**
  * @description
+ * Have a menu that says itself what the focus goes back to say so only where nothing else has it by then. Base UI gives it there whatever has it,
+ * and a dialog that an item opened takes it before the menu is gone. What is asked is asked in any case, since it can go by being asked.
+ *
+ * @param last - What the menu gives the focus to as it closes: something on the page, true for what had it before, or false for nothing
+ * @returns The same, or nothing once something outside of the menus took the focus
+ */
+export function keepTaken(last: TPopupFocus | undefined): TPopupFocus | undefined {
+  if (typeof last !== "function") {
+    return last;
+  }
+
+  return (way) => {
+    const told = last(way);
+    const focused = document.activeElement;
+
+    return focused === null || focused === document.body || focused.closest("[role=menu]") !== null ? told : false;
+  };
+}
+
+/**
+ * @description
  * Wait for a dialog, or for what opens beside a field, to be told to close, which it says of itself for as long as it fades.
  * It is heard of right after the page was changed for that, and before the browser tells of another key.
  *
