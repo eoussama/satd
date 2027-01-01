@@ -31,6 +31,7 @@ import { findCommonMove } from "./version.helper.ts";
  * - A part that is gone was taken out and stays away, and parts in another order or in other groups stay where they were put.
  * - A part that is locked stays as it is, and what it would have become is by hand from then on. Where all of them are locked, whatever reaches it was meant
  *   for all of it, as its numbers in the properties are, and it goes along whole.
+ * - A color of a palette that changes reaches what is locked as well, here as in everything that follows one: what is made of it is made of the color it is now.
  */
 
 /**
@@ -136,6 +137,20 @@ function isSameShape(first: IPieceShape, second: IPieceShape): boolean {
     && isSameValue(first.place, second.place) && isSameValue(first.size, second.size)
     && first.screen.width === second.screen.width && first.screen.height === second.screen.height
     && keys.every(key => first.values[key] === second.values[key] && isSameNamed(first.named?.[key], second.named?.[key])));
+}
+
+/**
+ * @description
+ * Check if nothing of what a group says is other but the numbers of colors that follow the same of a palette as before, which is another one by now
+ *
+ * @param before - What it said
+ * @param after - What it says
+ * @returns True if so, false otherwise, as where it says the same
+ */
+function isRepainted(before: IPieceShape, after: IPieceShape): boolean {
+  const followed = (Object.keys(after.named ?? {}) as Array<TPieceSetting>).filter(key => isSameNamed(before.named?.[key], after.named?.[key]));
+
+  return !isSameShape(before, after) && isSameShape({ ...before, values: { ...before.values, ...Object.fromEntries(followed.map(key => [key, after.values[key]])) } }, after);
 }
 
 /**
@@ -428,6 +443,7 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
   const was = readStanding(before, olds, id => [...homes.values()].includes(id));
   const isRearranged = createArrangement(before, after);
   const changes = new Map<string, IStanding>();
+  const repainted = new Set<string>();
 
   for (const [id, now] of standing) {
     const old = was.get(homes.get(id) ?? id);
@@ -455,6 +471,10 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
     if (isOther || old.piece !== now.piece || old.parts.size !== now.parts.size || pairs.some(([first, second]) => first !== second)) {
       changes.set(id, readChange(old, now, pairs, after, isOther, readKept(now.parts, settling)));
     }
+
+    if (isRepainted(old.piece, now.piece)) {
+      repainted.add(id);
+    }
   }
 
   return changes.size === 0
@@ -462,7 +482,7 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
     : withMembers(after, changeGroups(toMembers(after), (member) => {
         const change = changes.get(member.group.id);
 
-        return change === undefined ? null : layAnew(member, change.piece, change.parts, settling);
+        return change === undefined ? null : layAnew(member, change.piece, change.parts, repainted.has(member.group.id) ? { toNames: settling.toNames } : settling);
       }));
 }
 
