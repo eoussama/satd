@@ -5,6 +5,7 @@ import type { IShortcutRowProps } from "../../../core/types/props/shortcut-row.p
 import type { IShortcutKey } from "../../../core/types/shortcut.type.ts";
 
 import { bindShortcut, rebindShortcut, resetCommand, unbindShortcut } from "@satd/keymap";
+import { listWords, t } from "@satd/language";
 import { RotateCcw, TriangleAlert, X } from "lucide-react";
 import { memo, useState } from "react";
 import { COMMAND_DEFAULTS } from "../../../core/consts/keymap.const.ts";
@@ -21,7 +22,6 @@ import ShortcutRecorder from "../shortcut-recorder/ShortcutRecorder.tsx";
  * @description
  * Write the names of commands as a list people read, as in "Undo, Redo and Duplicate"
  */
-const NAMES = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
 
 /**
  * @description
@@ -73,7 +73,7 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-1 py-0.5">
           {keys.map(key => (
             <span key={key.id} className="flex items-center gap-px">
-              <ShortcutRecorder label={key.label} name={`Change ${key.label}, a shortcut of ${title}`} onRecord={shortcut => onRecord(key, shortcut)} />
+              <ShortcutRecorder label={key.label} name={t("settings.changeLabelAShortcutOfTitle", { label: key.label, title })} onRecord={shortcut => onRecord(key, shortcut)} />
 
               <Tooltip>
                 <TooltipTrigger
@@ -81,7 +81,7 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`Remove ${key.label} from ${title}`}
+                      aria-label={t("settings.shortcutRow.removeLabelFromTitle", { label: key.label, title })}
                       onClick={() => change(overrides => unbindShortcut(COMMAND_DEFAULTS, overrides, command, key.shortcut))}
                     />
                   )}
@@ -89,12 +89,12 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
                   <X className="size-3.5" />
                 </TooltipTrigger>
 
-                <TooltipContent>Remove the shortcut</TooltipContent>
+                <TooltipContent>{t("settings.removeTheShortcut")}</TooltipContent>
               </Tooltip>
             </span>
           ))}
 
-          <ShortcutRecorder label={null} name={`Add a shortcut to ${title}`} onRecord={shortcut => onRecord(null, shortcut)} />
+          <ShortcutRecorder label={null} name={t("settings.addAShortcutToTitle", { title })} onRecord={shortcut => onRecord(null, shortcut)} />
 
           <Tooltip>
             <TooltipTrigger
@@ -102,7 +102,7 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={`Reset the shortcuts of ${title}`}
+                  aria-label={t("settings.resetTheShortcutsOfTitle", { title })}
                   disabled={!changed}
                   className="data-disabled:invisible"
                   onClick={() => change(overrides => resetCommand(overrides, command))}
@@ -112,7 +112,7 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
               <RotateCcw className="size-3.5" />
             </TooltipTrigger>
 
-            <TooltipContent>Reset to the default</TooltipContent>
+            <TooltipContent>{t("settings.resetToTheDefault")}</TooltipContent>
           </Tooltip>
         </div>
       </div>
@@ -121,15 +121,15 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
         {keys.map(key => key.conflict !== null && (
           <p key={`conflict ${key.id}`} data-slot="shortcut-conflict" className="flex min-h-7 items-center gap-1.5 text-xs text-muted-foreground">
             <TriangleAlert className="size-3.5 shrink-0 text-warning" />
-            <span className="min-w-0 flex-1">{`${key.label} is also a shortcut of ${NAMES.format(key.conflict.rivals)}. It runs ${key.conflict.runner}.`}</span>
+            <span className="min-w-0 flex-1">{t("settings.labelIsAlsoAShortcutOfRivals", { label: key.label, rivals: listWords(key.conflict.rivals), runner: key.conflict.runner })}</span>
 
             <Button
               variant="outline"
               size="sm"
-              aria-label={`Take over ${key.label} for ${title}`}
+              aria-label={t("settings.takeOverLabelForTitle", { label: key.label, title })}
               onClick={() => change(overrides => takeOverShortcut(COMMAND_DEFAULTS, overrides, command, key.shortcut))}
             >
-              Take over
+              {t("settings.shortcutRow.takeOver")}
             </Button>
           </p>
         ))}
@@ -137,7 +137,7 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
         {keys.map(key => key.reserved !== null && (
           <p key={`reserved ${key.id}`} data-slot="shortcut-reserved" className="flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground">
             <TriangleAlert className="size-3.5 shrink-0 text-warning" />
-            <span className="min-w-0 flex-1">{`${key.label} may never reach the editor. ${key.reserved}`}</span>
+            <span className="min-w-0 flex-1">{t("settings.labelMayNeverReachTheEditorReserved", { label: key.label, reserved: key.reserved })}</span>
           </p>
         ))}
       </div>

@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from "vitest";
  */
 async function load(): Promise<typeof import("./work.helper.ts")> {
   vi.resetModules();
+  await import("@satd/language/english");
 
   return import("./work.helper.ts");
 }

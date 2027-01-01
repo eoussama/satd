@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -15,8 +16,8 @@ import { selectInside } from "../group/change.helper.ts";
  */
 export const selectInsideCommand: ICommand = {
   id: ECommand.SELECT_INSIDE,
-  title: "Select what is in the group",
-  words: "enter, go into, open, children, content",
+  title: t("commands.selectWhatIsInTheGroup"),
+  words: t("commands.enterGoIntoOpenChildrenContent"),
   group: ECommandGroup.EDIT,
   shortcuts: ["enter"],
   context: EShortcutContext.GROUPS,

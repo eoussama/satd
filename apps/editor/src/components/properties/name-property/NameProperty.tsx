@@ -4,6 +4,7 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 
 import type { INamePropertyProps } from "../../../core/types/props/name-property.props.type.ts";
 
+import { t } from "@satd/language";
 import { EMemberKind } from "@satd/model";
 import { useId, useRef, useState } from "react";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
@@ -155,7 +156,7 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
   return (
     <div className="relative min-w-0 flex-1">
       <Input
-        aria-label="Name"
+        aria-label={t("properties.nameProperty.name")}
         aria-invalid={problem !== null || undefined}
         aria-describedby={problem === null ? undefined : problemId}
         spellCheck={false}

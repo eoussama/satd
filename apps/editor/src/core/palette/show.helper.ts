@@ -1,3 +1,4 @@
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
@@ -31,7 +32,7 @@ export function showPalettes(): void {
  * @description
  * What is said could not be loaded where what changes palettes could not be
  */
-const WHAT = "The palettes";
+const WHAT = t("palette.show.thePalettes");
 
 /**
  * @description

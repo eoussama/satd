@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { INamedColorsProps } from "../../../core/types/props/named-colors.props.type.ts";
 
+import { t } from "@satd/language";
 import { formatHexColor } from "@satd/model";
 import { useId } from "react";
 import { FOUND_ROW_HEIGHT } from "../../../core/consts/import.const.ts";
@@ -22,7 +23,7 @@ const COLORS_SHOWN = 4;
  * @description
  * What the switch does
  */
-const HINT = "Keep the names the script has for its colors. Off, their values are taken.";
+const HINT = t("import.keepTheNamesTheScriptHasFor");
 
 /**
  * @description
@@ -37,17 +38,17 @@ function NamedColors(props: INamedColorsProps): JSX.Element {
   const id = useId();
 
   return (
-    <section aria-label="Named colors" className="flex shrink-0 flex-col">
+    <section aria-label={t("import.namedColors.namedColors")} className="flex shrink-0 flex-col">
       <div className="flex h-8 shrink-0 items-center gap-2 border-y px-3 text-xs">
         <h3 className="flex items-center gap-2 font-semibold">
-          Named colors
+          {t("import.namedColors")}
           <span className="font-normal text-muted-foreground tabular-nums">{colors.length}</span>
         </h3>
 
-        <label htmlFor={`${id}-switch`} className="ml-auto text-muted-foreground">As a palette</label>
+        <label htmlFor={`${id}-switch`} className="ml-auto text-muted-foreground">{t("import.asAPalette")}</label>
 
         <Tooltip>
-          <TooltipTrigger render={<Switch id={`${id}-switch`} aria-label="As a palette" aria-describedby={`${id}-hint`} checked={asPalette} onCheckedChange={useImportStore.getState().setAsPalette} />} />
+          <TooltipTrigger render={<Switch id={`${id}-switch`} aria-label={t("import.asAPalette")} aria-describedby={`${id}-hint`} checked={asPalette} onCheckedChange={useImportStore.getState().setAsPalette} />} />
           <TooltipContent align="end" className="h-auto max-w-72 py-1 whitespace-normal">{HINT}</TooltipContent>
         </Tooltip>
 
@@ -55,7 +56,7 @@ function NamedColors(props: INamedColorsProps): JSX.Element {
       </div>
 
       <ul
-        aria-label="Colors the code has a name for"
+        aria-label={t("import.colorsTheCodeHasANameFor")}
         tabIndex={colors.length > COLORS_SHOWN ? 0 : undefined}
         className="overflow-x-hidden overflow-y-auto focus-frame [--frame-offset:-2px]"
         style={{ maxHeight: COLORS_SHOWN * FOUND_ROW_HEIGHT }}

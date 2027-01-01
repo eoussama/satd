@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IScriptFieldProps } from "../../../core/types/props/script-field.props.type.ts";
 
+import { t } from "@satd/language";
 import { SCRIPT_PART } from "../../../core/consts/part.const.ts";
 import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 
@@ -17,7 +18,7 @@ import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 function ScriptView(props: IScriptFieldProps): JSX.Element {
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-stage">
-      <LoadedPart part={SCRIPT_PART} what="The code" props={props} />
+      <LoadedPart part={SCRIPT_PART} what={t("export.scriptView.theCode")} props={props} />
     </div>
   );
 }

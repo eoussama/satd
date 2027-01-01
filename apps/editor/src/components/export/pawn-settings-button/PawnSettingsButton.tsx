@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { SlidersHorizontal } from "lucide-react";
 import { useRef } from "react";
 import { PAWN_SETTINGS_PART } from "../../../core/consts/part.const.ts";
@@ -23,11 +24,11 @@ function PawnSettingsButton(): JSX.Element {
   return (
     <Popover>
       <Tooltip>
-        <TooltipTrigger render={<PopoverTrigger render={<Button ref={ref} variant="ghost" size="icon-sm" aria-label="Options of the code" />} />}>
+        <TooltipTrigger render={<PopoverTrigger render={<Button ref={ref} variant="ghost" size="icon-sm" aria-label={t("export.optionsOfTheCode")} />} />}>
           <SlidersHorizontal />
         </TooltipTrigger>
 
-        <TooltipContent align="end">Options of the code</TooltipContent>
+        <TooltipContent align="end">{t("export.optionsOfTheCode")}</TooltipContent>
       </Tooltip>
 
       <PopoverContent
@@ -36,10 +37,10 @@ function PawnSettingsButton(): JSX.Element {
         align="start"
         sideOffset={8}
         alignOffset={8}
-        aria-label="Options of the code"
+        aria-label={t("export.optionsOfTheCode")}
         className="max-h-(--available-height) w-82 overflow-y-auto px-4 py-2"
       >
-        <LoadedPart part={PAWN_SETTINGS_PART} what="The options" props={{}} />
+        <LoadedPart part={PAWN_SETTINGS_PART} what={t("export.pawnSettingsButton.theOptions")} props={{}} />
       </PopoverContent>
     </Popover>
   );

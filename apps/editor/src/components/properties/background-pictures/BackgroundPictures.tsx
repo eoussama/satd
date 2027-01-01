@@ -3,6 +3,7 @@ import type { JSX } from "react";
 
 import type { IScene } from "../../../core/types/scene.type.ts";
 
+import { t } from "@satd/language";
 import { ImagePlus, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { choosePicture, showOwnPicture, showScene } from "../../../core/background/picture.helper.ts";
@@ -50,7 +51,7 @@ function BackgroundPictures(): JSX.Element {
   };
 
   return (
-    <div role="group" aria-label="Pictures" className="grid grid-cols-3 gap-1.5">
+    <div role="group" aria-label={t("properties.backgroundPictures.pictures")} className="grid grid-cols-3 gap-1.5">
       {SCENES.map(scene => (
         <Tooltip key={scene.name}>
           <TooltipTrigger render={<button type="button" tabIndex={0} aria-label={scene.title} aria-pressed={shown === scene.name} aria-busy={coming === scene.name || undefined} className={TILE} onClick={() => void pick(scene)} />}>
@@ -63,11 +64,11 @@ function BackgroundPictures(): JSX.Element {
       ))}
 
       <Tooltip>
-        <TooltipTrigger render={<button type="button" tabIndex={0} aria-label="Your own picture" aria-pressed={shown === null && isPicture} className={cn(TILE, "border-dashed border-input aria-pressed:border-solid")} onClick={() => void (hasOwn ? showOwnPicture() : choosePicture())} />}>
+        <TooltipTrigger render={<button type="button" tabIndex={0} aria-label={t("properties.yourOwnPicture")} aria-pressed={shown === null && isPicture} className={cn(TILE, "border-dashed border-input aria-pressed:border-solid")} onClick={() => void (hasOwn ? showOwnPicture() : choosePicture())} />}>
           <ImagePlus className="size-4" />
         </TooltipTrigger>
 
-        <TooltipContent>Your own picture</TooltipContent>
+        <TooltipContent>{t("properties.yourOwnPicture")}</TooltipContent>
       </Tooltip>
     </div>
   );

@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { PALETTE_SECTION_PART } from "../consts/part.const.ts";
@@ -18,8 +19,8 @@ import { showChanged, takePalettes } from "../palette/show.helper.ts";
 export const PALETTE_COMMANDS: ReadonlyArray<ICommand> = [
   {
     id: ECommand.NEW_PALETTE,
-    title: "New palette",
-    words: "add colors, library, swatches, styles, theme, create",
+    title: t("commands.palette.newPalette"),
+    words: t("commands.addColorsLibrarySwatchesStylesThemeCreate"),
     group: ECommandGroup.DOCUMENT,
     shortcuts: [],
     whileTyping: false,
@@ -29,8 +30,8 @@ export const PALETTE_COMMANDS: ReadonlyArray<ICommand> = [
   },
   {
     id: ECommand.COLLECT_PALETTE,
-    title: "Make a palette of this project's colors",
-    words: "extract, collect, from colors, swatches, theme",
+    title: t("commands.makeAPaletteOfThisProjectsColors"),
+    words: t("commands.extractCollectFromColorsSwatchesTheme"),
     group: ECommandGroup.DOCUMENT,
     shortcuts: [],
     whileTyping: false,
@@ -40,8 +41,8 @@ export const PALETTE_COMMANDS: ReadonlyArray<ICommand> = [
   },
   {
     id: ECommand.TAKE_PALETTES,
-    title: "Use this browser's colors",
-    words: "update, sync, refresh, palette, palettes",
+    title: t("commands.useThisBrowsersColors"),
+    words: t("commands.updateSyncRefreshPalettePalettes"),
     group: ECommandGroup.DOCUMENT,
     shortcuts: [],
     whileTyping: false,

@@ -4,6 +4,7 @@ import type { JSX, KeyboardEvent } from "react";
 import type { ISteppedSliderProps } from "../../../core/types/props/stepped-slider.props.type.ts";
 import type { ITrackPoint } from "../../../core/types/track.type.ts";
 
+import { t } from "@satd/language";
 import { useEffect, useRef, useState } from "react";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { useTrackDrag } from "../../../hooks/track-drag.hook.ts";
@@ -33,7 +34,7 @@ function SteppedSlider(props: ISteppedSliderProps): JSX.Element {
   const [dragging, setDragging] = useState(false);
   const last = stops.length - 1;
   const stop = isMixed(value) ? null : value;
-  const name = stop === null ? "Mixed" : stops[stop] ?? "";
+  const name = stop === null ? t("generic.steppedSlider.mixed") : stops[stop] ?? "";
   const share = `${(stop ?? 0) / last * 100}%`;
 
   /**

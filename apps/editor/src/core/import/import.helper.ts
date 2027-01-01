@@ -1,5 +1,6 @@
 import type { IReading } from "../types/reading.type.ts";
 
+import { t } from "@satd/language";
 import { EVariableShape } from "@satd/pawn";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -59,10 +60,10 @@ export function importTextDraws(reading: IReading, replaces: boolean): void {
     useExportStore.getState().setPawn({ variables: EVariableShape.SCRIPT });
   }
 
-  change("Import from Pawn", () => next, null, ids);
+  change(t("import.importFromPawn"), () => next, null, ids);
   useImportStore.getState().clear();
   useDialogStore.getState().closeDialog();
-  notify(replaces ? `Replaced the document with ${formatCount(ids.length)}` : `Imported ${formatCount(ids.length)}`);
+  notify(replaces ? t("import.replacedTheDocumentWithCount", { count: formatCount(ids.length) }) : t("import.importedCount", { count: formatCount(ids.length) }));
 }
 
 /**

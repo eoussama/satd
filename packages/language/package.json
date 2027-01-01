@@ -1,0 +1,20 @@
+{
+  "name": "@satd/language",
+  "type": "module",
+  "version": "0.3.0",
+  "private": true,
+  "description": "What the editor says, in every language it speaks",
+  "license": "MIT",
+  "sideEffects": ["./src/english.ts"],
+  "exports": {
+    ".": "./src/index.ts",
+    "./english": "./src/english.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eoussama/core": "^0.1.2"
+  }
+}

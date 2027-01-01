@@ -4,6 +4,7 @@ import type { IPawnIssue, TAccentStyle, TPawnIssueCode } from "@satd/pawn";
 import type { IExportSettings } from "../types/export.type.ts";
 import type { IScript, IScriptIssue } from "../types/script.type.ts";
 
+import { t } from "@satd/language";
 import { createPawnIssue, EAccentStyle, encodeCp1252, EPawnIssueCode, EVariableShape, exportPawn } from "@satd/pawn";
 import { describeUnknown, listThings, showHidden } from "../character/describe.helper.ts";
 import { INCLUDE_NAMES } from "../consts/include-name.const.ts";
@@ -70,7 +71,7 @@ function isFromScript(id: string, settings: IExportSettings): boolean {
 function tellNames(names: ReadonlyArray<string>): Array<IPawnIssue> {
   const own = names.filter(name => !isIncludeName(name));
 
-  return own.length === 0 ? [] : [createPawnIssue(EPawnIssueCode.SCRIPT_NAMES, `The code takes ${listThings(own)} from its script, and compiles there.`)];
+  return own.length === 0 ? [] : [createPawnIssue(EPawnIssueCode.SCRIPT_NAMES, t("export.theCodeTakesOwnFromItsScript", { own: listThings(own) }))];
 }
 
 /**

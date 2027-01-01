@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { Braces, ChevronDown, Copy, FileOutput, ImageDown, MessageSquareText } from "lucide-react";
 import { readyCopies } from "../../../core/clipboard/ready.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -24,7 +25,7 @@ function ExportMenu(): JSX.Element {
     <DropdownMenu onOpenChange={isOpen => isOpen && readyCopies()}>
       <DropdownMenuTrigger render={<Button data-tour="outcome" className="gap-1.5 pr-2 pl-2.5 text-xs font-semibold" />}>
         <FileOutput className="size-3.5" />
-        Export
+        {t("layout.exportMenu.export")}
         <ChevronDown className="size-3.5 max-lg:hidden" />
       </DropdownMenuTrigger>
 
@@ -33,17 +34,17 @@ function ExportMenu(): JSX.Element {
           <Copy />
         </CommandMenuItem>
 
-        <CommandMenuItem command={ECommand.EXPORT_PAWN} label="Export to Pawn…">
+        <CommandMenuItem command={ECommand.EXPORT_PAWN} label={t("layout.exportToPawn")}>
           <FileOutput />
         </CommandMenuItem>
 
         <DropdownMenuSeparator />
 
-        <CommandMenuItem command={ECommand.EXPORT_PICTURE} label="Export as a picture…">
+        <CommandMenuItem command={ECommand.EXPORT_PICTURE} label={t("layout.exportAsAPicture")}>
           <ImageDown />
         </CommandMenuItem>
 
-        <CommandMenuItem command={ECommand.SAVE_AS_TEXT} label="Save as text…">
+        <CommandMenuItem command={ECommand.SAVE_AS_TEXT} label={t("layout.saveAsText")}>
           <Braces />
         </CommandMenuItem>
 

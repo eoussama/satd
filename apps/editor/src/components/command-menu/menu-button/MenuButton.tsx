@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { Search } from "lucide-react";
 
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -38,8 +39,11 @@ function MenuButton(): JSX.Element {
         <Search className="size-3.5 max-sm:size-4" />
 
         <span className="max-sm:sr-only">
-          Search
-          <span className="max-md:sr-only"> or do anything</span>
+          {t("commandMenu.menuButton.search")}
+          <span className="max-md:sr-only">
+            {" "}
+            {t("commandMenu.orDoAnything")}
+          </span>
         </span>
 
         {shortcut !== null && <Kbd aria-hidden="true" className="ml-auto max-[45rem]:hidden">{shortcut}</Kbd>}

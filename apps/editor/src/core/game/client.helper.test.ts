@@ -195,8 +195,9 @@ describe("the page's side of the channel to the worker that reads the game", () 
      */
     const started: Array<ReturnType<typeof createWorker>> = [];
 
-    beforeEach(() => {
+    beforeEach(async () => {
       vi.resetModules();
+      await import("@satd/language/english");
       started.length = 0;
 
       vi.stubGlobal("Worker", class {

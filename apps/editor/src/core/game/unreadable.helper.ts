@@ -4,6 +4,7 @@ import type { IGameProblem } from "@satd/game";
 import type { IGameReport } from "../types/game.type.ts";
 
 import { EGameProblemCode, toPathKey } from "@satd/game";
+import { t } from "@satd/language";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
@@ -29,9 +30,9 @@ function announce(problems: ReadonlyArray<IGameProblem>): void {
   const [first] = problems;
 
   if (first !== undefined) {
-    shown = notify(`${problems.length === 1 ? first.message : "Some files of the game could not be read."} Read your game folder again to have ${problems.length === 1 ? "it" : "them"} back.`, {
+    shown = notify(`${problems.length === 1 ? first.message : t("game.someFilesOfTheGameCouldNot")} ${t("game.readYourGameFolderAgainToHave", { count: problems.length })}`, {
       tone: EToastTone.ERROR,
-      action: { label: "Game files", run: () => useDialogStore.getState().openSettings(ESettingsSection.GAME) },
+      action: { label: t("game.unreadable.gameFiles"), run: () => useDialogStore.getState().openSettings(ESettingsSection.GAME) },
     });
   }
 }

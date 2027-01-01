@@ -1,5 +1,6 @@
 import type { TSettingKind } from "@satd/model";
 
+import { t } from "@satd/language";
 import { EPieceValue } from "@satd/model";
 
 
@@ -35,18 +36,18 @@ export interface ISettingWords {
  */
 export const SETTING_WORDS: Readonly<Record<TSettingKind, ISettingWords>> = {
   [EPieceValue.COLOR]: {
-    offer: "Let each copy have its own color",
-    taken: "Each copy can have its own color",
-    letGo: name => `Let go of ${name}, and keep the color`,
+    offer: t("settingWords.letEachCopyHaveItsOwnColor"),
+    taken: t("settingWords.eachCopyCanHaveItsOwnColor"),
+    letGo: name => t("settingWords.letGoOfNameAndKeepThe", { name }),
   },
   [EPieceValue.TEXT]: {
-    offer: "Let each copy have its own text",
-    taken: "Each copy can have its own text",
-    letGo: name => `Let go of ${name}, and keep the text`,
+    offer: t("settingWords.letEachCopyHaveItsOwnText"),
+    taken: t("settingWords.eachCopyCanHaveItsOwnText"),
+    letGo: name => t("settingWords.letGoOfNameAndKeepThe2", { name }),
   },
   [EPieceValue.NUMBER]: {
-    offer: "Let each copy have its own number",
-    taken: "Each copy can have its own number",
-    letGo: name => `Let go of ${name}, and keep the number`,
+    offer: t("settingWords.letEachCopyHaveItsOwnNumber"),
+    taken: t("settingWords.eachCopyCanHaveItsOwnNumber"),
+    letGo: name => t("settingWords.letGoOfNameAndKeepThe3", { name }),
   },
 };

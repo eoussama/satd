@@ -1,3 +1,4 @@
+import { listWords, t } from "@satd/language";
 import { AT_WORD_HINTS, FUNCTION_HINTS, PROPERTY_HINTS, SHEET_PROPERTIES } from "../consts/index.ts";
 import { ESheetAtWord } from "../enums/index.ts";
 import { findNearestName, findSheetProperty, toPropertyName } from "./name.helper.ts";
@@ -18,20 +19,6 @@ function findHint(hints: Readonly<Record<string, string>>, name: string): string
 
 /**
  * @description
- * Put a list of words into a sentence: left, center or right
- *
- * @param words - The words, of which there is at least one
- * @param link - What stands before the last, which is "or" unless given
- * @returns The words, parted by commas and by that before the last
- */
-export function listWords(words: ReadonlyArray<string>, link: string = "or"): string {
-  const last = words.at(-1) ?? "";
-
-  return words.length < 2 ? last : `${words.slice(0, -1).join(", ")} ${link} ${last}`;
-}
-
-/**
- * @description
  * Say that a property is none a sheet has, and what was most likely meant.
  * The name of a native, a name in camel case and a British spelling are told the property they stand for,
  * a property of CSS is told what a sheet has in its place, and a name that is near one is told that one.
@@ -41,20 +28,20 @@ export function listWords(words: ReadonlyArray<string>, link: string = "or"): st
  * @returns The message
  */
 export function describeUnknownProperty(written: string): string {
-  const message = `There is no property "${written}".`;
+  const message = t("dsl.thereIsNoPropertyWritten", { written });
   const meant = findSheetProperty(toPropertyName(written));
   const hint = findHint(PROPERTY_HINTS, written.toLowerCase());
   const nearest = findNearestName(written, SHEET_PROPERTIES.map(spec => spec.name));
 
   if (meant !== null) {
-    return `${message} It is written "${meant.name}".`;
+    return t("dsl.messageItIsWrittenName", { message, name: meant.name });
   }
 
   if (hint !== "") {
     return `${message} ${hint}`;
   }
 
-  return nearest === null ? message : `${message} Did you mean "${nearest}"?`;
+  return nearest === null ? message : t("dsl.messageDidYouMeanNearest", { message, nearest });
 }
 
 /**
@@ -69,12 +56,12 @@ export function describeUnknownAtWord(written: string): string {
   const nearest = findNearestName(written, Object.values(ESheetAtWord));
 
   if (hint !== "") {
-    return `There is no ${written}. ${hint}`;
+    return t("dsl.thereIsNoWrittenHint", { written, hint });
   }
 
   return nearest === null
-    ? `There is no ${written}. A sheet has ${listWords(Object.values(ESheetAtWord), "and")}.`
-    : `There is no ${written}. Did you mean ${nearest}?`;
+    ? t("dsl.thereIsNoWrittenASheetHas", { written, words: listWords(Object.values(ESheetAtWord)) })
+    : t("dsl.thereIsNoWrittenDidYouMean", { written, nearest });
 }
 
 /**
@@ -87,5 +74,5 @@ export function describeUnknownAtWord(written: string): string {
 export function describeUnknownFunction(written: string): string {
   const hint = findHint(FUNCTION_HINTS, written.toLowerCase());
 
-  return hint === "" ? `A sheet has no functions, and ${written}( starts one.` : `A sheet has no functions, and ${written}( starts one. ${hint}`;
+  return hint === "" ? t("dsl.aSheetHasNoFunctionsAndWritten", { written }) : t("dsl.aSheetHasNoFunctionsAndWritten2", { written, hint });
 }

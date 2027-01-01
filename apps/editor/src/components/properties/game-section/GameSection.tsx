@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ITextDrawSectionProps } from "../../../core/types/props/textdraw-section.props.type.ts";
 
+import { t } from "@satd/language";
 import { CLICK_FIELD, EVEN_WIDTHS_FIELD } from "../../../core/consts/fields.const.ts";
 import { EProperty } from "../../../core/enums/property.enum.ts";
 import { getSharedIgnoredReason } from "../../../core/properties/ignored.helper.ts";
@@ -25,8 +26,8 @@ function GameSection(props: ITextDrawSectionProps): JSX.Element {
   const { textdraws, isBox = false, isWhole = false } = props;
 
   return (
-    <PropertySection title="In the game">
-      <PropertyRow label="Scope">
+    <PropertySection title={t("properties.inTheGame")}>
+      <PropertyRow label={t("properties.gameSection.scope")}>
         <ScopeProperty textdraws={textdraws} />
       </PropertyRow>
 

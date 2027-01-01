@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
@@ -13,8 +14,8 @@ import { beginTextDraw } from "./create.helper.ts";
  */
 export const newTextDrawCommand: ICommand = {
   id: ECommand.NEW_TEXTDRAW,
-  title: "New text",
-  words: "add, create, draw, label, textdraw",
+  title: t("commands.newTextdraw.newText"),
+  words: t("commands.addCreateDrawLabelTextdraw"),
   group: ECommandGroup.DOCUMENT,
   shortcuts: ["t"],
   whileTyping: false,

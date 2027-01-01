@@ -34,6 +34,7 @@ describe("the notice store", () => {
   it("should start with the notices the browser kept as sent away, and with nothing of what it kept that is no notice", async () => {
     localStorage.setItem(NOTICES_STORAGE_KEY, JSON.stringify([EOutlineReason.NO_WEBGL, "something", 4]));
     vi.resetModules();
+    await import("@satd/language/english");
 
     const { useNoticeStore: fresh } = await import("./notice.state.ts");
 
@@ -43,6 +44,7 @@ describe("the notice store", () => {
   it("should start with no notice sent away when what the browser kept is no list", async () => {
     localStorage.setItem(NOTICES_STORAGE_KEY, JSON.stringify({ dismissed: true }));
     vi.resetModules();
+    await import("@satd/language/english");
 
     const { useNoticeStore: fresh } = await import("./notice.state.ts");
 

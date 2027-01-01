@@ -6,6 +6,7 @@ import type { IPawnDefine, IPawnExport, IPawnExportOptions, IPawnHeading, IPawnI
 
 import { isDefined } from "@eoussama/core";
 import { encodeText } from "@satd/fonts";
+import { t } from "@satd/language";
 import { DEFAULT_TEXTDRAW, EScope, formatDecimalColor, formatHexColor, isPreviewFont, isSpriteFont, toFloat32 } from "@satd/model";
 
 import {
@@ -334,7 +335,7 @@ function writeFloat(writing: IWriting, argument: TPawnArgument, value: number): 
   const text = formatFloat(float, floatStyle, decimals);
 
   if (!Number.isFinite(float)) {
-    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${ARGUMENT_NAMES[argument]} is ${value}, which no float can hold. It is written as ${text}.`);
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, t("pawn.theValueOfArgumentnamesIsValueWhich", { argumentNames: ARGUMENT_NAMES[argument], value, text }));
   }
   else if (parseFloatLiteral(text.startsWith("-") ? text.slice(1) : text) !== Math.abs(float)) {
     writing.inexact.push(argument);
@@ -356,7 +357,7 @@ function writeInteger(writing: IWriting, argument: TPawnArgument, value: number)
   const cell = toCell(value);
 
   if (cell !== value) {
-    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${ARGUMENT_NAMES[argument]} is ${value}, which is not a whole number a cell can hold. It is written as ${cell}.`);
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, t("pawn.theValueOfArgumentnamesIsValueWhich2", { argumentNames: ARGUMENT_NAMES[argument], value, cell }));
   }
 
   return String(cell);
@@ -389,7 +390,7 @@ function writeColor(writing: IWriting, argument: TPawnArgument, value: number): 
   const text = formatColor(value, writing.options);
 
   if (toCell(value) >>> 0 !== value) {
-    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${ARGUMENT_NAMES[argument]} is ${value}, which is not a color. It is written as ${text}.`);
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, t("pawn.theValueOfArgumentnamesIsValueWhich3", { argumentNames: ARGUMENT_NAMES[argument], value, text }));
   }
 
   return text;
@@ -414,7 +415,7 @@ function writeNamed<T extends number>(writing: IWriting, argument: TPawnArgument
   const text = writing.options.target === EPawnTarget.OPEN_MP ? names[written] : String(written);
 
   if (written !== value) {
-    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${ARGUMENT_NAMES[argument]} is ${value}, which is not one the game has. It is written as ${text}.`);
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, t("pawn.theValueOfArgumentnamesIsValueWhich4", { argumentNames: ARGUMENT_NAMES[argument], value, text }));
   }
 
   return text;
@@ -435,7 +436,7 @@ function writeText(writing: IWriting, value: string): string {
   const characters = [...new Set(unencodable.map(({ character }) => character))];
 
   if (characters.length > 0) {
-    tell(writing, EPawnIssueCode.UNENCODABLE_CHARACTER, `The game has no byte for ${characters.map(character => JSON.stringify(character)).join(", ")}. ${characters.length === 1 ? "It is" : "Each is"} left out of what is written, as it is of what is drawn.`);
+    tell(writing, EPawnIssueCode.UNENCODABLE_CHARACTER, t("pawn.theGameHasNoByteForCharacters", { count: characters.length, characters: characters.map(character => JSON.stringify(character)).join(", ") }));
   }
 
   return formatString(bytes, { accents: writing.options.accents });
@@ -477,7 +478,7 @@ function writeArgument(writing: IWriting, parameter: IPawnParameter): string {
 
   if (isDefined(verbatim)) {
     if (type === EPawnType.STRING && !isOpenMp && hasFormatArguments(verbatim)) {
-      tell(writing, EPawnIssueCode.FORMAT_ARGUMENTS, `The text has format arguments after it, which only open.mp takes: ${verbatim}. A script for SA-MP fills the text in with format first, and passes what comes of it.`);
+      tell(writing, EPawnIssueCode.FORMAT_ARGUMENTS, t("pawn.theTextHasFormatArgumentsAfterIt", { verbatim }));
     }
 
     return verbatim;
@@ -560,7 +561,7 @@ function writeLines(textdraw: ITextDraw, naming: TNaming, options: IPawnExportOp
 
   if (writing.inexact.length > 0) {
     // One issue for all of them, which stands behind the ones with the create and before the ones with a setter.
-    issues.splice(told, 0, createPawnIssue(EPawnIssueCode.INEXACT_FLOAT, `The style its floats are written in does not hold ${writing.inexact.map(argument => ARGUMENT_NAMES[argument]).join(", ")}: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.`, textdraw.id));
+    issues.splice(told, 0, createPawnIssue(EPawnIssueCode.INEXACT_FLOAT, t("pawn.theStyleItsFloatsAreWrittenIn", { arguments: writing.inexact.map(argument => ARGUMENT_NAMES[argument]).join(", ") }), textdraw.id));
   }
 
   return lines;
@@ -620,7 +621,7 @@ function tellFunctions(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExport
   return Object.values(EScope).filter(scope => textdraws.some(textdraw => textdraw.scope === scope)).flatMap(scope => functions[scope].flatMap((name, index) => {
     const own = wished[scope][index];
 
-    return name === own ? [] : [createPawnIssue(EPawnIssueCode.NAME_CHANGED, `The function ${own} is written as ${name}, since the code has that name already.`)];
+    return name === own ? [] : [createPawnIssue(EPawnIssueCode.NAME_CHANGED, t("pawn.theFunctionOwnIsWrittenAsName", { own: own ?? "", name }))];
   }));
 }
 
@@ -680,7 +681,7 @@ function toColors(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
   const { issues: changed, names } = nameDefines(defines, [...reserved, ...options.taken, ...variables, ...design], listGivenNames(options));
 
   issues.push(...changed, ...defines.filter(({ value }) => toCell(value) >>> 0 !== value).map(({ name, value }) =>
-    createPawnIssue(EPawnIssueCode.INVALID_NUMBER, `The value of ${name} is ${value}, which is not a color. It is written as ${formatColor(value, options)}.`)));
+    createPawnIssue(EPawnIssueCode.INVALID_NUMBER, t("pawn.theValueOfNameIsValueWhich", { name, value, value2: formatColor(value, options) }))));
 
   return { named, defines, names };
 }
@@ -816,7 +817,7 @@ function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
 
     if (step === undefined && !isArray) {
       if (name !== textdraw.name) {
-        issues.push(createPawnIssue(EPawnIssueCode.NAME_CHANGED, `${JSON.stringify(textdraw.name)} is not a name a Pawn variable can have here. It is exported as ${name}.`, id));
+        issues.push(createPawnIssue(EPawnIssueCode.NAME_CHANGED, t("pawn.nameIsNotANameAPawn", { name: JSON.stringify(textdraw.name), name2: name }), id));
       }
 
       variables.push(name);
@@ -853,11 +854,11 @@ function tellUndeclared(placements: ReadonlyArray<IPawnPlacement>, undeclared: R
   const left = found.filter(variable => written.get(variable) === null);
 
   if (guessed.length > 0) {
-    issues.push(createPawnIssue(EPawnIssueCode.UNDECLARED_VARIABLE, `Declared here, since the code that was read does not: ${listWords(guessed)}. Take that out where the script does so elsewhere.`));
+    issues.push(createPawnIssue(EPawnIssueCode.UNDECLARED_VARIABLE, t("pawn.declaredHereSinceTheCodeThatWas", { guessed: listWords(guessed) })));
   }
 
   if (left.length > 0) {
-    issues.push(createPawnIssue(EPawnIssueCode.UNDECLARED_VARIABLE, `Left to the script to declare: ${listWords(left)}. The code that was read does not, and nothing tells how.`));
+    issues.push(createPawnIssue(EPawnIssueCode.UNDECLARED_VARIABLE, t("pawn.leftToTheScriptToDeclareLeft", { left: listWords(left) })));
   }
 }
 
@@ -1154,7 +1155,7 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
     const longest = Math.max(...block.lines.map(line => line.length)) + (options.functions ? options.indent.length : 0);
 
     if (longest > limit) {
-      issues.push(createPawnIssue(EPawnIssueCode.LINE_TOO_LONG, `A line is ${longest} characters long, and the compiler reads ${limit} of a line at most. Fewer escapes in the text make it shorter.`, block.textdraw.id));
+      issues.push(createPawnIssue(EPawnIssueCode.LINE_TOO_LONG, t("pawn.aLineIsLongestCharactersLongAnd", { longest, limit }), block.textdraw.id));
     }
   }
 

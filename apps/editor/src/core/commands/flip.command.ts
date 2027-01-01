@@ -3,6 +3,7 @@ import type { TAxis } from "@satd/snap";
 import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { isTextFont } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -44,7 +45,7 @@ function createFlip(id: TCommand, title: string, shortcut: string, axis: TAxis):
   return {
     id,
     title,
-    words: "flip, reverse, turn over",
+    words: t("commands.flipReverseTurnOver"),
     group: ECommandGroup.ARRANGE,
     shortcuts: [shortcut],
     whileTyping: false,
@@ -59,6 +60,6 @@ function createFlip(id: TCommand, title: string, shortcut: string, axis: TAxis):
  * The commands that mirror the selected sprites, model previews and groups: left for right, and top for bottom
  */
 export const FLIP_COMMANDS: ReadonlyArray<ICommand> = [
-  createFlip(ECommand.FLIP_HORIZONTALLY, "Mirror horizontally", "shift+h", EAxis.X),
-  createFlip(ECommand.FLIP_VERTICALLY, "Mirror vertically", "shift+v", EAxis.Y),
+  createFlip(ECommand.FLIP_HORIZONTALLY, t("commands.flip.mirrorHorizontally"), "shift+h", EAxis.X),
+  createFlip(ECommand.FLIP_VERTICALLY, t("commands.flip.mirrorVertically"), "shift+v", EAxis.Y),
 ];

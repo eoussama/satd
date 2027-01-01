@@ -3,6 +3,7 @@ import type { JSX, KeyboardEvent } from "react";
 import type { IVehiclePaletteProps } from "../../../core/types/props/vehicle-palette.props.type.ts";
 
 import { VEHICLE_COLORS } from "@satd/catalog";
+import { t } from "@satd/language";
 import { useRef, useState } from "react";
 import { toCssColor } from "../../../core/color/color.helper.ts";
 import { NO_COLOR_HINT, NO_VEHICLE_COLOR } from "../../../core/consts/vehicle.const.ts";
@@ -57,7 +58,7 @@ function VehiclePalette(props: IVehiclePaletteProps): JSX.Element {
           <span className="font-medium">{title}</span>
 
           <span data-slot="palette-told" className="text-muted-foreground tabular-nums">
-            {color === null ? told === null ? "Mixed" : "None" : `${told} · ${formatVehicleColor(color)}`}
+            {color === null ? told === null ? t("models.vehiclePalette.mixed") : t("models.vehiclePalette.none") : `${told} · ${formatVehicleColor(color)}`}
           </span>
         </p>
 
@@ -65,11 +66,11 @@ function VehiclePalette(props: IVehiclePaletteProps): JSX.Element {
           <TooltipTrigger
             render={<Button variant="outline" size="sm" aria-pressed={set === NO_VEHICLE_COLOR} className="aria-pressed:border-muted-foreground aria-pressed:bg-accent" onClick={() => onPick(NO_VEHICLE_COLOR)} />}
           >
-            None
+            {t("models.vehiclePalette.none")}
           </TooltipTrigger>
 
           <TooltipContent align="end" className="h-auto max-w-64 flex-col items-start gap-0.5 py-1 whitespace-normal">
-            <span>No color, which is -1</span>
+            <span>{t("models.noColorWhichIs1")}</span>
             <span className="text-muted-foreground">{NO_COLOR_HINT}</span>
           </TooltipContent>
         </Tooltip>

@@ -1,6 +1,7 @@
 import type { TCommand } from "../enums/command.enum.ts";
 import type { TTabMark } from "../enums/tab-mark.enum.ts";
 
+import { t } from "@satd/language";
 import { ECommand } from "../enums/command.enum.ts";
 import { ETabMark } from "../enums/tab-mark.enum.ts";
 
@@ -54,9 +55,9 @@ export const TAB_PANEL_ID = "project";
  * What a screen reader is told of each mark of a tab, after the name of the project
  */
 export const TAB_MARK_WORDS: Readonly<Record<TTabMark, string>> = {
-  [ETabMark.AWAY]: "open in another window",
-  [ETabMark.UNKEPT]: "not saved anywhere",
-  [ETabMark.BEHIND]: "its file is behind",
+  [ETabMark.AWAY]: t("tab.openInAnotherWindow"),
+  [ETabMark.UNKEPT]: t("tab.notSavedAnywhere"),
+  [ETabMark.BEHIND]: t("tab.itsFileIsBehind"),
 };
 
 /**

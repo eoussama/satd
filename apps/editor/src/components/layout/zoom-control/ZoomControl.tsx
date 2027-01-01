@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 
+import { t } from "@satd/language";
 import { ChevronDown, Maximize, Percent, SquareDashedMousePointer, ZoomIn, ZoomOut } from "lucide-react";
 import { useRef, useState } from "react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -94,7 +95,7 @@ function ZoomControl(): JSX.Element {
         <TooltipTrigger
           render={(
             <Input
-              aria-label="Zoom"
+              aria-label={t("layout.zoomControl.zoom")}
               inputMode="decimal"
               spellCheck={false}
               autoComplete="off"
@@ -108,7 +109,7 @@ function ZoomControl(): JSX.Element {
           )}
         />
 
-        <TooltipContent>Zoom</TooltipContent>
+        <TooltipContent>{t("layout.zoomControl.zoom")}</TooltipContent>
       </Tooltip>
 
       <DropdownMenu>
@@ -116,14 +117,14 @@ function ZoomControl(): JSX.Element {
           <TooltipTrigger
             render={(
               <DropdownMenuTrigger
-                render={<Button variant="ghost" size="icon-sm" aria-label="Zoom menu" className="relative -ml-px rounded-l-none focus-visible:z-10" />}
+                render={<Button variant="ghost" size="icon-sm" aria-label={t("layout.zoomControl.zoomMenu")} className="relative -ml-px rounded-l-none focus-visible:z-10" />}
               />
             )}
           >
             <ChevronDown className="size-3.5" />
           </TooltipTrigger>
 
-          <TooltipContent align="end">Zoom menu</TooltipContent>
+          <TooltipContent align="end">{t("layout.zoomControl.zoomMenu")}</TooltipContent>
         </Tooltip>
 
         <DropdownMenuContent align="end">

@@ -71,6 +71,7 @@ const KEPT = {
     wheel: "zoom",
   },
   editor: {
+    language: "de",
     theme: "light",
     screen: { width: 1024, height: 768 },
     server: "samp",
@@ -98,7 +99,7 @@ const HELD: ISettings = {
   version: 1,
   halves: { ...KEPT.halves, collapsed: EHalf.LAYERS },
   canvas: { ...KEPT.canvas, alignTo: EAlignTarget.SCREEN, rulerUnit: ERulerUnit.PIXELS, wheel: EWheelAction.ZOOM },
-  editor: { ...KEPT.editor, theme: ETheme.LIGHT, server: EPawnTarget.SAMP, scope: EScope.PLAYER, sheetTab: ESheetTab.PAWN },
+  editor: { ...KEPT.editor, language: "de", theme: ETheme.LIGHT, server: EPawnTarget.SAMP, scope: EScope.PLAYER, sheetTab: ESheetTab.PAWN },
   hud: { ...KEPT.hud, client: EHudClient.DL },
   shortcuts: {
     "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }, { mod: false, alt: true, shift: false, key: "backspace" }],
@@ -330,6 +331,7 @@ describe("the settings", () => {
       const settings = readSettings({ version: 1, editor: { theme: "solarized", scope: 7, showIgnored: "yes", sheetTab: "code", confirmations: { deleteProject: true, leaveFile: "no", other: true } } });
 
       expect(settings.editor).toEqual({
+        language: null,
         theme: DEFAULT_EDITOR_SETTINGS.theme,
         screen: DEFAULT_SCREEN,
         server: EPawnTarget.OPEN_MP,

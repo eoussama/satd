@@ -3,6 +3,7 @@ import type { IGameFile, IGameFolder } from "@satd/game";
 import type { IKeptFile, IListedFile } from "../types/game.type.ts";
 
 import { CLIENT_ARCHIVE_PATHS, findGameFolder, restoreGameCache, splitPath, toPathKey } from "@satd/game";
+import { t } from "@satd/language";
 import { readGameFile } from "../storage/game.helper.ts";
 
 
@@ -106,14 +107,14 @@ async function readKept(place: string, offset: number = 0, length?: number): Pro
   }
 
   if (kept === undefined) {
-    throw new Error("This browser no longer keeps it.");
+    throw new Error(t("game.thisBrowserNoLongerKeepsIt"));
   }
 
   const restored = restoreGameCache(kept);
   const file = restored.cache.files.get(place);
 
   if (file === undefined) {
-    throw new Error(restored.problems[0]?.message ?? "What this browser kept of it cannot be read.");
+    throw new Error(restored.problems[0]?.message ?? t("game.whatThisBrowserKeptOfItCannot"));
   }
 
   return offset === 0 && length === undefined ? file.bytes : file.bytes.subarray(offset, length === undefined ? undefined : offset + length);

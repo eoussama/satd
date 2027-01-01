@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IDocument, IIssue, ITextDraw } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
+import { t } from "@satd/language";
 
 import {
   MAX_GLOBAL_TEXTDRAWS,
@@ -119,15 +120,15 @@ function validateTildes(textdrawId: string, text: string): Array<IIssue> {
   const issues: Array<IIssue> = [];
 
   if (isUnmatched) {
-    issues.push(toIssue(textdrawId, EIssueCode.UNMATCHED_TILDE, "The text has an odd number of tildes. The game shows \"Error: unmatched tilde\" in its place."));
+    issues.push(toIssue(textdrawId, EIssueCode.UNMATCHED_TILDE, t("model.theTextHasAnOddNumberOf")));
   }
 
   if (pairs.some(pair => pair.length > MAX_TILDE_CODE_LENGTH)) {
-    issues.push(toIssue(textdrawId, EIssueCode.TILDE_CODE_TOO_LONG, `A pair of tildes holds more than ${MAX_TILDE_CODE_LENGTH} characters. The game shows "Error: unmatched tilde" in place of the text.`));
+    issues.push(toIssue(textdrawId, EIssueCode.TILDE_CODE_TOO_LONG, t("model.aPairOfTildesHoldsMoreThan", { maxTildeCodeLength: MAX_TILDE_CODE_LENGTH })));
   }
 
   if (issues.length === 0 && text.length > MAX_KEY_TOKEN_TEXT_LENGTH && hasKeyToken(text)) {
-    issues.push(toIssue(textdrawId, EIssueCode.KEY_TOKEN_IN_LONG_TEXT, `The text holds a key token and is longer than ${MAX_KEY_TOKEN_TEXT_LENGTH} bytes. The game shows "Error: can't use k-codes in long string" in its place.`));
+    issues.push(toIssue(textdrawId, EIssueCode.KEY_TOKEN_IN_LONG_TEXT, t("model.theTextHoldsAKeyTokenAnd", { maxKeyTokenTextLength: MAX_KEY_TOKEN_TEXT_LENGTH })));
   }
 
   return issues;
@@ -223,19 +224,18 @@ function findKeyedCodes(pieces: ReadonlyArray<string>): Array<TKeyedCode> {
  *
  * @param kind - What a pair of tildes holds when it is such a token
  * @param codes - What each pair of tildes of the text holds, and where the name of a key lands in it
- * @param token - What a message calls the token
- * @param length - What a message calls the length the token should have
+ * @param token - Which token it is
  * @returns The sentence that says how, or null if the text holds no such token
  */
-function describeLongToken(kind: RegExp, codes: ReadonlyArray<TKeyedCode>, token: string, length: string): TNullable<string> {
+function describeLongToken(kind: RegExp, codes: ReadonlyArray<TKeyedCode>, token: "button" | "newLine"): TNullable<string> {
   const judged = codes.filter(([, before]) => before !== 0);
 
   if (judged.some(([held]) => kind.test(held))) {
-    return `A ${token} token is written longer than ${length}.`;
+    return t(token === "button" ? "model.aButtonTokenIsTooLong" : "model.aNewLineTokenIsTooLong");
   }
 
   return judged.some(([held, before]) => isDefined(before) && kind.test(`${held}${KEY_NAME}`))
-    ? `The game puts the name of a key in a ${token} token, which is longer than ${length} for it.`
+    ? t(token === "button" ? "model.aKeyInAButtonTokenMakesItTooLong" : "model.aKeyInANewLineTokenMakesItTooLong")
     : null;
 }
 
@@ -267,20 +267,20 @@ function validateTokens(textdrawId: string, text: string): Array<IIssue> {
   const [pieces, unnamed] = hasKeyToken(text) ? splitAtKeyTokens(text) : [[text], 0];
   const isPaired = pieces.join("").split("~").length % 2 === 1;
   const codes = isPaired ? findKeyedCodes(pieces) : [];
-  const newLine = describeLongToken(LONG_NEW_LINE_CODE, codes, "new line", "~n~");
-  const button = describeLongToken(LONG_BUTTON_CODE, codes, "button", "three bytes");
+  const newLine = describeLongToken(LONG_NEW_LINE_CODE, codes, "newLine");
+  const button = describeLongToken(LONG_BUTTON_CODE, codes, "button");
   const issues: Array<IIssue> = [];
 
   if (unnamed > 0) {
-    issues.push(toIssue(textdrawId, EIssueCode.UNKNOWN_KEY_ACTION, "A key token is not followed by the name of an action the game knows, between tildes. The game takes the token and the byte after it out of the text, and a tilde left without its partner makes it read past the end of the text."));
+    issues.push(toIssue(textdrawId, EIssueCode.UNKNOWN_KEY_ACTION, t("model.aKeyTokenIsNotFollowedBy")));
   }
 
   if (isDefined(newLine)) {
-    issues.push(toIssue(textdrawId, EIssueCode.NEW_LINE_TOKEN_TOO_LONG, `${newLine} The game takes it to be three bytes long where it ends the line, and cuts the line in the wrong place.`));
+    issues.push(toIssue(textdrawId, EIssueCode.NEW_LINE_TOKEN_TOO_LONG, `${newLine} ${t("model.theGameTakesItToBeThreeBytes")}`));
   }
 
   if (isDefined(button)) {
-    issues.push(toIssue(textdrawId, EIssueCode.BUTTON_TOKEN_TOO_LONG, `${button} Where a line wraps at it, the game steps back three bytes to take the button to the next line and lands inside the token: the tilde that closed it is left without its partner, which makes the game read past the end of the text.`));
+    issues.push(toIssue(textdrawId, EIssueCode.BUTTON_TOKEN_TOO_LONG, `${button} ${t("model.whereALineWrapsAtIt")}`));
   }
 
   return issues;
@@ -302,7 +302,7 @@ function validateText(textdraw: ITextDraw): Array<IIssue> {
   const issues: Array<IIssue> = [];
 
   if (text.length > MAX_TEXT_LENGTH) {
-    issues.push(toIssue(id, EIssueCode.TEXT_TOO_LONG, `The text is ${text.length} bytes long, and ${MAX_TEXT_LENGTH} is the most. open.mp cuts the rest off, and the game shows nothing of a TextDraw it receives with a longer text.`));
+    issues.push(toIssue(id, EIssueCode.TEXT_TOO_LONG, t("model.theTextIsCountBytesLongAnd", { count: text.length, maxTextLength: MAX_TEXT_LENGTH })));
   }
 
   issues.push(...tildes);
@@ -316,15 +316,15 @@ function validateText(textdraw: ITextDraw): Array<IIssue> {
   }
 
   if (/^ *$/.test(text)) {
-    issues.push(toIssue(id, EIssueCode.EMPTY_TEXT, "The text is empty, or is only spaces, which open.mp strips. The game draws nothing of an empty text, the box included. An underscore draws a blank."));
+    issues.push(toIssue(id, EIssueCode.EMPTY_TEXT, t("model.theTextIsEmptyOrIsOnly")));
   }
 
   if (text.startsWith("*")) {
-    issues.push(toIssue(id, EIssueCode.LEADING_ASTERISK, "The text starts with an asterisk, and the game draws nothing of such a text, the box included."));
+    issues.push(toIssue(id, EIssueCode.LEADING_ASTERISK, t("model.theTextStartsWithAnAsteriskAnd")));
   }
 
   if (/\{[\da-f]{6}\}/i.test(text)) {
-    issues.push(toIssue(id, EIssueCode.EMBEDDED_COLOR, "The text holds a color written as {RRGGBB}, which does not color a TextDraw. A token such as ~r~ does."));
+    issues.push(toIssue(id, EIssueCode.EMBEDDED_COLOR, t("model.theTextHoldsAColorWrittenAs")));
   }
 
   return issues;
@@ -349,19 +349,19 @@ function validateSprite(textdraw: ITextDraw): Array<IIssue> {
   }
 
   if (isNil(name)) {
-    issues.push(toIssue(id, EIssueCode.SPRITE_WITHOUT_COLON, "A sprite's text names its texture as library:texture, and this one has no colon. The game loads no texture, and the sprite is not drawn."));
+    issues.push(toIssue(id, EIssueCode.SPRITE_WITHOUT_COLON, t("model.aSpritesTextNamesItsTextureAs")));
   }
 
   if (text.length > MAX_SPRITE_TEXT_LENGTH) {
-    issues.push(toIssue(id, EIssueCode.SPRITE_TEXT_TOO_LONG, `A sprite's text is ${MAX_SPRITE_TEXT_LENGTH} characters long at most, and this one is ${text.length}. The game loads no texture, and the sprite is not drawn.`));
+    issues.push(toIssue(id, EIssueCode.SPRITE_TEXT_TOO_LONG, t("model.aSpritesTextIsMaxspritetextlengthCharactersLong", { maxSpriteTextLength: MAX_SPRITE_TEXT_LENGTH, count: text.length })));
   }
 
   if (/[/\\]/.test(text)) {
-    issues.push(toIssue(id, EIssueCode.SPRITE_WITH_SLASH, "A sprite's text cannot hold a slash or a backslash. The game loads no texture, and the sprite is not drawn."));
+    issues.push(toIssue(id, EIssueCode.SPRITE_WITH_SLASH, t("model.aSpritesTextCannotHoldASlash")));
   }
 
   if (isDefined(name) && name.dictionary !== name.library) {
-    issues.push(toIssue(id, EIssueCode.SPRITE_LIBRARY_TOO_LONG, `The game tells sprite libraries apart by their first ${MAX_SPRITE_LIBRARY_LENGTH} characters, and this library's name is longer. Another library that starts the same is the same one to the game.`));
+    issues.push(toIssue(id, EIssueCode.SPRITE_LIBRARY_TOO_LONG, t("model.theGameTellsSpriteLibrariesApartBy", { maxSpriteLibraryLength: MAX_SPRITE_LIBRARY_LENGTH })));
   }
 
   return issues;
@@ -383,7 +383,7 @@ function validateClick(textdraw: ITextDraw): Array<IIssue> {
   const isClickable = textSize.x > (isTextSizePlace(font, alignment) ? Math.max(position.x, 0) : 0) && textSize.y > 0;
 
   return selectable && !isClickable
-    ? [toIssue(id, EIssueCode.NOT_CLICKABLE, "It is selectable, but its text size leaves the game nothing to click.")]
+    ? [toIssue(id, EIssueCode.NOT_CLICKABLE, t("model.itIsSelectableButItsTextSize"))]
     : [];
 }
 
@@ -414,45 +414,45 @@ function isOutside(value: number, least: number, most: number): boolean {
 function validateNumbers(textdraw: ITextDraw): Array<IIssue> {
   const { backgroundColor, boxColor, color, id, letterSize, outline, position, preview, shadow, textSize } = textdraw;
   const fractions: Array<TNumber> = [
-    ["x of the position", position.x],
-    ["y of the position", position.y],
-    ["x of the letter size", letterSize.x],
-    ["y of the letter size", letterSize.y],
-    ["x of the text size", textSize.x],
-    ["y of the text size", textSize.y],
-    ["x of the preview's rotation", preview.rotation.x],
-    ["y of the preview's rotation", preview.rotation.y],
-    ["z of the preview's rotation", preview.rotation.z],
-    ["zoom of the preview", preview.zoom],
+    [t("model.xOfThePosition"), position.x],
+    [t("model.yOfThePosition"), position.y],
+    [t("model.xOfTheLetterSize"), letterSize.x],
+    [t("model.yOfTheLetterSize"), letterSize.y],
+    [t("model.xOfTheTextSize"), textSize.x],
+    [t("model.yOfTheTextSize"), textSize.y],
+    [t("model.xOfThePreviewsRotation"), preview.rotation.x],
+    [t("model.yOfThePreviewsRotation"), preview.rotation.y],
+    [t("model.zOfThePreviewsRotation"), preview.rotation.z],
+    [t("model.zoomOfThePreview"), preview.zoom],
   ];
   const colors: Array<TNumber> = [
-    ["color", color],
-    ["box color", boxColor],
-    ["background color", backgroundColor],
+    [t("model.color"), color],
+    [t("model.validation.boxColor"), boxColor],
+    [t("model.validation.backgroundColor"), backgroundColor],
   ];
   const bytes: Array<TNumber> = [
-    ["shadow", shadow],
-    ["outline", outline],
+    [t("model.shadow"), shadow],
+    [t("model.outline"), outline],
   ];
   const words: Array<TNumber> = [
-    ["model of the preview", preview.model],
-    ["first vehicle color", preview.vehicleColors[0]],
-    ["second vehicle color", preview.vehicleColors[1]],
+    [t("model.modelOfThePreview"), preview.model],
+    [t("model.firstVehicleColor"), preview.vehicleColors[0]],
+    [t("model.secondVehicleColor"), preview.vehicleColors[1]],
   ];
 
   return [
     ...[...fractions, ...colors, ...bytes, ...words]
       .filter(([, value]) => !Number.isFinite(value))
-      .map(([label]) => toIssue(id, EIssueCode.NON_FINITE_NUMBER, `The ${label} is not a finite number.`)),
+      .map(([label]) => toIssue(id, EIssueCode.NON_FINITE_NUMBER, t("model.theLabelIsNotAFiniteNumber", { label }))),
     ...colors
       .filter(([, value]) => isOutside(value, 0, 0xFFFFFFFF))
-      .map(([label, value]) => toIssue(id, EIssueCode.INVALID_COLOR, `The ${label} is ${value}, which is not a whole number from 0 to 0xFFFFFFFF.`)),
+      .map(([label, value]) => toIssue(id, EIssueCode.INVALID_COLOR, t("model.theLabelIsValueWhichIsNot", { label, value }))),
     ...bytes
       .filter(([, value]) => isOutside(value, -128, 127))
-      .map(([label, value]) => toIssue(id, EIssueCode.NUMBER_OUT_OF_RANGE, `The ${label} is ${value}, and the game keeps a whole number from -128 to 127.`)),
+      .map(([label, value]) => toIssue(id, EIssueCode.NUMBER_OUT_OF_RANGE, t("model.theLabelIsValueAndTheGame", { label, value }))),
     ...words
       .filter(([, value]) => isOutside(value, -32768, 32767))
-      .map(([label, value]) => toIssue(id, EIssueCode.NUMBER_OUT_OF_RANGE, `The ${label} is ${value}, and the game keeps a whole number from -32768 to 32767.`)),
+      .map(([label, value]) => toIssue(id, EIssueCode.NUMBER_OUT_OF_RANGE, t("model.theLabelIsValueAndTheGame2", { label, value }))),
   ];
 }
 
@@ -491,11 +491,11 @@ function validateDuplicates(textdraws: ReadonlyArray<ITextDraw>): Array<IIssue> 
 
   for (const { id, name } of textdraws) {
     if (ids.has(id)) {
-      issues.push(toIssue(id, EIssueCode.DUPLICATE_ID, "A TextDraw before it has the same id, so the editor cannot tell the two apart."));
+      issues.push(toIssue(id, EIssueCode.DUPLICATE_ID, t("model.aTextdrawBeforeItHasTheSame")));
     }
 
     if (names.has(name)) {
-      issues.push(toIssue(id, EIssueCode.DUPLICATE_NAME, `A TextDraw before it is named ${name} too, so the two would be exported as one Pawn variable.`));
+      issues.push(toIssue(id, EIssueCode.DUPLICATE_NAME, t("model.aTextdrawBeforeItIsNamedName", { name })));
     }
 
     ids.add(id);
@@ -520,15 +520,15 @@ function validateCounts(textdraws: ReadonlyArray<ITextDraw>): Array<IIssue> {
   const issues: Array<IIssue> = [];
 
   if (globals > MAX_GLOBAL_TEXTDRAWS) {
-    issues.push(toIssue(null, EIssueCode.TOO_MANY_GLOBAL_TEXTDRAWS, `There are ${globals} global TextDraws, and a server creates ${MAX_GLOBAL_TEXTDRAWS} at most.`));
+    issues.push(toIssue(null, EIssueCode.TOO_MANY_GLOBAL_TEXTDRAWS, t("model.thereAreGlobalsGlobalTextdrawsAndA", { globals, maxGlobalTextdraws: MAX_GLOBAL_TEXTDRAWS })));
   }
 
   if (players > MAX_PLAYER_TEXTDRAWS) {
-    issues.push(toIssue(null, EIssueCode.TOO_MANY_PLAYER_TEXTDRAWS, `There are ${players} per-player TextDraws, and a server creates ${MAX_PLAYER_TEXTDRAWS} for one player at most.`));
+    issues.push(toIssue(null, EIssueCode.TOO_MANY_PLAYER_TEXTDRAWS, t("model.thereArePlayersPerPlayerTextdrawsAnd", { players, maxPlayerTextdraws: MAX_PLAYER_TEXTDRAWS })));
   }
 
   if (textures > MAX_TEXTURES) {
-    issues.push(toIssue(null, EIssueCode.TOO_MANY_TEXTURES, `There are ${textures} sprites and model previews, and the game holds ${MAX_TEXTURES} textures at once, so it cannot draw them all while they are all shown.`));
+    issues.push(toIssue(null, EIssueCode.TOO_MANY_TEXTURES, t("model.thereAreTexturesSpritesAndModelPreviews", { textures, maxTextures: MAX_TEXTURES })));
   }
 
   return issues;

@@ -5,6 +5,7 @@ import type { IProjectSummary } from "../types/storage.type.ts";
 import type { ITab } from "../types/tab.type.ts";
 
 import { isDefined } from "@eoussama/core";
+import { t } from "@satd/language";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useNoticeStore } from "../../state/notice.state.ts";
@@ -177,11 +178,11 @@ async function look(): Promise<void> {
   const again = gone.filter(project => findAnyWork(project.id) !== null || prefabs.has(project.id));
   const names = gone.filter(project => !again.includes(project)).map(project => project.name);
   const lost = [
-    ...(names.length === 0 ? [] : [`${names.length === 1 ? "the project" : "the projects"} ${joinNames(names)}`]),
-    ...(useGameStore.getState().game === null ? [] : ["the game's files"]),
+    ...(names.length === 0 ? [] : [t("project.theProjectsNames", { count: names.length, names: joinNames(names) })]),
+    ...(useGameStore.getState().game === null ? [] : [t("project.theGamesFiles")]),
     // One of San Andreas is the editor's, and is there again as it is asked for.
-    ...(usePictureStore.getState().picture === null || useViewStore.getState().background.scene !== undefined ? [] : ["the picture behind the project"]),
-    ...(useCustomStore.getState().customs.length === 0 ? [] : ["the files of its custom models"]),
+    ...(usePictureStore.getState().picture === null || useViewStore.getState().background.scene !== undefined ? [] : [t("project.thePictureBehindTheProject")]),
+    ...(useCustomStore.getState().customs.length === 0 ? [] : [t("project.theFilesOfItsCustomModels")]),
   ];
   const kept: Array<string> = [];
   const left = new Set(gone.map(({ id }) => id));
@@ -223,9 +224,9 @@ async function look(): Promise<void> {
   await followGame();
 
   const text = [
-    "The storage of this browser was cleared while SATD was open.",
-    ...(kept.length === 0 ? [] : [`${joinNames(kept)} ${kept.length === 1 ? "is kept again, as it is" : "are kept again, as they are"} in this window.`]),
-    ...(lost.length === 0 ? [] : [`This is gone: ${lost.join("; ")}.`]),
+    t("project.theStorageOfThisBrowserWasCleared"),
+    ...(kept.length === 0 ? [] : [t("project.namesAreKeptAgain", { count: kept.length, names: joinNames(kept) })]),
+    ...(lost.length === 0 ? [] : [t("project.thisIsGoneLost", { lost: lost.join("; ") })]),
   ].join(" ");
 
   // While something is tried again as the user comes back, the same is not said each time.

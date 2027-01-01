@@ -1,5 +1,6 @@
 import type { IShotRequest, TShotReply } from "../types/shot.type.ts";
 
+import { getSpoken } from "@satd/language";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EBackground } from "../enums/background.enum.ts";
@@ -79,7 +80,7 @@ describe("the worker a picture is painted in", () => {
     const painting = paintInWorker({ ...REQUEST, backdrop }, new AbortController().signal);
     const painted = { png: new Uint8Array(1), skipped: [] };
 
-    expect(workers[0]?.sent).toEqual([[{ ...REQUEST, backdrop }, { transfer: [image] }]]);
+    expect(workers[0]?.sent).toEqual([[getSpoken()], [{ ...REQUEST, backdrop }, { transfer: [image] }]]);
 
     workers[0]?.reply({ painted });
 

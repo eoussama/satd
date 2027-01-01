@@ -5,6 +5,7 @@ import type { IDecodedTexture, IGameCache, IGameFolder, ILoadedDictionary } from
 
 import { isNil } from "@eoussama/core";
 import { findTexture, parseTextureDictionary } from "@satd/assets";
+import { t } from "@satd/language";
 
 import { EMPTY_GAME_CACHE } from "../consts/index.ts";
 import { EGameProblemCode } from "../enums/index.ts";
@@ -44,7 +45,7 @@ export async function loadDictionary(folder: TNullable<IGameFolder>, path: strin
   const [error, dictionary] = parseTextureDictionary(loaded.file.bytes);
 
   if (error !== null) {
-    const message = `${path} is not a texture dictionary the game reads. ${error.message}.`;
+    const message = t("game.pathIsNotATextureDictionaryThe", { path, message: error.message });
 
     return { dictionary: null, cache: loaded.cache, problems: [{ code: EGameProblemCode.INVALID_DICTIONARY, path, message }] };
   }
@@ -68,7 +69,7 @@ export function decodeNamedTexture<T>(dictionary: ITextureDictionary, path: stri
   const texture = findTexture(dictionary, name);
 
   if (isNil(texture)) {
-    return { value: null, problems: [{ code: EGameProblemCode.MISSING_TEXTURE, path, message: `${path} has no texture named ${name}.` }] };
+    return { value: null, problems: [{ code: EGameProblemCode.MISSING_TEXTURE, path, message: t("game.pathHasNoTextureNamedName", { path, name }) }] };
   }
 
   const [error, value] = decode(texture);

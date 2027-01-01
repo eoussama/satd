@@ -6,6 +6,7 @@ import type { ILibraryListing } from "../types/game.type.ts";
 import type { ISpriteShelf } from "../types/sprite.type.ts";
 
 import { WEAPON_ICONS } from "@satd/catalog";
+import { t } from "@satd/language";
 import { MAX_SPRITE_LIBRARY_LENGTH, splitSpriteText } from "@satd/model";
 import { toCustomLibrary } from "../custom/entry.helper.ts";
 import { matchesSprite, toSpriteText } from "./sprite.helper.ts";
@@ -23,7 +24,7 @@ export const WEAPON_SHELF: ISpriteShelf = ((): ISpriteShelf => {
 
   return {
     id: "weapon-icons",
-    title: "Weapon icons",
+    title: t("sprite.shelf.weaponIcons"),
     libraries: icons.map(library => library.name),
     only: new Set(icons.flatMap(library => library.textures.map(texture => toSpriteText(library.name, texture).toLowerCase()))),
   };

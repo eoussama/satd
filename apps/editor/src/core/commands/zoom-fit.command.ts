@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useViewStore } from "../../state/view.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -12,8 +13,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const zoomFitCommand: ICommand = {
   id: ECommand.ZOOM_FIT,
-  title: "Zoom to fit",
-  words: "whole screen, show all, reset the view, center",
+  title: t("commands.zoomToFit"),
+  words: t("commands.wholeScreenShowAllResetTheView"),
   group: ECommandGroup.VIEW,
   shortcuts: ["shift+1"],
   whileTyping: false,

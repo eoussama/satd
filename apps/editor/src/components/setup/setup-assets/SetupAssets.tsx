@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { GAME_TAKEN } from "../../../core/consts/setup.const.ts";
@@ -40,7 +41,7 @@ function SetupAssets(): JSX.Element {
 
   return (
     <div className="flex flex-1 flex-col gap-3 pb-1.5">
-      {(reading !== null || !isTaken) && <p className="text-pretty">SATD ships no file of the game. Give it your GTA San Andreas folder, the one that holds gta_sa.exe, and it reads the fonts, the sprites and the models there.</p>}
+      {(reading !== null || !isTaken) && <p className="text-pretty">{t("setup.satdShipsNoFileOfTheGame")}</p>}
 
       <div data-slot="setup-folder" className="flex min-h-44 flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-input bg-stage px-6 py-4 text-center">
         {reading !== null && <div className="w-full max-w-80 text-start"><GameProgress progress={reading} /></div>}
@@ -56,10 +57,10 @@ function SetupAssets(): JSX.Element {
       </div>
 
       {reading === null && failure !== null && <p role="alert" className="text-xs text-pretty text-destructive">{failure}</p>}
-      {reading === null && failure === null && game !== null && !isTaken && <p role="alert" className="text-xs text-pretty text-warning">The fonts were not all in that folder. Give it the one that holds gta_sa.exe.</p>}
-      {reading === null && (game?.unkept ?? null) !== null && <p role="alert" className="text-xs text-pretty text-warning">{`This browser does not keep the files. ${game?.unkept ?? ""}`}</p>}
+      {reading === null && failure === null && game !== null && !isTaken && <p role="alert" className="text-xs text-pretty text-warning">{t("setup.theFontsWereNotAllInThat")}</p>}
+      {reading === null && (game?.unkept ?? null) !== null && <p role="alert" className="text-xs text-pretty text-warning">{`${t("setup.thisBrowserDoesNotKeepTheFiles")} ${game?.unkept ?? ""}`}</p>}
 
-      <p className="text-xs text-pretty text-muted-foreground">The files are read here, in your browser. Nothing leaves this computer.</p>
+      <p className="text-xs text-pretty text-muted-foreground">{t("setup.theFilesAreReadHereInYour")}</p>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import type { ICustomEntry } from "../types/custom.type.ts";
 import type { IKnownPrefab } from "../types/prefab.type.ts";
 import type { IToolDrag } from "../types/tool.type.ts";
 
+import { t } from "@satd/language";
 import { getMemberDepth, toMembers } from "@satd/model";
 import { createCopyContent, shiftCopies } from "@satd/prefab";
 import { screenToWorld } from "@satd/viewport";
@@ -46,7 +47,7 @@ import { isPlaceable } from "./own.helper.ts";
  * @returns The name of the step
  */
 function toLabel(prefab: IKnownPrefab): string {
-  return `Add ${prefab.document.name}`;
+  return t("common.addName", { name: prefab.document.name });
 }
 
 /**
@@ -60,10 +61,10 @@ export function checkPlaceable(prefab: IKnownPrefab): boolean {
   const { name, textdraws } = prefab.document;
 
   if (textdraws.length === 0) {
-    notify(`There is nothing in ${name} yet.`, { tone: EToastTone.ERROR });
+    notify(t("prefab.thereIsNothingInNameYet", { name }), { tone: EToastTone.ERROR });
   }
   else if (!isPlaceable(prefab.id)) {
-    notify(`${name} cannot be put here. A prefab cannot be in itself, nor in one that it holds.`, { tone: EToastTone.ERROR });
+    notify(t("prefab.nameCannotBePutHereAPrefab", { name }), { tone: EToastTone.ERROR });
   }
 
   return textdraws.length > 0 && isPlaceable(prefab.id);
@@ -92,7 +93,9 @@ export function takeCustoms(entries: ReadonlyArray<ICustomEntry>): void {
   }
 
   if (rivals.length > 0) {
-    notify(`The project has another custom model under ${joinNames(rivals.map(({ model }) => String(model)))} than the prefab, which shows ${rivals.length === 1 ? getCustomName(known.get(rivals[0]!.model)!) : "those"} here.`);
+    notify(rivals.length === 1
+      ? t("prefab.theProjectHasAnotherCustomModel", { model: String(rivals[0]!.model), name: getCustomName(known.get(rivals[0]!.model)!) })
+      : t("prefab.theProjectHasOtherCustomModels", { models: joinNames(rivals.map(({ model }) => String(model))) }));
   }
 }
 

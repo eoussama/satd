@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ILayerGroupProps } from "../../../core/types/props/layer-group.props.type.ts";
 
+import { t } from "@satd/language";
 import { ChevronRight, Eye, EyeOff, Lock, LockOpen } from "lucide-react";
 import { memo } from "react";
 import { LAYER_ARROW_ROOM } from "../../../core/consts/layers.const.ts";
@@ -79,7 +80,7 @@ function LayerGroup(props: ILayerGroupProps): JSX.Element {
       style={{ top, paddingLeft: getRowIndent(depth) }}
     >
       <span className="absolute" style={{ left: getRowIndent(depth) - LAYER_ARROW_ROOM }}>
-        <LayerAction action="fold" shown={false} hint={isOpen ? "Close" : "Open"} onClick={() => setRowOpen(row, !isOpen)}>
+        <LayerAction action="fold" shown={false} hint={isOpen ? t("layers.layerGroup.close") : t("layers.layerGroup.open")} onClick={() => setRowOpen(row, !isOpen)}>
           <ChevronRight className={cn("transition-transform motion-reduce:transition-none", isOpen && "rotate-90")} />
         </LayerAction>
       </span>
@@ -92,12 +93,12 @@ function LayerGroup(props: ILayerGroupProps): JSX.Element {
             <>
               <span data-layer-name title={title} className={cn("min-w-0 truncate font-medium", hidden === "all" && !selected && "text-muted-foreground")}>{title}</span>
               {" "}
-              <span title={preview} className="shrink-0 grow text-muted-foreground tabular-nums">{here === textdraws.length ? here : `${here} of ${textdraws.length}`}</span>
+              <span title={preview} className="shrink-0 grow text-muted-foreground tabular-nums">{here === textdraws.length ? here : t("common.countOfAll", { count: here, all: textdraws.length })}</span>
             </>
           )}
 
       {severity !== null && (
-        <LayerAction action="issues" shown hint={`${formatSeverity(severity)} in the group: show the issues`} onClick={onShowIssues}>
+        <LayerAction action="issues" shown hint={t("layers.severityInTheGroupShowTheIssues", { severity: formatSeverity(severity) })} onClick={onShowIssues}>
           <IssueMark severity={severity} />
         </LayerAction>
       )}
@@ -107,7 +108,7 @@ function LayerGroup(props: ILayerGroupProps): JSX.Element {
         command={ECommand.TOGGLE_LOCKED}
         shown={locked !== "none"}
         partial={locked === "some"}
-        hint={locked === "all" ? "Unlock" : locked === "some" ? "Some are locked: lock all" : "Lock"}
+        hint={locked === "all" ? t("layers.layerGroup.unlock") : locked === "some" ? t("layers.someAreLockedLockAll") : t("layers.layerGroup.lock")}
         onClick={() => useDocumentStore.getState().setLocked(textdraws, locked !== "all")}
       >
         {locked === "none" ? <LockOpen /> : <Lock />}
@@ -118,7 +119,7 @@ function LayerGroup(props: ILayerGroupProps): JSX.Element {
         command={ECommand.TOGGLE_HIDDEN}
         shown={hidden !== "none"}
         partial={hidden === "some"}
-        hint={hidden === "all" ? "Show" : hidden === "some" ? "Some are hidden: hide all" : "Hide"}
+        hint={hidden === "all" ? t("layers.layerGroup.show") : hidden === "some" ? t("layers.someAreHiddenHideAll") : t("layers.layerGroup.hide")}
         onClick={() => useDocumentStore.getState().setHidden(textdraws, hidden !== "all")}
       >
         {hidden === "none" ? <Eye /> : <EyeOff />}

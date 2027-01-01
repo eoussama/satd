@@ -4,7 +4,8 @@ import type { ISettings } from "../types/settings.type.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
-import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
+import { DEFAULT_SETTINGS } from "../consts/settings.const.ts";
+import { SETTINGS_STORAGE_KEY } from "../consts/storage-prefix.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { readSettings, togglePanel, toSettingsRecord } from "../settings/settings.helper.ts";
 import { readStorage, writeStorage } from "../storage/storage.helper.ts";

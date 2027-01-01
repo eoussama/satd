@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { takeTyped } from "../command-menu/field.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -13,8 +14,8 @@ import { downloadScript, hasScript } from "../export/file.helper.ts";
  */
 export const downloadAsPawnCommand: ICommand = {
   id: ECommand.DOWNLOAD_AS_PAWN,
-  title: "Download as Pawn",
-  words: "save, code, script, pwn",
+  title: t("commands.downloadAsPawn"),
+  words: t("commands.saveCodeScriptPwn"),
   group: ECommandGroup.FILE,
   shortcuts: [],
   whileTyping: true,

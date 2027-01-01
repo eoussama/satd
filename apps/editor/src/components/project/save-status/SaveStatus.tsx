@@ -3,6 +3,7 @@ import type { JSX } from "react";
 
 import type { TSaveTone } from "../../../core/enums/save-tone.enum.ts";
 
+import { t } from "@satd/language";
 import { CircleAlert, CircleCheck, CircleDot, LoaderCircle } from "lucide-react";
 import { runCommand } from "../../../core/commands/command.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -49,7 +50,7 @@ function SaveStatus(): JSX.Element {
       <Tooltip key={actionable ? "button" : "text"}>
         <TooltipTrigger
           render={actionable
-            ? <Button variant="ghost" size="sm" aria-description={`${hint} Click to save a file.`} className={cn("gap-1 px-1.5 font-normal", color)} onClick={() => void runCommand(ECommand.SAVE_FILE)} />
+            ? <Button variant="ghost" size="sm" aria-description={t("project.hintClickToSaveAFile", { hint })} className={cn("gap-1 px-1.5 font-normal", color)} onClick={() => void runCommand(ECommand.SAVE_FILE)} />
             : <span role="note" tabIndex={0} aria-label={text} aria-description={hint} className="flex h-6 items-center gap-1 rounded-md px-1.5 focus-frame" />}
         >
           <Icon className={cn("size-3.5 shrink-0", tone === ESaveTone.BUSY && "animate-spin")} />
@@ -57,7 +58,7 @@ function SaveStatus(): JSX.Element {
         </TooltipTrigger>
 
         <TooltipContent side="top" align="start" className="h-auto max-w-64 py-1 whitespace-normal">
-          {actionable ? `${hint} Click to save a file.` : hint}
+          {actionable ? t("project.hintClickToSaveAFile", { hint }) : hint}
         </TooltipContent>
       </Tooltip>
     </>

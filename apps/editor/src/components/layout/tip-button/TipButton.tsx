@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { Coffee } from "lucide-react";
 import TipLink from "../../generic/tip-link/TipLink.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
@@ -24,10 +25,10 @@ function TipButton(): JSX.Element {
         )}
       >
         <Coffee className="size-4 shrink-0" />
-        <span className="max-[90rem]:sr-only">Leave a tip</span>
+        <span className="max-[90rem]:sr-only">{t("layout.leaveATip")}</span>
       </TooltipTrigger>
 
-      <TooltipContent>Leave a tip to support SATD</TooltipContent>
+      <TooltipContent>{t("layout.leaveATipToSupportSatd")}</TooltipContent>
     </Tooltip>
   );
 }

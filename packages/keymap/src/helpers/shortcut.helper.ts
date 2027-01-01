@@ -3,6 +3,7 @@ import type { TResult } from "@eoussama/core";
 import type { TNamedKey, TPlatform } from "../enums/index.ts";
 import type { IShortcut } from "../types/index.ts";
 
+import { t } from "@satd/language";
 import { ENamedKey, EPlatform } from "../enums/index.ts";
 import { isKey, isNamedKey, isSymbolKey } from "./key.helper.ts";
 
@@ -141,34 +142,34 @@ export function parseShortcut(text: string): TResult<Error, IShortcut> {
   const [key, ...others] = keys;
   const stranger = keys.find(part => !isKey(part));
   const twice = modifiers.find((modifier, index) => modifiers.indexOf(modifier) !== index);
-  const refuse = (reason: string): TResult<Error, IShortcut> => [new Error(`"${text}" is not a shortcut: ${reason}`), null];
+  const refuse = (reason: string): TResult<Error, IShortcut> => [new Error(t("keymap.textIsNotAShortcutReason", { text, reason })), null];
 
   if (text.trim() === "") {
-    return refuse("it is empty");
+    return refuse(t("keymap.itIsEmpty"));
   }
 
   if (parts.includes("")) {
-    return refuse("a \"+\" has nothing on one side of it, and the plus key is written \"plus\"");
+    return refuse(t("keymap.aHasNothingOnOneSideOf"));
   }
 
   if (stranger !== undefined) {
-    return refuse(`"${stranger}" is neither a modifier nor a key`);
+    return refuse(t("keymap.strangerIsNeitherAModifierNorA", { stranger }));
   }
 
   if (twice !== undefined) {
-    return refuse(`"${twice}" is written twice`);
+    return refuse(t("keymap.twiceIsWrittenTwice", { twice }));
   }
 
   if (key === undefined) {
-    return refuse("it has no key");
+    return refuse(t("keymap.itHasNoKey"));
   }
 
   if (others.length > 0) {
-    return refuse("it has more than one key");
+    return refuse(t("keymap.itHasMoreThanOneKey"));
   }
 
   if (modifiers.includes("shift") && isSymbolKey(key)) {
-    return refuse(`Shift is part of what types a symbol, so "shift" does not go with "${key}"`);
+    return refuse(t("keymap.shiftIsPartOfWhatTypesA", { key }));
   }
 
   return [null, { mod: modifiers.includes("mod"), alt: modifiers.includes("alt"), shift: modifiers.includes("shift"), key }];

@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IIgnoredMarkProps } from "../../../core/types/props/ignored-mark.props.type.ts";
 
+import { t } from "@satd/language";
 import { EyeOff } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
@@ -27,7 +28,7 @@ function IgnoredMark(props: IIgnoredMarkProps): JSX.Element {
             type="button"
             tabIndex={0}
             data-slot="ignored-mark"
-            aria-label={`${subject}: ignored by the game. ${reason}`}
+            aria-label={t("properties.subjectIgnoredByTheGameReason", { subject, reason })}
             className="relative flex size-3.5 shrink-0 cursor-help items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-frame after:absolute after:-inset-[5px]"
           />
         )}
@@ -36,7 +37,7 @@ function IgnoredMark(props: IIgnoredMarkProps): JSX.Element {
       </TooltipTrigger>
 
       <TooltipContent align="start" className="h-auto max-w-56 flex-col items-start gap-0.5 py-1 whitespace-normal">
-        <span>Ignored by the game</span>
+        <span>{t("properties.ignoredByTheGame")}</span>
         <span className="text-muted-foreground">{reason}</span>
       </TooltipContent>
     </Tooltip>

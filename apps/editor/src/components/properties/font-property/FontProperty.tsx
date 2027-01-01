@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
 
+import { t } from "@satd/language";
 import { FONT_FIELD } from "../../../core/consts/fields.const.ts";
 import { FONT_OPTIONS } from "../../../core/consts/options.const.ts";
 import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
@@ -21,9 +22,9 @@ import SelectProperty from "../select-property/SelectProperty.tsx";
  */
 function FontProperty(props: ITextDrawsProps): JSX.Element {
   return (
-    <PropertyRow label="Font">
+    <PropertyRow label={t("properties.fontProperty.font")}>
       <SelectProperty
-        title="Font"
+        title={t("properties.fontProperty.font")}
         value={getShared(props.textdraws, FONT_FIELD.read)}
         options={FONT_OPTIONS}
         onChange={font => changeSelection(FONT_FIELD.action, toSetEdit(FONT_FIELD, font))}

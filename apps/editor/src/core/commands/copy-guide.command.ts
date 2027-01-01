@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { copyGuide } from "../sheet/file.helper.ts";
@@ -12,7 +13,7 @@ import { copyGuide } from "../sheet/file.helper.ts";
  */
 export const copyGuideCommand: ICommand = {
   id: ECommand.COPY_GUIDE,
-  title: "Copy guide for AI chats",
+  title: t("commands.copyGuideForAiChats"),
   group: ECommandGroup.FILE,
   shortcuts: [],
   whileTyping: true,

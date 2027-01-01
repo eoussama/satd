@@ -3,6 +3,7 @@ import type { JSX } from "react";
 
 import type { IPartSectionProps } from "../../../core/types/props/part-section.props.type.ts";
 
+import { t } from "@satd/language";
 import { PIECE_TITLES } from "../../../core/consts/piece.const.ts";
 import PropertySection from "../../properties/property-section/PropertySection.tsx";
 import ByHand from "../by-hand/ByHand.tsx";
@@ -23,7 +24,7 @@ function PartSection(props: IPartSectionProps): TNullable<JSX.Element> {
   return first === undefined
     ? null
     : (
-        <PropertySection title={`In a ${PIECE_TITLES[first.group.piece.kind].toLowerCase()}`}>
+        <PropertySection title={t("pieces.partSection.inAPiecetitles", { pieceTitles: PIECE_TITLES[first.group.piece.kind] })}>
           {others.length === 0 && <ByHand meant={first} />}
         </PropertySection>
       );

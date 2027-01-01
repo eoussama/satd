@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { INumberPropertyProps } from "../../../core/types/props/number-property.props.type.ts";
 
+import { t } from "@satd/language";
 import { Ban } from "lucide-react";
 import { useRef } from "react";
 import { toCssColor } from "../../../core/color/color.helper.ts";
@@ -34,7 +35,7 @@ function VehicleColorProperty(props: INumberPropertyProps): JSX.Element {
   const value = getSharedField(textdraws, field);
   const color = isMixed(value) ? null : getVehicleColor(value);
   const ref = useRef<HTMLButtonElement>(null);
-  const label = `Pick ${field.title.toLowerCase()}`;
+  const label = t("models.pickTitle", { title: field.title });
 
   return (
     <div data-slot="vehicle-color" className="flex min-w-17 flex-1 items-center gap-1.5">

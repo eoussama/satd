@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument, IPalette } from "@satd/model";
 
+import { t } from "@satd/language";
 import { isSamePalette } from "@satd/model";
 import { listPalettes } from "./list.helper.ts";
 import { listUses } from "./use.helper.ts";
@@ -48,14 +49,14 @@ function describeColors(before: IPalette, after: IPalette, document: IDocument):
     const count = known === undefined || known.color === color ? 0 : listUses(document).filter(({ named }) => named.palette === after.id && named.color === id).length;
 
     return known === undefined
-      ? [`${name} added to ${after.name}`]
+      ? [t("palette.say.nameAddedToName2", { name, name2: after.name })]
       : [
-          ...known.name === name ? [] : [`${known.name} renamed to ${name}`],
-          ...known.color === color ? [] : [count === 0 ? `${name} changed` : `${name} changed, ${count} follow${count === 1 ? "s" : ""} it`],
+          ...known.name === name ? [] : [t("palette.say.nameRenamedToName2", { name: known.name, name2: name })],
+          ...known.color === color ? [] : [count === 0 ? t("palette.nameChanged", { name }) : t("palette.nameChangedCountFollow", { name, count })],
         ];
   });
 
-  return [...changed, ...before.colors.filter(({ id }) => !isKnown(after, id)).map(({ name }) => `${name} deleted`)];
+  return [...changed, ...before.colors.filter(({ id }) => !isKnown(after, id)).map(({ name }) => t("palette.nameDeleted", { name }))];
 }
 
 /**
@@ -79,7 +80,7 @@ export function describePalettes(before: IPaletteMoment, after: IPaletteMoment):
       const known = old.find(({ id }) => id === palette.id);
 
       if (known === undefined) {
-        return [`${palette.name} added`];
+        return [t("palette.nameAdded", { name: palette.name })];
       }
 
       if (isSamePalette(known, palette)) {
@@ -88,9 +89,9 @@ export function describePalettes(before: IPaletteMoment, after: IPaletteMoment):
 
       const colors = describeColors(known, palette, after.document);
 
-      return [...known.name === palette.name ? [] : [`${known.name} renamed to ${palette.name}`], ...colors.length > SAID ? [`${palette.name} changed`] : colors];
+      return [...known.name === palette.name ? [] : [t("palette.say.nameRenamedToName2", { name: known.name, name2: palette.name })], ...colors.length > SAID ? [t("palette.nameChanged", { name: palette.name })] : colors];
     }),
-    ...old.filter(({ id }) => now.every(palette => palette.id !== id)).map(({ name }) => `${name} deleted`),
+    ...old.filter(({ id }) => now.every(palette => palette.id !== id)).map(({ name }) => t("palette.nameDeleted", { name })),
   ];
 
   return said.length === 0 ? null : said.join(". ");

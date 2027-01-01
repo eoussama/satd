@@ -6,6 +6,7 @@ import type { IGameReport } from "../types/game.type.ts";
 
 import { EFontDictionaryKind } from "@satd/assets";
 import { EGamePart, GAME_DICTIONARIES, GAME_PART_PATHS, isLibraryPlace, PREVIEW_PATHS, toPathKey } from "@satd/game";
+import { t } from "@satd/language";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGamePartState } from "../enums/game-part-state.enum.ts";
 import { formatFiles } from "./format.helper.ts";
@@ -114,34 +115,34 @@ export function describeGamePart(part: IGamePart, game: IGameReport): string {
   const count = part.found.length;
 
   if (part.part === EGamePart.MODELS && game.archives === EArchiveReach.UNREAD) {
-    return "Not read yet";
+    return t("game.notReadYet");
   }
 
   if (state === EGamePartState.MISSING) {
-    return "Missing";
+    return t("game.part.missing");
   }
 
   if (state === EGamePartState.BROKEN) {
-    return "Not usable";
+    return t("game.part.notUsable");
   }
 
   switch (part.part) {
     case EGamePart.FONT_DATA:
-      return game.isStock ? "Stock" : "Modified";
+      return game.isStock ? t("game.part.stock") : t("game.part.modified");
 
     case EGamePart.FONT_SHEETS:
-      return game.sheets === EFontDictionaryKind.STOCK ? "Stock" : "Modified";
+      return game.sheets === EFontDictionaryKind.STOCK ? t("game.part.stock") : t("game.part.modified");
 
     case EGamePart.SPRITES:
       return formatFiles(count);
 
     case EGamePart.SAMP_SPRITES:
-      return `${count} of ${count + part.missing.length}`;
+      return t("common.countOfAll", { count, all: count + part.missing.length });
 
     case EGamePart.MODELS:
-      return state === EGamePartState.FOUND ? "Found" : "In part";
+      return state === EGamePartState.FOUND ? t("game.part.found") : t("game.part.inPart");
 
     default:
-      return "Found";
+      return t("game.part.found");
   }
 }

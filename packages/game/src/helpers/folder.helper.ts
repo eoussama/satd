@@ -1,9 +1,11 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { TTextKey } from "@satd/language";
 import type { TGamePart } from "../enums/index.ts";
-import type { IGameFile, IGameFolder, IGamePart } from "../types/index.ts";
 
+import type { IGameFile, IGameFolder, IGamePart } from "../types/index.ts";
 import { isNil } from "@eoussama/core";
+import { listWords, t } from "@satd/language";
 
 import {
   ANIMATION_GROUPS_PATH,
@@ -30,13 +32,13 @@ import { splitPath, toPathKey } from "./path.helper.ts";
  * @description
  * What the editor does without each thing it reads, in words to show a user
  */
-const WITHOUT: Readonly<Record<TGamePart, string>> = {
-  [EGamePart.FONT_DATA]: "Text is laid out with stand-in widths, so it can break its lines elsewhere than in the game. Positions, colors, sprites and Pawn code are exact without the widths.",
-  [EGamePart.FONT_SHEETS]: "Text is drawn with a stand-in font. Where a text sits and where its lines break are the same without the sheets.",
-  [EGamePart.SPRITES]: "A sprite whose library is missing is drawn as its rectangle with its name, at its own place and size.",
-  [EGamePart.BUTTONS]: "The pictures of the buttons ~u~, ~d~, ~<~ and ~>~ cannot be drawn, and the room each takes in a text stays empty. The rest of the text is drawn as it is.",
-  [EGamePart.SAMP_SPRITES]: "SA-MP installs them, not the game. A sprite of samaps or vehicleprev is drawn as its rectangle with its name.",
-  [EGamePart.MODELS]: "A model preview is drawn as its rectangle with the number of its model.",
+const WITHOUT: Readonly<Record<TGamePart, TTextKey>> = {
+  [EGamePart.FONT_DATA]: "game.textIsLaidOutWithStandIn",
+  [EGamePart.FONT_SHEETS]: "game.textIsDrawnWithAStandIn",
+  [EGamePart.SPRITES]: "game.aSpriteWhoseLibraryIsMissingIs",
+  [EGamePart.BUTTONS]: "game.thePicturesOfTheButtonsUD",
+  [EGamePart.SAMP_SPRITES]: "game.saMpInstallsThemNotTheGame",
+  [EGamePart.MODELS]: "game.aModelPreviewIsDrawnAsIts",
 };
 
 /**
@@ -45,16 +47,16 @@ const WITHOUT: Readonly<Record<TGamePart, string>> = {
  * The archive the first of them is about is the one nothing can be shown without. A file a preview can need that is
  * not listed here is one a whole game can lack.
  */
-const PREVIEW_NEEDS: ReadonlyArray<{ readonly paths: ReadonlyArray<string>; readonly without: string }> = [
+const PREVIEW_NEEDS: ReadonlyArray<{ readonly paths: ReadonlyArray<string>; readonly without: TTextKey }> = [
   { paths: ["models/gta3.img"], without: WITHOUT[EGamePart.MODELS] },
-  { paths: ["models/gta_int.img"], without: "The objects of interiors cannot be shown." },
-  { paths: ["SAMP/SAMP.img", "SAMP/SAMPCOL.img", SAMP_DEFINITIONS_PATH], without: "SA-MP installs them, not the game. The objects and the skins it adds cannot be shown, or not as they are in the game." },
-  { paths: DEFAULT_DEFINITION_PATHS, without: "Weapons, vehicles and skins cannot be shown, since nothing says which model each number is." },
-  { paths: [MAP_LIST_PATH], without: "The objects of the map cannot be shown, since nothing says which model each number is." },
-  { paths: [VEHICLE_TEXTURES_PATH], without: "Vehicles are shown without the textures they share, such as their lights and their number plates." },
-  { paths: [HANDLING_PATH], without: "Vehicles can stand nearer than they do in the game." },
-  { paths: [VEHICLE_PAINTS_PATH], without: "A vehicle whose two colors are not both set is black." },
-  { paths: [ANIMATION_GROUPS_PATH, ANIMATIONS_PATH], without: "Skins do not stand in the pose they have in the game." },
+  { paths: ["models/gta_int.img"], without: "game.theObjectsOfInteriorsCannotBeShown" },
+  { paths: ["SAMP/SAMP.img", "SAMP/SAMPCOL.img", SAMP_DEFINITIONS_PATH], without: "game.saMpInstallsThemNotTheGame2" },
+  { paths: DEFAULT_DEFINITION_PATHS, without: "game.weaponsVehiclesAndSkinsCannotBeShown" },
+  { paths: [MAP_LIST_PATH], without: "game.theObjectsOfTheMapCannotBe" },
+  { paths: [VEHICLE_TEXTURES_PATH], without: "game.vehiclesAreShownWithoutTheTexturesThey" },
+  { paths: [HANDLING_PATH], without: "game.vehiclesCanStandNearerThanTheyDo" },
+  { paths: [VEHICLE_PAINTS_PATH], without: "game.aVehicleWhoseTwoColorsAreNot" },
+  { paths: [ANIMATION_GROUPS_PATH, ANIMATIONS_PATH], without: "game.skinsDoNotStandInThePose" },
 ];
 
 /**
@@ -166,25 +168,14 @@ function findPlace(names: ReadonlyArray<string>, root: ReadonlyArray<string>): T
 
 /**
  * @description
- * Write a list of things the way a sentence names them: a, a and b, or a, b and c
- *
- * @param items - The things to name, of which there is at least one
- * @returns The list
- */
-function formatList(items: ReadonlyArray<string>): string {
-  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-}
-
-/**
- * @description
  * Say which files are missing and what that costs
  *
  * @param missing - The files, of which there is at least one
  * @param without - What the editor does without them
  * @returns What to show a user
  */
-function formatMissing(missing: ReadonlyArray<string>, without: string): string {
-  return `${formatList(missing)} ${missing.length === 1 ? "was" : "were"} not found. ${without}`;
+function formatMissing(missing: ReadonlyArray<string>, without: TTextKey): string {
+  return `${t("game.filesWereNotFound", { count: missing.length, files: listWords(missing) })} ${t(without)}`;
 }
 
 /**

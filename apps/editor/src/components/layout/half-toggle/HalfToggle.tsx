@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IHalfToggleProps } from "../../../core/types/props/half-toggle.props.type.ts";
 
+import { t } from "@satd/language";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { HALVES } from "../../../core/consts/panel.const.ts";
 import { isTooLow } from "../../../core/panel/half.helper.ts";
@@ -18,7 +19,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * @description
  * What is said of a half that is collapsed since the window is too low for both
  */
-const NO_ROOM = "This window has room for one of the two";
+const NO_ROOM = t("layout.thisWindowHasRoomForOneOf");
 
 /**
  * @description

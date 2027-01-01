@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { canGroupSelection, groupSelection } from "../group/change.helper.ts";
@@ -12,8 +13,8 @@ import { canGroupSelection, groupSelection } from "../group/change.helper.ts";
  */
 export const groupCommand: ICommand = {
   id: ECommand.GROUP,
-  title: "Group",
-  words: "together, hold, combine, folder, join, tie",
+  title: t("commands.group.group"),
+  words: t("commands.togetherHoldCombineFolderJoinTie"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+g"],
   whileTyping: false,

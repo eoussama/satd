@@ -2,6 +2,7 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 
 import type { ILineFieldProps } from "../../../core/types/props/line-field.props.type.ts";
 
+import { t } from "@satd/language";
 import { useLayoutEffect, useRef } from "react";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
@@ -75,7 +76,7 @@ function LineField(props: ILineFieldProps): JSX.Element {
       autoCorrect="off"
       autoCapitalize="off"
       value={isMixed(value) ? "" : value}
-      placeholder={isMixed(value) ? "Mixed" : undefined}
+      placeholder={isMixed(value) ? t("generic.lineField.mixed") : undefined}
       className="h-6 min-w-0 flex-1 px-2 text-xs"
       onFocus={(event: FocusEvent<HTMLInputElement>) => {
         stayRef.current = `line-${++stays}`;

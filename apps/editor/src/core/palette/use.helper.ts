@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument, INamedColor, INamedPlace, TPieceSetting } from "@satd/model";
 
+import { t } from "@satd/language";
 import { listNamed } from "@satd/model";
 import { isPiece } from "@satd/prefab";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -80,7 +81,7 @@ function countElsewhere(named: Pick<INamedColor, "color" | "palette">): number {
  */
 export function describeUse(document: IDocument, named: Pick<INamedColor, "color" | "palette">): string {
   const [here, elsewhere] = [countNamed(document, useViewStore.getState().hoverNamed, named), countElsewhere(named)];
-  const use = here === 0 ? "Not used here" : here === 1 ? "Used once here" : `Used ${here} times here`;
+  const use = here === 0 ? t("palette.notUsedHere") : t("palette.usedCountTimesHere", { count: here });
 
-  return elsewhere === 0 ? use : `${use}, ${elsewhere} in other tabs`;
+  return elsewhere === 0 ? use : t("palette.useElsewhereInOtherTabs", { use, elsewhere });
 }

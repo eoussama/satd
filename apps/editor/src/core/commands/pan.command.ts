@@ -3,6 +3,7 @@ import type { TDirection } from "@satd/snap";
 import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { EDirection } from "@satd/snap";
 import { useViewStore } from "../../state/view.state.ts";
 import { KEY_PAN_SHARE } from "../consts/view.const.ts";
@@ -55,8 +56,8 @@ function createPan(id: TCommand, title: string, shortcut: string, direction: TDi
  * The commands that move the view over the canvas with the keyboard, as a drag with the hand does: up and down with the page keys, and sideways with Shift
  */
 export const PAN_COMMANDS: ReadonlyArray<ICommand> = [
-  createPan(ECommand.PAN_UP, "Pan up", "pageup", EDirection.UP),
-  createPan(ECommand.PAN_DOWN, "Pan down", "pagedown", EDirection.DOWN),
-  createPan(ECommand.PAN_LEFT, "Pan left", "shift+pageup", EDirection.LEFT),
-  createPan(ECommand.PAN_RIGHT, "Pan right", "shift+pagedown", EDirection.RIGHT),
+  createPan(ECommand.PAN_UP, t("commands.pan.panUp"), "pageup", EDirection.UP),
+  createPan(ECommand.PAN_DOWN, t("commands.pan.panDown"), "pagedown", EDirection.DOWN),
+  createPan(ECommand.PAN_LEFT, t("commands.pan.panLeft"), "shift+pageup", EDirection.LEFT),
+  createPan(ECommand.PAN_RIGHT, t("commands.pan.panRight"), "shift+pagedown", EDirection.RIGHT),
 ];

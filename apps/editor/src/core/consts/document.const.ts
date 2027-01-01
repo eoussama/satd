@@ -1,12 +1,14 @@
 import type { IVector2 } from "@satd/model";
 
+import { t } from "@satd/language";
+
 
 
 /**
  * @description
  * What a document is called until the user names it
  */
-export const DEFAULT_DOCUMENT_NAME = "Untitled";
+export const DEFAULT_DOCUMENT_NAME = t("document.untitled");
 
 /**
  * @description

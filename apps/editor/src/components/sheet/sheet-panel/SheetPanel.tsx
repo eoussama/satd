@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { TSheetTab } from "../../../core/enums/sheet-tab.enum.ts";
 
+import { t } from "@satd/language";
 import { Copy, Download, MessageSquareText, X } from "lucide-react";
 import { useEffect, useId } from "react";
 import { readyCopies } from "../../../core/clipboard/ready.helper.ts";
@@ -50,9 +51,9 @@ function SheetPanel(): JSX.Element {
         edge={<PanelResizer panel={EPanel.SHEET} />}
         header={(
           <Tabs value={tab} onValueChange={(value: TSheetTab) => showSheet(value)}>
-            <TabsList aria-label="Text and Pawn code">
-              <TabsTrigger id={`${id}-text`} aria-controls={tab === ESheetTab.TEXT ? `${id}-text-panel` : undefined} value={ESheetTab.TEXT}>Text</TabsTrigger>
-              <TabsTrigger id={`${id}-pawn`} aria-controls={tab === ESheetTab.PAWN ? `${id}-pawn-panel` : undefined} value={ESheetTab.PAWN}>Pawn</TabsTrigger>
+            <TabsList aria-label={t("sheet.textAndPawnCode")}>
+              <TabsTrigger id={`${id}-text`} aria-controls={tab === ESheetTab.TEXT ? `${id}-text-panel` : undefined} value={ESheetTab.TEXT}>{t("sheet.sheetPanel.text")}</TabsTrigger>
+              <TabsTrigger id={`${id}-pawn`} aria-controls={tab === ESheetTab.PAWN ? `${id}-pawn-panel` : undefined} value={ESheetTab.PAWN}>{t("sheet.sheetPanel.pawn")}</TabsTrigger>
             </TabsList>
           </Tabs>
         )}

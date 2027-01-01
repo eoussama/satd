@@ -4,6 +4,7 @@ import type { JSX, KeyboardEvent, PointerEvent } from "react";
 import type { ITurn } from "../../../core/model/turn.helper.ts";
 import type { IModelViewProps } from "../../../core/types/props/model-view.props.type.ts";
 
+import { t } from "@satd/language";
 import { useEffect, useRef, useState } from "react";
 import { DEGREES_PER_PIXEL, SCROLL_REST, TURN_STEPS, VIEW_OPTIONS } from "../../../core/consts/model-view.const.ts";
 import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
@@ -333,8 +334,8 @@ function ModelView(props: IModelViewProps): JSX.Element {
               ref={viewRef}
               role={shown ? "application" : "group"}
               tabIndex={shown ? 0 : -1}
-              aria-roledescription="Model view"
-              aria-label={`${name}, turned ${formatNumber(rotation.x)}, ${formatNumber(rotation.y)}, ${formatNumber(rotation.z)}, at a zoom of ${formatNumber(zoom)}. Drag it, or use the arrow keys, to turn it.`}
+              aria-roledescription={t("models.modelView.modelView")}
+              aria-label={t("models.nameTurnedXYZAtA", { name, x: formatNumber(rotation.x), y: formatNumber(rotation.y), z: formatNumber(rotation.z), zoom: formatNumber(zoom) })}
               data-dragging={dragging ? "" : undefined}
               className={cn(
                 "relative aspect-square max-h-56 w-full touch-none overflow-hidden rounded-md border border-input bg-checker transition-colors focus-frame data-dragging:border-ring",
@@ -356,25 +357,25 @@ function ModelView(props: IModelViewProps): JSX.Element {
 
               {!isKnown && (
                 <>
-                  <span>It shows once the editor has your game files.</span>
-                  <Button size="sm" variant="outline" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>Game files</Button>
+                  <span>{t("models.itShowsOnceTheEditorHasYour")}</span>
+                  <Button size="sm" variant="outline" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>{t("models.modelView.gameFiles")}</Button>
                 </>
               )}
 
-              {isLacking && <span>No picture</span>}
+              {isLacking && <span>{t("models.modelView.noPicture")}</span>}
             </div>
           )}
         </TooltipTrigger>
 
         {shown && (
           <TooltipContent side="left" className="h-auto max-w-56 flex-col items-start gap-0.5 py-1 whitespace-normal">
-            <span>Drag to turn the model</span>
-            <span className="text-muted-foreground">With Shift it rolls. The wheel moves the camera.</span>
+            <span>{t("models.dragToTurnTheModel")}</span>
+            <span className="text-muted-foreground">{t("models.withShiftItRollsTheWheelMoves")}</span>
           </TooltipContent>
         )}
       </Tooltip>
 
-      <div role="group" aria-label="Ready views" className="flex flex-col gap-1">
+      <div role="group" aria-label={t("models.modelView.readyViews")} className="flex flex-col gap-1">
         {VIEW_OPTIONS.map(([view, label, title]) => (
           <Tooltip key={view}>
             <TooltipTrigger

@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IMenuKeysProps } from "../../../core/types/props/menu-keys.props.type.ts";
 
+import { t } from "@satd/language";
 import { Kbd } from "../../ui/kbd.tsx";
 
 
@@ -17,9 +18,9 @@ import { Kbd } from "../../ui/kbd.tsx";
 function MenuKeys(props: IMenuKeysProps): JSX.Element {
   const { count, enter, isNested } = props;
   const keys: ReadonlyArray<readonly [key: string, meaning: string]> = [
-    ...count > 1 ? [["↑↓", "Move"] as const] : [],
+    ...count > 1 ? [["↑↓", t("commandMenu.menuKeys.move")] as const] : [],
     ...enter === null ? [] : [["Enter", enter] as const],
-    ["Esc", isNested ? "Back" : "Close"],
+    ["Esc", isNested ? t("commandMenu.menuKeys.back") : t("commandMenu.menuKeys.close")],
   ];
 
   return (

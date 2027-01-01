@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import type { ILineRange } from "../../../core/types/code.type.ts";
 import type { IReading, IReadNote } from "../../../core/types/reading.type.ts";
 
+import { t } from "@satd/language";
 import { FolderOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { getNoteHeight, mergeMarks } from "../../../core/code/note.helper.ts";
@@ -80,9 +81,9 @@ function PawnImport(): JSX.Element {
   const marks = useMemo(() => mergeMarks([...unread, ...guessed].map(note => ({ line: note.range.start, severity: note.severity, title: note.message }))), [unread, guessed]);
   const taken = useMemo(() => countTakenNames(reading, document), [reading, document]);
   const shown = picked !== null && picked.source === source ? picked : null;
-  const lists: ReadonlyArray<readonly [title: string, notes: ReadonlyArray<IReadNote>]> = [["Could not be read", unread], ["Guessed", guessed]];
+  const lists: ReadonlyArray<readonly [title: string, notes: ReadonlyArray<IReadNote>]> = [[t("import.couldNotBeRead"), unread], [t("import.pawnImport.guessed"), guessed]];
   const isEmpty = reading.source.trim() === "";
-  const told = [textdraws.length > 0 ? `TextDraws: ${textdraws.length}` : "No TextDraw found", ...colors.length > 0 ? [`Named colors: ${colors.length}`] : [], ...lists.flatMap(([title, notes]) => notes.length > 0 ? [`${title}: ${notes.length}`] : [])].join(". ");
+  const told = [textdraws.length > 0 ? t("import.pawnImport.textdrawsCount", { count: textdraws.length }) : t("import.noTextdrawFound"), ...colors.length > 0 ? [t("import.pawnImport.namedColorsCount", { count: colors.length })] : [], ...lists.flatMap(([title, notes]) => notes.length > 0 ? [`${title}: ${notes.length}`] : [])].join(". ");
 
   /**
    * @description
@@ -134,8 +135,8 @@ function PawnImport(): JSX.Element {
               : (
                   <p className="p-3 text-xs text-pretty text-muted-foreground">
                     {isEmpty
-                      ? "What the code creates is listed here first. Nothing changes until you import it."
-                      : "The code creates no TextDraw that can be read."}
+                      ? t("import.whatTheCodeCreatesIsListedHere")
+                      : t("import.theCodeCreatesNoTextdrawThatCan")}
                   </p>
                 )}
           </div>
@@ -160,23 +161,23 @@ function PawnImport(): JSX.Element {
       <DialogFooter className="items-center border-t px-4 py-3">
         <Button variant="outline" onClick={() => void pickScript()}>
           <FolderOpen className="size-3.5" />
-          Open file…
+          {t("import.pawnImport.openFile")}
         </Button>
 
         <p className="mr-auto min-w-0 sm:truncate text-xs text-muted-foreground tabular-nums">
           {file}
           {file !== null && taken > 0 && ". "}
-          {taken > 0 && `${taken} ${taken === 1 ? "has a name" : "have names"} the document has already, and ${taken === 1 ? "gets" : "get"} another when added.`}
+          {taken > 0 && t("import.countHaveANameTheDocumentHas", { count: taken })}
         </p>
 
         {document.textdraws.length > 0 && (
           <>
-            <Button variant="outline" disabled={textdraws.length === 0} onClick={() => onImport(importAsProject)}>As a new project</Button>
-            <Button variant="outline" disabled={textdraws.length === 0} onClick={() => onImport(found => importTextDraws(found, true))}>Replace the document</Button>
+            <Button variant="outline" disabled={textdraws.length === 0} onClick={() => onImport(importAsProject)}>{t("import.asANewProject")}</Button>
+            <Button variant="outline" disabled={textdraws.length === 0} onClick={() => onImport(found => importTextDraws(found, true))}>{t("import.replaceTheDocument")}</Button>
           </>
         )}
 
-        <Button disabled={textdraws.length === 0} onClick={() => onImport(found => importTextDraws(found, false))}>Add to the document</Button>
+        <Button disabled={textdraws.length === 0} onClick={() => onImport(found => importTextDraws(found, false))}>{t("import.addToTheDocument")}</Button>
       </DialogFooter>
     </>
   );

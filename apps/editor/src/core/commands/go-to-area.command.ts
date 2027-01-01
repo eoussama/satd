@@ -1,6 +1,7 @@
 import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { goToArea } from "../focus/area.helper.ts";
@@ -35,6 +36,6 @@ function createGoToArea(id: TCommand, title: string, shortcut: string, step: 1 |
  * The commands that take the keyboard from one part of the editor to another in one press, where the Tab key would stop at everything between them
  */
 export const GO_TO_AREA_COMMANDS: ReadonlyArray<ICommand> = [
-  createGoToArea(ECommand.NEXT_AREA, "Go to the next part of the editor", "f6", 1),
-  createGoToArea(ECommand.PREVIOUS_AREA, "Go to the previous part of the editor", "shift+f6", -1),
+  createGoToArea(ECommand.NEXT_AREA, t("commands.goToTheNextPartOfThe"), "f6", 1),
+  createGoToArea(ECommand.PREVIOUS_AREA, t("commands.goToThePreviousPartOfThe"), "shift+f6", -1),
 ];

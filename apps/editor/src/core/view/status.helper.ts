@@ -4,6 +4,7 @@ import type { TOutlineReason } from "../enums/outline-reason.enum.ts";
 import type { IGameReport } from "../types/game.type.ts";
 
 import { EFontDictionaryKind } from "@satd/assets";
+import { t } from "@satd/language";
 import { EOutlineReason } from "../enums/outline-reason.enum.ts";
 
 
@@ -13,10 +14,10 @@ import { EOutlineReason } from "../enums/outline-reason.enum.ts";
  * What the status bar says of the outline view, by why the stage is in it
  */
 const OUTLINE_TEXTS: Readonly<Record<TOutlineReason, string>> = {
-  [EOutlineReason.CHOSEN]: "Outline",
-  [EOutlineReason.NO_GAME]: "Outline · no game files",
-  [EOutlineReason.NO_WEBGL]: "Outline · no WebGL2",
-  [EOutlineReason.NOT_PAINTED]: "Outline · graphics lost",
+  [EOutlineReason.CHOSEN]: t("view.status.outline"),
+  [EOutlineReason.NO_GAME]: t("view.outlineNoGameFiles"),
+  [EOutlineReason.NO_WEBGL]: t("view.outlineNoWebgl2"),
+  [EOutlineReason.NOT_PAINTED]: t("view.outlineGraphicsLost"),
 };
 
 /**
@@ -30,14 +31,14 @@ const OUTLINE_TEXTS: Readonly<Record<TOutlineReason, string>> = {
  */
 function describeFonts(game: IGameReport): string {
   if (game.sheets === null || game.sheets === EFontDictionaryKind.NOT_FONTS) {
-    return game.data === null ? "no fonts" : "no font sheets";
+    return game.data === null ? t("view.status.noFonts") : t("view.noFontSheets");
   }
 
   if (game.data === null) {
-    return "stand-in widths";
+    return t("view.status.standInWidths");
   }
 
-  return game.isStock && game.sheets === EFontDictionaryKind.STOCK ? "stock fonts" : "modified fonts";
+  return game.isStock && game.sheets === EFontDictionaryKind.STOCK ? t("view.status.stockFonts") : t("view.status.modifiedFonts");
 }
 
 /**
@@ -56,5 +57,5 @@ export function describeView(reason: TNullable<TOutlineReason>, game: TNullable<
     return OUTLINE_TEXTS[reason];
   }
 
-  return game === null ? "Game" : `Game · ${describeFonts(game)}`;
+  return game === null ? t("view.status.game") : t("view.status.gameGame", { game: describeFonts(game) });
 }

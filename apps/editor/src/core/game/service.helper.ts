@@ -50,9 +50,9 @@ import {
   trimGameCache,
   VEHICLE_PAINTS_PATH,
 } from "@satd/game";
+import { t } from "@satd/language";
 import { ECommandKind, ESpriteSource } from "@satd/layout";
 import { EArchiveEntryKind } from "@satd/models";
-import { MODELS_UNREAD } from "../consts/game-message.const.ts";
 import { GAME_INDEX_VERSION } from "../consts/game.const.ts";
 import { checkBase, findCustomFiles, isCustomPlace, readWhole } from "../custom/files.helper.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
@@ -142,7 +142,7 @@ function survey(about: IGameIndex): ReadonlyArray<IGamePart> {
   const archives = (about.archives ?? []).map(path => ({ place: toPathKey(path), file: { path, size: 0, read: async () => new Uint8Array(0) } }));
   const { parts } = toFolder([...toKeptFiles(about.files), ...archives]);
 
-  return about.archives === null ? parts.map(part => part.part === EGamePart.MODELS ? { ...part, message: MODELS_UNREAD } : part) : parts;
+  return about.archives === null ? parts.map(part => part.part === EGamePart.MODELS ? { ...part, message: t("gameMessage.yourFolderWasReadBeforeTheEditor") } : part) : parts;
 }
 
 /**
@@ -742,7 +742,7 @@ export function createGameService(now: () => number = Date.now): IGameService {
       const [model, dictionary] = placedFiles;
 
       if (model === undefined || dictionary === undefined) {
-        return { entry: null, problems: ["The files could not be taken in."] };
+        return { entry: null, problems: [t("game.theFilesCouldNotBeTakenIn")] };
       }
 
       const [error] = await writeCustomFiles(new Map([[model.hash, model.bytes], [dictionary.hash, dictionary.bytes]]));
@@ -757,7 +757,7 @@ export function createGameService(now: () => number = Date.now): IGameService {
           shape: { name: shape.name, size: model.size, hash: model.hash },
           textures: { name: textures.name, size: dictionary.size, hash: dictionary.hash },
         },
-        problems: error === null ? [] : [`Its files could not be kept. ${error.message} They are known until this window is closed.`],
+        problems: error === null ? [] : [t("game.itsFilesCouldNotBeKeptMessage", { message: error.message })],
       };
     },
 

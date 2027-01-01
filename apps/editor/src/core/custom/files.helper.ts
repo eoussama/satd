@@ -5,6 +5,7 @@ import type { IModelTable } from "@satd/preview";
 import type { ICustomEntry } from "../types/custom.type.ts";
 
 import { CUSTOM_FOLDER, toCustomDefinition, toCustomPlace } from "@satd/game";
+import { t } from "@satd/language";
 import { EArchiveEntryKind } from "@satd/models";
 import { formatModel, isCustomSkinNumber } from "../model/number.helper.ts";
 import { readCustomFile } from "../storage/customs.helper.ts";
@@ -67,8 +68,8 @@ export function checkBase(custom: ICustomModel, table: TNullable<IModelTable>): 
   const base = formatModel(custom.base, table.models.get(custom.base)?.modelName ?? null);
 
   return isCustomSkinNumber(custom.model)
-    ? `${base} is no skin. A custom skin has to be based on one, whose animations it takes.`
-    : `${base} is no object of the map. A custom object has to be based on one, and a vehicle, a weapon or a skin is none.`;
+    ? t("custom.baseIsNoSkinACustomSkin", { base })
+    : t("custom.baseIsNoObjectOfTheMap", { base });
 }
 
 /**

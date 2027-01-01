@@ -1,5 +1,6 @@
 import type { IMenuItem } from "../types/menu.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
@@ -18,9 +19,9 @@ export const listCopyItems: () => ReadonlyArray<IMenuItem> = remember(
   () => listPalettes(useDocumentStore.getState().history.present.state, usePaletteStore.getState().palettes).map(({ palette }): IMenuItem => ({
     id: `palette:copy:${palette.id}`,
     group: EMenuGroup.COMMANDS,
-    title: `Copy ${palette.name} as text`,
-    place: "Palettes",
-    words: "palette, share, export, clipboard, another browser",
+    title: t("commandMenu.copyNameAsText", { name: palette.name }),
+    place: t("commandMenu.copy.palettes"),
+    words: t("commandMenu.paletteShareExportClipboardAnotherBrowser"),
     rare: true,
     run: () => void copyPalette(palette),
   })),

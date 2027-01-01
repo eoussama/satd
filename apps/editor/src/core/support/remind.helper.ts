@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { IDialogState } from "../types/state/dialog-state.type.ts";
 
+import { t } from "@satd/language";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { TIP_STORAGE_KEY } from "../consts/storage.const.ts";
 import { TIP_DURATION, TIP_LOOK, TIP_PATIENCE, TIP_REST } from "../consts/support.const.ts";
@@ -87,9 +88,9 @@ function show(): void {
   // Each is there once, however often this is called.
   window.addEventListener("storage", onStorage);
   useDialogStore.subscribe(onDialogs);
-  shown = notify("SATD is free. If it saves you time, you can leave a tip.", {
-    action: { label: "Leave a tip", run: leaveTip },
-    other: { label: "Don't remind me", run: () => void changeTip(kept => ({ ...kept, isOff: true })) },
+  shown = notify(t("support.satdIsFreeIfItSavesYou"), {
+    action: { label: t("support.leaveATip"), run: leaveTip },
+    other: { label: t("support.dontRemindMe"), run: () => void changeTip(kept => ({ ...kept, isOff: true })) },
     duration: TIP_DURATION,
     givesWay: true,
   });

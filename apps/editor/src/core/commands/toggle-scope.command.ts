@@ -2,9 +2,10 @@ import type { TScope } from "@satd/model";
 
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { EScope } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
-import { SCOPE_TITLES } from "../consts/scope.const.ts";
+import { SCOPE_ACTIONS } from "../consts/scope.const.ts";
 import { readUnlocked } from "../document/locked.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -33,8 +34,8 @@ export function getNextScope(): TScope {
  */
 export const toggleScopeCommand: ICommand = {
   id: ECommand.TOGGLE_SCOPE,
-  title: "Change scope",
-  words: "global, per-player, player",
+  title: t("commands.toggleScope.changeScope"),
+  words: t("commands.globalPerPlayerPlayer"),
   group: ECommandGroup.EDIT,
   shortcuts: [],
   whileTyping: false,
@@ -44,6 +45,6 @@ export const toggleScopeCommand: ICommand = {
     const ids = readUnlocked();
     const scope = getNextScope();
 
-    useDocumentStore.getState().change(`Make ${SCOPE_TITLES[scope].toLowerCase()}`, document => setScope(document, ids, scope));
+    useDocumentStore.getState().change(SCOPE_ACTIONS[scope], document => setScope(document, ids, scope));
   },
 };

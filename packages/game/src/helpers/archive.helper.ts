@@ -4,6 +4,7 @@ import type { IArchive, IArchiveEntry, TArchiveEntryKind } from "@satd/models";
 import type { IGameArchive, IGameCache, IGameFolder, IGameProblem, ILoadedArchive, ILoadedFile } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
+import { t } from "@satd/language";
 import { EModelFileErrorCode, readArchive, readArchiveEntry } from "@satd/models";
 import { toNameKey } from "@satd/preview";
 
@@ -138,7 +139,7 @@ export async function loadArchive(folder: TNullable<IGameFolder>, path: string, 
         problem: {
           code: error.code === EModelFileErrorCode.READ_FAILED ? EGameProblemCode.UNREADABLE_FILE : EGameProblemCode.INVALID_ARCHIVE,
           path,
-          message: `${path} is not an archive the game reads. ${error.message}.`,
+          message: t("game.pathIsNotAnArchiveTheGame", { path, message: error.message }),
         },
       };
 
@@ -190,7 +191,7 @@ export async function loadArchiveEntry(folder: TNullable<IGameFolder>, path: str
   const [error, bytes] = isNil(archive) ? [null, null] : await readArchiveEntry(archive, entry);
 
   if (isNil(bytes)) {
-    const message = `${entry.name}.${entry.kind} could not be read from ${path}. ${isNil(error) ? "The game folder does not have the archive" : error.message}.`;
+    const message = t("game.nameCouldNotBeReadFromPath", { name: `${entry.name}.${entry.kind}`, path, reason: isNil(error) ? t("game.theGameFolderDoesNotHaveThe") : error.message });
 
     return { file: null, cache, problems: [{ code: EGameProblemCode.UNREADABLE_FILE, path, message }] };
   }
@@ -240,8 +241,8 @@ export async function loadArchiveFile(folder: TNullable<IGameFolder>, name: stri
   }
 
   const message = isNil(folder)
-    ? `${name}.${kind} was not kept, and there is no game folder to read it from.`
-    : `${name}.${kind} is in none of the archives of the game folder.`;
+    ? t("game.nameKindWasNotKeptAndThere", { name, kind })
+    : t("game.nameKindIsInNoneOfThe", { name, kind });
 
   return { file: null, cache: read, problems: [...problems, { code: EGameProblemCode.MISSING_FILE, path: MAIN_ARCHIVE_PATH, message }] };
 }

@@ -2,6 +2,7 @@ import type { ITextDraw } from "@satd/model";
 
 import type { ITypingAim } from "../types/typing.type.ts";
 
+import { t } from "@satd/language";
 import { ELayoutKind } from "@satd/layout";
 import { isTextFont, toChannels } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -127,7 +128,7 @@ function openField(aim: ITypingAim): HTMLTextAreaElement {
   field.wrap = "off";
   field.dir = "ltr";
 
-  for (const [name, value] of Object.entries({ "aria-label": `Text of ${called}`, "aria-describedby": TYPING_HELP_ID, "autocomplete": "off", "autocorrect": "off", "autocapitalize": "off" })) {
+  for (const [name, value] of Object.entries({ "aria-label": t("typing.open.textOfCalled", { called }), "aria-describedby": TYPING_HELP_ID, "autocomplete": "off", "autocorrect": "off", "autocapitalize": "off" })) {
     field.setAttribute(name, value);
   }
 
@@ -171,7 +172,7 @@ async function waitForPart(aim: ITypingAim, field: HTMLTextAreaElement, stay: st
   }, { signal: waiting.signal });
   field.addEventListener("blur", () => document.activeElement !== field && end(), { signal: waiting.signal });
 
-  const part = await askForPart(TYPING_PART, "Typing on the canvas");
+  const part = await askForPart(TYPING_PART, t("typing.typingOnTheCanvas"));
 
   if (waiting.signal.aborted) {
     return;

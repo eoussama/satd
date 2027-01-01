@@ -4,6 +4,7 @@ import type { IDisplayList } from "@satd/layout";
 import type { IGameCache, IGameFolder, IGameLoad, IGameProblem, ILoadedFile, IRefreshedGame, ISourceFile, IStoredGame } from "../types/index.ts";
 
 import { isDefined, isNil, isObject } from "@eoussama/core";
+import { t } from "@satd/language";
 import { MAX_SPRITE_LIBRARY_LENGTH } from "@satd/model";
 import { EArchiveEntryKind } from "@satd/models";
 import { listPreviewFiles, resolvePreview } from "@satd/preview";
@@ -66,17 +67,17 @@ function isSourceFile(value: unknown): value is ISourceFile {
  */
 export function restoreGameCache(value: unknown): IGameLoad {
   if (!isObject(value) || typeof value.version !== "number") {
-    return { cache: EMPTY_GAME_CACHE, problems: [{ code: EGameProblemCode.DAMAGED_STORE, path: null, message: "What was kept of the game is not what the editor stores." }] };
+    return { cache: EMPTY_GAME_CACHE, problems: [{ code: EGameProblemCode.DAMAGED_STORE, path: null, message: t("game.whatWasKeptOfTheGameIs") }] };
   }
 
   if (value.version !== GAME_STORE_VERSION) {
-    const message = `What was kept of the game is in version ${value.version} of the format, and this editor reads version ${GAME_STORE_VERSION}.`;
+    const message = t("game.whatWasKeptOfTheGameIs2", { version: value.version, gameStoreVersion: GAME_STORE_VERSION });
 
     return { cache: EMPTY_GAME_CACHE, problems: [{ code: EGameProblemCode.UNSUPPORTED_VERSION, path: null, message }] };
   }
 
   if (!Array.isArray(value.files)) {
-    return { cache: EMPTY_GAME_CACHE, problems: [{ code: EGameProblemCode.DAMAGED_STORE, path: null, message: "What was kept of the game holds no list of files." }] };
+    return { cache: EMPTY_GAME_CACHE, problems: [{ code: EGameProblemCode.DAMAGED_STORE, path: null, message: t("game.whatWasKeptOfTheGameHolds") }] };
   }
 
   const files = new Map<string, ISourceFile>();
@@ -84,10 +85,10 @@ export function restoreGameCache(value: unknown): IGameLoad {
 
   for (const file of value.files) {
     if (!isSourceFile(file)) {
-      problems.push({ code: EGameProblemCode.DAMAGED_STORE, path: null, message: "A file that was kept of the game is not what the editor stores." });
+      problems.push({ code: EGameProblemCode.DAMAGED_STORE, path: null, message: t("game.aFileThatWasKeptOfThe") });
     }
     else if (file.path !== toPathKey(file.path) || file.bytes.length !== file.size || hashBytes(file.bytes) !== file.hash) {
-      problems.push({ code: EGameProblemCode.DAMAGED_STORE, path: file.path, message: `${file.path} was damaged while it was kept: it is not the file its place, its size and its hash tell of.` });
+      problems.push({ code: EGameProblemCode.DAMAGED_STORE, path: file.path, message: t("game.pathWasDamagedWhileItWasKept", { path: file.path }) });
     }
     else {
       files.set(file.path, { path: file.path, size: file.size, hash: file.hash, bytes: file.bytes });

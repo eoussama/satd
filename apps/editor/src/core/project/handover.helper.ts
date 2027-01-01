@@ -1,12 +1,13 @@
 import type { IProjectMark } from "../types/project.type.ts";
 import type { ITab } from "../types/tab.type.ts";
 
+import { t } from "@satd/language";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useNoticeStore } from "../../state/notice.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
-import { SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
+import { SETTINGS_STORAGE_KEY } from "../consts/storage-prefix.const.ts";
 import { NOTICES_STORAGE_KEY } from "../consts/storage.const.ts";
 import { HOLD_WAIT } from "../consts/window.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
@@ -189,7 +190,7 @@ async function goOn(id: string): Promise<void> {
 
     changeKeeping(id, { away: null, kept: null, file: null });
     await takeTabOut(id, false);
-    notify(`${name} is no longer in this browser. It was deleted in another window.`, { tone: EToastTone.ERROR });
+    notify(t("project.nameIsNoLongerInThisBrowser", { name }), { tone: EToastTone.ERROR });
   }
   else if (mark !== null && updatedAt === record?.updatedAt) {
     // The other window may have saved it to a file, which is no change of the project.

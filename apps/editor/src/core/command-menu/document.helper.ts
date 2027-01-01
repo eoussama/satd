@@ -1,6 +1,7 @@
 import type { IEditorIssue } from "../types/issue.type.ts";
 import type { IMenuItem } from "../types/menu.type.ts";
 
+import { t } from "@satd/language";
 import { listGroupTextDraws } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
@@ -93,7 +94,7 @@ export const listTextDrawItems: () => ReadonlyArray<IMenuItem> = remember(
         mark: { kind: EMenuMark.KIND, textdraw: getTextDrawKind(textdraw) },
         noted: "list:textdraws",
         run: () => goToTextDraw(id),
-        said: () => `Selected ${textdraw.name}`,
+        said: () => t("common.selectedName", { name: textdraw.name }),
       }];
     });
   },
@@ -119,7 +120,7 @@ export const listGroupItems: () => ReadonlyArray<IMenuItem> = remember(
         mark: { kind: EMenuMark.GROUP, copy: group.copy },
         noted: "list:groups",
         run: () => goToGroup(group.id),
-        said: () => `Selected ${title}`,
+        said: () => t("common.selectedName", { name: title }),
       };
     });
   },
@@ -156,12 +157,12 @@ export const listIssueItems: () => ReadonlyArray<IMenuItem> = remember(
         id: `issue:${index}`,
         title,
         group: EMenuGroup.ISSUES,
-        words: `${formatSeverity(issue.severity)}, issue, problem, ${issue.message.replaceAll(",", " ")}`,
+        words: `${formatSeverity(issue.severity)}, ${t("commandMenu.issueProblem")}, ${issue.message.replaceAll(",", " ")}`,
         value: issue.message,
         mark: { kind: EMenuMark.ISSUE, severity: issue.severity },
         noted: "list:issues",
         run: () => goToIssue(issue),
-        said: () => `Went to ${title}. ${issue.message}`,
+        said: () => t("commandMenu.wentToTitleMessage", { title, message: issue.message }),
       };
     });
   },

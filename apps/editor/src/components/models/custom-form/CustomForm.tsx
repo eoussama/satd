@@ -4,6 +4,7 @@ import type { ChangeEvent, DragEvent, FormEvent, JSX } from "react";
 import type { ICustomFormProps } from "../../../core/types/props/custom-form.props.type.ts";
 
 import { CUSTOM_OBJECT_MODELS, CUSTOM_SKIN_MODELS } from "@satd/game";
+import { t } from "@satd/language";
 import { FileCheck, FileUp } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { CUSTOM_ACCEPT } from "../../../core/consts/file.const.ts";
@@ -149,22 +150,22 @@ function CustomForm(props: ICustomFormProps): JSX.Element {
 
   return (
     <form aria-labelledby={`${id}-title`} className="flex flex-col gap-3 text-xs" onSubmit={onSubmit}>
-      <h3 id={`${id}-title`} className="text-xs font-semibold">{entry === null ? "Add a model" : `Give the files of model ${entry.model}`}</h3>
+      <h3 id={`${id}-title`} className="text-xs font-semibold">{entry === null ? t("models.addAModel") : t("models.giveTheFilesOfModelModel", { model: entry.model })}</h3>
 
       <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_5.5rem_minmax(0,1fr)] items-center gap-x-2 gap-y-2">
-        <span className="text-muted-foreground">Kind</span>
-        <ToggleGroup aria-label="Kind" className="w-full" disabled={entry !== null} value={[isSkin ? KINDS.skin : KINDS.object]} onValueChange={onKind}>
-          <ToggleGroupItem value={KINDS.object}>Object</ToggleGroupItem>
-          <ToggleGroupItem value={KINDS.skin}>Skin</ToggleGroupItem>
+        <span className="text-muted-foreground">{t("models.customForm.kind")}</span>
+        <ToggleGroup aria-label={t("models.customForm.kind")} className="w-full" disabled={entry !== null} value={[isSkin ? KINDS.skin : KINDS.object]} onValueChange={onKind}>
+          <ToggleGroupItem value={KINDS.object}>{t("models.customForm.object")}</ToggleGroupItem>
+          <ToggleGroupItem value={KINDS.skin}>{t("models.customForm.skin")}</ToggleGroupItem>
         </ToggleGroup>
 
-        <span className="pl-2 text-muted-foreground">Number</span>
+        <span className="pl-2 text-muted-foreground">{t("models.customForm.number")}</span>
         {entry === null
           ? (
               <NumberField
                 label="ID"
-                title="Number"
-                hint={isSkin ? "The new id of AddCharModel: from 20001 to 30000" : "The new id of AddSimpleModel: from -1000 down to -30000"}
+                title={t("models.customForm.number")}
+                hint={isSkin ? t("models.theNewIdOfAddcharmodelFrom20001") : t("models.theNewIdOfAddsimplemodelFrom1000")}
                 value={model}
                 step={1}
                 min={min}
@@ -181,14 +182,14 @@ function CustomForm(props: ICustomFormProps): JSX.Element {
             )
           : <span className="tabular-nums">{entry.model}</span>}
 
-        <span className="text-muted-foreground">Based on</span>
-        <ModelPicker title={isSkin ? "Pick the skin it is based on" : "Pick the object it is based on"} value={base} shelves={BASE_SHELVES[isSkin ? KINDS.skin : KINDS.object]} onPick={setBase} />
+        <span className="text-muted-foreground">{t("models.customForm.basedOn")}</span>
+        <ModelPicker title={isSkin ? t("models.pickTheSkinItIsBasedOn") : t("models.pickTheObjectItIsBasedOn")} value={base} shelves={BASE_SHELVES[isSkin ? KINDS.skin : KINDS.object]} onPick={setBase} />
 
-        <span className="pl-2 text-muted-foreground">Base number</span>
+        <span className="pl-2 text-muted-foreground">{t("models.customForm.baseNumber")}</span>
         <NumberField
           label="ID"
-          title="Base number"
-          hint="The base id the script declares the model with. The client takes the animations of a skin from it, and the size of an object that brings no collision."
+          title={t("models.customForm.baseNumber")}
+          hint={t("models.theBaseIdTheScriptDeclaresThe")}
           value={base}
           step={1}
           min={0}
@@ -216,8 +217,8 @@ function CustomForm(props: ICustomFormProps): JSX.Element {
         onDrop={onDrop}
       >
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          {slot("Model", ".dff", given.shape)}
-          {slot("Textures", ".txd", given.textures)}
+          {slot(t("models.customForm.model"), ".dff", given.shape)}
+          {slot(t("models.customForm.textures"), ".txd", given.textures)}
         </div>
 
         <input
@@ -225,7 +226,7 @@ function CustomForm(props: ICustomFormProps): JSX.Element {
           type="file"
           multiple
           accept={CUSTOM_ACCEPT}
-          aria-label="The model file and the texture dictionary"
+          aria-label={t("models.theModelFileAndTheTextureDictionary")}
           className="sr-only"
           tabIndex={-1}
           onChange={(event: ChangeEvent<HTMLInputElement>) => {
@@ -237,16 +238,16 @@ function CustomForm(props: ICustomFormProps): JSX.Element {
 
         <Button variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
           <FileUp className="size-3.5" />
-          Choose files
+          {t("models.customForm.chooseFiles")}
         </Button>
       </div>
 
       {problems.length > 0 && <div role="alert" className="flex flex-col gap-1 text-pretty text-destructive">{problems.map(problem => <p key={problem}>{problem}</p>)}</div>}
-      {isReplacing && <p className="text-pretty text-warning">{`The project has a model ${model} already, which this one takes the place of.`}</p>}
+      {isReplacing && <p className="text-pretty text-warning">{t("models.theProjectHasAModelModelAlready", { model })}</p>}
 
       <div className="flex justify-end gap-2">
-        {entry !== null && <Button variant="ghost" size="sm" onClick={onDone}>Cancel</Button>}
-        <Button type="submit" size="sm" disabled={given.shape === null || given.textures === null || isTaking}>{entry === null ? "Add model" : "Give files"}</Button>
+        {entry !== null && <Button variant="ghost" size="sm" onClick={onDone}>{t("models.customForm.cancel")}</Button>}
+        <Button type="submit" size="sm" disabled={given.shape === null || given.textures === null || isTaking}>{entry === null ? t("models.customForm.addModel") : t("models.customForm.giveFiles")}</Button>
       </div>
     </form>
   );

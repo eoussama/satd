@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { useEffect } from "react";
 import { requestModelNames } from "../../../core/model/name.helper.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
@@ -30,9 +31,9 @@ function CustomModels(): JSX.Element {
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="min-h-15 flex-1 overflow-y-auto border-b px-4">
         {customs.length === 0
-          ? <p className="py-5 text-center text-xs text-muted-foreground">This project has none.</p>
+          ? <p className="py-5 text-center text-xs text-muted-foreground">{t("models.thisProjectHasNone")}</p>
           : (
-              <ul aria-label="Custom models" className="flex flex-col divide-y">
+              <ul aria-label={t("models.customModels.customModels")} className="flex flex-col divide-y">
                 {customs.map(custom => <CustomRow key={custom.model} entry={custom} onGive={() => openCustoms(custom.model)} />)}
               </ul>
             )}

@@ -7,6 +7,7 @@ import type { IColorField } from "../types/property.type.ts";
 import type { IColorGoal, ITakenColor } from "../types/sample.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
+import { t } from "@satd/language";
 import { formatHexColor, toChannels, withAlpha } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSampleStore } from "../../state/sample.state.ts";
@@ -119,7 +120,7 @@ export function giveColor(taken: ITakenColor): void {
   else if (kind === undefined) {
     const text = formatHexColor(taken.color);
 
-    void copyText(text, `Copied ${text}`);
+    void copyText(text, t("sample.copiedText", { text }));
   }
   else {
     const state = useDocumentStore.getState();
@@ -199,7 +200,7 @@ export function toPieceGoal(field: IPieceField, back: IColorGoal["back"]): IColo
   const pieces = readPieces();
 
   return {
-    hint: pieces.length === 1 ? describeFor(pieces.map(getGroupTitle), EColorRole.ANY) : `Click to take a color for ${pieces.length} groups`,
+    hint: pieces.length === 1 ? describeFor(pieces.map(getGroupTitle), EColorRole.ANY) : t("sample.clickToTakeAColorForCount2", { count: pieces.length }),
     give: (taken) => {
       const { change, selectedGroups } = useDocumentStore.getState();
 

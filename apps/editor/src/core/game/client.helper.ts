@@ -8,6 +8,7 @@ import type { TGameReply, TGameRequest, TGameWorker } from "../types/game-channe
 import type { IGameProgress, IGameRead, IGameReport, IGameService, IGameTally, IKeptFile, ILibraryListing, IListedFile, ITextureBundle, ITextureNeeds, IThumbnail } from "../types/game.type.ts";
 import type { IModelNames, IPreviewAnswer } from "../types/preview.type.ts";
 
+import { getSpoken, t } from "@satd/language";
 import { EGameCall } from "../enums/game-call.enum.ts";
 
 
@@ -47,7 +48,7 @@ type TGameAsk = TGameRequest extends infer T ? T extends TGameRequest ? Omit<T, 
  * @description
  * What a request fails with when the worker breaks down without a word
  */
-const STOPPED = "What reads the game's files stopped. Try again, or reload SATD.";
+const STOPPED = t("game.whatReadsTheGamesFilesStoppedTry");
 
 /**
  * @description
@@ -154,6 +155,8 @@ export function getGameClient(): IGameService {
     const worker = new Worker(new URL("./game.worker.ts", import.meta.url), { type: "module" });
     let started = false;
 
+    // What it says of the files is said in the language of the page.
+    worker.postMessage(getSpoken());
     client = createGameClient(worker);
 
     worker.addEventListener("message", () => {

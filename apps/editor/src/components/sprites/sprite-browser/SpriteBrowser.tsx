@@ -4,6 +4,7 @@ import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 import type { ISpriteBrowserProps } from "../../../core/types/props/sprite-browser.props.type.ts";
 import type { ISpriteShelf } from "../../../core/types/sprite.type.ts";
 
+import { t } from "@satd/language";
 import { Search, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { SPRITE_SEARCH } from "../../../core/consts/picker.const.ts";
@@ -68,7 +69,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
   const listed = shelves.map(shelf => [shelf, listSprites(shelf, listings, query)] as const).filter(([shelf, found]) => query === "" || found.length > 0 || shelf.title.toLowerCase().includes(query));
   const [active, sprites] = listed.find(([shelf]) => shelf.id === (query === "" ? first?.id : chosen)) ?? listed[0] ?? [null, []];
   const problems = active === null || active === WEAPON_SHELF ? [] : active.libraries.flatMap(library => listings.get(library)?.problems ?? []);
-  const count = sprites.length === 1 ? "1 texture" : `${sprites.length} textures`;
+  const count = t("common.textures", { count: sprites.length });
   const isAway = active === WEAPON_SHELF && (reach === EArchiveReach.AWAY || reach === EArchiveReach.UNREAD);
 
   /**
@@ -125,7 +126,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
 
   return (
     <div data-slot="sprite-browser" className="@container flex min-h-0 flex-1 flex-col in-data-[slot=tool-picker]:overflow-y-auto">
-      <p aria-live="polite" className="sr-only">{!searching && (active === null ? "No library and no texture matches" : `${active.title}: ${count}`)}</p>
+      <p aria-live="polite" className="sr-only">{!searching && (active === null ? t("sprites.noLibraryAndNoTextureMatches") : `${active.title}: ${count}`)}</p>
 
       <div className="relative flex items-center border-b p-2">
         <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
@@ -151,7 +152,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Clear the search"
+                  aria-label={t("sprites.clearTheSearch")}
                   className="absolute right-2.5"
                   onClick={() => {
                     search("");
@@ -163,13 +164,13 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
               <X className="size-3.5" />
             </TooltipTrigger>
 
-            <TooltipContent>Clear the search</TooltipContent>
+            <TooltipContent>{t("sprites.clearTheSearch")}</TooltipContent>
           </Tooltip>
         )}
       </div>
 
       <div className="flex min-h-0 flex-1 in-data-[slot=tool-picker]:min-h-72 @max-[37rem]:flex-col max-sm:in-data-[slot=dialog-content]:h-96 max-sm:in-data-[slot=dialog-content]:flex-none">
-        <nav aria-label="Libraries" className="flex w-44 shrink-0 scroll-p-2 flex-col gap-0.5 overflow-y-auto border-r bg-panel p-2 @max-[37rem]:h-28 @max-[37rem]:w-full @max-[37rem]:border-r-0 @max-[37rem]:border-b">
+        <nav aria-label={t("sprites.spriteBrowser.libraries")} className="flex w-44 shrink-0 scroll-p-2 flex-col gap-0.5 overflow-y-auto border-r bg-panel p-2 @max-[37rem]:h-28 @max-[37rem]:w-full @max-[37rem]:border-r-0 @max-[37rem]:border-b">
           {listed.map(([shelf, found]) => (
             <button
               key={shelf.id}
@@ -185,29 +186,29 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
             </button>
           ))}
 
-          {searching && query !== "" && <p role="status" className="px-2 py-1 text-xs text-muted-foreground">Searching the libraries</p>}
+          {searching && query !== "" && <p role="status" className="px-2 py-1 text-xs text-muted-foreground">{t("sprites.searchingTheLibraries")}</p>}
         </nav>
 
         {/* It is another list for another shelf, which starts at its top wherever the one before was scrolled to. */}
         <div key={active?.id} data-slot="sprite-textures" className="min-h-0 min-w-0 flex-1 scroll-p-2 overflow-y-auto p-2">
           {isAway && (
             <div className="flex items-center justify-between gap-3 p-2 text-xs text-pretty text-muted-foreground">
-              <span>{reach === EArchiveReach.UNREAD ? "Your folder was read before the editor could show weapon icons." : "The weapon icons are in the archives of your game, whose folder is out of reach."}</span>
+              <span>{reach === EArchiveReach.UNREAD ? t("sprites.yourFolderWasReadBeforeTheEditor") : t("sprites.theWeaponIconsAreInTheArchives")}</span>
               <FolderButton className="shrink-0" />
             </div>
           )}
 
           {active !== null && sprites.length > 0 && <SpriteGrid title={active.title} sprites={sprites} text={text} onPick={onPick} onHold={onHold} />}
 
-          {active === null && !searching && <p className="p-2 text-xs text-muted-foreground">No library and no texture matches.</p>}
-          {active !== null && !isKnown(active) && <p role="status" className="p-2 text-xs text-muted-foreground">{`Reading ${active.title}`}</p>}
+          {active === null && !searching && <p className="p-2 text-xs text-muted-foreground">{t("sprites.noLibraryAndNoTextureMatches2")}</p>}
+          {active !== null && !isKnown(active) && <p role="status" className="p-2 text-xs text-muted-foreground">{t("common.readingName", { name: active.title })}</p>}
           {problems.map(problem => <p key={problem.message} className="p-2 text-xs text-destructive">{problem.message}</p>)}
 
           {active !== null && isKnown(active) && sprites.length === 0 && problems.length === 0 && !isAway && (
             <p className="p-2 text-xs text-muted-foreground">
               {query !== "" && !active.title.toLowerCase().includes(query)
-                ? "No texture of this library matches."
-                : active === WEAPON_SHELF ? "Your game folder has no archive with weapon icons in it." : "This library holds no texture."}
+                ? t("sprites.noTextureOfThisLibraryMatches")
+                : active === WEAPON_SHELF ? t("sprites.yourGameFolderHasNoArchiveWith") : t("sprites.thisLibraryHoldsNoTexture")}
             </p>
           )}
         </div>

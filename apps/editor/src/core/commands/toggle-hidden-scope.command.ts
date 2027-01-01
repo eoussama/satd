@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { EScope } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
@@ -14,8 +15,8 @@ import { isScopeHidden, toggleScopeHidden } from "../layers/visibility.helper.ts
  * the global ones, and those each player has of their own
  */
 export const TOGGLE_HIDDEN_SCOPE_COMMANDS: ReadonlyArray<ICommand> = ([
-  [ECommand.TOGGLE_HIDDEN_GLOBAL, EScope.GLOBAL, "Hide global TextDraws"],
-  [ECommand.TOGGLE_HIDDEN_PLAYER, EScope.PLAYER, "Hide per-player TextDraws"],
+  [ECommand.TOGGLE_HIDDEN_GLOBAL, EScope.GLOBAL, t("commands.hideGlobalTextdraws")],
+  [ECommand.TOGGLE_HIDDEN_PLAYER, EScope.PLAYER, t("commands.hidePerPlayerTextdraws")],
 ] as const).map(([id, scope, title]) => ({
   id,
   title,

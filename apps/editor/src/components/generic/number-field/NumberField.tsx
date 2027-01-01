@@ -4,6 +4,7 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent, PointerEvent } from "
 import type { TShared } from "../../../core/properties/mixed.helper.ts";
 import type { INumberFieldProps } from "../../../core/types/props/number-field.props.type.ts";
 
+import { t } from "@satd/language";
 import { tidy } from "@satd/snap";
 import { useEffect, useId, useRef, useState } from "react";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
@@ -94,7 +95,7 @@ const WIDEST_DIGIT = 1.04;
  * @description
  * What the field says in place of numbers that differ
  */
-const MIXED_WORD = "Mixed";
+const MIXED_WORD = t("generic.numberField.mixed");
 
 /**
  * @description
@@ -276,7 +277,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
 
     if (input !== null && draftRef.current === null) {
       input.value = toShown(next);
-      input.placeholder = isMixed(next) ? "Mixed" : "";
+      input.placeholder = isMixed(next) ? t("common.mixed") : "";
     }
   }), [follow]);
 
@@ -462,7 +463,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         </TooltipTrigger>
 
         <TooltipContent className="h-auto max-w-56 flex-col items-start gap-0.5 py-1 whitespace-normal">
-          <span>{`${title}: drag to change`}</span>
+          <span>{t("generic.titleDragToChange", { title })}</span>
           {hint !== undefined && <span className="text-muted-foreground">{hint}</span>}
         </TooltipContent>
       </Tooltip>
@@ -495,7 +496,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         onBlur={commit}
       />
 
-      {isProblem && <FieldProblem id={`${id}-problem`} message="That is not a number." />}
+      {isProblem && <FieldProblem id={`${id}-problem`} message={t("generic.thatIsNotANumber")} />}
     </div>
   );
 }

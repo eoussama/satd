@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ITextDrawSectionProps } from "../../../core/types/props/textdraw-section.props.type.ts";
 
+import { t } from "@satd/language";
 import { isPreviewFont } from "@satd/model";
 import { KIND_COLOR_FIELDS } from "../../../core/consts/fields.const.ts";
 import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
@@ -30,13 +31,13 @@ import VehicleColorProperty from "../vehicle-color-property/VehicleColorProperty
  * @description
  * What the row of the two colors of a vehicle is called, which is what its fields are called by first
  */
-const PAINT = "Paint";
+const PAINT = t("models.paint");
 
 /**
  * @description
  * What the row of the three angles is called, which is what its fields are called by first
  */
-const TURN = "Turn";
+const TURN = t("models.turn");
 
 /**
  * @description
@@ -61,7 +62,7 @@ function ModelProperties(props: ITextDrawSectionProps): JSX.Element {
   const unused = ignored === null ? getSharedIgnoredReason(EProperty.VEHICLE_COLORS, textdraws) : null;
 
   return (
-    <PropertySection title="Model" ignored={ignored}>
+    <PropertySection title={t("models.modelProperties.model")} ignored={ignored}>
       {shown !== undefined && <ModelView textdraw={shown} />}
 
       <div className="flex items-center gap-1.5">
@@ -85,7 +86,7 @@ function ModelProperties(props: ITextDrawSectionProps): JSX.Element {
         </div>
       </PropertyRow>
 
-      <PropertyRow label="Zoom">
+      <PropertyRow label={t("models.modelProperties.zoom")}>
         <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.zoom} />
       </PropertyRow>
 
@@ -97,10 +98,10 @@ function ModelProperties(props: ITextDrawSectionProps): JSX.Element {
         </PropertyRow>
       )}
 
-      {hasColors && isUnpainted && <p data-slot="unpainted" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">Set both colors to paint the vehicle. The game gives it a pair of its own until then.</p>}
+      {hasColors && isUnpainted && <p data-slot="unpainted" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">{t("models.setBothColorsToPaintTheVehicle")}</p>}
 
       {shown !== undefined && (
-        <PropertyRow label="Tint">
+        <PropertyRow label={t("models.modelProperties.tint")}>
           <ColorProperty textdraws={textdraws} field={KIND_COLOR_FIELDS.model} />
         </PropertyRow>
       )}

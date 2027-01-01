@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { listMeantByHand } from "../piece/own.helper.ts";
@@ -13,8 +14,8 @@ import { listMeantOwn, putBackOn } from "../prefab/copies.helper.ts";
  */
 export const putBackCommand: ICommand = {
   id: ECommand.PUT_BACK,
-  title: "Put back what was changed",
-  words: "prefab, reset, restore, overrides, changes, component, as the original, by hand",
+  title: t("commands.putBackWhatWasChanged"),
+  words: t("commands.prefabResetRestoreOverridesChangesComponentAs"),
   group: ECommandGroup.EDIT,
   shortcuts: [],
   whileTyping: false,

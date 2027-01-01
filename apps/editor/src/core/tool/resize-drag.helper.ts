@@ -6,6 +6,7 @@ import type { ISnapping } from "../types/move.type.ts";
 import type { IResizeFrame } from "../types/resize.type.ts";
 import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
 
+import { t } from "@satd/language";
 import { EAxis, HANDLE_SIDES } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
@@ -86,7 +87,7 @@ export function createResizeDrag(start: IPoint, handle: THandle): TNullable<IToo
   const sides = HANDLE_SIDES[handle];
   const read = createSnapping(new Set([id]));
 
-  useDocumentStore.getState().beginGesture("Resize");
+  useDocumentStore.getState().beginGesture(t("tool.resizeDrag.resize"));
 
   return {
     cursor: () => HANDLE_CURSORS[handle],

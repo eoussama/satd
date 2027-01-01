@@ -1,5 +1,7 @@
 import type { ILineRange } from "../types/code.type.ts";
 
+import { t } from "@satd/language";
+
 
 
 /**
@@ -66,5 +68,5 @@ export function toLineRange(starts: ReadonlyArray<number>, range: { readonly sta
  * @returns The count with what is counted, as in "1 line" or "96 lines"
  */
 export function formatLines(count: number): string {
-  return `${count} ${count === 1 ? "line" : "lines"}`;
+  return t("common.lines", { count });
 }

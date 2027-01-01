@@ -3,28 +3,13 @@ import type { ITextDraw } from "@satd/model";
 
 import type { TProperty } from "../enums/property.enum.ts";
 
+import { t } from "@satd/language";
 import { isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
 import { EProperty } from "../enums/property.enum.ts";
 import { isVehicleNumber } from "../model/number.helper.ts";
 import { toModelNumber } from "../preview/command.helper.ts";
 
 
-
-/**
- * @description
- * What each property is called in the middle of a sentence
- */
-const NAMES: Partial<Record<TProperty, string>> = {
-  [EProperty.TEXT]: "text",
-  [EProperty.LETTER_SIZE]: "letter size",
-  [EProperty.ALIGNMENT]: "alignment",
-  [EProperty.USE_BOX]: "box",
-  [EProperty.BOX_COLOR]: "box color",
-  [EProperty.OUTLINE]: "outline",
-  [EProperty.SHADOW]: "shadow",
-  [EProperty.BACKGROUND_COLOR]: "background color",
-  [EProperty.PROPORTIONAL]: "letter widths",
-};
 
 /**
  * @description
@@ -51,19 +36,19 @@ const TEXT_ONLY: ReadonlyArray<TProperty> = [
  */
 function getTextReason(property: TProperty, textdraw: ITextDraw): TNullable<string> {
   if (property === EProperty.PREVIEW || property === EProperty.VEHICLE_COLORS) {
-    return "Only a model preview reads it.";
+    return t("properties.onlyAModelPreviewReadsIt");
   }
 
   if (property === EProperty.BOX_COLOR && !textdraw.useBox) {
-    return "The box is off.";
+    return t("properties.theBoxIsOff");
   }
 
   if (property === EProperty.SHADOW && textdraw.outline !== 0) {
-    return "The outline replaces the shadow.";
+    return t("properties.theOutlineReplacesTheShadow");
   }
 
   if (property === EProperty.BACKGROUND_COLOR && textdraw.outline === 0 && textdraw.shadow === 0) {
-    return "It colors the outline or the shadow, and there is neither.";
+    return t("properties.itColorsTheOutlineOrTheShadow");
   }
 
   return null;
@@ -78,7 +63,7 @@ function getTextReason(property: TProperty, textdraw: ITextDraw): TNullable<stri
  * @returns Why they are ignored, or null when the model is a vehicle
  */
 function getVehicleColorsReason(textdraw: ITextDraw): TNullable<string> {
-  return isVehicleNumber(toModelNumber(textdraw.preview.model)) ? null : "The model is not a vehicle.";
+  return isVehicleNumber(toModelNumber(textdraw.preview.model)) ? null : t("properties.theModelIsNotAVehicle");
 }
 
 /**
@@ -98,16 +83,14 @@ export function getIgnoredReason(property: TProperty, textdraw: ITextDraw): TNul
     return getTextReason(property, textdraw);
   }
 
-  const kind = isSpriteFont(textdraw.font) ? "A sprite" : "A model preview";
-
   if (TEXT_ONLY.includes(property) || (property === EProperty.TEXT && isPreviewFont(textdraw.font))) {
-    return `${kind} does not read the ${NAMES[property]}.`;
+    return t(isSpriteFont(textdraw.font) ? "properties.aSpriteDoesNotReadThis" : "properties.aModelPreviewDoesNotReadThis");
   }
 
   if (isSpriteFont(textdraw.font)) {
     const unread: ReadonlyArray<TProperty> = [EProperty.BACKGROUND_COLOR, EProperty.PREVIEW, EProperty.VEHICLE_COLORS];
 
-    return unread.includes(property) ? (property === EProperty.BACKGROUND_COLOR ? "A sprite does not read the background color." : "Only a model preview reads it.") : null;
+    return unread.includes(property) ? (property === EProperty.BACKGROUND_COLOR ? t("properties.aSpriteDoesNotReadTheBackground") : t("properties.onlyAModelPreviewReadsIt")) : null;
   }
 
   return property === EProperty.VEHICLE_COLORS ? getVehicleColorsReason(textdraw) : null;
@@ -130,7 +113,7 @@ export function getSharedIgnoredReason(property: TProperty, textdraws: ReadonlyA
     return null;
   }
 
-  return reasons.every(reason => reason === first) ? first : "None of the selected TextDraws reads it.";
+  return reasons.every(reason => reason === first) ? first : t("properties.noneOfTheSelectedTextdrawsReadsIt");
 }
 
 /**
@@ -150,13 +133,16 @@ export function getSectionReason(properties: ReadonlyArray<TProperty>, textdraws
     return null;
   }
 
-  if (reasons.every(reason => reason === first)) {
+  // What is said of one property alone says too little of several.
+  const isOfOne = first === t("properties.aSpriteDoesNotReadThis") || first === t("properties.aModelPreviewDoesNotReadThis");
+
+  if (reasons.every(reason => reason === first) && (properties.length === 1 || !isOfOne)) {
     return first;
   }
 
   if (textdraws.every(textdraw => isSpriteFont(textdraw.font))) {
-    return "A sprite reads none of it.";
+    return t("properties.aSpriteReadsNoneOfIt");
   }
 
-  return textdraws.every(textdraw => isPreviewFont(textdraw.font)) ? "A model preview reads none of it." : "None of the selected TextDraws reads it.";
+  return textdraws.every(textdraw => isPreviewFont(textdraw.font)) ? t("properties.aModelPreviewReadsNoneOfIt") : t("properties.noneOfTheSelectedTextdrawsReadsIt");
 }

@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IOptionMoreProps } from "../../../core/types/props/option-more.props.type.ts";
 
+import { t } from "@satd/language";
 import { ChevronRight } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "../../../core/utils/cn.ts";
@@ -49,7 +50,7 @@ function OptionMore(props: IOptionMoreProps): JSX.Element {
         onClick={onToggle}
       >
         <ChevronRight className={cn("size-3.5 transition-transform", shown && "rotate-90")} />
-        More
+        {t("export.optionMore.more")}
       </Button>
 
       <div ref={optionsRef} id={id} hidden={!shown}>{shown && children}</div>

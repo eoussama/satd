@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { Palette } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EPaletteStanding } from "../../../core/enums/palette-standing.enum.ts";
@@ -67,12 +68,12 @@ function PaletteNotice(): TNullable<JSX.Element> {
 
   return (
     <StageNote
-      label="Palettes with other colors"
+      label={t("palettes.palettesWithOtherColors")}
       slot="palette-notice"
       icon={<Palette className="size-3.5 shrink-0" />}
-      text={`This browser has other colors for ${joinNames(others.map(({ name }) => name))}.`}
-      action="Use them"
-      leave="Leave this project as it is"
+      text={t("palettes.thisBrowserHasOtherColorsForOthers", { others: joinNames(others.map(({ name }) => name)) })}
+      action={t("palettes.paletteNotice.useThem")}
+      leave={t("palettes.leaveThisProjectAsItIs")}
       onAct={() => takePalettes(others.map(({ id }) => id))}
       onDismiss={() => setDismissed([...dismissed, ...others.map(({ palette }) => ({ project, palette }))])}
     />

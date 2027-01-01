@@ -6,6 +6,7 @@ import type { IPictureRecord } from "../types/picture.type.ts";
 import type { IScene } from "../types/scene.type.ts";
 
 import { tryCatch } from "@eoussama/core";
+import { t } from "@satd/language";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -370,7 +371,7 @@ async function layOver(scene: TNullable<string>, picture: () => Promise<TNullabl
  */
 export async function showScene(scene: IScene): Promise<void> {
   if (!await layOver(scene.name, async () => findPicture("", scene.name))) {
-    notify(`The picture of ${scene.title} could not be loaded. Look at your connection and try again.`, { tone: EToastTone.ERROR, action: { label: "Try again", run: () => void showScene(scene) } });
+    notify(t("background.thePictureOfTitleCouldNotBe", { title: scene.title }), { tone: EToastTone.ERROR, action: { label: t("background.picture.tryAgain"), run: () => void showScene(scene) } });
   }
 }
 
@@ -385,7 +386,7 @@ export async function showOwnPicture(): Promise<void> {
   const { id } = useProjectStore.getState();
 
   if (!await layOver(null, async () => findPicture(id, null))) {
-    notify("This browser no longer has your picture for this project.", { tone: EToastTone.ERROR, action: { label: "Choose a picture", run: () => void choosePicture() } });
+    notify(t("background.thisBrowserNoLongerHasYourPicture"), { tone: EToastTone.ERROR, action: { label: t("background.chooseAPicture"), run: () => void choosePicture() } });
   }
 }
 
@@ -410,7 +411,7 @@ export function isPictureFile(file: File): boolean {
  */
 export async function readPictureFile(file: File): Promise<TNullable<readonly [record: IPictureRecord, picture: IBackdropPicture]>> {
   if (file.size > PICTURE_MAX_BYTES) {
-    notify(`${file.name} is too large. A picture can have ${PICTURE_MAX_BYTES / 1024 / 1024} MB at most.`, { tone: EToastTone.ERROR });
+    notify(t("background.nameIsTooLargeAPictureCan", { name: file.name, size: PICTURE_MAX_BYTES / 1024 / 1024 }), { tone: EToastTone.ERROR });
 
     return null;
   }
@@ -421,8 +422,8 @@ export async function readPictureFile(file: File): Promise<TNullable<readonly [r
 
   if (record === null || picture === null) {
     notify(unread === null
-      ? `${file.name} is no picture this browser can show. Try a PNG, a JPEG or a WebP.`
-      : `${file.name} could not be read. ${describeFileError(unread)}`, { tone: EToastTone.ERROR });
+      ? t("background.nameIsNoPictureThisBrowserCan", { name: file.name })
+      : t("background.nameCouldNotBeReadUnread", { name: file.name, unread: describeFileError(unread) }), { tone: EToastTone.ERROR });
 
     return null;
   }
@@ -465,7 +466,7 @@ async function layPicture(file: File): Promise<boolean> {
   useViewStore.getState().setBackground(withPicture(useViewStore.getState().background, null));
 
   if (failure !== null) {
-    notify(`The picture is behind the TextDraws, but this browser could not keep it with the project, and it is gone once the project is left. ${failure.message}`, { tone: EToastTone.ERROR });
+    notify(t("background.thePictureIsBehindTheTextdrawsBut", { message: failure.message }), { tone: EToastTone.ERROR });
   }
 
   return true;
@@ -532,7 +533,7 @@ export async function dropPicture(file: File): Promise<boolean> {
     await putBackground(id, background);
   };
 
-  notify(`${file.name} lies behind the TextDraws now`, { action: { label: "Undo", run: () => void putBack() } });
+  notify(t("background.nameLiesBehindTheTextdrawsNow", { name: file.name }), { action: { label: t("background.picture.undo"), run: () => void putBack() } });
 
   return true;
 }
@@ -551,7 +552,7 @@ export async function keepPicture(id: string, record: IPictureRecord, isSaid: bo
   const [failure] = await writePicture(id, record);
 
   if (failure !== null && isSaid) {
-    notify(`This browser could not keep the picture of the project. ${failure.message}`, { tone: EToastTone.ERROR });
+    notify(t("background.thisBrowserCouldNotKeepThePicture2", { message: failure.message }), { tone: EToastTone.ERROR });
   }
 
   return failure === null;

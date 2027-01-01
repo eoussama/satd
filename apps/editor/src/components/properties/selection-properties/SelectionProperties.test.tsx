@@ -425,7 +425,7 @@ describe("the selection properties", () => {
       properties({ id: "a", font: EFont.SPRITE, text: "hud:radardisc" });
 
       expect(screen.getByRole("button", { name: /^Text: ignored/ }).getAttribute("aria-label")).toBe("Text: ignored by the game. A sprite reads none of it.");
-      expect(screen.getByRole("button", { name: /^Even letter widths: ignored/ }).getAttribute("aria-label")).toBe("Even letter widths: ignored by the game. A sprite does not read the letter widths.");
+      expect(screen.getByRole("button", { name: /^Even letter widths: ignored/ }).getAttribute("aria-label")).toBe("Even letter widths: ignored by the game. A sprite does not read this.");
     });
 
     it("should still take an edit of a property the game ignores", () => {

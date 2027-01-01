@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { startProject } from "../project/session.helper.ts";
@@ -13,8 +14,8 @@ import { startProject } from "../project/session.helper.ts";
  */
 export const newProjectCommand: ICommand = {
   id: ECommand.NEW_PROJECT,
-  title: "New project",
-  words: "create, start, blank, empty",
+  title: t("commands.newProject.newProject"),
+  words: t("commands.createStartBlankEmpty"),
   group: ECommandGroup.FILE,
   shortcuts: ["mod+alt+n"],
   whileTyping: false,

@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -15,8 +16,8 @@ import { askSheetKeys, isSheetShown, showSheet, toggleSheet } from "../panel/she
  */
 export const toggleSheetCommand: ICommand = {
   id: ECommand.TOGGLE_SHEET,
-  title: "Toggle text panel",
-  words: "show, hide, close, open, source, code, tds, dsl",
+  title: t("commands.toggleTextPanel"),
+  words: t("commands.showHideCloseOpenSourceCodeTds"),
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+j"],
   whileTyping: true,

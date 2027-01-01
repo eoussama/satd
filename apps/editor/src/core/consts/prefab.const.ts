@@ -1,5 +1,6 @@
 import type { TOwnField } from "@satd/model";
 
+import { t } from "@satd/language";
 import { EOwnField } from "@satd/model";
 
 
@@ -35,23 +36,23 @@ export const PREFAB_PICTURE_SIZE = { width: 96, height: 54 } as const;
  * What the properties call each thing about a TextDraw that a copy of a prefab can have as its own
  */
 export const OWN_FIELD_TITLES: Readonly<Record<TOwnField, string>> = {
-  [EOwnField.SCOPE]: "Scope",
-  [EOwnField.TEXT]: "Text",
-  [EOwnField.POSITION]: "Position",
-  [EOwnField.LETTER_SIZE]: "Letter size",
-  [EOwnField.TEXT_SIZE]: "Text size",
-  [EOwnField.ALIGNMENT]: "Alignment",
-  [EOwnField.COLOR]: "Color",
-  [EOwnField.USE_BOX]: "Box",
-  [EOwnField.BOX_COLOR]: "Box color",
-  [EOwnField.SHADOW]: "Shadow",
-  [EOwnField.OUTLINE]: "Outline",
-  [EOwnField.BACKGROUND_COLOR]: "Background color",
-  [EOwnField.FONT]: "Font",
-  [EOwnField.PROPORTIONAL]: "Letter widths",
-  [EOwnField.SELECTABLE]: "Clicks",
-  [EOwnField.MODEL]: "Model",
-  [EOwnField.ROTATION]: "Rotation",
-  [EOwnField.ZOOM]: "Zoom",
-  [EOwnField.VEHICLE_COLORS]: "Vehicle colors",
+  [EOwnField.SCOPE]: t("prefab.scope"),
+  [EOwnField.TEXT]: t("prefab.text"),
+  [EOwnField.POSITION]: t("prefab.position"),
+  [EOwnField.LETTER_SIZE]: t("prefab.letterSize"),
+  [EOwnField.TEXT_SIZE]: t("prefab.textSize"),
+  [EOwnField.ALIGNMENT]: t("prefab.alignment"),
+  [EOwnField.COLOR]: t("prefab.color"),
+  [EOwnField.USE_BOX]: t("prefab.box"),
+  [EOwnField.BOX_COLOR]: t("prefab.boxColor"),
+  [EOwnField.SHADOW]: t("prefab.shadow"),
+  [EOwnField.OUTLINE]: t("prefab.outline"),
+  [EOwnField.BACKGROUND_COLOR]: t("prefab.backgroundColor"),
+  [EOwnField.FONT]: t("prefab.font"),
+  [EOwnField.PROPORTIONAL]: t("prefab.letterWidths"),
+  [EOwnField.SELECTABLE]: t("prefab.clicks"),
+  [EOwnField.MODEL]: t("prefab.model"),
+  [EOwnField.ROTATION]: t("prefab.rotation"),
+  [EOwnField.ZOOM]: t("prefab.zoom"),
+  [EOwnField.VEHICLE_COLORS]: t("prefab.vehicleColors"),
 };

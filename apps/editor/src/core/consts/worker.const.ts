@@ -41,3 +41,15 @@ export const UPDATE_LOOK_INTERVAL = 3_600_000;
  * What the cache is called the pictures of San Andreas are kept in once they were picked. It is no version's: they stay as a new one comes.
  */
 export const PICTURE_CACHE = `${CACHE_PREFIX}pictures`;
+
+/**
+ * @description
+ * What the name of the file of a build starts with that has what the editor says in a language, before the tag of the language
+ */
+export const TEXTS_NAME = "texts-";
+
+/**
+ * @description
+ * The name of such a file, with the tag of its language
+ */
+export const TEXTS_FILE = /^assets\/texts-([a-z]{2}(?:-[A-Z][A-Za-z]+)?)-[\w-]{8}\.js$/;

@@ -2,6 +2,7 @@ import type { JSX, KeyboardEvent } from "react";
 
 import type { IPrefabSettingRowProps } from "../../../core/types/props/prefab-setting-row.props.type.ts";
 
+import { t } from "@satd/language";
 import { ArrowDown, ArrowUp, Ellipsis, MousePointer2, PencilLine, Trash2 } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { dropSetting, renameSetting, selectTakers, shiftSetting } from "../../../core/prefab/setting.helper.ts";
@@ -29,7 +30,7 @@ function PrefabSettingRow(props: IPrefabSettingRowProps): JSX.Element {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const isNamedRef = useRef(false);
   const isSelectingRef = useRef(false);
-  const more = `More of ${name}`;
+  const more = t("prefabs.prefabSettingRow.moreOfName", { name });
 
   // The row has the keys again once its name was given, unless its field was left for something else.
   useLayoutEffect(() => {
@@ -73,7 +74,7 @@ function PrefabSettingRow(props: IPrefabSettingRowProps): JSX.Element {
         ? (
             <div className="col-span-2 flex">
               <PrefabSettingName
-                title="Name of the setting"
+                title={t("prefabs.nameOfTheSetting")}
                 name={name}
                 isAsked
                 onName={(given, isLeft) => {
@@ -105,18 +106,18 @@ function PrefabSettingRow(props: IPrefabSettingRowProps): JSX.Element {
                   <DropdownMenuContent align="end" className="min-w-48" finalFocus={findKeys}>
                     <DropdownMenuItem onClick={() => onRename(true)}>
                       <PencilLine />
-                      Rename
+                      {t("common.rename")}
                       <DropdownMenuShortcut>F2</DropdownMenuShortcut>
                     </DropdownMenuItem>
 
                     <DropdownMenuItem disabled={isFirst} onClick={() => shiftSetting(setting, -1)}>
                       <ArrowUp />
-                      Move up
+                      {t("prefabs.prefabSettingRow.moveUp")}
                     </DropdownMenuItem>
 
                     <DropdownMenuItem disabled={isLast} onClick={() => shiftSetting(setting, 1)}>
                       <ArrowDown />
-                      Move down
+                      {t("prefabs.prefabSettingRow.moveDown")}
                     </DropdownMenuItem>
 
                     <DropdownMenuItem
@@ -126,7 +127,7 @@ function PrefabSettingRow(props: IPrefabSettingRowProps): JSX.Element {
                       }}
                     >
                       <MousePointer2 />
-                      Select what takes it
+                      {t("prefabs.selectWhatTakesIt")}
                     </DropdownMenuItem>
 
                     <DropdownMenuSeparator />
@@ -139,7 +140,7 @@ function PrefabSettingRow(props: IPrefabSettingRowProps): JSX.Element {
                       }}
                     >
                       <Trash2 />
-                      Remove
+                      {t("prefabs.prefabSettingRow.remove")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

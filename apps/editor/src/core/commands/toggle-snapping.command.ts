@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useViewStore } from "../../state/view.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -13,8 +14,8 @@ import { EViewOption } from "../enums/view-option.enum.ts";
  */
 export const toggleSnappingCommand: ICommand = {
   id: ECommand.TOGGLE_SNAPPING,
-  title: "Snapping",
-  words: "snap, magnet, guides, stick",
+  title: t("commands.toggleSnapping.snapping"),
+  words: t("commands.snapMagnetGuidesStick"),
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+;"],
   whileTyping: false,

@@ -3,6 +3,7 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 
 import type { IColorNameProps } from "../../../core/types/props/color-name.props.type.ts";
 
+import { t } from "@satd/language";
 import { useId, useRef, useState } from "react";
 import { isFieldLeft } from "../../../core/command-menu/field.helper.ts";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
@@ -96,7 +97,7 @@ function ColorName(props: IColorNameProps): JSX.Element {
     <div title={color.name} className="relative flex min-w-0 flex-1">
       <Input
         autoFocus={onClose !== undefined}
-        aria-label="Name of the color"
+        aria-label={t("palettes.nameOfTheColor")}
         aria-invalid={problem !== null || undefined}
         aria-describedby={problem === null ? undefined : problemId}
         spellCheck={false}

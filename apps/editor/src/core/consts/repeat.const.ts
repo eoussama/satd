@@ -2,6 +2,7 @@ import type { TScope } from "@satd/model";
 
 import type { IGrid } from "../types/repeat.type.ts";
 
+import { t } from "@satd/language";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, EScope, MAX_GLOBAL_TEXTDRAWS } from "@satd/model";
 
 
@@ -10,7 +11,7 @@ import { CANVAS_HEIGHT, CANVAS_WIDTH, EScope, MAX_GLOBAL_TEXTDRAWS } from "@satd
  * @description
  * What the step that repeats something in a grid is called, and what it is done in
  */
-export const REPEAT_TITLE = "Repeat in a grid";
+export const REPEAT_TITLE = t("repeat.repeatInAGrid");
 
 /**
  * @description
@@ -59,6 +60,6 @@ export const GRID_COUNT_PIXELS = 12;
  * What is said of a grid that is more than a server holds, by the scope there would be too many of
  */
 export const GRID_EXCESS: Readonly<Record<TScope, (count: number, limit: number) => string>> = {
-  [EScope.GLOBAL]: (count, limit) => `That makes ${count} global TextDraws. A server holds ${limit}.`,
-  [EScope.PLAYER]: (count, limit) => `That makes ${count} per-player TextDraws. A player has room for ${limit}.`,
+  [EScope.GLOBAL]: (count, limit) => t("repeat.thatMakesCountGlobalTextdrawsAServer", { count, limit }),
+  [EScope.PLAYER]: (count, limit) => t("repeat.thatMakesCountPerPlayerTextdrawsA", { count, limit }),
 };

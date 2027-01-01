@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
@@ -19,8 +20,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const previewCommand: ICommand = {
   id: ECommand.PREVIEW,
-  title: "Preview",
-  words: "play, try out, test, as in the game, full screen",
+  title: t("commands.preview.preview"),
+  words: t("commands.playTryOutTestAsInThe"),
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+enter"],
   whileTyping: true,

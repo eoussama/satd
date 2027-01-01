@@ -130,8 +130,8 @@ describe("what comes ready-made in a sheet", () => {
     expect(read("piece: buton 1;", ...LINES.slice(1))).toEqual([undefined, ["piece takes panel, button, frame, gradient, bar, radial or window. Did you mean button?"]]);
     expect(read("piece: button 2;", ...LINES.slice(1))).toEqual([undefined, ["The second value of piece is the version of its recipe, and 2 is none there is. The latest is 1."]]);
     expect(read(...LINES, "piece-settings: \"cornr\" 3 \"color\" #112233FF;")).toMatchObject([{ values: { color: 0x112233FF, corner: 6 } }, ["Nothing ready-made has a setting called \"cornr\". Did you mean \"corner\"?"]]);
-    expect(read(...LINES, "piece-settings: \"corner\" 999 \"color\" 5 \"text\" \"Buy\";")).toMatchObject([{ values: { color: 0x2F7DEBFF, corner: 6, text: "Buy" } }, ["\"corner\" takes a number from 0 to 224. 999 is none.", "\"color\" takes a color, written #RRGGBB or #RRGGBBAA. 5 is none."]]);
-    expect(read(...LINES, "piece-settings: \"dots\" 9;")[1]).toEqual(["\"dots\" takes 8, 12, 16, 20, 24, 32, 40 or \"smooth\". 9 is none."]);
+    expect(read(...LINES, "piece-settings: \"corner\" 999 \"color\" 5 \"text\" \"Buy\";")).toMatchObject([{ values: { color: 0x2F7DEBFF, corner: 6, text: "Buy" } }, ["\"corner\" takes a number from 0 to 224. This is not one: 999.", "\"color\" takes a color, written #RRGGBB or #RRGGBBAA. This is not one: 5."]]);
+    expect(read(...LINES, "piece-settings: \"dots\" 9;")[1]).toEqual(["\"dots\" takes 8, 12, 16, 20, 24, 32, 40 or \"smooth\". This is not one: 9."]);
     expect(read(...LINES, "piece-settings: \"corner\";")).toEqual([toPiece(), ["piece-settings takes what each setting is set to after its name, and nothing follows the last."]]);
     expect(read(...LINES, "piece-settings: corner 3;")[1]).toEqual(["piece-settings takes the name of a setting between double quotes and what it is set to after it, and corner is a word."]);
     expect(parseSheet("a {\n  piece: button 1;\n}\n").problems.map(({ message }) => message)).toEqual(["Only a group is ready-made, and has piece."]);
@@ -154,7 +154,7 @@ describe("what comes ready-made in a sheet", () => {
     expect(paint("piece-settings: \"color\" $gold 999 \"text-color\" #000;")).toMatchObject([{ values: { ...rest, color: 0x2F7DEBFF } }, ["An alpha is a whole number from 0 to 255, and 999 is none."]]);
     expect(paint("piece-settings: \"color\" $nothing 9 \"text-color\" #000;")).toMatchObject([{ values: rest }, ["Nothing defines $nothing."]]);
     expect(paint("piece-settings: \"colr\" $gold 9 \"text-color\" #000;")).toMatchObject([{ values: rest }, ["Nothing ready-made has a setting called \"colr\". Did you mean \"color\"?"]]);
-    expect(paint("piece-settings: \"corner\" $gold \"text-color\" #000;")).toMatchObject([{ values: { ...rest, corner: 6 } }, ["\"corner\" takes a number from 0 to 224. $gold is none."]]);
+    expect(paint("piece-settings: \"corner\" $gold \"text-color\" #000;")).toMatchObject([{ values: { ...rest, corner: 6 } }, ["\"corner\" takes a number from 0 to 224. This is not one: $gold."]]);
     expect(paint("piece-settings: \"color\" $gold 9")[0]?.named).toEqual({ color: { palette: "Shop", color: "gold", alpha: 9 } });
   });
 

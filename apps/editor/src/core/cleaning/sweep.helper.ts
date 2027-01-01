@@ -3,6 +3,7 @@ import type { TNullable, TResult } from "@eoussama/core";
 import type { ITally } from "../types/cleaning.type.ts";
 
 import { tryCatch } from "@eoussama/core";
+import { t } from "@satd/language";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
@@ -76,7 +77,7 @@ export async function cleanStorage(): Promise<TResult<Error, ITally>> {
     if (isCleaningPaused() || useDocumentStore.getState().history.present !== present || useCustomStore.getState().customs !== entries) {
       cleanSoon();
 
-      return [new Error("The project was changed meanwhile. Try again."), null];
+      return [new Error(t("cleaning.theProjectWasChangedMeanwhileTryAgain")), null];
     }
 
     const { models, customs, pictures, ties, tally } = survey.unused;
@@ -86,7 +87,7 @@ export async function cleanStorage(): Promise<TResult<Error, ITally>> {
     return failure === null ? [null, tally] : [failure, null];
   });
 
-  return result ?? [new Error("SATD is open in another window, which may still need it to undo something. Close that one first."), null];
+  return result ?? [new Error(t("cleaning.satdIsOpenInAnotherWindowWhich")), null];
 }
 
 /**
@@ -110,10 +111,10 @@ export async function letUnusedGo(): Promise<void> {
   const [error, tally] = await cleanStorage();
 
   if (error !== null) {
-    notify(`What no project uses could not be let go of. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(t("cleaning.whatNoProjectUsesCouldNotBe", { message: error.message }), { tone: EToastTone.ERROR });
   }
   else {
-    concludeLettingGo(`Let go of ${formatFiles(tally.count)} no project used, ${formatBytes(tally.bytes)}.`);
+    concludeLettingGo(t("cleaning.letGoOfCountNoProjectUsed", { count: formatFiles(tally.count), bytes: formatBytes(tally.bytes) }));
   }
 }
 
@@ -128,12 +129,12 @@ export async function letModelsGo(): Promise<void> {
   const [, files] = await tryCatch(async () => getGameClient().unused([], []));
 
   if (files === null || !await dropModels(files.map(file => file.path))) {
-    notify("The models could not be let go of. The storage of this browser failed. Try again, or reload SATD.", { tone: EToastTone.ERROR });
+    notify(t("cleaning.theModelsCouldNotBeLetGo"), { tone: EToastTone.ERROR });
 
     return;
   }
 
   const bytes = files.reduce((sum, file) => sum + file.size, 0);
 
-  concludeLettingGo(`Let go of ${formatFiles(files.length)} of models, ${formatBytes(bytes)}. A model is read from your game folder again when it is next shown.`);
+  concludeLettingGo(t("cleaning.letGoOfCountOfModelsBytes", { count: formatFiles(files.length), bytes: formatBytes(bytes) }));
 }

@@ -129,6 +129,12 @@ export const SETUP_STORAGE_KEY = "satd.setup";
 
 /**
  * @description
+ * The key it is kept under in the window's session storage that the settings are to open again, which they were as the editor was reloaded to speak another language
+ */
+export const REOPEN_STORAGE_KEY = "satd.reopen";
+
+/**
+ * @description
  * The key the notices the user sent away are kept under in the browser's local storage, so that each is shown once
  */
 export const NOTICES_STORAGE_KEY = "satd.notices";

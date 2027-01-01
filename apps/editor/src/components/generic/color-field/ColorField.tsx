@@ -4,6 +4,7 @@ import type { IColorFieldProps } from "../../../core/types/props/color-field.pro
 import type { IColorNames } from "../../../core/types/props/color-input.props.type.ts";
 import type { TGoalMaker } from "../../../core/types/sample.type.ts";
 
+import { t } from "@satd/language";
 import { getNamedColor } from "@satd/model";
 import { useRef } from "react";
 import { toCssColor } from "../../../core/color/color.helper.ts";
@@ -40,7 +41,7 @@ import LoadedPart from "../loaded-part/LoadedPart.tsx";
  * @returns The rendered field
  */
 function ColorField(props: IColorFieldProps): JSX.Element {
-  const { title, action = `Pick the ${title.toLowerCase()}`, value, following, isSolid, asks = null, side = "left", isStep = false, toGoal, onSet, onDragStart, onDrag, onDragEnd } = props;
+  const { title, action = t("generic.colorField.pickTheTitle", { title }), value, following, isSolid, asks = null, side = "left", isStep = false, toGoal, onSet, onDragStart, onDrag, onDragEnd } = props;
   const { open, setOpen, triggerRef, findFocus } = useAskedOpen(asks);
   const isTakingRef = useRef(false);
   const listed = useListedPalettes();
@@ -109,7 +110,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
         <PopoverContent aria-label={title} data-steps={isStep ? "" : undefined} initialFocus={findFirstFocus} finalFocus={findKeys} side={side} align="start" sideOffset={({ positioner, side: now }) => side === "left" ? getBesideOffset(triggerRef.current, positioner.width, now) : 12}>
           <LoadedPart
             part={COLORS_PART}
-            what="The colors"
+            what={t("generic.colorField.theColors")}
             props={{
               color: mixed ? PICKER_START : value,
               isMixed: mixed,

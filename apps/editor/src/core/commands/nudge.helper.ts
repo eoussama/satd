@@ -4,6 +4,7 @@ import type { TDirection } from "@satd/snap";
 
 import type { TNudge } from "../enums/nudge.enum.ts";
 
+import { t } from "@satd/language";
 import { EDirection } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -96,7 +97,7 @@ export function nudgeSelection(direction: TDirection, amount: TNudge): void {
   const [y, down] = toNext("y");
 
   run = { selection, time: now, count: selection === run.selection && now - run.time < NUDGE_PAUSE ? run.count : run.count + 1 };
-  change("Nudge", document => shiftTextDraws(document, movable.map(textdraw => textdraw.id), { x: across, y: down }), `nudge-${run.count}`);
+  change(t("commands.nudge.nudge"), document => shiftTextDraws(document, movable.map(textdraw => textdraw.id), { x: across, y: down }), `nudge-${run.count}`);
 
   const moved = useDocumentStore.getState().history.present.state.textdraws.find(textdraw => textdraw.id === topmost.id);
 

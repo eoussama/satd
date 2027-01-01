@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ITypingHint } from "../types/state/typing-state.type.ts";
 import type { ITyped, ITypedCode } from "../types/typing.type.ts";
 
+import { t } from "@satd/language";
 import { ETokenKind } from "@satd/layout";
 import { EKeyAction, MAX_KEY_TOKEN_TEXT_LENGTH, MAX_TEXT_LENGTH } from "@satd/model";
 import { showCharacter } from "../character/describe.helper.ts";
@@ -20,27 +21,27 @@ import { findBeside } from "./move.helper.ts";
  * @description
  * What is said while there is nothing else to say
  */
-const USUAL: ITypingHint = { first: "Type the text.", more: "Enter for a new line, Esc when you are done." };
+const USUAL: ITypingHint = { first: t("typing.typeTheText"), more: t("typing.enterForANewLineEscWhen") };
 
 /**
  * @description
  * What there is to do with a code at the caret
  */
-const TAKE_OUT = "Backspace selects it, and takes it out when pressed again.";
+const TAKE_OUT = t("typing.backspaceSelectsItAndTakesItOut");
 
 /**
  * @description
  * What each color does, by the small letter of its code
  */
 const COLORS: Readonly<Record<string, (code: string) => string>> = {
-  r: code => `${code} makes what comes after it red.`,
-  g: code => `${code} makes what comes after it green.`,
-  b: code => `${code} makes what comes after it blue.`,
-  y: code => `${code} makes what comes after it yellow.`,
-  p: code => `${code} makes what comes after it purple.`,
-  w: code => `${code} makes what comes after it white.`,
-  s: code => `${code} makes what comes after it white.`,
-  l: code => `${code} makes what comes after it black.`,
+  r: code => t("typing.codeMakesWhatComesAfterItRed", { code }),
+  g: code => t("typing.codeMakesWhatComesAfterItGreen", { code }),
+  b: code => t("typing.codeMakesWhatComesAfterItBlue", { code }),
+  y: code => t("typing.codeMakesWhatComesAfterItYellow", { code }),
+  p: code => t("typing.codeMakesWhatComesAfterItPurple", { code }),
+  w: code => t("typing.codeMakesWhatComesAfterItWhite", { code }),
+  s: code => t("typing.codeMakesWhatComesAfterItWhite", { code }),
+  l: code => t("typing.codeMakesWhatComesAfterItBlack", { code }),
 };
 
 /**
@@ -67,14 +68,14 @@ function describeButton(code: string): string {
   const action = match?.[1];
 
   if (match === null) {
-    return `${code} shows a button.`;
+    return t("typing.codeShowsAButton", { code });
   }
 
   if (action === undefined) {
-    return `${code} shows a key once the name of an action follows it, such as ~PED_JUMPING~.`;
+    return t("typing.codeShowsAKeyOnceTheName", { code });
   }
 
-  return ACTIONS.includes(action) ? `${code} shows the key the player has for it.` : `${code} names no action of the game, so no key shows for it.`;
+  return ACTIONS.includes(action) ? t("typing.codeShowsTheKeyThePlayerHas", { code }) : t("typing.codeNamesNoActionOfTheGame", { code });
 }
 
 /**
@@ -88,22 +89,22 @@ function describeButton(code: string): string {
 function describeCode(code: ITypedCode, written: string): string {
   switch (code.kind) {
     case null:
-      return `The game has no ${showCharacter(written)} and leaves it out.`;
+      return t("typing.theGameHasNoWrittenAndLeaves", { written: showCharacter(written) });
 
     case ETokenKind.COLOR:
-      return COLORS[written.charAt(1).toLowerCase()]?.(written) ?? `${written} gives what comes after it another color.`;
+      return COLORS[written.charAt(1).toLowerCase()]?.(written) ?? t("typing.writtenGivesWhatComesAfterItAnother", { written });
 
     case ETokenKind.LIGHTER:
-      return `${written} makes what comes after it lighter.`;
+      return t("typing.writtenMakesWhatComesAfterItLighter", { written });
 
     case ETokenKind.BUTTON:
       return describeButton(written);
 
     case ETokenKind.NEW_LINE:
-      return `${written} begins a new line.`;
+      return t("typing.writtenBeginsANewLine", { written });
 
     default:
-      return `${written} does nothing in the game.`;
+      return t("typing.writtenDoesNothingInTheGame", { written });
   }
 }
 
@@ -134,22 +135,22 @@ function describeMistake(typed: ITyped): TNullable<ITypingHint> {
 
   // With something selected, as all of it is at first, nobody is in the middle of a code.
   if (open !== null && start === end) {
-    return { first: `${text.slice(...open)} is a code once another ~ ends it.`, more: "A color, a button or a key of the game." };
+    return { first: t("typing.codeIsACodeOnceAnotherEnds", { code: text.slice(...open) }), more: t("typing.aColorAButtonOrAKey") };
   }
 
   if (open !== null || codes.some(({ isStray }) => isStray)) {
-    return { first: "A ~ begins a code and needs another to end it.", more: "The game shows an error in place of the text until it has one." };
+    return { first: t("typing.aBeginsACodeAndNeedsAnother"), more: t("typing.theGameShowsAnErrorInPlace") };
   }
 
   if (length > MAX_TEXT_LENGTH) {
-    return { first: `The game takes ${MAX_TEXT_LENGTH} characters, and this has ${length}.`, more: "It shows nothing of a longer text." };
+    return { first: t("typing.theGameTakesMaxtextlengthCharactersAndThis", { maxTextLength: MAX_TEXT_LENGTH, length }), more: t("typing.itShowsNothingOfALongerText") };
   }
 
   if (length > MAX_KEY_TOKEN_TEXT_LENGTH && codes.some(({ start }) => /^~k/i.test(text.slice(start, start + 2)))) {
-    return { first: `With a key in it the game takes ${MAX_KEY_TOKEN_TEXT_LENGTH} characters, and this has ${length}.`, more: "It shows an error in place of a longer text." };
+    return { first: t("typing.withAKeyInItTheGame", { maxKeyTokenTextLength: MAX_KEY_TOKEN_TEXT_LENGTH, length }), more: t("typing.itShowsAnErrorInPlaceOf") };
   }
 
-  return text.startsWith("*") ? { first: "The game shows nothing of a text that begins with *.", more: "Put something before it." } : null;
+  return text.startsWith("*") ? { first: t("typing.theGameShowsNothingOfAText"), more: t("typing.putSomethingBeforeIt") } : null;
 }
 
 /**

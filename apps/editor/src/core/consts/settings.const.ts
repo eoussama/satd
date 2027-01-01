@@ -27,12 +27,6 @@ export const SETTINGS_VERSION: ISettings["version"] = 1;
 
 /**
  * @description
- * The key the settings are kept under in the browser's local storage
- */
-export const SETTINGS_STORAGE_KEY = "satd.settings";
-
-/**
- * @description
  * What the file the settings are exported to is called
  */
 export const SETTINGS_FILE_NAME = "satd-settings.json";
@@ -91,6 +85,7 @@ export const DEFAULT_CANVAS_SETTINGS: ICanvasSettings = {
  * It asks before deleting a project, before leaving a file behind and before resetting the settings.
  */
 export const DEFAULT_EDITOR_SETTINGS: IEditorSettings = {
+  language: null,
   theme: ETheme.AUTO,
   screen: DEFAULT_SCREEN,
   server: DEFAULT_PAWN_SETTINGS.target,

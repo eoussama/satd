@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EStageTool } from "../enums/stage-tool.enum.ts";
@@ -14,8 +15,8 @@ import { toggleStageTool } from "../tool/stage-tool.helper.ts";
  */
 export const zoomToolCommand: ICommand = {
   id: ECommand.ZOOM_TOOL,
-  title: "Zoom tool",
-  words: "magnifier, magnify, loupe, zoom in there, zoom to an area",
+  title: t("commands.zoomTool.zoomTool"),
+  words: t("commands.magnifierMagnifyLoupeZoomInThereZoom"),
   group: ECommandGroup.TOOL,
   shortcuts: ["z"],
   whileTyping: false,

@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 
 import { EHudPart } from "@satd/hud";
+import { t } from "@satd/language";
 import { HUD_CLIENT_HINTS, HUD_CLIENT_OPTIONS } from "../../../core/consts/hud.const.ts";
 import { showHudPart } from "../../../core/hud/parts.helper.ts";
 import { isGameHudShown, showGameHud } from "../../../core/setup/choice.helper.ts";
@@ -27,27 +28,27 @@ function SetupGame(): JSX.Element {
 
   return (
     <>
-      <SetupRow label="Server" hint="What the code of new projects is written for." isWide>
+      <SetupRow label={t("setup.setupGame.server")} hint={t("setup.whatTheCodeOfNewProjectsIs")} isWide>
         <ServerCards />
       </SetupRow>
 
-      <SetupRow label="Background" hint="Behind the TextDraws of new projects." isWide>
+      <SetupRow label={t("setup.setupGame.background")} hint={t("setup.behindTheTextdrawsOfNewProjects")} isWide>
         <BackgroundTiles />
       </SetupRow>
 
-      <SetupRow label="What the game shows" hint="Over the screen, to lay things out around.">
+      <SetupRow label={t("setup.whatTheGameShows")} hint={t("setup.overTheScreenToLayThingsOut")}>
         <SwitchList
           items={[
             { label: "HUD", isOn: isGameHudShown(hud), set: showGameHud },
-            { label: "Chat", isOn: hud.parts.chat, set: isOn => showHudPart(EHudPart.CHAT, isOn) },
-            { label: "Kill list", isOn: hud.parts.kills, set: isOn => showHudPart(EHudPart.KILLS, isOn) },
+            { label: t("setup.setupGame.chat"), isOn: hud.parts.chat, set: isOn => showHudPart(EHudPart.CHAT, isOn) },
+            { label: t("setup.setupGame.killList"), isOn: hud.parts.kills, set: isOn => showHudPart(EHudPart.KILLS, isOn) },
           ]}
         />
       </SetupRow>
 
-      <SetupRow label="Client" hint={HUD_CLIENT_HINTS[hud.client]}>
+      <SetupRow label={t("setup.setupGame.client")} hint={HUD_CLIENT_HINTS[hud.client]}>
         <div className="flex w-40 *:data-[slot=select-trigger]:h-7 *:data-[slot=select-trigger]:pr-2 *:data-[slot=select-trigger]:text-sm">
-          <SelectProperty title="Client" value={hud.client} options={HUD_CLIENT_OPTIONS} onChange={client => useSettingsStore.getState().setHud({ client })} />
+          <SelectProperty title={t("setup.setupGame.client")} value={hud.client} options={HUD_CLIENT_OPTIONS} onChange={client => useSettingsStore.getState().setHud({ client })} />
         </div>
       </SetupRow>
     </>

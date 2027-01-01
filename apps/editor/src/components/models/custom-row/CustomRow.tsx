@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ICustomRowProps } from "../../../core/types/props/custom-row.props.type.ts";
 
+import { t } from "@satd/language";
 import { Box, FileUp, Trash2 } from "lucide-react";
 import { removeCustom } from "../../../core/custom/custom.helper.ts";
 import { getCustomName, toCustomLibrary } from "../../../core/custom/entry.helper.ts";
@@ -32,7 +33,7 @@ function CustomRow(props: ICustomRowProps): JSX.Element {
   const isKnown = useGameStore(state => state.game !== null);
   const baseName = useModelName(base);
   const isMissing = status?.isMissing === true;
-  const problem = isMissing ? "This browser does not have its files." : status?.problem ?? null;
+  const problem = isMissing ? t("models.thisBrowserDoesNotHaveItsFiles") : status?.problem ?? null;
   const name = getCustomName(entry);
 
   return (
@@ -48,29 +49,29 @@ function CustomRow(props: ICustomRowProps): JSX.Element {
           <span className="shrink-0 tabular-nums">{model}</span>
         </p>
 
-        <p className="truncate text-muted-foreground" title={`${shape.name}, ${textures.name}. A sprite takes a texture of it as ${toCustomLibrary(model)}:name.`}>
-          {`${isCustomSkinNumber(model) ? "Skin" : "Object"} based on ${formatModel(base, baseName)}, ${formatBytes(shape.size + textures.size)}`}
+        <p className="truncate text-muted-foreground" title={t("models.nameName2ASpriteTakesATexture", { name: shape.name, name2: textures.name, model: toCustomLibrary(model) })}>
+          {t(isCustomSkinNumber(model) ? "models.skinBasedOnBaseSize" : "models.objectBasedOnBaseSize", { base: formatModel(base, baseName), size: formatBytes(shape.size + textures.size) })}
         </p>
 
         {problem !== null && <p className="text-pretty text-warning">{problem}</p>}
       </div>
 
       {isMissing
-        ? <Button variant="outline" size="sm" onClick={onGive}>Give its files</Button>
+        ? <Button variant="outline" size="sm" onClick={onGive}>{t("models.giveItsFiles")}</Button>
         : (
             <Tooltip>
-              <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Give ${name} other files`} onClick={onGive} />}>
+              <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("models.giveNameOtherFiles", { name })} onClick={onGive} />}>
                 <FileUp className="size-3.5" />
               </TooltipTrigger>
-              <TooltipContent>Give it other files</TooltipContent>
+              <TooltipContent>{t("models.giveItOtherFiles")}</TooltipContent>
             </Tooltip>
           )}
 
       <Tooltip>
-        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Remove ${name}`} onClick={() => removeCustom(entry)} />}>
+        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("common.removeName", { name })} onClick={() => removeCustom(entry)} />}>
           <Trash2 className="size-3.5" />
         </TooltipTrigger>
-        <TooltipContent align="end">Remove it from the project</TooltipContent>
+        <TooltipContent align="end">{t("models.removeItFromTheProject")}</TooltipContent>
       </Tooltip>
     </li>
   );

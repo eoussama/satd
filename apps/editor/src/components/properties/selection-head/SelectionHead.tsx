@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
 
+import { t } from "@satd/language";
 import { CopyPlus, Trash2 } from "lucide-react";
 import { KINDS } from "../../../core/consts/kind.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -41,7 +42,7 @@ function SelectionHead(props: ITextDrawsProps): JSX.Element {
       {group !== null && (
         <>
           <GroupIcon copy={group.copy} className="size-3.5 shrink-0" />
-          <span className="sr-only">{isCopy ? "Prefab" : "Group"}</span>
+          <span className="sr-only">{isCopy ? t("properties.selectionHead.prefab") : t("properties.selectionHead.group")}</span>
           <NameProperty unit={toGroupUnit(group.id)} name={group.name} />
         </>
       )}
@@ -54,7 +55,7 @@ function SelectionHead(props: ITextDrawsProps): JSX.Element {
         </>
       )}
 
-      {group === null && textdraws.length !== 1 && <span className="min-w-0 flex-1 truncate text-sm font-semibold">{`${units.length} selected`}</span>}
+      {group === null && textdraws.length !== 1 && <span className="min-w-0 flex-1 truncate text-sm font-semibold">{t("properties.countSelected", { count: units.length })}</span>}
 
       <div className="ml-1 flex shrink-0 gap-1.5">
         <CommandButton command={ECommand.DUPLICATE} small align={ESide.RIGHT}>

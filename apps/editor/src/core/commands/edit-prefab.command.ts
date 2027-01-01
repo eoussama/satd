@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { editOriginal, readOriginal } from "../prefab/copies.helper.ts";
@@ -12,8 +13,8 @@ import { editOriginal, readOriginal } from "../prefab/copies.helper.ts";
  */
 export const editPrefabCommand: ICommand = {
   id: ECommand.EDIT_PREFAB,
-  title: "Edit the original",
-  words: "prefab, component, main, open, go to, master",
+  title: t("commands.editTheOriginal"),
+  words: t("commands.prefabComponentMainOpenGoToMaster"),
   group: ECommandGroup.EDIT,
   shortcuts: [],
   whileTyping: false,

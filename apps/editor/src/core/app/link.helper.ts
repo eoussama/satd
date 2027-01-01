@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
+import { t } from "@satd/language";
 import { dismissToast, notify } from "../toast/toast.helper.ts";
 
 
@@ -26,7 +27,7 @@ export function hasNetwork(): boolean {
     dismissToast(said);
   }
 
-  said = notify("This opens on the web, and there is no network");
+  said = notify(t("app.thisOpensOnTheWebAndThere"));
 
   return false;
 }

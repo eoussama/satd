@@ -3,6 +3,7 @@ import type { ICommand } from "../types/command.type.ts";
 import type { IHudOffer } from "../types/hud.type.ts";
 import type { IHudSettings } from "../types/settings.type.ts";
 
+import { t } from "@satd/language";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { HUD_OFFERS } from "../consts/hud.const.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
@@ -15,7 +16,7 @@ import { isAllHudShown, isAnyHudShown, showAllHud, showHudPart } from "../hud/pa
  * @description
  * What everything that shows over the screen is called as well, for the command menu
  */
-const WORDS = "hud, what the game shows, overlay";
+const WORDS = t("commands.hudWhatTheGameShowsOverlay");
 
 /**
  * @description
@@ -38,7 +39,7 @@ function createToggle(offer: IHudOffer): ICommand {
   return {
     id: offer.command,
     title: offer.title,
-    words: `${offer.words}, ${WORDS}, show, hide`,
+    words: t("commands.wordsWords2ShowHide", { words: offer.words, words2: WORDS }),
     group: ECommandGroup.VIEW,
     shortcuts: [],
     whileTyping: false,
@@ -60,7 +61,7 @@ function createToggle(offer: IHudOffer): ICommand {
  * @returns The command
  */
 function createAll(id: TCommand, title: string, isShown: boolean, isAvailable: () => boolean): ICommand {
-  return { id, title, words: `${WORDS}, all, everything, none`, group: ECommandGroup.VIEW, shortcuts: [], whileTyping: false, repeats: false, isAvailable, run: () => showAllHud(isShown) };
+  return { id, title, words: t("commands.wordsAllEverythingNone", { words: WORDS }), group: ECommandGroup.VIEW, shortcuts: [], whileTyping: false, repeats: false, isAvailable, run: () => showAllHud(isShown) };
 }
 
 /**
@@ -69,6 +70,6 @@ function createAll(id: TCommand, title: string, isShown: boolean, isAvailable: (
  */
 export const HUD_COMMANDS: ReadonlyArray<ICommand> = [
   ...HUD_OFFERS.map(createToggle),
-  createAll(ECommand.SHOW_HUD, "Show the whole HUD", true, () => !isAllHudShown(readHud())),
-  createAll(ECommand.HIDE_HUD, "Hide the whole HUD", false, () => isAnyHudShown(readHud())),
+  createAll(ECommand.SHOW_HUD, t("commands.showTheWholeHud"), true, () => !isAllHudShown(readHud())),
+  createAll(ECommand.HIDE_HUD, t("commands.hideTheWholeHud"), false, () => isAnyHudShown(readHud())),
 ];

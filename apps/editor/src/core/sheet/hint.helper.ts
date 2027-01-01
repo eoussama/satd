@@ -19,6 +19,7 @@ import {
   listSheetColors,
   tokenizeSheet,
 } from "@satd/dsl";
+import { t } from "@satd/language";
 import { EPieceValue } from "@satd/model";
 import { SHEET_HINTS, SHEET_WORD_HINTS } from "../consts/sheet-hint.const.ts";
 import { getTextSizeMeaning } from "../properties/meaning.helper.ts";
@@ -80,7 +81,7 @@ export const SETTING_KINDS = {
  */
 export function formatHeld(held: TNullable<ISheetHeld>): string {
   if (held === null) {
-    return "nothing";
+    return t("sheet.nothing");
   }
 
   switch (held.kind) {
@@ -111,7 +112,7 @@ function describeColor(reading: ISheetReading, word: string, offset: number): TN
   const within = reading.palettes.filter(({ end, start }) => start <= offset && offset < end);
   const found = (within.length > 0 ? within : reading.palettes).flatMap(block => listSheetColors(block)
     .filter(({ name }) => word === `$${name}` || word === `$${block.word}.${name}`)
-    .map(({ color }) => ({ title: `${word}: ${color === null ? "nothing" : formatSheetColor(color)}`, text: `A color of ${block.name ?? "a palette"}. What is given it by this name changes with it.` })));
+    .map(({ color }) => ({ title: `${word}: ${color === null ? t("sheet.nothing") : formatSheetColor(color)}`, text: t("sheet.aColorOfPalette", { palette: block.name ?? t("sheet.aPalette") }) })));
 
   return found.length === 1 ? found[0] ?? null : null;
 }
@@ -156,7 +157,7 @@ export function findTip(reading: ISheetReading, offset: number): TNullable<IShee
   const isInPalette = reading.palettes.some(({ end, start }) => start <= offset && offset < end);
 
   if (setting !== null && !isInPalette) {
-    return { ...range, title: `${word}: ${formatHeld({ kind: SETTING_KINDS[setting.kind], value: setting.value })}`, text: `The setting ${setting.name} of this prefab. Each copy can have its own, and has this one until then.` };
+    return { ...range, title: `${word}: ${formatHeld({ kind: SETTING_KINDS[setting.kind], value: setting.value })}`, text: t("sheet.theSettingNameOfThisPrefabEach", { name: setting.name }) };
   }
 
   const color = reading.variables.has(word) && !isInPalette ? null : describeColor(reading, word, offset);
@@ -166,6 +167,6 @@ export function findTip(reading: ISheetReading, offset: number): TNullable<IShee
   }
 
   return reading.variables.has(word)
-    ? { ...range, title: `${word}: ${formatHeld(reading.variables.get(word) ?? null)}`, text: "A named value. Changing it where it is defined changes it wherever it is used." }
+    ? { ...range, title: `${word}: ${formatHeld(reading.variables.get(word) ?? null)}`, text: t("sheet.aNamedValueChangingItWhereIt") }
     : null;
 }

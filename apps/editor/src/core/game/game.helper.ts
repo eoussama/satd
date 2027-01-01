@@ -3,6 +3,7 @@ import type { IGameRead, IListedFile } from "../types/game.type.ts";
 
 import { toError, tryCatch } from "@eoussama/core";
 import { toPathKey } from "@satd/game";
+import { t } from "@satd/language";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { FORGET_QUESTION, NOTHING_FOUND, NOTHING_USABLE } from "../consts/game-message.const.ts";
@@ -21,7 +22,6 @@ import { readGameFolder, readGameIndex, writeGameFolder } from "../storage/game.
 import { notify } from "../toast/toast.helper.ts";
 import { tellWindows } from "../window/channel.helper.ts";
 import { getGameClient } from "./client.helper.ts";
-import { formatFiles } from "./format.helper.ts";
 import { listDrop, listFolder, listInput, pickFolder, takeDroppedFolder } from "./listing.helper.ts";
 import { resetTextures, retryTextures } from "./textures.helper.ts";
 import { announceUnreadable, hasUnreadable, withdrawUnreadable } from "./unreadable.helper.ts";
@@ -72,17 +72,16 @@ function fail(message: string): void {
  */
 function describeChanges(read: IGameRead): string {
   const { changed: { length: changed }, added: { length: added } } = read;
-  const verb = added === 1 ? "is" : "are";
 
   if (changed + added === 0) {
-    return "Your game folder was read again. Nothing in it has changed since the last time.";
+    return t("game.yourGameFolderWasReadAgainNothing");
   }
 
-  const said = changed === 0
-    ? `${formatFiles(added)} ${verb} new since the last time.`
-    : `${formatFiles(changed)} changed since the last time${added === 0 ? "" : `, and ${added} ${verb} new`}.`;
-
-  return `Your game folder was read again. ${said} The editor draws with ${changed + added === 1 ? "it" : "them"} now.`;
+  return [
+    t("game.yourGameFolderWasReadAgain"),
+    changed === 0 ? t("game.countAreNewSinceTheLastTime", { count: added }) : t(added === 0 ? "game.countChangedSinceTheLastTime" : "game.countChangedAndSomeAreNew", { count: changed, added }),
+    t("game.theEditorDrawsWithCountNow", { count: changed + added }),
+  ].join(" ");
 }
 
 /**
@@ -100,13 +99,13 @@ function report(read: IGameRead, reading: TGameReading): void {
   }
 
   if (unkept !== null) {
-    notify(`Your game's files were read, but this browser could not keep them. ${unkept} They are in use until this window is closed, and have to be given again after that.`, { tone: EToastTone.ERROR });
+    notify(t("game.yourGamesFilesWereReadButThis", { unkept }), { tone: EToastTone.ERROR });
   }
   else if (reading === EGameReading.REFRESH) {
     notify(describeChanges(read));
   }
   else {
-    notify("Your game's files were read. The editor draws with them now.");
+    notify(t("game.yourGamesFilesWereReadTheEditor"));
   }
 }
 
@@ -215,7 +214,7 @@ export async function bringFolderBack(): Promise<void> {
 
   if (folder !== null && state === "granted") {
     if (game?.archives === EArchiveReach.UNREAD || hasUnreadable(game)) {
-      if (await readListed(async () => listFolder(folder), EGameReading.REFRESH, "The folder could not be read again.")) {
+      if (await readListed(async () => listFolder(folder), EGameReading.REFRESH, t("game.theFolderCouldNotBeReadAgain"))) {
         return;
       }
     }
@@ -235,7 +234,7 @@ export async function bringFolderBack(): Promise<void> {
 
   // Asking for the folder starts with nothing gone wrong, and why it is asked for is still to be said.
   if (folder !== null && state === "granted") {
-    useGameStore.getState().fail(failure ?? "Your game folder is no longer where it was. Give it to the editor again.");
+    useGameStore.getState().fail(failure ?? t("game.yourGameFolderIsNoLongerWhere"));
   }
 }
 
@@ -259,7 +258,7 @@ export async function readGame(files: ReadonlyArray<IListedFile>, reading: TGame
   const [error, read] = await tryCatch(async () => getGameClient().read(files, reading, advance));
 
   if (error !== null) {
-    fail(`The game's files could not be read. ${toError(error).message}`);
+    fail(t("game.theGamesFilesCouldNotBeRead", { message: toError(error).message }));
 
     return false;
   }
@@ -319,12 +318,12 @@ export async function pickGameFolder(reading: TGameReading): Promise<void> {
   const [error, folder] = await pickFolder();
 
   if (error !== null) {
-    fail(`The folder could not be opened. ${describeFileError(error)}`);
+    fail(t("game.theFolderCouldNotBeOpenedError", { error: describeFileError(error) }));
 
     return;
   }
 
-  if (folder !== null && await readListed(async () => listFolder(folder), reading, "The folder could not be read.")) {
+  if (folder !== null && await readListed(async () => listFolder(folder), reading, t("game.theFolderCouldNotBeRead"))) {
     const [unkept] = await writeGameFolder(folder);
 
     useGameStore.getState().keepFolder(unkept === null);
@@ -350,7 +349,7 @@ export async function readGameAgain(): Promise<void> {
     return;
   }
 
-  if (!await readListed(async () => listFolder(folder), EGameReading.REFRESH, "The folder could not be read again.")) {
+  if (!await readListed(async () => listFolder(folder), EGameReading.REFRESH, t("game.theFolderCouldNotBeReadAgain"))) {
     const { failure, ask } = useGameStore.getState();
 
     // Asking for the folder starts with nothing gone wrong, and why it is asked for is still to be said.
@@ -401,7 +400,7 @@ export async function takeGameDrop(transfer: DataTransfer): Promise<void> {
     isWhole = files.some(file => toPathKey(file.path).endsWith(MAIN_ARCHIVE_PLACE));
 
     return files;
-  }, reading, "What was dropped could not be read.");
+  }, reading, t("game.whatWasDroppedCouldNotBeRead"));
 
   if (!isRead || (reading === EGameReading.REFRESH && !isWhole)) {
     return;
@@ -433,7 +432,7 @@ export async function forgetGame(): Promise<void> {
   const [error] = await tryCatch(async () => getGameClient().forget());
 
   if (error !== null) {
-    notify(`The game's files could not be forgotten. ${toError(error).message}`, { tone: EToastTone.ERROR });
+    notify(t("game.theGamesFilesCouldNotBeForgotten", { message: toError(error).message }), { tone: EToastTone.ERROR });
 
     return;
   }
@@ -444,5 +443,5 @@ export async function forgetGame(): Promise<void> {
   useGameStore.getState().take(null);
   useGameStore.getState().keepFolder(false);
   tellWindows({ kind: EWindowMessage.GAME });
-  notify("This browser forgot the game's files. The editor draws in outline again.");
+  notify(t("game.thisBrowserForgotTheGamesFilesThe"));
 }

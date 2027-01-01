@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { clearGuides, readGuideList } from "../guide/change.helper.ts";
@@ -12,8 +13,8 @@ import { clearGuides, readGuideList } from "../guide/change.helper.ts";
  */
 export const removeGuidesCommand: ICommand = {
   id: ECommand.REMOVE_GUIDES,
-  title: "Remove all guides",
-  words: "delete the guides, clear the guides, guide lines",
+  title: t("commands.removeAllGuides"),
+  words: t("commands.deleteTheGuidesClearTheGuidesGuide"),
   group: ECommandGroup.VIEW,
   shortcuts: [],
   whileTyping: false,

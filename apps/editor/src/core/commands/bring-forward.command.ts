@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { raiseMembers } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { readUnlocked, readUnlockedPicked } from "../document/locked.helper.ts";
@@ -14,8 +15,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const bringForwardCommand: ICommand = {
   id: ECommand.BRING_FORWARD,
-  title: "Bring forward",
-  words: "up, over, above, z order, layer",
+  title: t("commands.bringForward.bringForward"),
+  words: t("commands.upOverAboveZOrderLayer"),
   group: ECommandGroup.ARRANGE,
   shortcuts: ["mod+]"],
   whileTyping: false,
@@ -24,6 +25,6 @@ export const bringForwardCommand: ICommand = {
   run: () => {
     const picked = readUnlockedPicked();
 
-    useDocumentStore.getState().change("Bring forward", document => raiseMembers(document, picked));
+    useDocumentStore.getState().change(t("commands.bringForward.bringForward"), document => raiseMembers(document, picked));
   },
 };

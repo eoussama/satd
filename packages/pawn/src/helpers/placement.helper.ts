@@ -4,6 +4,7 @@ import type { ITextDraw } from "@satd/model";
 import type { TPawnIssueCode } from "../enums/index.ts";
 import type { IPawnHandleParts, IPawnHome, IPawnIssue, IPawnPlacement, IPawnPlacements } from "../types/index.ts";
 
+import { t } from "@satd/language";
 import { EScope } from "@satd/model";
 import { RESERVED_WORDS } from "../consts/index.ts";
 import { EPawnIssueCode, EPawnTokenKind } from "../enums/index.ts";
@@ -400,18 +401,18 @@ function findNearest(design: ReadonlyArray<ITextDraw>, among: ReadonlyMap<string
  */
 function explain(one: IKept | undefined, declaration: TNullable<string>): string {
   if (one === undefined || one.home.isCopy) {
-    return "It is not in the script.";
+    return t("pawn.itIsNotInTheScript");
   }
 
   const { handle, player } = one.home;
 
   if (isSameScope(one)) {
     return fitsDeclaration(one, declaration)
-      ? `Another TextDraw is kept in ${handle} already.`
-      : `The script has another ${one.parts.variable}, and only one can be declared.`;
+      ? t("pawn.anotherTextdrawIsKeptInHandleAlready", { handle })
+      : t("pawn.theScriptHasAnotherVariableAndOnly", { variable: one.parts.variable });
   }
 
-  return `It is ${player === null ? "global" : "per-player"} in the script, in ${handle}, and ${player === null ? "per-player" : "global"} now.`;
+  return t(player === null ? "pawn.itIsGlobalInTheScriptAndPlayer" : "pawn.itIsPerPlayerInTheScriptAndGlobal", { handle });
 }
 
 /**
@@ -429,10 +430,10 @@ function tellShared(one: IKept, isTaken: boolean, declaration: TNullable<string>
   const [own, written] = [toBare(home.declaration ?? ""), toBare(declaration ?? "")];
 
   if (own !== "" && written !== "" && own !== written) {
-    return createPawnIssue(EPawnIssueCode.SHARED_VARIABLE, `In the script it is in another ${variable}, ${own}. Only ${written} is declared.`, id);
+    return createPawnIssue(EPawnIssueCode.SHARED_VARIABLE, t("pawn.inTheScriptItIsInAnother", { variable, own, written }), id);
   }
 
-  return isTaken ? createPawnIssue(EPawnIssueCode.SHARED_VARIABLE, `The script creates another TextDraw in ${home.handle} before this one, which takes its place there.`, id) : null;
+  return isTaken ? createPawnIssue(EPawnIssueCode.SHARED_VARIABLE, t("pawn.theScriptCreatesAnotherTextdrawInHandle", { handle: home.handle }), id) : null;
 }
 
 /**
@@ -491,7 +492,7 @@ export function placeTextDraws(design: ReadonlyArray<ITextDraw>, homes: Readonly
       const { home: { player, players, setter }, parts: { variable } } = near;
 
       placements.set(id, { textdrawId: id, variable, handle: taken.handle, player, setter, players, declaration: declarations.get(variable) ?? null });
-      issues.set(id, createPawnIssue(EPawnIssueCode.ADDED_TEXTDRAW, `${explain(one, declaration)} It is kept in ${taken.handle}, ${taken.isNext ? "the next" : "a"} free place of the array.`, id));
+      issues.set(id, createPawnIssue(EPawnIssueCode.ADDED_TEXTDRAW, `${explain(one, declaration)} ${t(taken.isNext ? "pawn.itIsKeptInTheNextPlace" : "pawn.itIsKeptInAFreePlace", { handle: taken.handle })}`, id));
 
       continue;
     }
@@ -503,8 +504,8 @@ export function placeTextDraws(design: ReadonlyArray<ITextDraw>, homes: Readonly
       player: scope === EScope.PLAYER ? isPawnName(player) ? player : PLAYER_PARAMETER : null,
       code: near === undefined ? EPawnIssueCode.ADDED_TEXTDRAW : EPawnIssueCode.ARRAY_FULL,
       said: near === undefined
-        ? `${explain(one, declaration)} It has a variable of its own`
-        : `All ${near.home.array?.size ?? 0} places of ${near.parts.variable} are taken, so it has a variable of its own`,
+        ? t("pawn.oneItHasAVariableOfIts", { one: explain(one, declaration) })
+        : t("pawn.allPlacesOfVariableAreTaken", { count: near.home.array?.size ?? 0, variable: near.parts.variable }),
     });
   }
 

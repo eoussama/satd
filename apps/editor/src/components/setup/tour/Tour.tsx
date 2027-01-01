@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { TOUR_PART } from "../../../core/consts/part.const.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
@@ -16,7 +17,7 @@ import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 function Tour(): TNullable<JSX.Element> {
   const isOn = useDialogStore(state => state.tour !== null);
 
-  return isOn ? <LoadedPart part={TOUR_PART} what="The tour" props={{}} /> : null;
+  return isOn ? <LoadedPart part={TOUR_PART} what={t("setup.tour.theTour")} props={{}} /> : null;
 }
 
 export default Tour;

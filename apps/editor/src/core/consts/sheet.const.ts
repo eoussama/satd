@@ -1,8 +1,12 @@
+import { t } from "@satd/language";
+
+
+
 /**
  * @description
  * What the step of the history that typing in the text of a document makes is called
  */
-export const SHEET_STEP = "Edit as text";
+export const SHEET_STEP = t("sheet.editAsText");
 
 /**
  * @description

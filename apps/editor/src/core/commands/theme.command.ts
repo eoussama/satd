@@ -2,6 +2,7 @@ import type { TCommand } from "../enums/command.enum.ts";
 import type { TTheme } from "../enums/theme.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -36,7 +37,7 @@ function createTheme(id: TCommand, title: string, theme: TTheme): ICommand {
  * The commands that make the editor dark, light, or as the system is
  */
 export const THEME_COMMANDS: ReadonlyArray<ICommand> = [
-  createTheme(ECommand.THEME_AUTO, "Auto theme", ETheme.AUTO),
-  createTheme(ECommand.THEME_DARK, "Dark theme", ETheme.DARK),
-  createTheme(ECommand.THEME_LIGHT, "Light theme", ETheme.LIGHT),
+  createTheme(ECommand.THEME_AUTO, t("commands.theme.autoTheme"), ETheme.AUTO),
+  createTheme(ECommand.THEME_DARK, t("commands.theme.darkTheme"), ETheme.DARK),
+  createTheme(ECommand.THEME_LIGHT, t("commands.theme.lightTheme"), ETheme.LIGHT),
 ];

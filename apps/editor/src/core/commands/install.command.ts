@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useAppStore } from "../../state/app.state.ts";
 import { promptInstall } from "../app/install.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
@@ -16,8 +17,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const installCommand: ICommand = {
   id: ECommand.INSTALL,
-  title: "Install SATD",
-  words: "app, desktop, offline",
+  title: t("commands.install.installSatd"),
+  words: t("commands.appDesktopOffline"),
   group: ECommandGroup.FILE,
   shortcuts: [],
   whileTyping: false,

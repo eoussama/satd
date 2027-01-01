@@ -10,6 +10,7 @@ describe("the graphics of the preview", () => {
 
   beforeEach(async () => {
     vi.resetModules();
+    await import("@satd/language/english");
     create.mockReset().mockReturnValue({ paint: () => null, dispose: () => {} });
     ({ openGraphics } = await import("./graphics.helper.ts"));
   });

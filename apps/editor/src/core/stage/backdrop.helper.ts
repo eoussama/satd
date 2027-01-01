@@ -6,7 +6,7 @@ import type { IStageTheme } from "../types/theme.type.ts";
 
 import { getCover } from "../background/scene.helper.ts";
 import { toCssColor } from "../color/color.helper.ts";
-import { CHECKER_SIZE } from "../consts/background.const.ts";
+import { CHECKER_SIZE } from "../consts/checker.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { getScreenColor } from "../view/background.helper.ts";
 

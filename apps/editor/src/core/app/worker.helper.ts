@@ -3,11 +3,13 @@ import type { TNullable } from "@eoussama/core";
 import type { IToastAction } from "../types/toast.type.ts";
 
 import { isNil, tryCatch } from "@eoussama/core";
+import { t } from "@satd/language";
 import { useAppStore } from "../../state/app.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { HELD_MESSAGE, SERVE_MESSAGE, TAKE_OVER_MESSAGE, UPDATE_LOOK_INTERVAL, WORKER_FILE } from "../consts/worker.const.ts";
 import { EOfflineStatus } from "../enums/offline-status.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { keepLanguage } from "../language/keep.helper.ts";
 import { hasOnlyHere, keepEveryChange } from "../project/autosave.helper.ts";
 import { saveProjectFile, settleFile } from "../project/file.helper.ts";
 import { findWork, listLoaded } from "../tabs/work.helper.ts";
@@ -30,6 +32,49 @@ let reloading = false;
 
 /**
  * @description
+ * Keep everything that was done in every project that is loaded, for the page to go. Where a project can be kept nowhere else than in this window,
+ * that is said, with a way to save it to a file.
+ *
+ * @returns A promise that settles with whether the page can go
+ */
+async function keepEverything(): Promise<boolean> {
+  for (const id of listLoaded()) {
+    await keepEveryChange(id);
+
+    if (hasOnlyHere(id)) {
+      const what = useTabsStore.getState().tabs.length > 1 ? findWork(id)?.document.history.present.state.name ?? "" : t("app.worker.theProject");
+
+      notify(t("app.satdWasNotReloadedThisBrowserCould", { what }), { tone: EToastTone.ERROR, action: { label: t("app.saveToAFile"), run: () => void saveProjectFile(false, id) } });
+
+      return false;
+    }
+
+    if (!await settleFile(id)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
+ * @description
+ * Open the editor again with everything kept, in the version it is. A project that can be kept nowhere else has it stay as it is, which is said.
+ *
+ * @returns A promise that settles with whether the page is being opened again
+ */
+export async function reloadEditor(): Promise<boolean> {
+  const isKept = await keepEverything();
+
+  if (isKept) {
+    window.location.reload();
+  }
+
+  return isKept;
+}
+
+/**
+ * @description
  * Reload the editor into the new version that waits, which is the one way a new version takes over while the editor is open.
  *
  * - What the browser has yet to keep of the projects that are open is kept first, and their files are settled, which the user may stop at.
@@ -42,20 +87,8 @@ let reloading = false;
  * @returns A promise that settles once the worker was asked, the page is being reloaded, or the editor stays as it is
  */
 export async function reloadIntoUpdate(): Promise<void> {
-  for (const id of listLoaded()) {
-    await keepEveryChange(id);
-
-    if (hasOnlyHere(id)) {
-      const what = useTabsStore.getState().tabs.length > 1 ? findWork(id)?.document.history.present.state.name : "the project";
-
-      notify(`SATD was not reloaded. This browser could not keep ${what}: save it to a file first.`, { tone: EToastTone.ERROR, action: { label: "Save to a file", run: () => void saveProjectFile(false, id) } });
-
-      return;
-    }
-
-    if (!await settleFile(id)) {
-      return;
-    }
+  if (!await keepEverything()) {
+    return;
   }
 
   const waiting = registration?.waiting ?? null;
@@ -74,7 +107,7 @@ export async function reloadIntoUpdate(): Promise<void> {
  * @description
  * What a toast about the new version offers: to reload the editor into it
  */
-const RELOAD_ACTION: IToastAction = { label: "Reload", run: () => void reloadIntoUpdate() };
+const RELOAD_ACTION: IToastAction = { label: t("app.worker.reload"), run: () => void reloadIntoUpdate() };
 
 /**
  * @description
@@ -119,7 +152,7 @@ export function watchWorker(): () => void {
   const announce = (): void => {
     if (!useAppStore.getState().update) {
       useAppStore.getState().announce();
-      notify("A new version of SATD is ready", { action: RELOAD_ACTION });
+      notify(t("app.aNewVersionOfSatdIsReady"), { action: RELOAD_ACTION });
     }
   };
 
@@ -223,12 +256,15 @@ export function watchWorker(): () => void {
       if (reloading) {
         window.location.reload();
       }
+      else {
+        void keepLanguage();
+      }
     });
 
     listen(navigator.serviceWorker, "message", (event) => {
       if ((event as MessageEvent).data === HELD_MESSAGE) {
         reloading = false;
-        notify("SATD is open in another tab or window. Close it there, then reload.", { tone: EToastTone.ERROR, action: RELOAD_ACTION });
+        notify(t("app.satdIsOpenInAnotherTabOr"), { tone: EToastTone.ERROR, action: RELOAD_ACTION });
       }
     });
 
@@ -238,7 +274,7 @@ export function watchWorker(): () => void {
       useAppStore.getState().report(EOfflineStatus.READY);
 
       if (first) {
-        notify("SATD now works with no network");
+        notify(t("app.satdNowWorksWithNoNetwork"));
       }
     }
   };

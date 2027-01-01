@@ -4,6 +4,7 @@ import type { IPoint } from "@satd/viewport";
 import type { ISample } from "../types/sample.type.ts";
 import type { ISampler } from "./read.helper.ts";
 
+import { t } from "@satd/language";
 import { findPaletteColor, formatHexColor } from "@satd/model";
 import { screenToWorld, worldToScreen } from "@satd/viewport";
 import { useAnnounceStore } from "../../state/announce.state.ts";
@@ -273,7 +274,7 @@ export function followSample(parts: ILensParts): () => void {
       swatch.style.backgroundColor = sample.taken === null ? "transparent" : `#${formatHexColor(sample.taken.color).slice(2)}`;
       name.textContent = nameColor(sample);
       swatch.parentElement?.toggleAttribute("data-named", name.textContent !== "");
-      value.textContent = sample.taken === null ? sample.isKept ? "Not readable" : "No color" : writeColor(sample);
+      value.textContent = sample.taken === null ? sample.isKept ? t("sample.notReadable") : t("sample.noColor") : writeColor(sample);
       title.textContent = SAMPLE_WORDS[sample.kind].title(sample.name);
       say(sample);
       shown = pixel;

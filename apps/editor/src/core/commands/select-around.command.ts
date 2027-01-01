@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EShortcutContext } from "../enums/shortcut-context.enum.ts";
@@ -13,8 +14,8 @@ import { isSelectionInGroup, selectAround } from "../group/change.helper.ts";
  */
 export const selectAroundCommand: ICommand = {
   id: ECommand.SELECT_AROUND,
-  title: "Select the group around",
-  words: "leave, go out, up, parent, close",
+  title: t("commands.selectTheGroupAround"),
+  words: t("commands.leaveGoOutUpParentClose"),
   group: ECommandGroup.EDIT,
   shortcuts: ["shift+enter", "escape"],
   context: EShortcutContext.INSIDE,

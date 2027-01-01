@@ -3,6 +3,7 @@ import type { IDocument, IMemberKey, ISetting, ISettingPlace, ITextDraw, TSettin
 
 import type { ISettingTarget } from "../types/setting-target.type.ts";
 
+import { t } from "@satd/language";
 import { EMemberKind, ESettingField, findSetting, getSettingKind, isPreviewFont, isSpriteFont, listTakers } from "@satd/model";
 import { readPartSettings } from "@satd/piece";
 import { addSetting, changeSetting, moveSetting, removeSetting, takeSetting } from "@satd/prefab";
@@ -78,12 +79,12 @@ export function nameSetting(document: IDocument, places: ReadonlyArray<ISettingP
   const font = document.textdraws.find(({ id }) => place?.kind === EMemberKind.TEXTDRAW && id === place.id)?.font;
   const isPicture = font !== undefined && (isSpriteFont(font) || isPreviewFont(font));
   const names: Readonly<Record<string, string>> = {
-    [ESettingField.TEXT]: "Text",
-    [ESettingField.COLOR]: isPicture ? "Color" : "Text color",
-    [ESettingField.BOX_COLOR]: "Box color",
-    [ESettingField.BACKGROUND_COLOR]: isPicture ? "Background" : "Outline color",
+    [ESettingField.TEXT]: t("prefab.setting.text"),
+    [ESettingField.COLOR]: isPicture ? t("prefab.setting.color") : t("prefab.setting.textColor"),
+    [ESettingField.BOX_COLOR]: t("prefab.setting.boxColor"),
+    [ESettingField.BACKGROUND_COLOR]: isPicture ? t("prefab.setting.background") : t("prefab.setting.outlineColor"),
   };
-  const name = (kind === undefined ? names[place?.field ?? ""] : PIECE_FIELDS[kind].find(({ setting }) => setting.key === place?.field)?.title) ?? "Color";
+  const name = (kind === undefined ? names[place?.field ?? ""] : PIECE_FIELDS[kind].find(({ setting }) => setting.key === place?.field)?.title) ?? t("prefab.setting.color");
 
   return findFreeSettingName(document, name);
 }
@@ -129,7 +130,7 @@ export function readTaken(document: IDocument, places: ReadonlyArray<ISettingPla
 export function describeTakers(document: IDocument, setting: string): string {
   const count = listTakers(document).filter(taker => taker.setting === setting).length;
 
-  return count === 1 ? "Used in 1 place" : `Used in ${count} places`;
+  return t("prefab.usedInCountPlaces", { count });
 }
 
 /**
@@ -160,7 +161,7 @@ export function addSettingOn(places: ReadonlyArray<ISettingPlace>, name: string)
   const [document, id] = name.trim() === "" ? [state, null] : addSetting(state, places, free);
 
   if (id !== null) {
-    change(`Add ${free}`, () => document);
+    change(t("common.addName", { name: free }), () => document);
   }
 
   return id !== null;
@@ -174,7 +175,7 @@ export function addSettingOn(places: ReadonlyArray<ISettingPlace>, name: string)
  * @param setting - The setting
  */
 export function takeSettingOn(places: ReadonlyArray<ISettingPlace>, setting: ISetting): void {
-  useDocumentStore.getState().change(`Take ${setting.name}`, document => takeSetting(document, places, setting.id));
+  useDocumentStore.getState().change(t("common.takeName", { name: setting.name }), document => takeSetting(document, places, setting.id));
 }
 
 /**
@@ -185,7 +186,7 @@ export function takeSettingOn(places: ReadonlyArray<ISettingPlace>, setting: ISe
  * @param setting - The setting
  */
 export function letGoOn(places: ReadonlyArray<ISettingPlace>, setting: ISetting): void {
-  useDocumentStore.getState().change(`Let go of ${setting.name}`, document => takeSetting(document, places, undefined));
+  useDocumentStore.getState().change(t("prefab.letGoOfName", { name: setting.name }), document => takeSetting(document, places, undefined));
 }
 
 /**
@@ -202,7 +203,7 @@ export function renameSetting(setting: ISetting, name: string): void {
   if (typed !== "" && typed !== setting.name) {
     const free = findFreeSettingName(history.present.state, typed, setting.id);
 
-    change(`Rename ${setting.name}`, document => changeSetting(document, setting.id, { name: free }));
+    change(t("common.renameName", { name: setting.name }), document => changeSetting(document, setting.id, { name: free }));
   }
 }
 
@@ -214,7 +215,7 @@ export function renameSetting(setting: ISetting, name: string): void {
  * @param offset - How many places down, which is up for a negative number
  */
 export function shiftSetting(setting: ISetting, offset: number): void {
-  useDocumentStore.getState().change(`Move ${setting.name}`, document => moveSetting(document, setting.id, offset));
+  useDocumentStore.getState().change(t("common.moveName", { name: setting.name }), document => moveSetting(document, setting.id, offset));
 }
 
 /**
@@ -224,7 +225,7 @@ export function shiftSetting(setting: ISetting, offset: number): void {
  * @param setting - The setting
  */
 export function dropSetting(setting: ISetting): void {
-  useDocumentStore.getState().change(`Remove ${setting.name}`, document => removeSetting(document, setting.id));
+  useDocumentStore.getState().change(t("common.removeName", { name: setting.name }), document => removeSetting(document, setting.id));
 }
 
 /**

@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ISelectOption } from "../../../core/types/props/select-property.props.type.ts";
 
+import { t } from "@satd/language";
 import { ESeverity } from "@satd/model";
 import { Copy, Download } from "lucide-react";
 import { useId, useMemo } from "react";
@@ -68,8 +69,8 @@ function PictureExport(): JSX.Element {
   const file = toFileName(name, PNG_FILE);
   const isReady = shot !== null && !painting;
   const sizes: ReadonlyArray<ISelectOption<number>> = [
-    { value: TARGET, label: `${formatScreen(target)}`, group: "Target screen" },
-    ...Array.from({ length: PICTURE_SCALE_MAX }, (_, index) => ({ value: index + 1, label: formatScreen(getShotScreen(index + 1, target)), group: "Multiples of the canvas" })),
+    { value: TARGET, label: `${formatScreen(target)}`, group: t("export.pictureExport.targetScreen") },
+    ...Array.from({ length: PICTURE_SCALE_MAX }, (_, index) => ({ value: index + 1, label: formatScreen(getShotScreen(index + 1, target)), group: t("export.multiplesOfTheCanvas") })),
   ];
 
   return (
@@ -77,20 +78,20 @@ function PictureExport(): JSX.Element {
       <div className="flex min-h-0 flex-1 max-sm:flex-none max-sm:flex-col">
         <div className="flex w-76 shrink-0 flex-col overflow-y-auto border-r px-4 py-2 max-sm:w-full max-sm:border-r-0 max-sm:border-b">
           <OptionRow
-            label="Size"
+            label={t("export.pictureExport.size")}
             hint={scale === null
-              ? "The target screen of the project, in pixels."
-              : `${scale === 1 ? "The canvas as it is" : `${scale} times the canvas`}. The game lays a screen of that size out anew, and nothing is scaled.`}
+              ? t("export.theTargetScreenOfTheProjectIn")
+              : scale === 1 ? t("export.theCanvasAsItIs") : t("export.scaleTimesTheCanvas", { scale })}
             hintId={sizeId}
           >
             <div className="flex w-32">
-              <SelectProperty title="Size" value={scale ?? TARGET} options={sizes} onChange={picked => setPicture({ scale: picked === TARGET ? null : picked })} />
+              <SelectProperty title={t("export.pictureExport.size")} value={scale ?? TARGET} options={sizes} onChange={picked => setPicture({ scale: picked === TARGET ? null : picked })} />
             </div>
           </OptionRow>
 
-          {selection.length > 0 && <OptionChoice label="Area" value={area} choices={AREA_CHOICES} onChange={setArea} />}
+          {selection.length > 0 && <OptionChoice label={t("export.pictureExport.area")} value={area} choices={AREA_CHOICES} onChange={setArea} />}
 
-          <OptionSwitch label="Background" hint={background ? BACKDROP_HINTS[backdrop] : NO_BACKDROP_HINT} checked={background} onChange={next => setPicture({ background: next })} />
+          <OptionSwitch label={t("export.pictureExport.background")} hint={background ? BACKDROP_HINTS[backdrop] : NO_BACKDROP_HINT} checked={background} onChange={next => setPicture({ background: next })} />
 
           {hasHud && <OptionSwitch label="HUD" hint={hud ? HUD_HINT : NO_HUD_HINT} checked={hud} onChange={next => setPicture({ hud: next })} />}
         </div>
@@ -100,7 +101,7 @@ function PictureExport(): JSX.Element {
             {url !== null && (
               <img
                 src={url}
-                alt="The picture as it is exported"
+                alt={t("export.thePictureAsItIsExported")}
                 draggable={false}
                 className={cn("block max-h-full max-w-full outline outline-border transition-opacity", !background && "bg-checker", painting && "opacity-40 delay-200")}
               />
@@ -108,12 +109,12 @@ function PictureExport(): JSX.Element {
 
             {failure !== null && !painting && <p role="alert" className="max-w-96 text-center text-xs text-pretty text-muted-foreground">{failure}</p>}
 
-            {painting && <p role="status" className="absolute inset-x-0 bottom-0 p-3 text-center text-xs text-muted-foreground">Painting</p>}
+            {painting && <p role="status" className="absolute inset-x-0 bottom-0 p-3 text-center text-xs text-muted-foreground">{t("export.pictureExport.painting")}</p>}
           </div>
 
           {shot !== null && shot.notes.length > 0 && (
             <section aria-labelledby={notesId} className="flex max-h-28 shrink-0 flex-col gap-1 overflow-y-auto border-t px-3 py-2 text-xs">
-              <h3 id={notesId} className="font-semibold">Left out, or not exact</h3>
+              <h3 id={notesId} className="font-semibold">{t("export.leftOutOrNotExact")}</h3>
 
               <ul className="flex flex-col gap-1">
                 {shot.notes.map(note => (
@@ -135,12 +136,12 @@ function PictureExport(): JSX.Element {
 
         <Button variant="outline" disabled={!isReady} focusableWhenDisabled onClick={() => shot !== null && downloadFile(PNG_FILE, file, shot.file)}>
           <Download className="size-3.5" />
-          Download
+          {t("export.pictureExport.download")}
         </Button>
 
-        <Button data-first-focus disabled={!isReady} focusableWhenDisabled onClick={() => shot !== null && void copyFile(shot.file, "Copied the picture")}>
+        <Button data-first-focus disabled={!isReady} focusableWhenDisabled onClick={() => shot !== null && void copyFile(shot.file, t("export.copiedThePicture"))}>
           <Copy className="size-3.5" />
-          Copy
+          {t("export.pictureExport.copy")}
         </Button>
       </DialogFooter>
     </>

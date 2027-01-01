@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IGameColorsProps } from "../../../core/types/props/game-colors.props.type.ts";
 
+import { t } from "@satd/language";
 import { formatHexColor } from "@satd/model";
 import { toCssColor } from "../../../core/color/color.helper.ts";
 import { SWATCHES } from "../../../core/consts/color.const.ts";
@@ -20,7 +21,7 @@ function GameColors(props: IGameColorsProps): JSX.Element {
   const { color, onPick } = props;
 
   return (
-    <ul aria-label="Game colors" className="flex justify-between forced-color-adjust-none">
+    <ul aria-label={t("generic.gameColors.gameColors")} className="flex justify-between forced-color-adjust-none">
       {SWATCHES.map(swatch => (
         <li key={swatch.title} className="flex">
           <Tooltip>

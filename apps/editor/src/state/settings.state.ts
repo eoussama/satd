@@ -6,7 +6,8 @@ import type { ISettingsState } from "../core/types/state/settings-state.type.ts"
 import type { IViewOptions } from "../core/types/view.type.ts";
 
 import { create } from "zustand";
-import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
+import { DEFAULT_SETTINGS } from "../core/consts/settings.const.ts";
+import { SETTINGS_STORAGE_KEY } from "../core/consts/storage-prefix.const.ts";
 import { EPanel } from "../core/enums/panel.enum.ts";
 import { isOnlyShown, putShownBack } from "../core/project/shown.helper.ts";
 import { changeCanvas, changeEditor, changeHalves, changeHud, changeShortcuts, keepViewOptions, readSettings, resizePanel, setSideCollapsed, togglePanel, toLeftSettings, toSettingsRecord } from "../core/settings/settings.helper.ts";

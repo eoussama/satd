@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { SELECTION_PART } from "../../../core/consts/part.const.ts";
 import { EHalf } from "../../../core/enums/half.enum.ts";
@@ -45,7 +46,7 @@ function PropertiesPanel(): JSX.Element {
   const heldRef = useRef(false);
   const guide = useSelectedGuide();
   const empty = textdraws.length === 0;
-  const subject = !empty ? "selection" : guide === null ? "document" : "guide";
+  const subject = !empty ? "layout.propertiesOfTheSelection" : guide === null ? "layout.propertiesOfTheDocument" : "layout.propertiesOfTheGuide";
 
   // The store tells of a change before the panel shows it, while what has the focus is still there.
   useEffect(() => useDocumentStore.subscribe(() => {
@@ -59,7 +60,7 @@ function PropertiesPanel(): JSX.Element {
     }
   }, [subject]);
 
-  let header = <span className="min-w-0 flex-1 truncate text-sm font-semibold">Nothing selected</span>;
+  let header = <span className="min-w-0 flex-1 truncate text-sm font-semibold">{t("layout.propertiesPanel.nothingSelected")}</span>;
 
   if (!empty) {
     header = <SelectionHead textdraws={textdraws} />;
@@ -70,8 +71,8 @@ function PropertiesPanel(): JSX.Element {
 
   return (
     <SideHalf half={EHalf.PROPERTIES} header={header}>
-      <div ref={ref} role="group" aria-label={`Properties of the ${subject}`} tabIndex={-1} className="flex flex-col focus-frame [--frame-offset:-2px]">
-        {!empty && <LoadedPart part={SELECTION_PART} what="The properties" props={{ textdraws }} />}
+      <div ref={ref} role="group" aria-label={t(subject)} tabIndex={-1} className="flex flex-col focus-frame [--frame-offset:-2px]">
+        {!empty && <LoadedPart part={SELECTION_PART} what={t("layout.propertiesPanel.theProperties")} props={{ textdraws }} />}
         {empty && guide !== null && <GuideProperties guide={guide} />}
         {empty && guide === null && <DocumentProperties />}
       </div>

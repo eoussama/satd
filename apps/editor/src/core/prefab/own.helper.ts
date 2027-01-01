@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ICopy, IDocument } from "@satd/model";
 import type { IPieceSettling, ISettling } from "@satd/prefab";
 
+import { t } from "@satd/language";
 import { isHolder, listGroupTextDraws } from "@satd/model";
 import { canHold, dropSettings, isAhead, isPiece, layHeld, scaleNumbers, settleHeld } from "@satd/prefab";
 import { useGameStore } from "../../state/game.state.ts";
@@ -40,7 +41,7 @@ export function explainUnplaceable(prefab: string): TNullable<string> {
     return null;
   }
 
-  return prefab === useProjectStore.getState().id ? "Cannot be in itself" : "Holds this prefab";
+  return prefab === useProjectStore.getState().id ? t("prefab.cannotBeInItself") : t("prefab.holdsThisPrefab");
 }
 
 /**

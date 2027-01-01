@@ -1,26 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { describeUnknownAtWord, describeUnknownFunction, describeUnknownProperty, listWords } from "../../src/helpers/hint.helper.ts";
+import { describeUnknownAtWord, describeUnknownFunction, describeUnknownProperty } from "../../src/helpers/hint.helper.ts";
 
 
-
-describe("listWords", () => {
-  it("should write one word alone", () => {
-    expect(listWords(["true"])).toBe("true");
-  });
-
-  it("should put or between two words", () => {
-    expect(listWords(["true", "false"])).toBe("true or false");
-  });
-
-  it("should part more words by commas, with or before the last", () => {
-    expect(listWords(["left", "center", "right"])).toBe("left, center or right");
-  });
-
-  it("should write nothing for no words", () => {
-    expect(listWords([])).toBe("");
-  });
-});
 
 describe("describeUnknownProperty", () => {
   it("should tell the name of a native the property it sets", () => {

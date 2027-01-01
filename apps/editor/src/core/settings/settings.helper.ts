@@ -11,6 +11,7 @@ import type { IViewOptions } from "../types/view.type.ts";
 import { isObject, tryCatchSync } from "@eoussama/core";
 import { clampChatPage, EHudClient, EHudPart } from "@satd/hud";
 import { isSameShortcut, parseOverrides, serializeOverrides } from "@satd/keymap";
+import { isLanguage, t } from "@satd/language";
 import { EScope } from "@satd/model";
 import { EPawnTarget } from "@satd/pawn";
 import { findScene } from "../background/scene.helper.ts";
@@ -39,7 +40,7 @@ import { clampScreen } from "../view/screen.helper.ts";
  * @description
  * What is said of a text no settings are read from
  */
-const NO_SETTINGS = "There are no SATD settings in it, or a part of them is missing.";
+const NO_SETTINGS = t("settings.thereAreNoSatdSettingsInIt");
 
 /**
  * @description
@@ -314,6 +315,7 @@ function readEditor(value: unknown, fallback: IEditorSettings): IEditorSettings 
   }
 
   return {
+    language: isLanguage(value.language) ? value.language : value.language === null ? null : fallback.language,
     theme: readValueOf(ETheme, value.theme, fallback.theme),
     screen: readScreen(value.screen, fallback.screen),
     server: readValueOf(EPawnTarget, value.server, fallback.server),

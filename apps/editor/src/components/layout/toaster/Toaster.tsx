@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { IToastExtra } from "../../../core/types/toast.type.ts";
 
 import { Toast as ToastPrimitive } from "@base-ui/react/toast";
+import { t } from "@satd/language";
 import { CircleAlert } from "lucide-react";
 import { EToastTone } from "../../../core/enums/toast-tone.enum.ts";
 import { Button } from "../../ui/button.tsx";
@@ -61,7 +62,7 @@ function Toaster(): JSX.Element {
 
           <Tooltip>
             <TooltipTrigger render={<ToastClose />} />
-            <TooltipContent side="top">Dismiss</TooltipContent>
+            <TooltipContent side="top">{t("layout.toaster.dismiss")}</TooltipContent>
           </Tooltip>
         </Toast>
       ))}

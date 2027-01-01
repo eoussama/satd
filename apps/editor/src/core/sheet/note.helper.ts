@@ -2,19 +2,21 @@ import type { TNullable } from "@eoussama/core";
 
 import type { ISheetWritten } from "../types/sheet.type.ts";
 
+import { t } from "@satd/language";
+
 
 
 /**
  * @description
  * What is said of a project whose text was not the one of its document, and was brought to it
  */
-export const OUTDATED_NOTE = "This text did not say what the TextDraws of the project are, as after another tool changed its file. It does now.";
+export const OUTDATED_NOTE = t("sheet.thisTextDidNotSayWhatThe");
 
 /**
  * @description
  * What is said when a text of the user's had to be printed anew
  */
-export const REPRINTED_NOTE = "This change has no place in the text as it was written, so all of the text was written anew. Undo brings it back.";
+export const REPRINTED_NOTE = t("sheet.thisChangeHasNoPlaceInThe");
 
 /**
  * @description
@@ -38,6 +40,6 @@ export function describeWritten(written: ISheetWritten, isOwn: boolean): TNullab
   }
 
   return detached.length === 1
-    ? `The ${first.property} of ${first.name} is a value of its own now, where it was a name or a sum.`
-    : `${detached.length} values that were names or sums are values of their own now.`;
+    ? t("sheet.thePropertyOfNameIsAValue", { property: first.property, name: first.name })
+    : t("sheet.countValuesThatWereNamesOrSums", { count: detached.length });
 }

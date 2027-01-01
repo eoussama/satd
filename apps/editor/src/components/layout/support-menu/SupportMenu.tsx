@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { Coffee, HandHeart, Heart } from "lucide-react";
 
 import { SPONSOR_URL } from "../../../core/consts/about.const.ts";
@@ -21,18 +22,18 @@ function SupportMenu(): JSX.Element {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         <HandHeart />
-        Support SATD
+        {t("layout.supportMenu.supportSatd")}
       </DropdownMenuSubTrigger>
 
       <DropdownMenuSubContent className="min-w-44">
         <DropdownMenuLinkItem render={<TipLink />}>
           <Coffee />
-          Leave a tip
+          {t("layout.leaveATip")}
         </DropdownMenuLinkItem>
 
         <DropdownMenuLinkItem render={<WebLink href={SPONSOR_URL} />}>
           <Heart />
-          Sponsor on GitHub
+          {t("layout.sponsorOnGithub")}
         </DropdownMenuLinkItem>
       </DropdownMenuSubContent>
     </DropdownMenuSub>

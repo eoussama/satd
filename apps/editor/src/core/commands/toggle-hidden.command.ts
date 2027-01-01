@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -25,8 +26,8 @@ function isAllHidden(): boolean {
  */
 export const toggleHiddenCommand: ICommand = {
   id: ECommand.TOGGLE_HIDDEN,
-  title: "Hide",
-  words: "show, visible, visibility, eye",
+  title: t("commands.toggleHidden.hide"),
+  words: t("commands.showVisibleVisibilityEye"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+shift+h"],
   whileTyping: false,

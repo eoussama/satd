@@ -7,6 +7,7 @@ import type { IShortcutRow } from "../types/shortcut.type.ts";
 
 import { isDefined } from "@eoussama/core";
 import { bindShortcut, rebindShortcut, resetCommand, unbindShortcut } from "@satd/keymap";
+import { t } from "@satd/language";
 import { EAxis } from "@satd/snap";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -105,7 +106,7 @@ function toCommandItem(command: ICommand): IMenuItem {
       command.run();
       command.takeKeys?.();
     },
-    said: active === undefined ? undefined : () => `${title}: ${command.isActive?.() === true ? "On" : "Off"}`,
+    said: active === undefined ? undefined : () => t("common.titleIsState", { title, state: command.isActive?.() === true ? t("common.on") : t("common.off") }),
   };
 }
 
@@ -164,9 +165,9 @@ function readRow(command: ICommand): IShortcutRow {
 function toRecordingPage(command: ICommand, replaced: TNullable<IShortcut>): IMenuPage {
   return {
     id: `shortcut:${command.id}:press`,
-    title: "Press a shortcut",
-    placeholder: `Press a shortcut for ${command.title}`,
-    list: () => ({ sections: [], note: "Press the keys together. Escape goes back." }),
+    title: t("commandMenu.pressAShortcut"),
+    placeholder: t("commandMenu.pressAShortcutForTitle", { title: command.title }),
+    list: () => ({ sections: [], note: t("commandMenu.pressTheKeysTogetherEscapeGoesBack") }),
     press: (event) => {
       const { step, shortcut } = readRecording(event, getPlatform());
 
@@ -203,26 +204,26 @@ function listShortcutActions(command: ICommand, text: string): IMenuListing {
   const conflict = row.keys.find(key => key.conflict !== null);
   const reserved = row.keys.find(key => key.reserved !== null);
   const rows: ReadonlyArray<IMenuItem> = [
-    ...row.keys.map(key => ({ id: `${base}:change:${key.id}`, group, title: `Change ${key.label}`, open: () => toRecordingPage(command, key.shortcut) })),
-    { id: `${base}:add`, group, title: "Add a shortcut", open: () => toRecordingPage(command, null) },
+    ...row.keys.map(key => ({ id: `${base}:change:${key.id}`, group, title: t("common.changeName", { name: key.label }), open: () => toRecordingPage(command, key.shortcut) })),
+    { id: `${base}:add`, group, title: t("commandMenu.addAShortcut"), open: () => toRecordingPage(command, null) },
     ...row.keys.flatMap(key => key.conflict === null
       ? []
       : [{
           id: `${base}:take:${key.id}`,
           group,
-          title: `Take ${key.label} over`,
-          value: `From ${joinNames(key.conflict.rivals)}`,
+          title: t("commandMenu.command.takeLabelOver", { label: key.label }),
+          value: t("common.fromName", { name: joinNames(key.conflict.rivals) }),
           stays: true,
           run: () => changeShortcuts(overrides => takeOverShortcut(COMMAND_DEFAULTS, overrides, command.id, key.shortcut)),
         }]),
     ...row.keys.map(key => ({
       id: `${base}:remove:${key.id}`,
       group,
-      title: `Remove ${key.label}`,
+      title: t("common.removeName", { name: key.label }),
       stays: true,
       run: () => changeShortcuts(overrides => unbindShortcut(COMMAND_DEFAULTS, overrides, command.id, key.shortcut)),
     })),
-    ...row.changed ? [{ id: `${base}:reset`, group, title: "Reset to the default", stays: true, run: () => changeShortcuts(overrides => resetCommand(overrides, command.id)) }] : [],
+    ...row.changed ? [{ id: `${base}:reset`, group, title: t("commandMenu.resetToTheDefault"), stays: true, run: () => changeShortcuts(overrides => resetCommand(overrides, command.id)) }] : [],
   ];
   const listing = filterSections([{ title: null, rows }], text);
 
@@ -233,8 +234,8 @@ function listShortcutActions(command: ICommand, text: string): IMenuListing {
   return {
     ...listing,
     note: conflict?.conflict != null
-      ? `${conflict.label} is also a shortcut of ${joinNames(conflict.conflict.rivals)}. It runs ${conflict.conflict.runner}.`
-      : `${reserved?.label ?? ""} may never reach the editor. ${reserved?.reserved ?? ""}`,
+      ? t("commandMenu.labelIsAlsoAShortcutOfRivals", { label: conflict.label, rivals: joinNames(conflict.conflict.rivals), runner: conflict.conflict.runner })
+      : t("commandMenu.labelMayNeverReachTheEditor", { label: reserved?.label ?? "", reason: reserved?.reserved ?? "" }),
   };
 }
 
@@ -254,16 +255,16 @@ export function listShortcutItems(): ReadonlyArray<IMenuItem> {
       ? []
       : [{
           id: `shortcut:${row.command}`,
-          title: `Shortcut of ${row.title}`,
+          title: t("commandMenu.command.shortcutOfTitle", { title: row.title }),
           group: EMenuGroup.SHORTCUTS,
-          words: "change the shortcut, key, hotkey, binding",
+          words: t("commandMenu.changeTheShortcutKeyHotkeyBinding"),
           place,
           rare: true,
           shortcut: row.keys.length === 0 ? null : row.keys.map(key => key.label).join(", "),
           open: () => ({
             id: `shortcut:${row.command}`,
-            title: `Shortcut of ${row.title}`,
-            placeholder: "Change, add or remove a shortcut",
+            title: t("commandMenu.command.shortcutOfTitle", { title: row.title }),
+            placeholder: t("commandMenu.changeAddOrRemoveAShortcut"),
             list: (text: string) => listShortcutActions(command, text),
           }),
         }];

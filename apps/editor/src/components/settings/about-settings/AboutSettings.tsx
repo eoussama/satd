@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { Coffee, ExternalLink, Heart } from "lucide-react";
 import { BACKGROUNDS_URL, LICENSE_NAME, LICENSE_URL, NOTICES_FILE, REPOSITORY_URL, SPONSOR_URL } from "../../../core/consts/about.const.ts";
 import { REFERENCE_LINKS } from "../../../core/consts/reference.const.ts";
@@ -41,84 +42,81 @@ function AboutSettings(): JSX.Element {
 
         <div className="flex flex-col">
           <span className="text-sm font-semibold">SATD</span>
-          <span className="text-xs text-muted-foreground">San Andreas Textdraw Editor</span>
+          <span className="text-xs text-muted-foreground">{t("settings.sanAndreasTextdrawEditor")}</span>
         </div>
 
         <dl className="ml-auto grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-xs">
-          <dt className="text-muted-foreground">Version</dt>
+          <dt className="text-muted-foreground">{t("settings.aboutSettings.version")}</dt>
           <dd className="tabular-nums">{__APP_VERSION__}</dd>
-          <dt className="text-muted-foreground">License</dt>
+          <dt className="text-muted-foreground">{t("settings.aboutSettings.license")}</dt>
           <dd><WebLink className={LINK_CLASS} href={LICENSE_URL}>{LICENSE_NAME}</WebLink></dd>
         </dl>
       </div>
 
       <p className="border-b px-4 py-3 text-pretty">
-        An editor for the TextDraws of SA-MP and open.mp servers: the texts, boxes, pictures and models a script puts on the screen of a player.
-        Lay them out on a canvas, see them the way the game draws them, and export the Pawn code that makes them.
+        {t("settings.anEditorForTheTextdrawsOfSa")}
       </p>
 
       <AppStatus />
 
-      <SettingGroup title="The game's files">
+      <SettingGroup title={t("settings.theGamesFiles")}>
         <p className="py-1 text-pretty">
-          SATD ships no file of the game. No font, texture or other file made by Rockstar Games is in it or is fetched by it.
+          {t("settings.satdShipsNoFileOfTheGame")}
         </p>
 
         {SCENES.length > 0 && (
           <p className="py-1 text-pretty">
-            The backgrounds it comes with are pictures of the game that others took and gave away. What they show belongs to Rockstar Games and Take-Two Interactive,
-            which have nothing to do with SATD. They are for non-commercial use, and not under its license.
+            {t("settings.theBackgroundsItComesWith")}
             {" "}
-            <WebLink className={LINK_CLASS} href={BACKGROUNDS_URL}>Who made them</WebLink>
+            <WebLink className={LINK_CLASS} href={BACKGROUNDS_URL}>{t("settings.whoMadeThem")}</WebLink>
           </p>
         )}
 
         <p className="py-1 text-pretty text-muted-foreground">
-          What it shows of the game it reads from your own copy of the game's files, in your browser. The files stay on your computer,
-          as do your projects: SATD sends nothing anywhere.
+          {t("settings.whatItShowsOfTheGameIt")}
         </p>
       </SettingGroup>
 
-      <SettingGroup title="Source">
+      <SettingGroup title={t("settings.aboutSettings.source")}>
         <div className="flex flex-col py-1">
           <WebLink className={LINK_CLASS} href={REPOSITORY_URL}>
-            Repository
+            {t("settings.aboutSettings.repository")}
             <ExternalLink />
           </WebLink>
 
-          <span className="text-xs text-muted-foreground">The code of the editor and of its packages, on GitHub.</span>
+          <span className="text-xs text-muted-foreground">{t("settings.theCodeOfTheEditorAndOf")}</span>
         </div>
 
         {/* The build writes the file, and the browser keeps it with the editor. The development server has none. */}
         {import.meta.env.PROD && (
           <div className="flex flex-col py-1">
             <a tabIndex={0} className={LINK_CLASS} href={`./${NOTICES_FILE}`} target="_blank" rel="noreferrer">
-              Third-party notices
+              {t("settings.aboutSettings.thirdPartyNotices")}
               <ExternalLink />
             </a>
 
-            <span className="text-xs text-muted-foreground">The work of others the editor is made with, and the licenses it is under.</span>
+            <span className="text-xs text-muted-foreground">{t("settings.theWorkOfOthersTheEditorIs")}</span>
           </div>
         )}
       </SettingGroup>
 
-      <SettingGroup title="Support">
+      <SettingGroup title={t("settings.aboutSettings.support")}>
         <p className="py-1 text-pretty text-muted-foreground">
-          SATD is free, and its code is open. If it is of use to you, you can support the work on it.
+          {t("settings.satdIsFreeAndItsCodeIs")}
         </p>
         <div className="flex flex-wrap gap-2 py-1">
           <TipLink className={SUPPORT_CLASS}>
             <Coffee />
-            Leave a tip
+            {t("settings.leaveATip")}
           </TipLink>
           <WebLink className={SUPPORT_CLASS} href={SPONSOR_URL}>
             <Heart />
-            Sponsor on GitHub
+            {t("settings.sponsorOnGithub")}
           </WebLink>
         </div>
       </SettingGroup>
 
-      <SettingGroup title="References">
+      <SettingGroup title={t("settings.aboutSettings.references")}>
         {REFERENCE_LINKS.map(link => (
           <div key={link.url} className="flex flex-col py-1">
             <WebLink className={LINK_CLASS} href={link.url}>

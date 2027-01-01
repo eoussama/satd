@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IGroupSectionProps } from "../../../core/types/props/group-section.props.type.ts";
 
+import { t } from "@satd/language";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import CommandTextButton from "../../generic/command-text-button/CommandTextButton.tsx";
 import PropertySection from "../property-section/PropertySection.tsx";
@@ -20,11 +21,11 @@ function GroupSection(props: IGroupSectionProps): JSX.Element {
   const { isOne, hasGroup } = props;
 
   return (
-    <PropertySection title={isOne ? "Group" : "Together"}>
+    <PropertySection title={isOne ? t("properties.groupSection.group") : t("properties.groupSection.together")}>
       <div className="flex flex-wrap gap-1.5">
-        {!isOne && <CommandTextButton command={ECommand.GROUP} hint="Hold them together as one" />}
-        {hasGroup && <CommandTextButton command={ECommand.UNGROUP} hint="Take the group apart, and leave what is in it where it is" />}
-        <CommandTextButton command={ECommand.MAKE_PREFAB} hint="Save it to be put again and again, on any screen of any project" />
+        {!isOne && <CommandTextButton command={ECommand.GROUP} hint={t("properties.holdThemTogetherAsOne")} />}
+        {hasGroup && <CommandTextButton command={ECommand.UNGROUP} hint={t("properties.takeTheGroupApartAndLeaveWhat")} />}
+        <CommandTextButton command={ECommand.MAKE_PREFAB} hint={t("properties.saveItToBePutAgainAnd")} />
       </div>
     </PropertySection>
   );

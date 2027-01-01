@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -15,8 +16,8 @@ import { EPanel } from "../enums/panel.enum.ts";
  */
 export const toggleSideCommand: ICommand = {
   id: ECommand.TOGGLE_SIDE,
-  title: "Toggle side panel",
-  words: "show, hide, close, open, right panel, sidebar, side bar, more room",
+  title: t("commands.toggleSidePanel"),
+  words: t("commands.showHideCloseOpenRightPanelSidebar"),
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+b"],
   whileTyping: true,

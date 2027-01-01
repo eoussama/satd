@@ -383,6 +383,7 @@ describe("the database of the editor", () => {
 
   it("should give up on what is under way as the page is put away, and begin nothing more", async () => {
     vi.resetModules();
+    await import("@satd/language/english");
 
     // It stays so for as long as the page is there, which that of the other tests is as well.
     const page = await import("./database.helper.ts");

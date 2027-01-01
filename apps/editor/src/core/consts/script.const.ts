@@ -1,26 +1,30 @@
+import { t } from "@satd/language";
+
+
+
 /**
  * @description
  * What the exported code is called, for whoever does not see where it shows
  */
-export const SCRIPT_LABEL = "Exported code";
+export const SCRIPT_LABEL = t("script.exportedCode");
 
 /**
  * @description
  * What there is to know of the exported code before anything is typed in it
  */
-export const SCRIPT_DESCRIPTION = "It follows the document, and is not typed in.";
+export const SCRIPT_DESCRIPTION = t("script.itFollowsTheDocumentAndIsNot");
 
 /**
  * @description
  * What is said at the caret when something is typed in the exported code
  */
-export const SCRIPT_REFUSAL = "This code follows the document. Change that on the canvas or as text, or import code.";
+export const SCRIPT_REFUSAL = t("script.thisCodeFollowsTheDocumentChangeThat");
 
 /**
  * @description
  * What the exported code says while there is none
  */
-export const SCRIPT_EMPTY = "There is no code yet: the document has no TextDraw to write.";
+export const SCRIPT_EMPTY = t("script.thereIsNoCodeYetTheDocument");
 
 /**
  * @description

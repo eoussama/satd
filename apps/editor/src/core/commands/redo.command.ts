@@ -1,6 +1,7 @@
 import type { ICommand } from "../types/command.type.ts";
 
 import { canRedo, redoLabel } from "@satd/history";
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -15,8 +16,8 @@ import { settleTyping } from "../sheet/engine.helper.ts";
  */
 export const redoCommand: ICommand = {
   id: ECommand.REDO,
-  title: "Redo",
-  words: "again, forward, repeat",
+  title: t("commands.redo.redo"),
+  words: t("commands.againForwardRepeat"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+shift+z", "mod+y"],
   whileTyping: false,
@@ -26,6 +27,6 @@ export const redoCommand: ICommand = {
   run: () => {
     // What was just typed in the text of the document is the last step, though the document may not say it yet.
     settleTyping();
-    travelInSight(useDocumentStore.getState().redo, "redone");
+    travelInSight(useDocumentStore.getState().redo, true);
   },
 };

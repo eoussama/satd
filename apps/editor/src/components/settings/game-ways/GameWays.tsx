@@ -2,6 +2,7 @@ import type { ChangeEvent, JSX } from "react";
 
 import type { IGameWaysProps } from "../../../core/types/props/game-ways.props.type.ts";
 
+import { t } from "@satd/language";
 import { useRef } from "react";
 import { pickGameFolder, takeGameInput } from "../../../core/game/game.helper.ts";
 import { hasDirectoryPicker, hasFolderInput } from "../../../core/game/listing.helper.ts";
@@ -50,38 +51,38 @@ function GameWays(props: IGameWaysProps): JSX.Element {
     <div data-slot="game-ways" className="flex flex-col">
       {hasDirectoryPicker() && (
         <SettingRow
-          label="Pick the folder"
-          hint="The browser asks which folder, and can be let into it again on a later visit. Chrome and Edge refuse a folder under Program Files, where the game often is, and say it holds system files. For a game that is there, use one of the ways below."
+          label={t("settings.pickTheFolder")}
+          hint={t("settings.theBrowserAsksWhichFolderAndCan")}
         >
-          <Button variant="outline" className="w-28" disabled={disabled} onClick={() => void pickGameFolder(reading)}>Pick folder</Button>
+          <Button variant="outline" className="w-28" disabled={disabled} onClick={() => void pickGameFolder(reading)}>{t("settings.gameWays.pickFolder")}</Button>
         </SettingRow>
       )}
 
       <SettingRow
-        label="Drop the folder"
-        hint="Drag the game's folder out of your file manager and drop it anywhere on this window. It works wherever the folder is, under Program Files too."
+        label={t("settings.dropTheFolder")}
+        hint={t("settings.dragTheGamesFolderOutOfYour")}
       >
-        <span className="w-28 text-center text-xs text-muted-foreground">Anywhere here</span>
+        <span className="w-28 text-center text-xs text-muted-foreground">{t("settings.gameWays.anywhereHere")}</span>
       </SettingRow>
 
       {hasFolderInput() && (
         <SettingRow
-          label="Choose the folder"
-          hint="The browser's own folder chooser. It asks to confirm an upload, which is its word for handing files to a page: nothing is sent anywhere."
+          label={t("settings.chooseTheFolder")}
+          hint={t("settings.theBrowsersOwnFolderChooserItAsks")}
         >
-          <Button variant="outline" className="w-28" disabled={disabled} onClick={() => folderRef.current?.click()}>Choose folder</Button>
+          <Button variant="outline" className="w-28" disabled={disabled} onClick={() => folderRef.current?.click()}>{t("settings.gameWays.chooseFolder")}</Button>
         </SettingRow>
       )}
 
       <SettingRow
-        label="Choose files"
-        hint="For the files alone. models/fonts.txd and data/fonts.dat are enough for text, and any texture dictionary (.txd) is taken as a sprite library."
+        label={t("settings.gameWays.chooseFiles")}
+        hint={t("settings.forTheFilesAloneModelsFontsTxd")}
       >
-        <Button variant="outline" className="w-28" disabled={disabled} onClick={() => filesRef.current?.click()}>Choose files</Button>
+        <Button variant="outline" className="w-28" disabled={disabled} onClick={() => filesRef.current?.click()}>{t("settings.gameWays.chooseFiles")}</Button>
       </SettingRow>
 
-      <input ref={folderRef} type="file" hidden aria-label="Game folder" webkitdirectory="" onChange={onChange} />
-      <input ref={filesRef} type="file" hidden aria-label="Game files" multiple accept=".txd,.dat" onChange={onChange} />
+      <input ref={folderRef} type="file" hidden aria-label={t("settings.gameWays.gameFolder")} webkitdirectory="" onChange={onChange} />
+      <input ref={filesRef} type="file" hidden aria-label={t("settings.gameWays.gameFiles")} multiple accept=".txd,.dat" onChange={onChange} />
     </div>
   );
 }

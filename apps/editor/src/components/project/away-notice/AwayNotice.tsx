@@ -1,8 +1,10 @@
 import type { TNullable } from "@eoussama/core";
+import type { TTextKey } from "@satd/language";
 import type { JSX } from "react";
 
 import type { TAway } from "../../../core/enums/away.enum.ts";
 
+import { t } from "@satd/language";
 import { useEffect, useId, useRef } from "react";
 import { EAway } from "../../../core/enums/away.enum.ts";
 import { goOnHere, saveLeftover } from "../../../core/project/handover.helper.ts";
@@ -20,18 +22,18 @@ import { Button } from "../../ui/button.tsx";
  * @description
  * What is said of each reason this window does not edit its project, before the name of the project is put to it
  */
-const REASONS: Readonly<Record<TAway, readonly [title: string, message: string]>> = {
+const REASONS: Readonly<Record<TAway, readonly [title: TTextKey, message: string]>> = {
   [EAway.ELSEWHERE]: [
-    "is open in another window",
-    "One window edits a project at a time, so that neither writes over the other. Go on here to take it over: every change made there is kept first.",
+    "project.nameIsOpenInAnotherWindow",
+    t("project.oneWindowEditsAProjectAtA"),
   ],
   [EAway.TAKEN]: [
-    "is open in another window now",
-    "It was taken over there, with every change made here. Go on here to take it back, with what was changed since.",
+    "project.nameIsOpenInAnotherWindowNow",
+    t("project.itWasTakenOverThereWithEvery"),
   ],
   [EAway.UNKEPT]: [
-    "is open in another window now",
-    "It was taken over there without the last changes made here, which this browser could not keep. They are only in this window: save them to a file first.",
+    "project.nameIsOpenInAnotherWindowNow",
+    t("project.itWasTakenOverThereWithoutThe"),
   ],
 };
 
@@ -93,21 +95,21 @@ function AwayNotice(): TNullable<JSX.Element> {
         className="grid w-full max-w-sm gap-4 rounded-xl border border-edge bg-popover p-4 text-sm text-popover-foreground shadow-md"
       >
         <div className="flex flex-col gap-1.5">
-          <h2 id={`${textId}-title`} className="leading-5 font-semibold wrap-anywhere">{`${name} ${title}`}</h2>
+          <h2 id={`${textId}-title`} className="leading-5 font-semibold wrap-anywhere">{t(title, { name })}</h2>
           <p id={`${textId}-message`} className="text-pretty text-muted-foreground">{message}</p>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           {away === EAway.UNKEPT
             ? (
                 <>
-                  <Button variant="outline" onClick={() => void goOnHere()}>Go on without them</Button>
-                  <Button ref={goRef} onClick={() => void saveLeftover()}>Save to a file</Button>
+                  <Button variant="outline" onClick={() => void goOnHere()}>{t("project.goOnWithoutThem")}</Button>
+                  <Button ref={goRef} onClick={() => void saveLeftover()}>{t("project.saveToAFile")}</Button>
                 </>
               )
             : (
                 <>
-                  <Button variant="outline" onClick={onClose}>{isPinned ? "Unpin and close tab" : isTabbed ? "Close tab" : "New project"}</Button>
-                  <Button ref={goRef} onClick={() => void goOnHere()}>Go on here</Button>
+                  <Button variant="outline" onClick={onClose}>{isPinned ? t("project.unpinAndCloseTab") : isTabbed ? t("project.awayNotice.closeTab") : t("project.awayNotice.newProject")}</Button>
+                  <Button ref={goRef} onClick={() => void goOnHere()}>{t("project.goOnHere")}</Button>
                 </>
               )}
         </div>

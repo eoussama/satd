@@ -1,5 +1,6 @@
 import type { ISwatch } from "../types/color.type.ts";
 
+import { t } from "@satd/language";
 import { DEFAULT_TEXTDRAW } from "@satd/model";
 
 
@@ -17,13 +18,13 @@ export const PICKER_START = 0xFFFFFFFF;
  * Then the colors of the tokens that color text, as the game draws them (docs/rendering/tokens.md).
  */
 export const SWATCHES: ReadonlyArray<ISwatch> = [
-  { title: "Text color of a new TextDraw", color: DEFAULT_TEXTDRAW.color },
-  { title: "Box color of a new TextDraw", color: DEFAULT_TEXTDRAW.boxColor },
-  { title: "Background color of a new TextDraw", color: DEFAULT_TEXTDRAW.backgroundColor },
-  { title: "White, which leaves a picture untinted", color: 0xFFFFFFFF },
-  { title: "Red of ~r~", color: 0xB4191DFF },
-  { title: "Green of ~g~", color: 0x36682CFF },
-  { title: "Blue of ~b~", color: 0x323C7FFF },
-  { title: "Yellow of ~y~", color: 0xE2C063FF },
-  { title: "Purple of ~p~", color: 0xA86EFCFF },
+  { title: t("color.textColorOfANewTextdraw"), color: DEFAULT_TEXTDRAW.color },
+  { title: t("color.boxColorOfANewTextdraw"), color: DEFAULT_TEXTDRAW.boxColor },
+  { title: t("color.backgroundColorOfANewTextdraw"), color: DEFAULT_TEXTDRAW.backgroundColor },
+  { title: t("color.whiteWhichLeavesAPictureUntinted"), color: 0xFFFFFFFF },
+  { title: t("color.redOfR"), color: 0xB4191DFF },
+  { title: t("color.greenOfG"), color: 0x36682CFF },
+  { title: t("color.blueOfB"), color: 0x323C7FFF },
+  { title: t("color.yellowOfY"), color: 0xE2C063FF },
+  { title: t("color.purpleOfP"), color: 0xA86EFCFF },
 ];

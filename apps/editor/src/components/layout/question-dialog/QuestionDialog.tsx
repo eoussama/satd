@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { useRef, useState } from "react";
 import { findLastFocus } from "../../../core/command-menu/field.helper.ts";
 import { EAnswer } from "../../../core/enums/answer.enum.ts";
@@ -57,7 +58,7 @@ function QuestionDialog(): JSX.Element {
 
           <AlertDialogFooter>
             <AlertDialogAction variant="ghost" className="mr-auto -ml-2.5" onClick={() => answer(EAnswer.ALTERNATIVE)}>{shown.alternative}</AlertDialogAction>
-            <AlertDialogCancel ref={cancelRef}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel ref={cancelRef}>{t("layout.questionDialog.cancel")}</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -73,7 +74,7 @@ function QuestionDialog(): JSX.Element {
         </AlertDialogHeader>
 
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("layout.questionDialog.cancel")}</AlertDialogCancel>
 
           {shown !== null && shown.alternative !== null && (
             <AlertDialogAction variant="outline" onClick={() => answer(EAnswer.ALTERNATIVE)}>{shown.alternative}</AlertDialogAction>

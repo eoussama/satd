@@ -310,6 +310,7 @@ function compare(known: ReadonlyArray<IPalette>, kept: ReadonlyArray<IPalette>):
  */
 async function openWindow() {
   vi.resetModules();
+  await import("@satd/language/english");
 
   const [{ useDocumentStore }, { usePaletteStore }, { useProjectStore }, { useTabsStore }, change, { watchPalettes }, { goToTab }, { findWork }, { leaveFor }] = await Promise.all([
     import("../../state/document.state.ts"),

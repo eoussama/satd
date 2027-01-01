@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -25,8 +26,8 @@ function isAllLocked(): boolean {
  */
 export const toggleLockedCommand: ICommand = {
   id: ECommand.TOGGLE_LOCKED,
-  title: "Lock",
-  words: "unlock, protect, freeze",
+  title: t("commands.toggleLocked.lock"),
+  words: t("commands.unlockProtectFreeze"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+shift+l"],
   whileTyping: false,

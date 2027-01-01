@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { canMakePrefab, makePrefab } from "../prefab/make.helper.ts";
@@ -12,8 +13,8 @@ import { canMakePrefab, makePrefab } from "../prefab/make.helper.ts";
  */
 export const makePrefabCommand: ICommand = {
   id: ECommand.MAKE_PREFAB,
-  title: "Make a prefab",
-  words: "component, symbol, save, reuse, library, asset, group, template",
+  title: t("commands.makeAPrefab"),
+  words: t("commands.componentSymbolSaveReuseLibraryAssetGroup"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+alt+k"],
   whileTyping: false,

@@ -3,6 +3,7 @@ import type { INamedColor, IPalette, ITextDraw } from "@satd/model";
 import type { IReadTextDraw } from "../types/export.type.ts";
 import type { IFoundColor, IFoundTextDraw, IReading } from "../types/reading.type.ts";
 
+import { t } from "@satd/language";
 import { EColorField, MAX_NAME_LENGTH, MAX_PALETTE_COLORS } from "@satd/model";
 import { listNames } from "@satd/pawn";
 import { findFreeGroupName } from "../group/name.helper.ts";
@@ -14,7 +15,7 @@ import { createPaletteId } from "../utils/id.ts";
  * @description
  * What the palette of a script is called that is in no file
  */
-const NAMELESS = "Script";
+const NAMELESS = t("import.palette.script");
 
 /**
  * @description

@@ -6,6 +6,7 @@ import type { ICustomModel, ICustomModelFiles, IGameCache, IGameLoad, IGameProbl
 
 import { isDefined, isNil } from "@eoussama/core";
 import { parseTextureDictionary } from "@satd/assets";
+import { t } from "@satd/language";
 import { EArchiveEntryKind, EModelKind, parseClump } from "@satd/models";
 
 import { CUSTOM_FOLDER, CUSTOM_OBJECT_MODELS, CUSTOM_SKIN_MODELS } from "../consts/index.ts";
@@ -107,8 +108,8 @@ function checkCustomFiles(custom: ICustomModel, files: ICustomModelFiles): Reado
   const [dictionaryError] = parseTextureDictionary(files.dictionary);
 
   return [
-    ...isNil(modelError) ? [] : [{ code: EGameProblemCode.INVALID_MODEL, path: toCustomPlace(custom, EArchiveEntryKind.MODEL), message: `The model file of custom model ${custom.model} is not one the game reads. ${modelError.message}.` }],
-    ...isNil(dictionaryError) ? [] : [{ code: EGameProblemCode.INVALID_DICTIONARY, path: toCustomPlace(custom, EArchiveEntryKind.DICTIONARY), message: `The texture dictionary of custom model ${custom.model} is not one the game reads. ${dictionaryError.message}.` }],
+    ...isNil(modelError) ? [] : [{ code: EGameProblemCode.INVALID_MODEL, path: toCustomPlace(custom, EArchiveEntryKind.MODEL), message: t("game.theModelFileOfCustomModelModel", { model: custom.model, message: modelError.message }) }],
+    ...isNil(dictionaryError) ? [] : [{ code: EGameProblemCode.INVALID_DICTIONARY, path: toCustomPlace(custom, EArchiveEntryKind.DICTIONARY), message: t("game.theTextureDictionaryOfCustomModelModel", { model: custom.model, message: dictionaryError.message }) }],
   ];
 }
 
@@ -132,8 +133,8 @@ export function addCustomModel(custom: ICustomModel, files: ICustomModelFiles, c
 
   if (!isNumbered || !Number.isInteger(custom.base) || custom.base < 0) {
     const message = isNumbered
-      ? `Custom model ${custom.model} is based on ${custom.base}, which is no model of the game.`
-      : `${custom.model} is not the number of a custom model. A skin has one from ${CUSTOM_SKIN_MODELS.join(" to ")}, and an object one from ${CUSTOM_OBJECT_MODELS.toReversed().join(" to ")}.`;
+      ? t("game.customModelModelIsBasedOnBase", { model: custom.model, base: custom.base })
+      : t("game.modelIsNotTheNumberOfA", { model: custom.model, skinFirst: CUSTOM_SKIN_MODELS[0]!, skinLast: CUSTOM_SKIN_MODELS[1]!, objectFirst: CUSTOM_OBJECT_MODELS[1]!, objectLast: CUSTOM_OBJECT_MODELS[0]! });
 
     return { cache, problems: [{ code: EGameProblemCode.INVALID_CUSTOM_MODEL, path: null, message }] };
   }

@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { MAX_GROUP_DEPTH } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
@@ -28,65 +29,65 @@ import { readOutlineReason } from "../view/mode.helper.ts";
  * @description
  * What is said of a command that cannot run now and whose reason is not known
  */
-export const NOT_NOW = "Not now";
+export const NOT_NOW = t("commandMenu.reason.notNow");
 
 /**
  * @description
  * What is said where there is nothing for a command to act on
  */
-const NOTHING_SELECTED = "Nothing is selected";
+const NOTHING_SELECTED = t("commandMenu.nothingIsSelected");
 
 /**
  * @description
  * What is said of what is only done with what shows, while all that is selected is hidden
  */
-const HIDDEN = "What is selected is hidden";
+const HIDDEN = t("commandMenu.whatIsSelectedIsHidden");
 
 /**
  * @description
  * What is said of what is only done with a group, while none is selected
  */
-const NO_GROUP = "No group is selected";
+const NO_GROUP = t("commandMenu.noGroupIsSelected");
 
 /**
  * @description
  * What is said of what is only done with a copy of a prefab, while none is selected
  */
-const NO_COPY = "No copy of a prefab is selected";
+const NO_COPY = t("commandMenu.noCopyOfAPrefabIsSelected");
 
 /**
  * @description
  * What is said of what is only done with TextDraws, while a guide is selected
  */
-const GUIDE_SELECTED = "A guide is selected, and no TextDraw";
+const GUIDE_SELECTED = t("commandMenu.aGuideIsSelectedAndNoTextdraw");
 
 /**
  * @description
  * Why the stage cannot switch to the game view, by what it is missing
  */
 const OUTLINE_REASONS: Readonly<Record<string, string>> = {
-  [EOutlineReason.NO_GAME]: "The game view needs your game files",
-  [EOutlineReason.NO_WEBGL]: "This browser gives no WebGL2",
-  [EOutlineReason.NOT_PAINTED]: "The graphics card paints nothing now",
+  [EOutlineReason.NO_GAME]: t("commandMenu.theGameViewNeedsYourGameFiles"),
+  [EOutlineReason.NO_WEBGL]: t("commandMenu.thisBrowserGivesNoWebgl2"),
+  [EOutlineReason.NOT_PAINTED]: t("commandMenu.theGraphicsCardPaintsNothingNow"),
 };
 
 /**
  * @description
  * What is said of mirroring where nothing that is selected can be
  */
-const FLIP_REASON = "Only sprites, model previews and groups are mirrored";
+const FLIP_REASON = t("commandMenu.onlySpritesModelPreviewsAndGroupsAre");
 
 /**
  * @description
  * What is said of mirroring where all that is selected is ready-made
  */
-const PIECE_REASON = "There is nothing in it to mirror";
+const PIECE_REASON = t("commandMenu.thereIsNothingInItToMirror");
 
 /**
  * @description
  * What is said of a command that needs a second project
  */
-const ONE_PROJECT = "Only one project is open";
+const ONE_PROJECT = t("commandMenu.onlyOneProjectIsOpen");
 
 /**
  * @description
@@ -120,7 +121,7 @@ function explainBeside(isMeant: (place: number, on: number) => boolean, none: st
   const { tabs } = useTabsStore.getState();
   const on = readPlace();
 
-  return explainTab() ?? (tabs.some((_, place) => place !== on && isMeant(place, on)) ? "They are pinned" : none);
+  return explainTab() ?? (tabs.some((_, place) => place !== on && isMeant(place, on)) ? t("commandMenu.theyArePinned") : none);
 }
 
 /**
@@ -135,10 +136,10 @@ function explainMove(step: 1 | -1): string {
   const isEnd = tabs[readPlace() + step] === undefined;
 
   if (!isEnd) {
-    return step === 1 ? "It is the last of the pinned tabs" : "Only pinned tabs stand before it";
+    return step === 1 ? t("commandMenu.itIsTheLastOfThePinned") : t("commandMenu.onlyPinnedTabsStandBeforeIt");
   }
 
-  return explainTab() ?? (step === 1 ? "It is the last tab" : "It is the first tab");
+  return explainTab() ?? (step === 1 ? t("commandMenu.itIsTheLastTab") : t("commandMenu.itIsTheFirstTab"));
 }
 
 /**
@@ -151,7 +152,7 @@ function explainMove(step: 1 | -1): string {
 function explainPlace(index: number): string {
   const { length } = useTabsStore.getState().tabs;
 
-  return explainTab() ?? (index < length ? "It is on already" : `Only ${length} projects are open`);
+  return explainTab() ?? (index < length ? t("commandMenu.itIsOnAlready") : t("commandMenu.onlyLengthProjectsAreOpen", { length }));
 }
 
 /**
@@ -185,7 +186,7 @@ function explainSelection(): TNullable<string> {
  * @returns What is said, or null when some of it is not
  */
 function explainLocked(): TNullable<string> {
-  return readUnlocked().length === 0 ? "What is selected is locked" : null;
+  return readUnlocked().length === 0 ? t("commandMenu.whatIsSelectedIsLocked") : null;
 }
 
 /**
@@ -193,58 +194,58 @@ function explainLocked(): TNullable<string> {
  * Why each command cannot run, for those that need more than something to act on
  */
 const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
-  [ECommand.COLLECT_PALETTE]: () => "No colors of its own yet",
-  [ECommand.TAKE_PALETTES]: () => useDocumentStore.getState().history.present.state.palettes.length === 0 ? "The project uses no palette" : "It has the colors of this browser",
-  [ECommand.UNDO]: () => "There is nothing to undo",
-  [ECommand.REDO]: () => "There is nothing to redo",
-  [ECommand.SHOW_HUD]: () => "All of it shows already",
-  [ECommand.HIDE_HUD]: () => "None of it shows",
-  [ECommand.SELECT_ALL]: () => "Everything that can be is selected, or there is nothing",
-  [ECommand.SELECT_NEXT]: () => "There is no TextDraw to select",
-  [ECommand.SELECT_PREVIOUS]: () => "There is no TextDraw to select",
-  [ECommand.TOGGLE_HIDDEN_GLOBAL]: () => "There is no global TextDraw",
-  [ECommand.TOGGLE_HIDDEN_PLAYER]: () => "There is no per-player TextDraw",
-  [ECommand.FIND_LAYER]: () => hasLayers() ? "A dialog is open over the layers" : "There is no TextDraw to find",
+  [ECommand.COLLECT_PALETTE]: () => t("commandMenu.noColorsOfItsOwnYet"),
+  [ECommand.TAKE_PALETTES]: () => useDocumentStore.getState().history.present.state.palettes.length === 0 ? t("commandMenu.theProjectUsesNoPalette") : t("commandMenu.itHasTheColorsOfThisBrowser"),
+  [ECommand.UNDO]: () => t("commandMenu.thereIsNothingToUndo"),
+  [ECommand.REDO]: () => t("commandMenu.thereIsNothingToRedo"),
+  [ECommand.SHOW_HUD]: () => t("commandMenu.allOfItShowsAlready"),
+  [ECommand.HIDE_HUD]: () => t("commandMenu.noneOfItShows"),
+  [ECommand.SELECT_ALL]: () => t("commandMenu.everythingThatCanBeIsSelectedOr"),
+  [ECommand.SELECT_NEXT]: () => t("commandMenu.thereIsNoTextdrawToSelect"),
+  [ECommand.SELECT_PREVIOUS]: () => t("commandMenu.thereIsNoTextdrawToSelect"),
+  [ECommand.TOGGLE_HIDDEN_GLOBAL]: () => t("commandMenu.thereIsNoGlobalTextdraw"),
+  [ECommand.TOGGLE_HIDDEN_PLAYER]: () => t("commandMenu.thereIsNoPerPlayerTextdraw"),
+  [ECommand.FIND_LAYER]: () => hasLayers() ? t("commandMenu.aDialogIsOpenOverTheLayers") : t("commandMenu.thereIsNoTextdrawToFind"),
   [ECommand.REPEAT_IN_GRID]: () => explainNothing() ?? HIDDEN,
   [ECommand.EDIT_CONTENT]: () => explainNothing() ?? explainEdit(),
-  [ECommand.COLOR_WORDS]: () => "No words of a text are selected",
-  [ECommand.RENAME]: () => explainNothing() ?? "A name is given to one TextDraw or one group",
-  [ECommand.GROUP]: () => explainNothing() ?? `Groups go ${MAX_GROUP_DEPTH} deep at most`,
+  [ECommand.COLOR_WORDS]: () => t("commandMenu.noWordsOfATextAreSelected"),
+  [ECommand.RENAME]: () => explainNothing() ?? t("commandMenu.aNameIsGivenToOneTextdraw"),
+  [ECommand.GROUP]: () => explainNothing() ?? t("commandMenu.groupsGoMaxgroupdepthDeepAtMost", { maxGroupDepth: MAX_GROUP_DEPTH }),
   [ECommand.UNGROUP]: () => explainNothing() ?? NO_GROUP,
-  [ECommand.MAKE_PREFAB]: () => explainNothing() ?? `Groups go ${MAX_GROUP_DEPTH} deep at most`,
-  [ECommand.EDIT_PREFAB]: () => explainNothing() ?? (readCopies().length > 1 ? "Copies of several prefabs are selected" : NO_COPY),
-  [ECommand.UPDATE_COPY]: () => explainNothing() ?? (readCopies().length > 0 ? "It is up to date" : NO_COPY),
-  [ECommand.UPDATE_COPIES]: () => "No copy of a prefab is behind it",
+  [ECommand.MAKE_PREFAB]: () => explainNothing() ?? t("commandMenu.groupsGoMaxgroupdepthDeepAtMost", { maxGroupDepth: MAX_GROUP_DEPTH }),
+  [ECommand.EDIT_PREFAB]: () => explainNothing() ?? (readCopies().length > 1 ? t("commandMenu.copiesOfSeveralPrefabsAreSelected") : NO_COPY),
+  [ECommand.UPDATE_COPY]: () => explainNothing() ?? (readCopies().length > 0 ? t("commandMenu.itIsUpToDate") : NO_COPY),
+  [ECommand.UPDATE_COPIES]: () => t("commandMenu.noCopyOfAPrefabIsBehind"),
   [ECommand.PUT_BACK]: () => explainNothing() ?? explainPutBack(),
   [ECommand.MAKE_UNIQUE]: () => explainNothing() ?? NO_COPY,
   [ECommand.SELECT_INSIDE]: () => explainNothing() ?? NO_GROUP,
-  [ECommand.SELECT_AROUND]: () => explainNothing() ?? "What is selected is in no group",
+  [ECommand.SELECT_AROUND]: () => explainNothing() ?? t("commandMenu.whatIsSelectedIsInNoGroup"),
   [ECommand.DISTRIBUTE_HORIZONTALLY]: () => explainSelection() ?? explainDistribute(),
   [ECommand.DISTRIBUTE_VERTICALLY]: () => explainSelection() ?? explainDistribute(),
   [ECommand.FLIP_HORIZONTALLY]: () => explainSelection() ?? explainFlip(),
   [ECommand.FLIP_VERTICALLY]: () => explainSelection() ?? explainFlip(),
-  [ECommand.COPY_AS_PAWN]: () => "There is no TextDraw to write",
-  [ECommand.DOWNLOAD_AS_PAWN]: () => "There is no TextDraw to write",
+  [ECommand.COPY_AS_PAWN]: () => t("commandMenu.thereIsNoTextdrawToWrite"),
+  [ECommand.DOWNLOAD_AS_PAWN]: () => t("commandMenu.thereIsNoTextdrawToWrite"),
   [ECommand.TOGGLE_OUTLINE]: () => OUTLINE_REASONS[readOutlineReason() ?? ""] ?? NOT_NOW,
-  [ECommand.REMOVE_GUIDES]: () => "The project has no guides",
-  [ECommand.ZOOM_IN]: () => "It is as close as it goes",
-  [ECommand.ZOOM_OUT]: () => "It is as far away as it goes",
-  [ECommand.ZOOM_ACTUAL]: () => "The zoom is at 100%",
-  [ECommand.ZOOM_FIT]: () => "The whole screen is in view",
-  [ECommand.SELECT_TOOL]: () => "The pointer selects already",
-  [ECommand.CLOSE_PROJECT]: () => isPinned() ? "It is pinned, unpin it first" : "Only a new project is open, with nothing in it",
+  [ECommand.REMOVE_GUIDES]: () => t("commandMenu.theProjectHasNoGuides"),
+  [ECommand.ZOOM_IN]: () => t("commandMenu.itIsAsCloseAsItGoes"),
+  [ECommand.ZOOM_OUT]: () => t("commandMenu.itIsAsFarAwayAsIt"),
+  [ECommand.ZOOM_ACTUAL]: () => t("commandMenu.theZoomIsAt100"),
+  [ECommand.ZOOM_FIT]: () => t("commandMenu.theWholeScreenIsInView"),
+  [ECommand.SELECT_TOOL]: () => t("commandMenu.thePointerSelectsAlready"),
+  [ECommand.CLOSE_PROJECT]: () => isPinned() ? t("commandMenu.itIsPinnedUnpinItFirst") : t("commandMenu.onlyANewProjectIsOpenWith"),
   [ECommand.CLOSE_OTHERS]: () => explainBeside(() => true, ONE_PROJECT),
-  [ECommand.CLOSE_LEFT]: () => explainBeside((place, on) => place < on, "It is the first tab"),
-  [ECommand.CLOSE_RIGHT]: () => explainBeside((place, on) => place > on, "It is the last tab"),
-  [ECommand.CLOSE_SAVED]: () => "None is saved that is not pinned",
-  [ECommand.REOPEN_PROJECT]: () => "No project was closed",
+  [ECommand.CLOSE_LEFT]: () => explainBeside((place, on) => place < on, t("commandMenu.itIsTheFirstTab")),
+  [ECommand.CLOSE_RIGHT]: () => explainBeside((place, on) => place > on, t("commandMenu.itIsTheLastTab")),
+  [ECommand.CLOSE_SAVED]: () => t("commandMenu.noneIsSavedThatIsNotPinned"),
+  [ECommand.REOPEN_PROJECT]: () => t("commandMenu.noProjectWasClosed"),
   [ECommand.NEXT_PROJECT]: () => ONE_PROJECT,
   [ECommand.PREVIOUS_PROJECT]: () => ONE_PROJECT,
   [ECommand.MOVE_TAB_LEFT]: () => explainMove(-1),
   [ECommand.MOVE_TAB_RIGHT]: () => explainMove(1),
-  [ECommand.LAST_PROJECT]: () => explainTab() ?? "It is on already",
+  [ECommand.LAST_PROJECT]: () => explainTab() ?? t("commandMenu.itIsOnAlready"),
   ...Object.fromEntries(PLACE_COMMANDS.map((id, index) => [id, () => explainPlace(index)])),
-  [ECommand.INSTALL]: () => "This browser does not offer to, or it is installed",
+  [ECommand.INSTALL]: () => t("commandMenu.thisBrowserDoesNotOfferToOr"),
 };
 
 /**
@@ -254,7 +255,7 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
  * @returns The reason
  */
 function explainEdit(): string {
-  return readPieces().length === 1 ? explainLocked() ?? "It has no text of its own" : "One TextDraw is edited at a time, and no group";
+  return readPieces().length === 1 ? explainLocked() ?? t("commandMenu.itHasNoTextOfItsOwn") : t("commandMenu.oneTextdrawIsEditedAtATime");
 }
 
 /**
@@ -271,13 +272,13 @@ function explainPutBack(): string {
 
   if (changed.length === 0) {
     if (byHand.length > 0) {
-      return "What was changed on it is locked";
+      return t("commandMenu.whatWasChangedOnItIsLocked");
     }
 
-    return readMeantPieces().length === 0 && readCopies().length === 0 ? NO_COPY : "Nothing was changed on it";
+    return readMeantPieces().length === 0 && readCopies().length === 0 ? NO_COPY : t("commandMenu.nothingWasChangedOnIt");
   }
 
-  return changed.map(explainKept).find(problem => problem !== null) ?? "What was changed on it is locked";
+  return changed.map(explainKept).find(problem => problem !== null) ?? t("commandMenu.whatWasChangedOnItIsLocked");
 }
 
 /**
@@ -287,7 +288,7 @@ function explainPutBack(): string {
  * @returns What it takes
  */
 function explainDistribute(): string {
-  return readAlignTarget() === EAlignTarget.SCREEN ? "It takes two that show" : "It takes three that show";
+  return readAlignTarget() === EAlignTarget.SCREEN ? t("commandMenu.itTakesTwoThatShow") : t("commandMenu.itTakesThreeThatShow");
 }
 
 /**

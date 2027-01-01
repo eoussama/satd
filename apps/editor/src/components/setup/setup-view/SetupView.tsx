@@ -2,6 +2,7 @@ import type { JSX, MouseEvent } from "react";
 
 import type { TSetupPage } from "../../../core/enums/setup-page.enum.ts";
 
+import { t } from "@satd/language";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { GAME_TAKEN, SETUP_ORDER, SETUP_PAGES } from "../../../core/consts/setup.const.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
@@ -128,13 +129,13 @@ function SetupView(): JSX.Element {
       </div>
 
       <div className="flex shrink-0 items-center gap-2 border-t px-5 py-3">
-        {!isLast && <Button key="skip" variant="ghost" className="-ms-2.75" onClick={() => endSetup(false)}>Skip</Button>}
+        {!isLast && <Button key="skip" variant="ghost" className="-ms-2.75" onClick={() => endSetup(false)}>{t("setup.setupView.skip")}</Button>}
         <span className="flex-1" />
-        {at > 0 && <Button key="back" variant="ghost" onClick={onSingle(() => go(-1))}>Back</Button>}
+        {at > 0 && <Button key="back" variant="ghost" onClick={onSingle(() => go(-1))}>{t("setup.setupView.back")}</Button>}
 
         {isLast
-          ? <Button key="end" ref={endRef} data-first-focus={isReading || isTaken || undefined} variant={isTaken ? "default" : "outline"} onClick={onSingle(() => endSetup(true))}>{isTaken ? "Done" : "Later"}</Button>
-          : <Button key="next" data-first-focus onClick={onSingle(() => go(1))}>Next</Button>}
+          ? <Button key="end" ref={endRef} data-first-focus={isReading || isTaken || undefined} variant={isTaken ? "default" : "outline"} onClick={onSingle(() => endSetup(true))}>{isTaken ? t("setup.setupView.done") : t("setup.setupView.later")}</Button>
+          : <Button key="next" data-first-focus onClick={onSingle(() => go(1))}>{t("setup.setupView.next")}</Button>}
       </div>
     </div>
   );

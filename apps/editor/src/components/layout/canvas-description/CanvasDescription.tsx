@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ICanvasDescriptionProps } from "../../../core/types/props/canvas-description.props.type.ts";
 
+import { t } from "@satd/language";
 import { formatCommandShortcut } from "../../../core/commands/keymap.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { describeCanvas } from "../../../core/stage/describe.helper.ts";
@@ -34,7 +35,7 @@ function CanvasDescription(props: ICanvasDescriptionProps): JSX.Element {
   return (
     <p id={id} className="sr-only">
       {describeCanvas({ history, selectedGroups, selection }, guide, layout)}
-      {isIdle && next !== null && ` ${next} selects the next one.`}
+      {isIdle && next !== null && ` ${t("layout.nextSelectsTheNextOne", { next })}`}
     </p>
   );
 }

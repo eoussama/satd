@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import type { IFreshColor, IListedPalette } from "../../../core/types/palette.type.ts";
 import type { IColorPickerProps } from "../../../core/types/props/color-picker.props.type.ts";
 
+import { t } from "@satd/language";
 import { findPaletteColor, MAX_PALETTE_COLORS, toNamedColor } from "@satd/model";
 import { Plus } from "lucide-react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
@@ -144,7 +145,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
           }}
           onLetGo={(name) => {
             goTo(FIRST);
-            following.follow(null, `Let go of ${name}`);
+            following.follow(null, t("generic.letGoOfName", { name }));
           }}
         />
       )}
@@ -167,14 +168,14 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
       )}
 
       <div className="flex flex-col gap-1">
-        {palettes.length > 0 && <span className="flex h-5 items-center text-[0.6875rem] leading-4 text-muted-foreground">Game</span>}
+        {palettes.length > 0 && <span className="flex h-5 items-center text-[0.6875rem] leading-4 text-muted-foreground">{t("generic.colorPicker.game")}</span>}
         <GameColors color={color} onPick={onPick} />
       </div>
 
       {following !== undefined && palettes.length === 0 && !isMixed && (
         <Button variant="ghost" size="sm" className="-mx-1 -mb-1 justify-start px-1.5" onClick={() => onAdd(null)}>
           <Plus className="size-3.5" />
-          Add to a palette
+          {t("generic.addToAPalette")}
         </Button>
       )}
     </div>

@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IFoundListProps } from "../../../core/types/props/found-list.props.type.ts";
 
+import { t } from "@satd/language";
 import { FOUND_ROW_HEIGHT } from "../../../core/consts/import.const.ts";
 import { KINDS } from "../../../core/consts/kind.const.ts";
 import { SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
@@ -27,7 +28,7 @@ function FoundList(props: IFoundListProps): JSX.Element {
   const { ref, window, height } = useVirtualList<HTMLUListElement>(textdraws.length, FOUND_ROW_HEIGHT);
 
   return (
-    <ul ref={ref} aria-label="TextDraws that were found" className="relative h-full overflow-x-hidden overflow-y-auto">
+    <ul ref={ref} aria-label={t("import.textdrawsThatWereFound")} className="relative h-full overflow-x-hidden overflow-y-auto">
       <li aria-hidden="true" role="presentation" style={{ height }} />
 
       {textdraws.slice(window.start, window.end).map((found, offset) => {
@@ -49,7 +50,7 @@ function FoundList(props: IFoundListProps): JSX.Element {
               <span className="min-w-0 flex-1 truncate text-muted-foreground">{handle === textdraw.name ? "" : handle}</span>
               <span className="sr-only">{`, ${KINDS[kind].title}, ${SCOPE_TITLES[textdraw.scope].toLowerCase()}${severity === null ? "" : `, ${formatSeverity(severity).toLowerCase()}`}, `}</span>
               {severity !== null && <IssueMark severity={severity} />}
-              <span className="shrink-0 text-muted-foreground tabular-nums">{`Line ${range.start + 1}`}</span>
+              <span className="shrink-0 text-muted-foreground tabular-nums">{t("common.line", { line: range.start + 1 })}</span>
             </button>
           </li>
         );

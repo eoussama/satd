@@ -4,6 +4,7 @@ import type { ISize } from "@satd/viewport";
 import type { IHudImage, IHudKit } from "../types/hud.type.ts";
 import type { IHudSettings } from "../types/settings.type.ts";
 
+import { t } from "@satd/language";
 import { useGameStore } from "../../state/game.state.ts";
 import { useHudStore } from "../../state/hud.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -41,7 +42,7 @@ export function trackHud(): () => void {
       return;
     }
 
-    const painter = HUD_PART.get() ?? await askForPart(HUD_PART, "What the game shows", () => void update());
+    const painter = HUD_PART.get() ?? await askForPart(HUD_PART, t("hud.whatTheGameShows"), () => void update());
     const kit = await painter?.getHudKit() ?? null;
 
     // Something changed while it was loaded or read, and the change brings the pictures up to date itself.

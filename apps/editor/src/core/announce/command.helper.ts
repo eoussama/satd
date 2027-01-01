@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { THEME_COMMANDS } from "../commands/theme.command.ts";
@@ -41,7 +42,7 @@ let waiting: TNullable<ReturnType<typeof setTimeout>> = null;
  */
 export function describeCommand(command: ICommand): TNullable<string> {
   if (ZOOMS.includes(command.id)) {
-    return `Zoom: ${formatZoom(useViewStore.getState().camera.zoom)}`;
+    return t("announce.command.zoomZoom", { zoom: formatZoom(useViewStore.getState().camera.zoom) });
   }
 
   if (THEMES.includes(command.id)) {
@@ -50,7 +51,7 @@ export function describeCommand(command: ICommand): TNullable<string> {
 
   const isOfView = command.group === ECommandGroup.VIEW || command.group === ECommandGroup.TOOL || command.id === ECommand.TOGGLE_ALIGN_TARGET;
 
-  return isOfView && command.isActive !== undefined ? `${command.title}: ${command.isActive() ? "On" : "Off"}` : null;
+  return isOfView && command.isActive !== undefined ? t("common.titleIsState", { title: command.title, state: command.isActive() ? t("common.on") : t("common.off") }) : null;
 }
 
 /**

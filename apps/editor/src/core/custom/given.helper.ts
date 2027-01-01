@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
+import { t } from "@satd/language";
+
 
 
 /**
@@ -45,6 +47,6 @@ export function sortFiles(given: IGivenFiles, files: Iterable<File>): readonly [
 
   return [
     { shape: shape ?? given.shape, textures: textures ?? given.textures },
-    other === undefined ? null : `${other.name} is neither a model file (.dff) nor a texture dictionary (.txd).`,
+    other === undefined ? null : t("custom.nameIsNeitherAModelFileDff", { name: other.name }),
   ];
 }

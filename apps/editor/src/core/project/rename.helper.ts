@@ -1,5 +1,6 @@
 import type { IProjectState } from "../types/state/project-state.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { renameDocument } from "../document/document.helper.ts";
@@ -24,5 +25,5 @@ export function toProjectWord(state: Pick<IProjectState, "prefab">): "prefab" | 
  * @param name - The name as it was typed
  */
 export function renameProject(name: string): void {
-  useDocumentStore.getState().change(`Rename ${toProjectWord(useProjectStore.getState())}`, document => renameDocument(document, name));
+  useDocumentStore.getState().change(t(toProjectWord(useProjectStore.getState()) === "prefab" ? "project.renamePrefab" : "project.renameProject"), document => renameDocument(document, name));
 }

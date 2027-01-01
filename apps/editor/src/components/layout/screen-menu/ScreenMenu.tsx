@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ISize } from "@satd/viewport";
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { Check, ChevronDown, Monitor } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SCREEN_GROUPS } from "../../../core/consts/screen.const.ts";
@@ -123,12 +124,12 @@ function ScreenMenu(): JSX.Element {
           )}
         >
           <Monitor className="hidden size-3.5 text-muted-foreground @max-[26rem]/bar:block" />
-          <span className="sr-only">Target screen</span>
+          <span className="sr-only">{t("layout.screenMenu.targetScreen")}</span>
           <span className="@max-[26rem]/bar:sr-only">{formatScreen(screen)}</span>
           <ChevronDown className="size-3.5 text-muted-foreground @max-[36rem]/bar:hidden" />
         </TooltipTrigger>
 
-        <TooltipContent>{`Target screen, ${formatScreen(screen)}, ${getScreenShape(screen)}`}</TooltipContent>
+        <TooltipContent>{t("layout.targetScreenScreenScreenshape", { screen: formatScreen(screen), screenShape: getScreenShape(screen) })}</TooltipContent>
       </Tooltip>
 
       <DropdownMenuContent align="end" className="min-w-48" finalFocus={() => !sizesRef.current}>
@@ -152,7 +153,7 @@ function ScreenMenu(): JSX.Element {
           <span className="flex size-4 items-center justify-center">
             {!offered && <Check />}
           </span>
-          Custom size
+          {t("layout.screenMenu.customSize")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

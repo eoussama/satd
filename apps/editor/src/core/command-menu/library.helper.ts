@@ -4,6 +4,7 @@ import type { ICatalogModel } from "@satd/catalog";
 import type { IMenuItem, IMenuOption, TMenuMark } from "../types/menu.type.ts";
 
 import { SPRITE_LIBRARIES } from "@satd/catalog";
+import { t } from "@satd/language";
 import { splitSpriteText } from "@satd/model";
 
 import { useCustomStore } from "../../state/custom.state.ts";
@@ -189,7 +190,7 @@ export const listModelItems: () => ReadonlyArray<IMenuItem> = remember(() => [li
   words: toModelWords(model),
   mark: { kind: EMenuMark.MODEL, model: model.id },
   run: () => addNewTextDraw(ETextDrawKind.PREVIEW, dressPreview(model.id)),
-  said: () => `Added a model preview of ${formatModel(model.id, model.name)}`,
+  said: () => t("commandMenu.addedAModelPreviewOfId", { id: formatModel(model.id, model.name) }),
 })));
 
 /**
@@ -202,5 +203,5 @@ export const listSpriteItems: () => ReadonlyArray<IMenuItem> = remember(() => [l
   group: EMenuGroup.SPRITES,
   mark: toSpriteMark(text),
   run: () => addNewTextDraw(ETextDrawKind.SPRITE, dressSprite(text)),
-  said: () => `Added the sprite ${text}`,
+  said: () => t("commandMenu.addedTheSpriteText", { text }),
 })));

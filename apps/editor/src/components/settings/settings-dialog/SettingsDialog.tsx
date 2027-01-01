@@ -3,6 +3,7 @@ import type { JSX } from "react";
 
 import type { TSettingsSection } from "../../../core/enums/settings-section.enum.ts";
 
+import { t } from "@satd/language";
 import { Download, Gamepad2, Info, Keyboard, MousePointer2, RotateCcw, SlidersHorizontal, Upload } from "lucide-react";
 import { findLastFocus } from "../../../core/command-menu/field.helper.ts";
 import { SETTINGS_PART } from "../../../core/consts/part.const.ts";
@@ -36,9 +37,9 @@ const ICONS: Readonly<Record<TSettingsSection, LucideIcon>> = {
  * What the file of the settings is done with, under the list of sections: what each button says, its mark and what it does
  */
 const ACTIONS: ReadonlyArray<readonly [label: string, icon: LucideIcon, run: () => Promise<void>]> = [
-  ["Import settings", Upload, importSettings],
-  ["Export settings", Download, exportSettings],
-  ["Reset settings", RotateCcw, resetSettings],
+  [t("settings.settingsDialog.importSettings"), Upload, importSettings],
+  [t("settings.settingsDialog.exportSettings"), Download, exportSettings],
+  [t("settings.settingsDialog.resetSettings"), RotateCcw, resetSettings],
 ];
 
 /**
@@ -64,10 +65,10 @@ function SettingsDialog(): JSX.Element {
       <DialogContent finalFocus={findLastFocus} className="flex h-[36rem] gap-0 dialog-parts p-0 sm:max-w-[min(46rem,calc(100%-2rem))]">
         <Tabs orientation="vertical" value={section} className="min-w-0 flex-1 flex-row max-sm:flex-col" onValueChange={(value: TSettingsSection) => showSection(value)}>
           <div className="flex w-44 shrink-0 flex-col gap-2 border-r bg-panel p-2 max-sm:w-full max-sm:border-r-0 max-sm:border-b">
-            <DialogTitle className="flex h-7 items-center px-2">Settings</DialogTitle>
-            <DialogDescription className="sr-only">Every change is in force at once, and kept in this browser.</DialogDescription>
+            <DialogTitle className="flex h-7 items-center px-2">{t("settings.settingsDialog.settings")}</DialogTitle>
+            <DialogDescription className="sr-only">{t("settings.everyChangeIsInForceAtOnce")}</DialogDescription>
 
-            <TabsList aria-label="Sections" className="flex-col items-stretch gap-0.5 max-sm:flex-row max-sm:flex-wrap">
+            <TabsList aria-label={t("settings.settingsDialog.sections")} className="flex-col items-stretch gap-0.5 max-sm:flex-row max-sm:flex-wrap">
               {SETTINGS_SECTIONS.map(([id, title]) => {
                 const Icon = ICONS[id];
 
@@ -82,7 +83,7 @@ function SettingsDialog(): JSX.Element {
 
             {!isKept && (
               <p role="alert" data-slot="settings-unkept" className="mt-auto px-2 pb-2 text-xs text-pretty text-warning">
-                This browser does not keep the settings. They last until this window is closed: export them to have them again.
+                {t("settings.thisBrowserDoesNotKeepTheSettings")}
               </p>
             )}
 
@@ -103,7 +104,7 @@ function SettingsDialog(): JSX.Element {
                 <p className="text-xs text-muted-foreground">{hint}</p>
               </div>
 
-              <LoadedPart part={SETTINGS_PART} what="The settings" props={{ section: id }} />
+              <LoadedPart part={SETTINGS_PART} what={t("settings.settingsDialog.theSettings")} props={{ section: id }} />
             </TabsContent>
           ))}
         </Tabs>

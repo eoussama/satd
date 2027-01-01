@@ -1,5 +1,6 @@
 import type { TMenuGroup } from "../enums/menu-group.enum.ts";
 
+import { t } from "@satd/language";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 
 
@@ -11,24 +12,24 @@ import { EMenuGroup } from "../enums/menu-group.enum.ts";
  * that stands over those.
  */
 export const MENU_GROUP_TITLES: Readonly<Record<TMenuGroup, string>> = {
-  [EMenuGroup.RECENT]: "Used last",
-  [EMenuGroup.PROPERTIES]: "Properties",
-  [EMenuGroup.COMMANDS]: "Commands",
-  [EMenuGroup.VIEW]: "View",
-  [EMenuGroup.SETTINGS]: "Settings",
-  [EMenuGroup.EXPORT]: "Export options",
+  [EMenuGroup.RECENT]: t("menu.usedLast"),
+  [EMenuGroup.PROPERTIES]: t("menu.properties"),
+  [EMenuGroup.COMMANDS]: t("menu.commands"),
+  [EMenuGroup.VIEW]: t("menu.view"),
+  [EMenuGroup.SETTINGS]: t("menu.settings"),
+  [EMenuGroup.EXPORT]: t("menu.exportOptions"),
   [EMenuGroup.TEXTDRAWS]: "TextDraws",
-  [EMenuGroup.GROUPS]: "Groups",
-  [EMenuGroup.ISSUES]: "Issues",
-  [EMenuGroup.PROJECTS]: "Projects",
-  [EMenuGroup.MODELS]: "Add a model preview",
-  [EMenuGroup.SPRITES]: "Add a sprite",
-  [EMenuGroup.PREFABS]: "Prefabs",
-  [EMenuGroup.PALETTES]: "Change a color wherever it is used",
-  [EMenuGroup.GAME]: "Game files and storage",
-  [EMenuGroup.SHORTCUTS]: "Shortcuts",
-  [EMenuGroup.HELP]: "Help",
-  [EMenuGroup.LISTS]: "Look through",
+  [EMenuGroup.GROUPS]: t("menu.groups"),
+  [EMenuGroup.ISSUES]: t("menu.issues"),
+  [EMenuGroup.PROJECTS]: t("menu.projects"),
+  [EMenuGroup.MODELS]: t("menu.addAModelPreview"),
+  [EMenuGroup.SPRITES]: t("menu.addASprite"),
+  [EMenuGroup.PREFABS]: t("menu.prefabs"),
+  [EMenuGroup.PALETTES]: t("menu.changeAColorWhereverItIsUsed"),
+  [EMenuGroup.GAME]: t("menu.gameFilesAndStorage"),
+  [EMenuGroup.SHORTCUTS]: t("menu.shortcuts"),
+  [EMenuGroup.HELP]: t("menu.help"),
+  [EMenuGroup.LISTS]: t("menu.lookThrough"),
 };
 
 /**
@@ -125,7 +126,7 @@ export const MENU_SPELLINGS: Readonly<Record<string, string>> = {
  * @description
  * The words that say nothing of what is looked for. One that is not found is left out, as long as another word is typed.
  */
-export const MENU_FILLERS: ReadonlySet<string> = new Set(["a", "an", "and", "as", "by", "do", "for", "i", "in", "is", "it", "me", "my", "of", "on", "or", "please", "the", "this", "to", "with"]);
+export const MENU_FILLERS: ReadonlySet<string> = new Set(["a", "an", "and", "as", "by", "do", "for", "i", "in", "is", "it", "me", "my", "of", "on", "or", "please", "the", "this", "to", "with", ...t("menu.fillers").split(/[,،、，]\s*/)]);
 
 /**
  * @description
@@ -157,13 +158,13 @@ export const MENU_ASIDE_WIDTH = 344;
  * What people look for who type a code of a text, by its small letter. To a search a tilde only stands between two words, and would leave a single letter.
  */
 export const MENU_CODES: Readonly<Record<string, string>> = {
-  r: "red",
-  g: "green",
-  b: "blue",
-  y: "yellow",
-  p: "purple",
-  w: "white",
-  s: "white",
-  l: "black",
-  h: "lighter",
+  r: t("menu.codeRed"),
+  g: t("menu.codeGreen"),
+  b: t("menu.codeBlue"),
+  y: t("menu.codeYellow"),
+  p: t("menu.codePurple"),
+  w: t("menu.codeWhite"),
+  s: t("menu.codeWhite"),
+  l: t("menu.codeBlack"),
+  h: t("menu.codeLighter"),
 };

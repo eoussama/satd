@@ -4,6 +4,7 @@ import type { TColorRole } from "../enums/color-role.enum.ts";
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import type { IColorField, IField, TToggleField } from "../types/property.type.ts";
 
+import { t } from "@satd/language";
 import { EColorField, EFont, isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
 import { EColorRole } from "../enums/color-role.enum.ts";
 import { EProperty } from "../enums/property.enum.ts";
@@ -21,8 +22,8 @@ export const FONT_TITLES: Readonly<Record<TFont, string>> = {
   [EFont.SUBTITLES]: "Aharoni Bold",
   [EFont.MENU]: "Bank Gothic",
   [EFont.PRICEDOWN]: "Pricedown",
-  [EFont.SPRITE]: "Sprite",
-  [EFont.PREVIEW]: "Model preview",
+  [EFont.SPRITE]: t("fields.sprite"),
+  [EFont.PREVIEW]: t("fields.modelPreview"),
 };
 
 /**
@@ -33,24 +34,24 @@ export const COLOR_FIELDS = {
   color: {
     key: EColorField.COLOR,
     property: EProperty.COLOR,
-    title: "Color",
-    action: "Change color",
+    title: t("fields.color"),
+    action: t("fields.changeColor"),
     read: textdraw => textdraw.color,
     write: (textdraw, color) => ({ ...textdraw, color }),
   },
   boxColor: {
     key: EColorField.BOX_COLOR,
     property: EProperty.BOX_COLOR,
-    title: "Box color",
-    action: "Change box color",
+    title: t("fields.boxColor"),
+    action: t("fields.changeBoxColor"),
     read: textdraw => textdraw.boxColor,
     write: (textdraw, boxColor) => ({ ...textdraw, boxColor }),
   },
   backgroundColor: {
     key: EColorField.BACKGROUND_COLOR,
     property: EProperty.BACKGROUND_COLOR,
-    title: "Background color",
-    action: "Change background color",
+    title: t("fields.backgroundColor"),
+    action: t("fields.changeBackgroundColor"),
     read: textdraw => textdraw.backgroundColor,
     write: (textdraw, backgroundColor) => ({ ...textdraw, backgroundColor }),
   },
@@ -70,14 +71,14 @@ export const KIND_COLOR_FIELDS = {
   sprite: {
     ...COLOR_FIELDS.color,
     isOf: textdraw => isSpriteFont(textdraw.font),
-    title: "Tint",
-    action: "Change tint",
+    title: t("fields.tint"),
+    action: t("fields.changeTint"),
   },
   model: {
     ...COLOR_FIELDS.color,
     isOf: textdraw => isPreviewFont(textdraw.font),
-    title: "Tint of the model",
-    action: "Change tint",
+    title: t("fields.tintOfTheModel"),
+    action: t("fields.changeTint"),
   },
   edge: {
     ...COLOR_FIELDS.backgroundColor,
@@ -86,7 +87,7 @@ export const KIND_COLOR_FIELDS = {
   behind: {
     ...COLOR_FIELDS.backgroundColor,
     isOf: textdraw => isPreviewFont(textdraw.font),
-    title: "Color behind the model",
+    title: t("fields.colorBehindTheModel"),
   },
 } as const satisfies Record<string, IColorField>;
 
@@ -121,22 +122,22 @@ export const COLOR_ROLES: ReadonlyMap<IColorField, TColorRole> = new Map<IColorF
 export const TOGGLE_FIELDS = {
   useBox: {
     property: EProperty.USE_BOX,
-    title: "Use box",
-    action: "Toggle box",
+    title: t("fields.useBox"),
+    action: t("fields.toggleBox"),
     read: textdraw => textdraw.useBox,
     write: (textdraw, useBox) => ({ ...textdraw, useBox }),
   },
   proportional: {
     property: EProperty.PROPORTIONAL,
-    title: "Proportional",
-    action: "Toggle proportional",
+    title: t("fields.proportional"),
+    action: t("fields.toggleProportional"),
     read: textdraw => textdraw.proportional,
     write: (textdraw, proportional) => ({ ...textdraw, proportional }),
   },
   selectable: {
     property: EProperty.SELECTABLE,
-    title: "Selectable",
-    action: "Toggle selectable",
+    title: t("fields.selectable"),
+    action: t("fields.toggleSelectable"),
     read: textdraw => textdraw.selectable,
     write: (textdraw, selectable) => ({ ...textdraw, selectable }),
   },
@@ -148,8 +149,8 @@ export const TOGGLE_FIELDS = {
  */
 export const CLICK_FIELD: TToggleField = {
   ...TOGGLE_FIELDS.selectable,
-  title: "Players can click it",
-  action: "Toggle clicking",
+  title: t("fields.playersCanClickIt"),
+  action: t("fields.toggleClicking"),
 };
 
 /**
@@ -159,8 +160,8 @@ export const CLICK_FIELD: TToggleField = {
  */
 export const EVEN_WIDTHS_FIELD: TToggleField = {
   property: EProperty.PROPORTIONAL,
-  title: "Even letter widths",
-  action: "Toggle even letter widths",
+  title: t("fields.evenLetterWidths"),
+  action: t("fields.toggleEvenLetterWidths"),
   read: textdraw => !textdraw.proportional,
   write: (textdraw, even) => ({ ...textdraw, proportional: !even }),
 };
@@ -172,8 +173,8 @@ export const EVEN_WIDTHS_FIELD: TToggleField = {
 export const TEXT_FIELD: IField<string> = {
   property: EProperty.TEXT,
   isOf: textdraw => isTextFont(textdraw.font),
-  title: "Text",
-  action: "Edit text",
+  title: t("fields.text"),
+  action: t("fields.editText"),
   read: textdraw => textdraw.text,
   write: (textdraw, text) => ({ ...textdraw, text }),
 };
@@ -185,8 +186,8 @@ export const TEXT_FIELD: IField<string> = {
 export const TEXTURE_FIELD: IField<string> = {
   ...TEXT_FIELD,
   isOf: textdraw => isSpriteFont(textdraw.font),
-  title: "Picture, texture",
-  action: "Change sprite",
+  title: t("fields.pictureTexture"),
+  action: t("fields.changeSprite"),
 };
 
 /**
@@ -195,8 +196,8 @@ export const TEXTURE_FIELD: IField<string> = {
  */
 export const FONT_FIELD: IField<TFont> = {
   property: EProperty.FONT,
-  title: "Font",
-  action: "Change font",
+  title: t("fields.font"),
+  action: t("fields.changeFont"),
   read: textdraw => textdraw.font,
   write: (textdraw, font) => ({ ...textdraw, font }),
 };
@@ -207,8 +208,8 @@ export const FONT_FIELD: IField<TFont> = {
  */
 export const ALIGNMENT_FIELD: IField<TAlignment> = {
   property: EProperty.ALIGNMENT,
-  title: "Alignment",
-  action: "Align",
+  title: t("fields.alignment"),
+  action: t("fields.align"),
   read: textdraw => textdraw.alignment,
   write: alignText,
 };

@@ -1,5 +1,6 @@
 import type { TPartFailure } from "../enums/part-failure.enum.ts";
 
+import { t } from "@satd/language";
 import { EPartFailure } from "../enums/part-failure.enum.ts";
 
 
@@ -9,9 +10,9 @@ import { EPartFailure } from "../enums/part-failure.enum.ts";
  * What is said of each failure, after what could not be loaded: why, or what to do about it
  */
 const MESSAGES: Readonly<Record<TPartFailure, string>> = {
-  [EPartFailure.UNREACHED]: "Check the connection and try again.",
-  [EPartFailure.HELD]: "Reload SATD to try again: your project is kept.",
-  [EPartFailure.REPLACED]: "SATD was updated since this window was opened. Reload to go on in the new version: your project is kept.",
+  [EPartFailure.UNREACHED]: t("errors.checkTheConnectionAndTryAgain"),
+  [EPartFailure.HELD]: t("errors.reloadSatdToTryAgainYourProject"),
+  [EPartFailure.REPLACED]: t("errors.satdWasUpdatedSinceThisWindowWas"),
 };
 
 /**

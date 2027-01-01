@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { listMeantBehind, updateMeant } from "../prefab/copies.helper.ts";
@@ -12,8 +13,8 @@ import { listMeantBehind, updateMeant } from "../prefab/copies.helper.ts";
  */
 export const updateCopyCommand: ICommand = {
   id: ECommand.UPDATE_COPY,
-  title: "Bring up to date",
-  words: "prefab, update, newer, sync, refresh, follow, component",
+  title: t("commands.bringUpToDate"),
+  words: t("commands.prefabUpdateNewerSyncRefreshFollowComponent"),
   group: ECommandGroup.EDIT,
   shortcuts: [],
   whileTyping: false,

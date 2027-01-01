@@ -26,6 +26,7 @@ import type {
 } from "../types/index.ts";
 
 import { ACCENTED_CHARACTERS, decodeText, FIRST_ACCENTED_BYTE, FIRST_GLYPH_BYTE, TILDE_BYTE } from "@satd/fonts";
+import { t } from "@satd/language";
 import { createTextDraw, EAlignment, EFont, EScope, toFloat32 } from "@satd/model";
 
 import { ARGUMENT_NAMES, DEFAULT_IMPORT_OPTIONS } from "../consts/index.ts";
@@ -356,20 +357,20 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
   const give = (value: TNullable<TPawnArgumentValue>, isLocked: boolean = false): IAssignment => ({ argument, value, written: { argument, source, range, isLocked }, named: null });
 
   if (result === null || (result.kind === EPawnValue.STRING) !== (type === EPawnType.STRING)) {
-    tell(EPawnIssueCode.COMPUTED_ARGUMENT, `The value of ${ARGUMENT_NAMES[argument]} is not in the code: it is given as ${source}. It is kept as written.`);
+    tell(EPawnIssueCode.COMPUTED_ARGUMENT, t("pawn.theValueOfArgumentnamesIsNotIn", { argumentNames: ARGUMENT_NAMES[argument], source }));
 
     return give(null, true);
   }
 
   if (tokens.some(token => token.kind === EPawnTokenKind.NUMBER && /^\d[\d_]*\.[\d_]+e(?:-0*[1-9]|0*[5-9]|0*[1-4]\d)/.test(token.text))) {
-    tell(EPawnIssueCode.UNRELIABLE_EXPONENT, `The value of ${ARGUMENT_NAMES[argument]} is written with an exponent that not every build of the compiler raises alike: ${source}. It is read as the number it stands for.`);
+    tell(EPawnIssueCode.UNRELIABLE_EXPONENT, t("pawn.theValueOfArgumentnamesIsWrittenWith", { argumentNames: ARGUMENT_NAMES[argument], source }));
   }
 
   if (result.kind === EPawnValue.STRING) {
     const unknown = [...new Set(result.bytes.filter(byte => !hasCharacter(byte)))];
 
     if (unknown.length > 0) {
-      tell(EPawnIssueCode.UNKNOWN_BYTE, `The text holds ${unknown.length === 1 ? "a byte" : "bytes"} the game's set has no character for: ${unknown.join(", ")}. ${unknown.length === 1 ? "It is" : "Each is"} kept, as the character that stands in for it.`);
+      tell(EPawnIssueCode.UNKNOWN_BYTE, t("pawn.theTextHoldsBytes", { count: unknown.length, bytes: unknown.join(", ") }));
     }
 
     return give(decodeText(result.bytes));
@@ -378,13 +379,13 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
   const [value, isMismatched] = toNumber(result, parameter);
 
   if (!Number.isFinite(value)) {
-    tell(EPawnIssueCode.NOT_FINITE, `The value of ${ARGUMENT_NAMES[argument]} is given as ${source}, whose bits make ${Number.isNaN(value) ? "no number" : "an infinite number"}. No TextDraw holds that, so it is kept as written.`);
+    tell(EPawnIssueCode.NOT_FINITE, t(Number.isNaN(value) ? "pawn.theValueBitsMakeNoNumber" : "pawn.theValueBitsMakeAnInfiniteNumber", { argument: ARGUMENT_NAMES[argument], source }));
 
     return give(null, true);
   }
 
   if (isMismatched) {
-    tell(EPawnIssueCode.TAG_MISMATCH, `The value of ${ARGUMENT_NAMES[argument]} is ${type === EPawnType.FLOAT ? "a whole number with a tag of its own where a float is taken" : "a float where a whole number is taken"}: ${source}. The compiler passes its bits unchanged, which make ${value}.`);
+    tell(EPawnIssueCode.TAG_MISMATCH, t(type === EPawnType.FLOAT ? "pawn.theValueIsAWholeNumberWhere" : "pawn.theValueIsAFloatWhere", { argument: ARGUMENT_NAMES[argument], source, value }));
   }
 
   switch (type) {
@@ -396,7 +397,7 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
 
     case EPawnType.FONT:
       if (!Object.values<number>(EFont).includes(value)) {
-        tell(EPawnIssueCode.UNSUPPORTED_FONT, `The font is ${value}, and the game has the fonts 0 to 5. It is kept as written.`);
+        tell(EPawnIssueCode.UNSUPPORTED_FONT, t("pawn.theFontIsValueAndTheGame", { value }));
 
         return give(null, true);
       }
@@ -405,13 +406,13 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
 
     case EPawnType.ALIGNMENT:
       if (value === 0) {
-        tell(EPawnIssueCode.ALIGNMENT_NOT_SET, "The alignment is 0, which is what a TextDraw has before any is set. The game draws it as left, and so it is read.");
+        tell(EPawnIssueCode.ALIGNMENT_NOT_SET, t("pawn.theAlignmentIs0WhichIsWhat"));
 
         return give(EAlignment.LEFT);
       }
 
       if (!Object.values<number>(EAlignment).includes(value)) {
-        tell(EPawnIssueCode.UNSUPPORTED_ALIGNMENT, `The alignment is ${value}, and the game has the alignments 1, 2 and 3. It is kept as written.`);
+        tell(EPawnIssueCode.UNSUPPORTED_ALIGNMENT, t("pawn.theAlignmentIsValueAndTheGame", { value }));
 
         return give(null, true);
       }
@@ -442,7 +443,7 @@ function readFormat(code: ICode, parameter: IPawnParameter, passed: ReadonlyArra
   const result = evaluateExpression(passed.slice(0, 1).flat(), code.source, code.constants);
   const shown = result?.kind === EPawnValue.STRING ? decodeText(result.bytes) : null;
 
-  issues.push(createLocatedIssue(EPawnIssueCode.COMPUTED_ARGUMENT, `The text is followed by format arguments, which the server fills in while it runs: ${source}. It is kept as written.`, range, textdrawId));
+  issues.push(createLocatedIssue(EPawnIssueCode.COMPUTED_ARGUMENT, t("pawn.theTextIsFollowedByFormatArguments", { source }), range, textdrawId));
 
   return { argument: parameter.argument, value: shown, written: { argument: parameter.argument, source, range, isLocked: true }, named: null };
 }
@@ -472,11 +473,11 @@ function readAssignments(code: ICode, invocation: IPawnInvocation, textdrawId: T
   const unknown = [...named.keys()].filter(name => !known.includes(name));
 
   if (unknown.length > 0) {
-    issues.push(createLocatedIssue(EPawnIssueCode.UNEXPECTED_ARGUMENT, `The function has no parameter named ${unknown.join(", ")}. What is passed under that name is not read.`, range, textdrawId));
+    issues.push(createLocatedIssue(EPawnIssueCode.UNEXPECTED_ARGUMENT, t("pawn.theFunctionHasNoParameterNamed", { names: unknown.join(", ") }), range, textdrawId));
   }
 
   if (!isFormatted && placed.length > parameters.length + extras) {
-    issues.push(createLocatedIssue(EPawnIssueCode.UNEXPECTED_ARGUMENT, `The call passes ${placed.length} arguments where the function takes ${parameters.length + extras}. The ones beyond are not read.`, range, textdrawId));
+    issues.push(createLocatedIssue(EPawnIssueCode.UNEXPECTED_ARGUMENT, t("pawn.theCallPassesCountArguments", { count: placed.length, taken: parameters.length + extras }), range, textdrawId));
   }
 
   return parameters.flatMap((parameter, index): Array<IAssignment> => {
@@ -493,7 +494,7 @@ function readAssignments(code: ICode, invocation: IPawnInvocation, textdrawId: T
     }
 
     if (parameter.fallback === null) {
-      issues.push(createLocatedIssue(EPawnIssueCode.MISSING_ARGUMENT, `The call passes nothing for ${ARGUMENT_NAMES[parameter.argument]}, which the function has no value of its own for, so nothing is read of it.`, range, textdrawId));
+      issues.push(createLocatedIssue(EPawnIssueCode.MISSING_ARGUMENT, t("pawn.theCallPassesNothingForArgumentnamesWhich", { argumentNames: ARGUMENT_NAMES[parameter.argument] }), range, textdrawId));
 
       return [];
     }
@@ -644,11 +645,11 @@ function readTextDraw(code: ICode, draft: IDraft, name: string, home: IPawnHome,
   apply(created);
 
   if (invocation.isLooped) {
-    issues.push(createLocatedIssue(EPawnIssueCode.CREATE_IN_LOOP, `${handle.text} is created in a loop, so the one statement makes several TextDraws. It is read as one.`, invocation.range, id));
+    issues.push(createLocatedIssue(EPawnIssueCode.CREATE_IN_LOOP, t("pawn.textIsCreatedInALoopSo", { text: handle.text }), invocation.range, id));
   }
 
   if (invocation.isConditional) {
-    issues.push(createLocatedIssue(EPawnIssueCode.CONDITIONAL_CREATE, `${handle.text} is created under a condition the script decides while it runs, so it is not always made.`, invocation.range, id));
+    issues.push(createLocatedIssue(EPawnIssueCode.CONDITIONAL_CREATE, t("pawn.textIsCreatedUnderAConditionThe", { text: handle.text }), invocation.range, id));
   }
 
   const calls = draft.calls.map(([other]) => {
@@ -743,7 +744,7 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
   const escape = findEscapeChange(tokens);
 
   if (escape !== null) {
-    return { textdraws: [], defines: [], unattributed: [], issues: [createLocatedIssue(EPawnIssueCode.ESCAPE_CHARACTER_CHANGED, "The code changes the compiler's escape character with #pragma ctrlchar, so its strings cannot be told apart without guessing. Nothing of it is read.", escape)] };
+    return { textdraws: [], defines: [], unattributed: [], issues: [createLocatedIssue(EPawnIssueCode.ESCAPE_CHARACTER_CHANGED, t("pawn.theCodeChangesTheCompilersEscapeCharacter"), escape)] };
   }
 
   const constants = readConstants(tokens, source);
@@ -811,7 +812,7 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
 
     if (created !== null && used !== null && !told.has(draft.id) && (code.readNumber(created) === null) !== (code.readNumber(used) === null)) {
       told.add(draft.id);
-      issues.push(createLocatedIssue(EPawnIssueCode.PLAYER_MISMATCH, `${draft.handle.text} is created for player ${created}, and ${invocation.name} is for ${used}. The two are taken for one player.`, invocation.range, draft.id));
+      issues.push(createLocatedIssue(EPawnIssueCode.PLAYER_MISMATCH, t("pawn.textIsCreatedForPlayerCreatedAnd", { text: draft.handle.text, created, name: invocation.name, used }), invocation.range, draft.id));
     }
   };
 
@@ -826,16 +827,16 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
    */
   const explain = (handle: IHandle, name: string, other: IDraft | undefined): string => {
     if (other !== undefined) {
-      return `${name} is for player ${handle.use.player}, and the code creates ${other.handle.text} for player ${other.handle.use.player}. They are not the same player, so it is not for that TextDraw.`;
+      return t("pawn.nameIsForPlayerPlayerAndThe", { name, player: handle.use.player ?? "", text: other.handle.text, player2: other.handle.use.player ?? "" });
     }
 
     return drafts.some(draft => mayBeSamePlace(draft.handle.use, handle.use, code.readNumber))
-      ? `The code does not tell which TextDraw ${handle.text} is, so nothing is read of ${name}.`
-      : `${name} is for ${handle.text}, which the code does not create.`;
+      ? t("pawn.theCodeDoesNotTellWhichTextdraw", { text: handle.text, name })
+      : t("pawn.nameIsForTextWhichTheCode", { name, text: handle.text });
   };
 
   for (const token of unbalanced) {
-    issues.push(createLocatedIssue(EPawnIssueCode.UNBALANCED_CALL, `The parenthesis that ${token.text} opens is never closed, so the call is not read.`, { start: token.start, end: token.end }));
+    issues.push(createLocatedIssue(EPawnIssueCode.UNBALANCED_CALL, t("pawn.theParenthesisThatTextOpensIsNever", { text: token.text }), { start: token.start, end: token.end }));
   }
 
   invocations.forEach((invocation, order) => {
@@ -858,10 +859,10 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
     const [other] = others;
 
     if (at === null && handle === null) {
-      leave(invocation, `${invocation.name} creates a TextDraw and keeps its handle in no variable the code shows, so no call can be told to be for it.`);
+      leave(invocation, t("pawn.nameCreatesATextdrawAndKeepsIts", { name: invocation.name }));
     }
     else if (handle === null) {
-      leave(invocation, `${invocation.name} is not given a variable for a handle, so the TextDraw it is for cannot be told.`);
+      leave(invocation, t("pawn.nameIsNotGivenAVariableFor", { name: invocation.name }));
     }
     else if (at !== null && owner === undefined) {
       leave(invocation, explain(handle, invocation.name, other));

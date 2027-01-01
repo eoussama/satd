@@ -5,6 +5,7 @@ import type { TPieceGroup } from "@satd/prefab";
 import type { IMenuChoice, IMenuColor, IMenuNumbers, IMenuText, TMenuControl } from "../types/menu.type.ts";
 import type { IPieceField } from "../types/piece-field.type.ts";
 
+import { t } from "@satd/language";
 import { EPieceSetting, EPieceValue, listGroupTextDraws } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
@@ -39,7 +40,7 @@ function readSet(): ReadonlyArray<TPieceGroup> {
 function explainLocked(): TNullable<string> {
   const { history, locked, selectedGroups } = useDocumentStore.getState();
 
-  return locked.size > 0 && listGroupTextDraws(history.present.state, selectedGroups).every(id => locked.has(id)) ? "It is locked" : null;
+  return locked.size > 0 && listGroupTextDraws(history.present.state, selectedGroups).every(id => locked.has(id)) ? t("commandMenu.itIsLocked") : null;
 }
 
 /**
@@ -52,7 +53,7 @@ function explainLocked(): TNullable<string> {
 function toControl(field: IPieceField): TMenuControl {
   const { action, setting, title, words } = field;
   const trial = toDocumentTrial(action);
-  const base = { id: `property:piece-${setting.key}`, group: EMenuGroup.PROPERTIES, place: "Properties", title, words, problem: explainLocked, trial };
+  const base = { id: `property:piece-${setting.key}`, group: EMenuGroup.PROPERTIES, place: t("commandMenu.piece.properties"), title, words, problem: explainLocked, trial };
 
   /**
    * @description
@@ -117,7 +118,7 @@ function toNumberControl(base: Pick<TMenuControl, "group" | "id" | "place" | "pr
     ...base,
     kind: EMenuControl.NUMBERS,
     example: String(field.setting.initial),
-    parts: [{ label: "the number", limits }],
+    parts: [{ label: t("commandMenu.piece.theNumber"), limits }],
     read: () => [read()],
     write: values => changePieces(field, toValue(values)),
     show: values => updatePieces(field, toValue(values)),
@@ -136,7 +137,7 @@ function toNumberControl(base: Pick<TMenuControl, "group" | "id" | "place" | "pr
 function toChoiceControl(base: Pick<TMenuControl, "group" | "id" | "place" | "problem" | "title" | "trial" | "words">, field: IPieceField<IPieceChoiceSetting>, read: () => TNullable<TPieceValue>): IMenuChoice {
   return {
     ...base,
-    title: field.setting.key === EPieceSetting.TEXT_KIND ? "Text in the middle" : field.title,
+    title: field.setting.key === EPieceSetting.TEXT_KIND ? t("commandMenu.textInTheMiddle") : field.title,
     kind: EMenuControl.CHOICE,
     options: () => field.setting.choices.map(choice => ({
       id: String(choice),

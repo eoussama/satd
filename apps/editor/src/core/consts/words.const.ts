@@ -1,5 +1,6 @@
 import type { TWordColor } from "../enums/word-color.enum.ts";
 
+import { t } from "@satd/language";
 import { ETextColor } from "@satd/layout";
 import { EWordColor } from "../enums/word-color.enum.ts";
 
@@ -19,21 +20,21 @@ export const WORD_DOTS: ReadonlyArray<TWordColor> = [EWordColor.OWN, ...Object.v
  * @description
  * What the row is called
  */
-export const WORD_DOTS_TITLE = "Color of the selected words";
+export const WORD_DOTS_TITLE = t("words.colorOfTheSelectedWords");
 
 /**
  * @description
  * What each dot is called
  */
 export const WORD_COLOR_TITLES: Readonly<Record<TWordColor, string>> = {
-  [EWordColor.OWN]: "The text's own color",
-  [EWordColor.RED]: "Red",
-  [EWordColor.GREEN]: "Green",
-  [EWordColor.BLUE]: "Blue",
-  [EWordColor.YELLOW]: "Yellow",
-  [EWordColor.PURPLE]: "Purple",
-  [EWordColor.WHITE]: "White",
-  [EWordColor.BLACK]: "Black",
+  [EWordColor.OWN]: t("words.theTextsOwnColor"),
+  [EWordColor.RED]: t("words.red"),
+  [EWordColor.GREEN]: t("words.green"),
+  [EWordColor.BLUE]: t("words.blue"),
+  [EWordColor.YELLOW]: t("words.yellow"),
+  [EWordColor.PURPLE]: t("words.purple"),
+  [EWordColor.WHITE]: t("words.white"),
+  [EWordColor.BLACK]: t("words.black"),
 };
 
 /**
@@ -42,33 +43,33 @@ export const WORD_COLOR_TITLES: Readonly<Record<TWordColor, string>> = {
  */
 export const LIGHTER_TITLES: Readonly<Record<TWordColor, string>> = {
   ...WORD_COLOR_TITLES,
-  [EWordColor.RED]: "Red, lighter with each click",
-  [EWordColor.GREEN]: "Green, lighter with each click",
-  [EWordColor.BLUE]: "Blue, lighter with each click",
-  [EWordColor.YELLOW]: "Yellow, lighter with each click",
-  [EWordColor.PURPLE]: "Purple, lighter with each click",
-  [EWordColor.WHITE]: "White, lighter with each click",
+  [EWordColor.RED]: t("words.redLighterWithEachClick"),
+  [EWordColor.GREEN]: t("words.greenLighterWithEachClick"),
+  [EWordColor.BLUE]: t("words.blueLighterWithEachClick"),
+  [EWordColor.YELLOW]: t("words.yellowLighterWithEachClick"),
+  [EWordColor.PURPLE]: t("words.purpleLighterWithEachClick"),
+  [EWordColor.WHITE]: t("words.whiteLighterWithEachClick"),
 };
 
 /**
  * @description
  * What the dot of the text's own color is called where the words cannot have that
  */
-export const NO_OWN_TITLE = "The text's own color, which the game has no way back to here";
+export const NO_OWN_TITLE = t("words.theTextsOwnColorWhichTheGame");
 
 /**
  * @description
  * What is said once the words have a color: first as it is, then where it was made lighter
  */
 export const GIVEN_WORDS: Readonly<Record<TWordColor, readonly [plain: string, lighter: string]>> = {
-  [EWordColor.OWN]: ["The words have the text's own color.", "The words have the text's own color."],
-  [EWordColor.RED]: ["The words are red.", "The words are a lighter red."],
-  [EWordColor.GREEN]: ["The words are green.", "The words are a lighter green."],
-  [EWordColor.BLUE]: ["The words are blue.", "The words are a lighter blue."],
-  [EWordColor.YELLOW]: ["The words are yellow.", "The words are a lighter yellow."],
-  [EWordColor.PURPLE]: ["The words are purple.", "The words are a lighter purple."],
-  [EWordColor.WHITE]: ["The words are white.", "The words are pure white."],
-  [EWordColor.BLACK]: ["The words are black.", "The words are black."],
+  [EWordColor.OWN]: [t("words.theWordsHaveTheTextsOwnColor"), t("words.theWordsHaveTheTextsOwnColor")],
+  [EWordColor.RED]: [t("words.theWordsAreRed"), t("words.theWordsAreALighterRed")],
+  [EWordColor.GREEN]: [t("words.theWordsAreGreen"), t("words.theWordsAreALighterGreen")],
+  [EWordColor.BLUE]: [t("words.theWordsAreBlue"), t("words.theWordsAreALighterBlue")],
+  [EWordColor.YELLOW]: [t("words.theWordsAreYellow"), t("words.theWordsAreALighterYellow")],
+  [EWordColor.PURPLE]: [t("words.theWordsArePurple"), t("words.theWordsAreALighterPurple")],
+  [EWordColor.WHITE]: [t("words.theWordsAreWhite"), t("words.theWordsArePureWhite")],
+  [EWordColor.BLACK]: [t("words.theWordsAreBlack"), t("words.theWordsAreBlack")],
 };
 
 /**
@@ -76,20 +77,20 @@ export const GIVEN_WORDS: Readonly<Record<TWordColor, readonly [plain: string, l
  * What is said of what comes after the words where it cannot have its color back, by the color it turns to: first as that is, then where it is a lighter one
  */
 export const REST_NOTES: Readonly<Record<Exclude<TWordColor, "own">, readonly [plain: string, lighter: string]>> = {
-  [EWordColor.RED]: ["The rest turns red: the game has no way back to this text's own color.", "The rest turns light red: the game has no way back to this text's own color."],
-  [EWordColor.GREEN]: ["The rest turns green: the game has no way back to this text's own color.", "The rest turns light green: the game has no way back to this text's own color."],
-  [EWordColor.BLUE]: ["The rest turns blue: the game has no way back to this text's own color.", "The rest turns light blue: the game has no way back to this text's own color."],
-  [EWordColor.YELLOW]: ["The rest turns yellow: the game has no way back to this text's own color.", "The rest turns light yellow: the game has no way back to this text's own color."],
-  [EWordColor.PURPLE]: ["The rest turns purple: the game has no way back to this text's own color.", "The rest turns light purple: the game has no way back to this text's own color."],
-  [EWordColor.WHITE]: ["The rest turns white: the game has no way back to this text's own color.", "The rest turns pure white: the game has no way back to this text's own color."],
-  [EWordColor.BLACK]: ["The rest turns black: the game has no way back to this text's own color.", "The rest turns black: the game has no way back to this text's own color."],
+  [EWordColor.RED]: [t("words.theRestTurnsRedTheGameHas"), t("words.theRestTurnsLightRedTheGame")],
+  [EWordColor.GREEN]: [t("words.theRestTurnsGreenTheGameHas"), t("words.theRestTurnsLightGreenTheGame")],
+  [EWordColor.BLUE]: [t("words.theRestTurnsBlueTheGameHas"), t("words.theRestTurnsLightBlueTheGame")],
+  [EWordColor.YELLOW]: [t("words.theRestTurnsYellowTheGameHas"), t("words.theRestTurnsLightYellowTheGame")],
+  [EWordColor.PURPLE]: [t("words.theRestTurnsPurpleTheGameHas"), t("words.theRestTurnsLightPurpleTheGame")],
+  [EWordColor.WHITE]: [t("words.theRestTurnsWhiteTheGameHas"), t("words.theRestTurnsPureWhiteTheGame")],
+  [EWordColor.BLACK]: [t("words.theRestTurnsBlackTheGameHas"), t("words.theRestTurnsBlackTheGameHas")],
 };
 
 /**
  * @description
  * What is said where a letter outside of the words can lose its shade with a dot, for the line it is on
  */
-export const STRAY_NOTE = "A word that starts a line can turn another shade: the game has not every one there.";
+export const STRAY_NOTE = t("words.aWordThatStartsALineCan");
 
 /**
  * @description

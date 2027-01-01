@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -23,8 +24,8 @@ const DIALOG = "[data-slot=dialog-content][data-open]:not([data-command-menu])";
  */
 export const findLayerCommand: ICommand = {
   id: ECommand.FIND_LAYER,
-  title: "Find a layer",
-  words: "search the layers, filter the layers, look for a TextDraw",
+  title: t("commands.findALayer"),
+  words: t("commands.searchTheLayersFilterTheLayersLook"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+f"],
   whileTyping: true,

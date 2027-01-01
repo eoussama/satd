@@ -110,7 +110,7 @@ describe("the editor section of the settings", () => {
   it("should have what lies behind a new project under its server", () => {
     mount();
 
-    expect(screen.getAllByRole("group").map(row => row.getAttribute("data-slot") === "setting-row" ? row.querySelector("span")?.textContent : null).filter(label => label !== null).slice(1, 4)).toEqual(["Target screen", "Server", "Background"]);
+    expect(screen.getAllByRole("group").map(row => row.getAttribute("data-slot") === "setting-row" ? row.querySelector("span")?.textContent : null).filter(label => label !== null).slice(2, 5)).toEqual(["Target screen", "Server", "Background"]);
   });
 
   it("should set the scope a new TextDraw starts with", () => {

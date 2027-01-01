@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
 
-import { CACHE_PREFIX, HELD_MESSAGE, PICTURE_CACHE, SERVE_MESSAGE, TAKE_OVER_MESSAGE, WORKER_FILE } from "../src/core/consts/worker.const.ts";
+import { DEFAULT_LANGUAGE } from "@satd/language";
+import { CACHE_PREFIX, HELD_MESSAGE, PICTURE_CACHE, SERVE_MESSAGE, TAKE_OVER_MESSAGE, TEXTS_FILE, WORKER_FILE } from "../src/core/consts/worker.const.ts";
 
 
 
@@ -27,6 +28,20 @@ const UNKEPT_FILES: ReadonlyArray<string> = [WORKER_FILE, "robots.txt", "social.
  * The small ones they are picked by are kept with everything else.
  */
 const LATER_FILES = /^backgrounds\/[^/]+\.webp$/;
+
+/**
+ * @description
+ * Tell whether a file of a build is kept once it was asked for, and not before: a picture of San Andreas, and what the editor says in a language.
+ * English is kept with everything else, which the editor speaks where another language is not there.
+ *
+ * @param file - The file, relative to the root of the build
+ * @returns True if it is, false otherwise
+ */
+function isLater(file: string): boolean {
+  const [, language = DEFAULT_LANGUAGE] = TEXTS_FILE.exec(file) ?? [];
+
+  return LATER_FILES.test(file) || language !== DEFAULT_LANGUAGE;
+}
 
 /**
  * @description
@@ -63,8 +78,8 @@ const VERSION_LENGTH = 12;
  *   The browser holds a new version back only for the windows a worker serves.
  * - It answers a GET for a file of the build with what it kept, whether there is a network or not, the page included.
  *   Every other request is left alone, one for a part of a file among them.
- * - The pictures of San Andreas are the one thing that is kept later: each once it was asked for, in a cache that stays from one version
- *   to the next, under what tells it from another picture of its name. So one that was picked shows without a network from then on.
+ * - The pictures of San Andreas and the languages but English are what is kept later: each once it was asked for, in a cache that stays from one version
+ *   to the next, under what tells it from another picture of its name. So one that was picked shows without a network from then on, and a language that was spoken is there in the next version as well.
  *   A file the browser lost, or cannot read back, is asked of the server as if there were no worker.
  *
  * @param files - The files of the build, each relative to its root, with forward slashes
@@ -90,12 +105,26 @@ const LATER = new Map(Object.entries(${JSON.stringify(later)}).map(([file, hash]
 // The address a file is asked for and kept under. One that can be another file in another build has the version after it.
 const toKey = url => url.startsWith(NAMED) ? url : url + VERSION;
 
+// What a language is told by in the name of its file, which is another one in every build that says something else.
+const toLanguage = url => url.startsWith(NAMED) ? url.slice(NAMED.length).replace(/-[\\w-]{8}\\.js.*$/, "") : undefined;
+
+// The languages that were spoken before this version are kept in this one too, before anybody asks: the editor may open next with no network.
+// It opens in English where one of them cannot be had now, and that stops nothing.
+const keepLanguages = async () => {
+  const known = await caches.has(PICTURES) ? await (await caches.open(PICTURES)).keys() : [];
+  const spoken = new Set(known.map(request => toLanguage(request.url)).filter(Boolean));
+  const pictures = spoken.size === 0 ? undefined : await caches.open(PICTURES);
+
+  await Promise.all([...LATER].filter(([url]) => spoken.has(toLanguage(url))).map(([, key]) => pictures.add(key)));
+};
+
 // Every file of the build is kept before the worker counts as installed. One that can be another file in another build
 // is asked of the server anew: what the browser has of it, or a cache on the way to the server, may be of another build.
 // One that is named after what it holds is the same wherever it comes from, and is not fetched again when the browser has it.
 // One that is missing fails them all. The worker then waits: it does not take the place of one that serves a window that is open.
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...KEPT].map(url => new Request(toKey(url), { cache: url.startsWith(NAMED) ? "default" : "reload" })))));
+  event.waitUntil(keepLanguages().catch(() => undefined));
 });
 
 // A window that no worker serves asks to be served by this one, which is there already.
@@ -243,10 +272,10 @@ export async function hashFiles(root: string, files: ReadonlyArray<string>): Pro
 export async function writeServiceWorker(root: string): Promise<string> {
   const files = await listFiles(root);
   const version = await hashFiles(root, files);
-  const pictures = files.filter(file => LATER_FILES.test(file));
+  const pictures = files.filter(isLater);
   const later = Object.fromEntries(await Promise.all(pictures.map(async file => [file, await hashFiles(root, [file])] as const)));
 
-  await writeFile(join(root, WORKER_FILE), createServiceWorker(files.filter(file => !LATER_FILES.test(file)), version, later));
+  await writeFile(join(root, WORKER_FILE), createServiceWorker(files.filter(file => !isLater(file)), version, later));
 
   return version;
 }

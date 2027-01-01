@@ -7,6 +7,7 @@ import { indentLess, indentMore } from "@codemirror/commands";
 import { codeFolding, foldGutter, indentOnInput, indentUnit } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
+import { t } from "@satd/language";
 import { createBraces } from "./brace.helper.ts";
 import { createColors } from "./colors.helper.ts";
 import { closeComments } from "./comment.helper.ts";
@@ -65,7 +66,7 @@ function createFoldMark(isOpen: boolean): HTMLElement {
   const mark = document.createElement("span");
 
   mark.className = isOpen ? "cm-fold-mark" : "cm-fold-mark cm-fold-mark-closed";
-  mark.title = isOpen ? "Fold" : "Unfold";
+  mark.title = isOpen ? t("sheet.fold") : t("sheet.unfold");
 
   return mark;
 }

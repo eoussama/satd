@@ -5,6 +5,7 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 import type { TShared } from "../../../core/properties/mixed.helper.ts";
 import type { IColorInputProps } from "../../../core/types/props/color-input.props.type.ts";
 
+import { t } from "@satd/language";
 import { formatHexColor, isSameNamed } from "@satd/model";
 import { useId, useRef, useState } from "react";
 import { readColor } from "../../../core/color/color.helper.ts";
@@ -48,13 +49,13 @@ interface IDraft {
  * @description
  * What is said of something typed that is no color
  */
-const NO_COLOR = "That is not a color. Write one as 0xRRGGBBAA or #RRGGBB.";
+const NO_COLOR = t("generic.thatIsNotAColorWriteOne");
 
 /**
  * @description
  * What is said of it where it could have been the name of one as well
  */
-const NO_NAME = "That is no color and no name in a palette. Write one as 0xRRGGBBAA or #RRGGBB.";
+const NO_NAME = t("generic.thatIsNoColorAndNoName");
 
 /**
  * @description
@@ -185,7 +186,7 @@ function ColorInput(props: IColorInputProps): JSX.Element {
         autoComplete="off"
         data-settled={typed === null ? "" : undefined}
         value={typed ?? shown}
-        placeholder={mixed ? "Mixed" : undefined}
+        placeholder={mixed ? t("generic.colorInput.mixed") : undefined}
         data-first-focus={isFirst ? "" : undefined}
         className="h-6 px-2 text-xs text-ellipsis tabular-nums"
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}

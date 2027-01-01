@@ -1,5 +1,7 @@
+import type { ISpoken } from "@satd/language";
 import type { TGameRequest } from "../types/game-channel.type.ts";
 
+import { speak } from "@satd/language";
 import { serveGame } from "./server.helper.ts";
 import { createGameService } from "./service.helper.ts";
 
@@ -13,4 +15,11 @@ import { createGameService } from "./service.helper.ts";
 
 const serve = serveGame(createGameService(), message => globalThis.postMessage(message));
 
-globalThis.addEventListener("message", (event: MessageEvent<TGameRequest>) => void serve(event.data));
+globalThis.addEventListener("message", ({ data }: MessageEvent<ISpoken | TGameRequest>) => {
+  if ("texts" in data) {
+    speak(data);
+  }
+  else {
+    void serve(data);
+  }
+});

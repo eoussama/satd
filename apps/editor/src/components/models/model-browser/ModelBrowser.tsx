@@ -3,6 +3,7 @@ import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 
 import type { IModelBrowserProps } from "../../../core/types/props/model-browser.props.type.ts";
 
+import { formatWhole, t } from "@satd/language";
 import { Boxes, Search, X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
@@ -36,7 +37,7 @@ import ModelGrid from "../model-grid/ModelGrid.tsx";
  * @returns The number as text, such as "14,017"
  */
 function formatCount(count: number): string {
-  return count.toLocaleString("en-US");
+  return formatWhole(count);
 }
 
 /**
@@ -176,7 +177,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Clear the search"
+                  aria-label={t("models.clearTheSearch")}
                   className="absolute right-2.5"
                   onClick={() => {
                     search("");
@@ -188,7 +189,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
               <X className="size-3.5" />
             </TooltipTrigger>
 
-            <TooltipContent>Clear the search</TooltipContent>
+            <TooltipContent>{t("models.clearTheSearch")}</TooltipContent>
           </Tooltip>
         )}
       </div>
@@ -197,8 +198,8 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
         <div role="status" className="flex shrink-0 items-center justify-between gap-3 border-b bg-panel px-3 py-1.5 text-xs text-pretty text-muted-foreground">
           <span>
             {reach === EArchiveReach.UNREAD
-              ? "Your folder was read before the editor could show models."
-              : "Your game folder is out of reach. Models that are not kept show no picture."}
+              ? t("models.yourFolderWasReadBeforeTheEditor")
+              : t("models.yourGameFolderIsOutOfReach")}
           </span>
 
           <FolderButton />
@@ -207,7 +208,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
 
       <div className="flex min-h-0 flex-1 in-data-[slot=tool-picker]:min-h-72 @max-[37rem]:flex-col max-sm:in-data-[slot=dialog-content]:h-96 max-sm:in-data-[slot=dialog-content]:flex-none">
         <div className="flex w-44 shrink-0 flex-col border-r bg-panel @max-[37rem]:h-36 @max-[37rem]:w-full @max-[37rem]:border-r-0 @max-[37rem]:border-b">
-          <nav aria-label="Kinds of model" className="flex min-h-0 flex-1 scroll-p-2 flex-col gap-0.5 overflow-y-auto p-2">
+          <nav aria-label={t("models.kindsOfModel")} className="flex min-h-0 flex-1 scroll-p-2 flex-col gap-0.5 overflow-y-auto p-2">
             {found.map(shelf => (
               <button
                 key={shelf.id}
@@ -231,7 +232,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
             <div className="shrink-0 border-t p-2">
               <Button variant="outline" size="sm" className="w-full" onClick={onCustoms}>
                 <Boxes className="size-3.5" />
-                Custom models
+                {t("models.modelBrowser.customModels")}
               </Button>
             </div>
           )}
@@ -240,16 +241,16 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
         {active === undefined
           ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center text-xs text-muted-foreground">
-                <p>{number === null ? "No model matches." : `Nothing names model ${number}.`}</p>
-                {number !== null && <Button variant="outline" size="sm" onClick={() => onPick(number)}>{`Use ${number} all the same`}</Button>}
+                <p>{number === null ? t("models.noModelMatches") : t("models.nothingNamesModelNumber", { number })}</p>
+                {number !== null && <Button variant="outline" size="sm" onClick={() => onPick(number)}>{t("models.useNumberAllTheSame", { number })}</Button>}
               </div>
             )
           : <ModelGrid key={active.id} title={active.title} models={active.models} value={value} onPick={onPick} onHold={onHold} />}
       </div>
 
       <p className="flex h-7 shrink-0 items-center justify-between gap-3 border-t px-3 text-[0.6875rem] text-muted-foreground">
-        <span aria-live="polite">{active === undefined ? <span className="sr-only">No model matches</span> : `${active.title}: ${formatCount(active.models.length)}`}</span>
-        <span>Any other number can be typed</span>
+        <span aria-live="polite">{active === undefined ? <span className="sr-only">{t("models.noModelMatches2")}</span> : `${active.title}: ${formatCount(active.models.length)}`}</span>
+        <span>{t("models.anyOtherNumberCanBeTyped")}</span>
       </p>
     </div>
   );

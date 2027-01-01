@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { TCommand } from "../../../core/enums/command.enum.ts";
 import type { TTheme } from "../../../core/enums/theme.enum.ts";
 
+import { t } from "@satd/language";
 import { SunMoon } from "lucide-react";
 import { THEME_OPTIONS } from "../../../core/consts/setting-options.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -37,7 +38,7 @@ function ThemeMenu(): JSX.Element {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         <SunMoon />
-        Theme
+        {t("layout.themeMenu.theme")}
       </DropdownMenuSubTrigger>
 
       <DropdownMenuSubContent>

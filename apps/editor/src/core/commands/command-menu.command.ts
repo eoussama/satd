@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { toggleMenu } from "../command-menu/toggle.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
@@ -16,8 +17,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const commandMenuCommand: ICommand = {
   id: ECommand.COMMAND_MENU,
-  title: "Command menu",
-  words: "command palette, search, find",
+  title: t("commands.commandMenu.commandMenu"),
+  words: t("commands.commandPaletteSearchFind"),
   group: ECommandGroup.FILE,
   shortcuts: ["mod+k"],
   whileTyping: true,

@@ -5,6 +5,7 @@ import type { IColorFollowing, IFreshColor, IPaletteStep, TPaletteMaker, TPalett
 
 import { invariant } from "@eoussama/core";
 import { toDerivedId } from "@satd/dsl";
+import { t } from "@satd/language";
 import { findFreeColorName, isColorName, MAX_NAME_LENGTH, tidyColorName, toNamedColor, withPaletteColor } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { PALETTES_PART } from "../consts/part.const.ts";
@@ -22,19 +23,19 @@ import { nameColor } from "./look.helper.ts";
  * @description
  * What the step is called that makes a color, with the name it is given right after that
  */
-const ADD_LABEL = "Add color";
+const ADD_LABEL = t("palette.add.addColor");
 
 /**
  * @description
  * What the first palette is called, until somebody gives it a name. One that is there already has it counted on.
  */
-export const PALETTE_NAME = "Palette 1";
+export const PALETTE_NAME = t("palette.add.palette1");
 
 /**
  * @description
  * What is said of a name that no color can have
  */
-const NAME_RULE = `A name has letters, digits and _, starts with a letter or _, and is ${MAX_NAME_LENGTH} characters long at most.`;
+const NAME_RULE = t("palette.aNameHasLettersDigitsAndStarts", { maxNameLength: MAX_NAME_LENGTH });
 
 /**
  * @description
@@ -130,7 +131,7 @@ export function checkColorName(palette: IPalette, id: string, text: string): TNu
     return NAME_RULE;
   }
 
-  return palette.colors.some(color => color.id !== id && color.name.toLowerCase() === name.toLowerCase()) ? `The name ${name} is taken in ${palette.name}.` : null;
+  return palette.colors.some(color => color.id !== id && color.name.toLowerCase() === name.toLowerCase()) ? t("palette.theNameNameIsTakenInName2", { name, name2: palette.name }) : null;
 }
 
 /**

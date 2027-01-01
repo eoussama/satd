@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ITextDrawSectionProps } from "../../../core/types/props/textdraw-section.props.type.ts";
 
+import { t } from "@satd/language";
 import { isTextFont } from "@satd/model";
 import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
 import { getSharedTextSizeMeaning, nameTextSize } from "../../../core/properties/meaning.helper.ts";
@@ -36,14 +37,14 @@ function PlaceSection(props: ITextDrawSectionProps): JSX.Element {
   const y = <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.sizeY} label={isPicture ? "H" : undefined} title={nameTextSize(size.y.label, "Y")} hint={size.y.hint} />;
 
   return (
-    <PropertySection title="Place">
-      <PropertyRow label="Position">
+    <PropertySection title={t("properties.placeSection.place")}>
+      <PropertyRow label={t("properties.placeSection.position")}>
         {hasFrame ? <FrameProperty part="x" /> : <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.positionX} />}
         {hasFrame ? <FrameProperty part="y" /> : <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.positionY} />}
       </PropertyRow>
 
       {hasFrame && (
-        <PropertyRow label="Size">
+        <PropertyRow label={t("properties.placeSection.size")}>
           <FrameProperty part="width" />
           <FrameProperty part="height" />
         </PropertyRow>
@@ -53,7 +54,7 @@ function PlaceSection(props: ITextDrawSectionProps): JSX.Element {
 
       {!isWhole && (isPicture || isUnlike
         ? (
-            <PropertyRow label={!isPicture ? "Text size" : hasFrame ? "Size of each" : "Size"}>
+            <PropertyRow label={!isPicture ? t("properties.placeSection.textSize") : hasFrame ? t("properties.sizeOfEach") : t("properties.placeSection.size")}>
               {x}
               {y}
             </PropertyRow>

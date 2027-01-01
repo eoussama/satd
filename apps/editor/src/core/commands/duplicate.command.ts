@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { duplicateTextDraws } from "../document/document.helper.ts";
 import { findFreeOffset } from "../document/place.helper.ts";
@@ -19,8 +20,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const duplicateCommand: ICommand = {
   id: ECommand.DUPLICATE,
-  title: "Duplicate",
-  words: "copy, clone, duplicate again, repeat",
+  title: t("commands.duplicate.duplicate"),
+  words: t("commands.copyCloneDuplicateAgainRepeat"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+d"],
   whileTyping: false,
@@ -38,7 +39,7 @@ export const duplicateCommand: ICommand = {
     const made = new Set(copies);
 
     copyTraces(document.textdraws.filter(textdraw => made.has(textdraw.id)), sources);
-    change("Duplicate", () => document, null, copies, groups);
+    change(t("commands.duplicate.duplicate"), () => document, null, copies, groups);
     noteCopies(textdraws, duplication, repeated === null ? offset : null);
   },
 };

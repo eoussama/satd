@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IPaletteLineProps } from "../../../core/types/props/palette-line.props.type.ts";
 
+import { t } from "@satd/language";
 import { findPaletteColor } from "@satd/model";
 import { Pencil, Unlink } from "lucide-react";
 import { writeAlone } from "../../../core/palette/name.helper.ts";
@@ -30,15 +31,15 @@ function PaletteLine(props: IPaletteLineProps): JSX.Element {
     return (
       <div data-slot="palette-line" className="flex h-6 items-center gap-1.5 text-xs text-muted-foreground">
         <ColorDot color={color} className="rounded-sm" />
-        {color === null ? "Mixed" : "Not from a palette"}
+        {color === null ? t("palettes.paletteLine.mixed") : t("palettes.notFromAPalette")}
       </div>
     );
   }
 
   const name = writeAlone(followed.name, named);
   const isNaming = fresh?.palette === palette.id && fresh.color === followed.id;
-  const change = `Change ${followed.name} wherever it is used`;
-  const letGo = `Let go of ${followed.name}, and keep the color`;
+  const change = t("palettes.changeNameWhereverItIsUsed", { name: followed.name });
+  const letGo = t("palettes.letGoOfNameAndKeepThe", { name: followed.name });
 
   return (
     <div data-slot="palette-line" className="flex h-6 items-center gap-1.5 text-xs">

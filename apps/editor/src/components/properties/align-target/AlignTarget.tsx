@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { TAlignTarget } from "../../../core/enums/align-target.enum.ts";
 import type { ISelectOption } from "../../../core/types/props/select-property.props.type.ts";
 
+import { t } from "@satd/language";
 import { countArranged } from "../../../core/commands/arrange.helper.ts";
 import { runCommand } from "../../../core/commands/command.helper.ts";
 import { EAlignTarget } from "../../../core/enums/align-target.enum.ts";
@@ -18,8 +19,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
  * What the selected TextDraws can be aligned and spread against, each as it ends the sentence "to each other"
  */
 const OPTIONS: ReadonlyArray<ISelectOption<TAlignTarget>> = [
-  { value: EAlignTarget.SELECTION, label: "to each other" },
-  { value: EAlignTarget.SCREEN, label: "to the screen" },
+  { value: EAlignTarget.SELECTION, label: t("properties.toEachOther") },
+  { value: EAlignTarget.SCREEN, label: t("properties.toTheScreen") },
 ];
 
 /**
@@ -48,7 +49,7 @@ function AlignTarget(): JSX.Element {
         }
       }}
     >
-      <SelectTrigger aria-label="Align and space out" className="w-auto border-transparent bg-transparent pr-0.5 pl-1.5 hover:border-transparent hover:bg-muted">
+      <SelectTrigger aria-label={t("properties.alignAndSpaceOut")} className="w-auto border-transparent bg-transparent pr-0.5 pl-1.5 hover:border-transparent hover:bg-muted">
         <SelectValue />
       </SelectTrigger>
 

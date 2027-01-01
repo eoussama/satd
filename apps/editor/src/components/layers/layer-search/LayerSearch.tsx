@@ -2,6 +2,7 @@ import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 
 import type { ILayerSearchProps } from "../../../core/types/props/layer-search.props.type.ts";
 
+import { t } from "@satd/language";
 import { Search, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { leaveField } from "../../../core/utils/focus.ts";
@@ -79,8 +80,8 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
       <Input
         ref={ref}
         type="search"
-        aria-label="Find a layer"
-        placeholder="Find a layer"
+        aria-label={t("layers.findALayer")}
+        placeholder={t("layers.findALayer")}
         spellCheck={false}
         autoComplete="off"
         autoCorrect="off"
@@ -91,7 +92,7 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
         onKeyDown={onKeyDown}
       />
 
-      <p aria-live="polite" className="sr-only">{found === null ? "" : found === 0 ? "No layer is found" : `${found} ${found === 1 ? "layer is" : "layers are"} found`}</p>
+      <p aria-live="polite" className="sr-only">{found === null ? "" : found === 0 ? t("layers.noLayerIsFound") : t("layers.countLayersAreFound", { count: found })}</p>
 
       {search !== "" && (
         <>
@@ -103,7 +104,7 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Clear the search"
+                  aria-label={t("layers.clearTheSearch")}
                   className="absolute right-3.5"
                   onClick={() => {
                     onSearch("");
@@ -115,7 +116,7 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
               <X className="size-3.5" />
             </TooltipTrigger>
 
-            <TooltipContent align="end">Clear the search</TooltipContent>
+            <TooltipContent align="end">{t("layers.clearTheSearch")}</TooltipContent>
           </Tooltip>
         </>
       )}

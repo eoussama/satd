@@ -7,6 +7,7 @@ import type { IProjectRecord, IProjectSummary } from "../types/storage.type.ts";
 import type { ITab, ITabRecord } from "../types/tab.type.ts";
 import type { IFileTie } from "../types/tie.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
@@ -232,14 +233,14 @@ export async function readKept(id: string, name: string, given: TNullable<IFileT
   const [, tie] = given === null ? await readTie(id) : [null, given];
 
   if (error !== null) {
-    notify(`${name} could not be opened. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(t("project.nameCouldNotBeOpenedMessage", { name, message: error.message }), { tone: EToastTone.ERROR });
 
     return [error, null];
   }
 
   if (kept === null) {
     useProjectStore.getState().forget(id);
-    notify(`${name} could not be opened. This browser no longer keeps it.`, { tone: EToastTone.ERROR });
+    notify(t("project.nameCouldNotBeOpenedThisBrowser", { name }), { tone: EToastTone.ERROR });
 
     return [null, null];
   }
@@ -298,7 +299,7 @@ async function recover(record: IProjectRecord): Promise<boolean> {
   if (error === null) {
     await copyPicture(record.id, id);
     tellWindows({ kind: EWindowMessage.KEPT, summary });
-    notify(`The last changes to ${record.name} in a window that was closed were not in the ${kind}, which another window had gone on with. They are kept as a ${kind} of their own, ${name}.`, { tone: EToastTone.ERROR });
+    notify(t(kind === "prefab" ? "project.theLastChangesToThePrefab" : "project.theLastChangesToTheProject", { name: record.name, copy: name }), { tone: EToastTone.ERROR });
   }
 
   return error === null;

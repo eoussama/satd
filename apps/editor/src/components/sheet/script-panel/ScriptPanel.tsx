@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { TARGET_CHOICES } from "../../../core/consts/target.const.ts";
 import { EReach } from "../../../core/enums/reach.enum.ts";
 import { ESheetTab } from "../../../core/enums/sheet-tab.enum.ts";
@@ -33,7 +34,7 @@ function ScriptPanel(): JSX.Element {
     <>
       <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b px-3">
         <ToggleGroup
-          aria-label="Server"
+          aria-label={t("sheet.scriptPanel.server")}
           value={[target]}
           onValueChange={(pressed: Array<string>) => {
             const picked = TARGET_CHOICES.find(choice => choice.value === pressed[0]);
@@ -65,11 +66,11 @@ function ScriptPanel(): JSX.Element {
               />
             )}
           >
-            Selected only
+            {t("sheet.scriptPanel.selectedOnly")}
           </TooltipTrigger>
 
           <TooltipContent align="end">
-            {isPart && !isPicked ? "Nothing is selected, so all of the document shows" : "Only what is selected, in the order of the document"}
+            {isPart && !isPicked ? t("sheet.nothingIsSelectedSoAllOfThe") : t("sheet.onlyWhatIsSelectedInTheOrder")}
           </TooltipContent>
         </Tooltip>
       </div>

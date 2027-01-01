@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { TArrangeCommand } from "../../../core/consts/arrange.const.ts";
 import type { IEditItemsProps } from "../../../core/types/props/edit-items.props.type.ts";
 
+import { t } from "@satd/language";
 import { EScope } from "@satd/model";
 import { ClipboardPaste, Component, Copy, CopyPlus, CornerDownRight, Eye, EyeOff, Globe, Grid2x2Plus, Group, Layers, Lock, LockOpen, PencilLine, RefreshCw, Scissors, SquareArrowOutUpRight, TextCursor, Trash2, Undo2, Ungroup, Unlink, User } from "lucide-react";
 import { useSyncExternalStore } from "react";
@@ -11,7 +12,7 @@ import { getNextScope } from "../../../core/commands/toggle-scope.command.ts";
 import { ALIGN_IDS, DISTRIBUTE_IDS, FLIP_IDS, ORDER_IDS } from "../../../core/consts/arrange.const.ts";
 import { ASK_TITLES } from "../../../core/consts/ask.const.ts";
 import { REPEAT_TITLE } from "../../../core/consts/repeat.const.ts";
-import { SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
+import { SCOPE_ACTIONS } from "../../../core/consts/scope.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
@@ -177,7 +178,7 @@ function EditItems(props: IEditItemsProps): JSX.Element {
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <Layers />
-          Order
+          {t("generic.editItems.order")}
         </DropdownMenuSubTrigger>
 
         <DropdownMenuSubContent>
@@ -188,7 +189,7 @@ function EditItems(props: IEditItemsProps): JSX.Element {
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <ArrangeIcon command={ECommand.ALIGN_LEFT} />
-          Align
+          {t("generic.editItems.align")}
         </DropdownMenuSubTrigger>
 
         <DropdownMenuSubContent>
@@ -203,7 +204,7 @@ function EditItems(props: IEditItemsProps): JSX.Element {
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <ArrangeIcon command={ECommand.FLIP_HORIZONTALLY} />
-          Mirror
+          {t("generic.editItems.mirror")}
         </DropdownMenuSubTrigger>
 
         <DropdownMenuSubContent>
@@ -213,15 +214,15 @@ function EditItems(props: IEditItemsProps): JSX.Element {
 
       <DropdownMenuSeparator />
 
-      <CommandMenuItem command={ECommand.TOGGLE_SCOPE} label={`Make ${SCOPE_TITLES[scope].toLowerCase()}`}>
+      <CommandMenuItem command={ECommand.TOGGLE_SCOPE} label={SCOPE_ACTIONS[scope]}>
         {scope === EScope.PLAYER ? <User /> : <Globe />}
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.TOGGLE_HIDDEN} label={hidden ? "Show" : "Hide"}>
+      <CommandMenuItem command={ECommand.TOGGLE_HIDDEN} label={hidden ? t("generic.editItems.show") : t("generic.editItems.hide")}>
         {hidden ? <Eye /> : <EyeOff />}
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.TOGGLE_LOCKED} label={locked ? "Unlock" : "Lock"}>
+      <CommandMenuItem command={ECommand.TOGGLE_LOCKED} label={locked ? t("generic.editItems.unlock") : t("generic.editItems.lock")}>
         {locked ? <LockOpen /> : <Lock />}
       </CommandMenuItem>
     </>

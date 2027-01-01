@@ -4,6 +4,7 @@ import type { ICatalogModel, TModelGroup } from "@satd/catalog";
 import type { IModelShelf } from "../types/model.type.ts";
 
 import { COMPONENTS, EModelGroup, EVehicleCategory, findCatalogModel, NAMED_OBJECTS, SAMP_OBJECTS, searchModels, SKINS, VEHICLES, WEAPONS } from "@satd/catalog";
+import { t } from "@satd/language";
 import { ALL_SHELF, CUSTOM_SHELF, MAP_SHELF, VEHICLE_TITLES } from "../consts/shelf.const.ts";
 import { isObjectNumber } from "./number.helper.ts";
 
@@ -15,18 +16,18 @@ import { isObjectNumber } from "./number.helper.ts";
  * the skins, the weapons, the objects SA-MP adds, the parts of vehicles, and the objects of the game that have a name
  */
 const CATALOG_SHELVES: ReadonlyArray<IModelShelf> = [
-  { id: EModelGroup.VEHICLE, title: "Vehicles", isPart: false, models: VEHICLES },
+  { id: EModelGroup.VEHICLE, title: t("model.shelf.vehicles"), isPart: false, models: VEHICLES },
   ...Object.values(EVehicleCategory).map(category => ({
     id: `${EModelGroup.VEHICLE}-${category}`,
     title: VEHICLE_TITLES[category],
     isPart: true,
     models: VEHICLES.filter(vehicle => vehicle.category === category),
   })),
-  { id: EModelGroup.SKIN, title: "Skins", isPart: false, models: SKINS },
-  { id: EModelGroup.WEAPON, title: "Weapons", isPart: false, models: WEAPONS },
-  { id: EModelGroup.SAMP_OBJECT, title: "SA-MP objects", isPart: false, models: SAMP_OBJECTS },
-  { id: EModelGroup.COMPONENT, title: "Vehicle parts", isPart: false, models: COMPONENTS },
-  { id: EModelGroup.OBJECT, title: "Pickups", isPart: false, models: NAMED_OBJECTS },
+  { id: EModelGroup.SKIN, title: t("model.shelf.skins"), isPart: false, models: SKINS },
+  { id: EModelGroup.WEAPON, title: t("model.shelf.weapons"), isPart: false, models: WEAPONS },
+  { id: EModelGroup.SAMP_OBJECT, title: t("model.shelf.saMpObjects"), isPart: false, models: SAMP_OBJECTS },
+  { id: EModelGroup.COMPONENT, title: t("model.shelf.vehicleParts"), isPart: false, models: COMPONENTS },
+  { id: EModelGroup.OBJECT, title: t("model.shelf.pickups"), isPart: false, models: NAMED_OBJECTS },
 ];
 
 /**
@@ -47,12 +48,12 @@ export function buildShelves(names: ReadonlyMap<number, string>, customs: Readon
     .map(([id, name]): ICatalogModel => ({ id, name, modelName: name, aliases: [], group }))
     .sort((first, second) => first.id - second.id);
   const shelves = [
-    { id: CUSTOM_SHELF, title: "Custom models", isPart: false, models: customs },
+    { id: CUSTOM_SHELF, title: t("model.shelf.customModels"), isPart: false, models: customs },
     ...CATALOG_SHELVES,
-    { id: MAP_SHELF, title: "Map objects", isPart: false, models: objects },
+    { id: MAP_SHELF, title: t("model.shelf.mapObjects"), isPart: false, models: objects },
   ].filter(shelf => shelf.models.length > 0 && (only === null || only.includes(shelf.id)));
 
-  return [{ id: ALL_SHELF, title: "All models", isPart: false, models: shelves.filter(shelf => !shelf.isPart).flatMap(shelf => shelf.models) }, ...shelves];
+  return [{ id: ALL_SHELF, title: t("model.shelf.allModels"), isPart: false, models: shelves.filter(shelf => !shelf.isPart).flatMap(shelf => shelf.models) }, ...shelves];
 }
 
 /**

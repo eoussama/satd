@@ -1,15 +1,19 @@
+import { t } from "@satd/language";
+
+
+
 /**
  * @description
  * What went wrong with a file, by the name the browser gives the error. What it says itself is written for who writes the page.
  */
 const REASONS: ReadonlyMap<string, string> = new Map([
-  ["NotFoundError", "It was moved, renamed or deleted."],
-  ["NotReadableError", "Another program may have it open, or this browser may not read it."],
-  ["InvalidStateError", "It was changed while it was read. Try again."],
-  ["NoModificationAllowedError", "Another program has it open, or it cannot be written to."],
-  ["NotAllowedError", "The browser did not let SATD use it."],
-  ["SecurityError", "The browser did not let SATD use it."],
-  ["QuotaExceededError", "There is no room left on the disk."],
+  ["NotFoundError", t("file.itWasMovedRenamedOrDeleted")],
+  ["NotReadableError", t("file.anotherProgramMayHaveItOpenOr")],
+  ["InvalidStateError", t("file.itWasChangedWhileItWasRead")],
+  ["NoModificationAllowedError", t("file.anotherProgramHasItOpenOrIt")],
+  ["NotAllowedError", t("file.theBrowserDidNotLetSatdUse")],
+  ["SecurityError", t("file.theBrowserDidNotLetSatdUse")],
+  ["QuotaExceededError", t("file.thereIsNoRoomLeftOnThe")],
 ]);
 
 /**

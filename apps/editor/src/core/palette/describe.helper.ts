@@ -2,6 +2,8 @@ import type { IPalette } from "@satd/model";
 
 import type { IPaletteChange } from "../types/palette.type.ts";
 
+import { t } from "@satd/language";
+
 
 
 /**
@@ -17,10 +19,10 @@ function describeColors(before: IPalette, after: IPalette): ReadonlyArray<string
   const changed = before.colors.flatMap((color) => {
     const now = after.colors.find(({ id }) => id === color.id);
 
-    return now === undefined || (now.name === color.name && now.color === color.color) ? [] : [`${now.color === color.color ? "Rename" : "Change"} ${color.name}`];
+    return now === undefined || (now.name === color.name && now.color === color.color) ? [] : [t(now.color === color.color ? "palette.renameName" : "palette.changeName", { name: color.name })];
   });
 
-  return [...changed, ...gone.map(({ name }) => `Delete ${name}`), ...added.map(() => "Add color")];
+  return [...changed, ...gone.map(({ name }) => t("palette.deleteName", { name })), ...added.map(() => t("palette.describe.addColor"))];
 }
 
 /**
@@ -34,20 +36,20 @@ export function describePaletteStep(changes: ReadonlyArray<IPaletteChange>): str
   const [change, ...others] = changes;
 
   if (change === undefined || others.length > 0) {
-    return "Change palettes";
+    return t("palette.describe.changePalettes");
   }
 
   const { after, before } = change;
 
   if (before === null || after === null) {
-    return `${before === null ? "Add" : "Delete"} ${(before ?? after)?.name ?? ""}`;
+    return t(before === null ? "palette.addName" : "palette.deleteName", { name: (before ?? after)?.name ?? "" });
   }
 
   const [color, ...more] = describeColors(before, after);
 
   if (before.name !== after.name && color === undefined) {
-    return `Rename ${before.name}`;
+    return t("palette.renameName", { name: before.name });
   }
 
-  return before.name === after.name && color !== undefined && more.length === 0 ? color : `Change ${before.name}`;
+  return before.name === after.name && color !== undefined && more.length === 0 ? color : t("palette.changeName", { name: before.name });
 }

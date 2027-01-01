@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useViewStore } from "../../state/view.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -13,8 +14,8 @@ import { EViewOption } from "../enums/view-option.enum.ts";
  */
 export const toggleGridCommand: ICommand = {
   id: ECommand.TOGGLE_GRID,
-  title: "Grid",
-  words: "show, hide, lines",
+  title: t("commands.toggleGrid.grid"),
+  words: t("commands.showHideLines"),
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+'"],
   whileTyping: false,

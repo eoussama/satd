@@ -3,6 +3,7 @@ import type { IDocument, IPalette } from "@satd/model";
 
 import type { IPaletteChange, IPaletteDrag, IPaletteStep, TPaletteMaker } from "../types/palette.type.ts";
 
+import { t } from "@satd/language";
 import { bringPalettes, isSamePalette, withPalette } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
@@ -31,7 +32,7 @@ import { notePaletteStep } from "./step.helper.ts";
  * @description
  * What a palette that has no name is called after, which makes Palette 1 of the first one
  */
-const NAMELESS = "Palette 0";
+const NAMELESS = t("palette.change.palette0");
 
 /**
  * @description
@@ -223,10 +224,10 @@ export function takePalettes(palettes: ReadonlyArray<IPalette>): void {
   }
 
   if (added.length === 0) {
-    notify(others.length === 0 ? `This browser has ${first.name} already.` : "This browser has these palettes already.");
+    notify(others.length === 0 ? t("palette.thisBrowserHasNameAlready", { name: first.name }) : t("palette.thisBrowserHasThesePalettesAlready"));
   }
   else {
-    notify(others.length === 0 ? `Added ${first.name} to the palettes of this browser.` : `Added ${added.length} palettes to this browser.`);
+    notify(others.length === 0 ? t("palette.addedNameToThePalettesOfThis", { name: first.name }) : t("palette.addedCountPalettesToThisBrowser", { count: added.length }));
   }
 }
 
@@ -256,7 +257,7 @@ export function sharePalette(id: string): boolean {
  * @description
  * What the step is called that brings the project to the palettes of the browser
  */
-const TAKE_LABEL = "Use this browser's colors";
+const TAKE_LABEL = t("palette.useThisBrowsersColors");
 
 /**
  * @description

@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { SlidersHorizontal } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { listOwnTargets } from "../../../core/prefab/setting.helper.ts";
@@ -34,10 +35,12 @@ function PrefabSettings(): JSX.Element {
     }
   });
 
+  const [before, after] = t("prefabs.eachCopyCanHaveItsOwnColor", { icon: "\0" }).split("\0");
+
   return (
     <section ref={sectionRef} tabIndex={-1} aria-labelledby={headingId} data-slot="prefab-settings" className="flex flex-col gap-1.5 border-b px-3 py-2.5 focus-frame [--frame-offset:-2px]">
       <div className="flex h-5 items-center">
-        <h3 id={headingId} className="text-xs font-semibold">Settings of this prefab</h3>
+        <h3 id={headingId} className="text-xs font-semibold">{t("prefabs.settingsOfThisPrefab")}</h3>
       </div>
 
       {targets.map((target, index) => (
@@ -56,9 +59,9 @@ function PrefabSettings(): JSX.Element {
 
       {targets.length === 0 && (
         <p className="text-xs text-pretty text-muted-foreground">
-          {"Each copy can have its own color or text: select a part, and press the button "}
-          <SlidersHorizontal role="img" aria-label="with the sliders" className="inline size-3.5 align-[-0.1875rem]" />
-          {" beside it."}
+          {before}
+          <SlidersHorizontal role="img" aria-label={t("prefabs.withTheSliders")} className="inline size-3.5 align-[-0.1875rem]" />
+          {after}
         </p>
       )}
     </section>

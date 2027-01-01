@@ -3,6 +3,7 @@ import type { ITextDraw } from "@satd/model";
 
 import type { ILiveScript, IScript, IScriptNote } from "../types/script.type.ts";
 
+import { t } from "@satd/language";
 import { EPawnIssueCode } from "@satd/pawn";
 
 
@@ -57,20 +58,20 @@ export function describeScript(script: TNullable<Pick<ILiveScript, "added" | "is
   const lost = issues.filter(({ code, severity }) => severity !== null && code !== EPawnIssueCode.ARRAY_FULL).length;
 
   if (script !== null && length === 0) {
-    return "Nothing to write";
+    return t("export.nothingToWrite");
   }
 
   if (added === null) {
-    return lost === 0 ? "Everything is written as it is" : `${lost} could not be written as ${lost === 1 ? "it is" : "they are"}`;
+    return lost === 0 ? t("export.everythingIsWrittenAsItIs") : t("export.countCouldNotBeWritten", { count: lost });
   }
 
   const kept = length - added - renamed;
-  const all = length === 1 ? "It is named as in the script" : `All ${length} are named as in the script`;
+  const all = length === 1 ? t("export.itIsNamedAsInTheScript") : t("export.allLengthAreNamedAsInThe", { length });
 
   return [
-    ...kept === 0 ? [] : [kept === length ? all : `${kept} named as in the script`],
-    ...added === 0 ? [] : [added === length ? `${added} added to the script` : `${added} added`],
-    ...renamed === 0 ? [] : [`${renamed} named otherwise`],
-    ...lost === 0 ? [] : [`${lost} ${lost === 1 ? "problem" : "problems"}`],
+    ...kept === 0 ? [] : [kept === length ? all : t("export.keptNamedAsInTheScript", { kept })],
+    ...added === 0 ? [] : [added === length ? t("export.addedAddedToTheScript", { added }) : t("export.countAdded", { count: added })],
+    ...renamed === 0 ? [] : [t("export.note.renamedNamedOtherwise", { renamed })],
+    ...lost === 0 ? [] : [t("common.problems", { count: lost })],
   ].join(", ");
 }

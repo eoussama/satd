@@ -1,6 +1,7 @@
 import type { IMenuItem, IMenuListing, IMenuSection } from "../types/menu.type.ts";
 import type { ISearch, ISearchable } from "./match.helper.ts";
 
+import { t } from "@satd/language";
 import { MENU_NEAREST } from "../consts/menu.const.ts";
 import { scoreMatch, scoreNearness, toSearch, toSearchable } from "./match.helper.ts";
 
@@ -192,7 +193,7 @@ export function findNearest(items: ReadonlyArray<IMenuItem>, search: ISearch): A
  * @returns What to say
  */
 export function describeNothing(text: string, hasNearest: boolean): string {
-  return `Nothing is called “${text.trim()}”.${hasNearest ? " The nearest:" : ""}`;
+  return t(hasNearest ? "commandMenu.nothingIsCalledNearest" : "commandMenu.nothingIsCalled", { text: text.trim() });
 }
 
 /**

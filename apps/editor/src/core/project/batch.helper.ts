@@ -3,6 +3,7 @@ import type { TNullable, TResult } from "@eoussama/core";
 import type { IHandedFile, IOpenedFile } from "../types/file.type.ts";
 import type { IFiledProject } from "../types/project.type.ts";
 
+import { t } from "@satd/language";
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
@@ -65,7 +66,7 @@ async function readOrSay(handed: IHandedFile): Promise<TNullable<IOpenedFile>> {
   const [unread, file] = await readHandedFile(handed);
 
   if (unread !== null) {
-    notify(`${handed.file.name} could not be read. ${describeFileError(unread)}`, { tone: EToastTone.ERROR });
+    notify(t("project.nameCouldNotBeReadUnread", { name: handed.file.name, unread: describeFileError(unread) }), { tone: EToastTone.ERROR });
   }
 
   return file;
@@ -89,7 +90,7 @@ async function readProjectOf(handed: IHandedFile): Promise<TNullable<IProjectOfF
   const [problem, filed] = isSheetFile(file.name) ? await readTextOf(file) : parseFile(file.text);
 
   if (problem !== null) {
-    notify(`${file.name} was not opened. ${problem.message}`, { tone: EToastTone.ERROR });
+    notify(t("project.nameWasNotOpenedMessage", { name: file.name, message: problem.message }), { tone: EToastTone.ERROR });
 
     return null;
   }
@@ -124,7 +125,7 @@ async function openProjects(files: ReadonlyArray<IProjectOfFile>): Promise<boole
   }
 
   if (rest.length > 0) {
-    useAnnounceStore.getState().say(`${files.length} projects opened, each on a tab of its own`);
+    useAnnounceStore.getState().say(t("project.countProjectsOpenedEachOnATab", { count: files.length }));
   }
 
   return isShown;
@@ -184,6 +185,6 @@ export async function openFiles(handed: ReadonlyArray<IHandedFile>): Promise<voi
   }
 
   if (left.length > 0) {
-    notify(`${joinNames(left)} ${left.length === 1 ? "was" : "were"} left out. A project takes one picture, and one script is imported at a time: open them one by one.`, { tone: EToastTone.ERROR });
+    notify(t("project.namesWereLeftOut", { count: left.length, names: joinNames(left) }), { tone: EToastTone.ERROR });
   }
 }

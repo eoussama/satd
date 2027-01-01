@@ -5,6 +5,7 @@ import type { IProject } from "../types/project.type.ts";
 import type { IReadSheet } from "../types/sheet.type.ts";
 
 import { tryCatch } from "@eoussama/core";
+import { t } from "@satd/language";
 import { toPlainSheet } from "../character/code.helper.ts";
 import { toUnfenced } from "../character/fence.helper.ts";
 import { toPlainName } from "../character/plain.helper.ts";
@@ -58,7 +59,7 @@ async function readScreen(text: string): Promise<TResult<Error, TNullable<IReadS
 
   const engine = await loadEngine();
 
-  return engine === null ? [new Error("What reads it could not be loaded."), null] : [null, engine.readCopied(toSource(text))];
+  return engine === null ? [new Error(t("sheet.whatReadsItCouldNotBeLoaded")), null] : [null, engine.readCopied(toSource(text))];
 }
 
 /**
@@ -111,24 +112,24 @@ export async function nameByText(file: File): Promise<File> {
  */
 export async function readSheetFile(file: Pick<IOpenedFile, "name" | "text">): Promise<TResult<Error, IProject>> {
   if (file.text.length > SHEET_MAX_LENGTH) {
-    return [new Error("It is too large to be the text of a document."), null];
+    return [new Error(t("sheet.itIsTooLargeToBeThe")), null];
   }
 
   // No text has the character numbered 0. A file that has it is a picture, or something else that only goes by the name of a text.
   if (file.text.includes("\0")) {
-    return [new Error("It holds no text."), null];
+    return [new Error(t("sheet.itHoldsNoText")), null];
   }
 
   const engine = await loadEngine();
 
   if (engine === null) {
-    return [new Error("What reads it could not be loaded."), null];
+    return [new Error(t("sheet.whatReadsItCouldNotBeLoaded")), null];
   }
 
   const source = toSource(file.text);
   const document = engine.readDocument(source, toPlainName(file.name.slice(0, -SHEET_FILE.extension.length)));
 
-  return document === null ? [new Error("There is no TextDraw in it that can be read."), null] : [null, createProject(document, { sheet: source })];
+  return document === null ? [new Error(t("sheet.thereIsNoTextdrawInItThat")), null] : [null, createProject(document, { sheet: source })];
 }
 
 /**

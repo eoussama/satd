@@ -1,5 +1,6 @@
 import type { TSampleKind } from "../enums/sample-kind.enum.ts";
 
+import { t } from "@satd/language";
 import { ESampleKind } from "../enums/sample-kind.enum.ts";
 
 
@@ -43,19 +44,19 @@ export const SAMPLE_MARK = 9;
  * What each thing is called that a color can be of, by its name: under the magnifier, and as it is said to a screen reader after the color
  */
 export const SAMPLE_WORDS: Readonly<Record<TSampleKind, { readonly title: (name: string) => string; readonly said: (name: string) => string }>> = {
-  [ESampleKind.TEXT]: { title: name => `Text of ${name}`, said: name => `text of ${name}` },
-  [ESampleKind.OUTLINE]: { title: name => `Outline of ${name}`, said: name => `outline of ${name}` },
-  [ESampleKind.SHADOW]: { title: name => `Shadow of ${name}`, said: name => `shadow of ${name}` },
-  [ESampleKind.BOX]: { title: name => `Box of ${name}`, said: name => `box of ${name}` },
-  [ESampleKind.PICTURE]: { title: name => `Picture of ${name}`, said: name => `picture of ${name}` },
-  [ESampleKind.MODEL]: { title: name => `Model of ${name}`, said: name => `model of ${name}` },
+  [ESampleKind.TEXT]: { title: name => t("lens.textOfName", { name }), said: name => t("lens.textOfName2", { name }) },
+  [ESampleKind.OUTLINE]: { title: name => t("lens.outlineOfName", { name }), said: name => t("lens.outlineOfName2", { name }) },
+  [ESampleKind.SHADOW]: { title: name => t("lens.shadowOfName", { name }), said: name => t("lens.shadowOfName2", { name }) },
+  [ESampleKind.BOX]: { title: name => t("lens.boxOfName", { name }), said: name => t("lens.boxOfName2", { name }) },
+  [ESampleKind.PICTURE]: { title: name => t("lens.pictureOfName", { name }), said: name => t("lens.pictureOfName2", { name }) },
+  [ESampleKind.MODEL]: { title: name => t("lens.modelOfName", { name }), said: name => t("lens.modelOfName2", { name }) },
   [ESampleKind.HUD]: { title: name => name, said: name => name },
-  [ESampleKind.BACKGROUND]: { title: () => "Background", said: () => "background" },
-  [ESampleKind.NOTHING]: { title: () => "Nothing here", said: () => "nothing here" },
+  [ESampleKind.BACKGROUND]: { title: () => t("lens.background"), said: () => "background" },
+  [ESampleKind.NOTHING]: { title: () => t("lens.nothingHere"), said: () => t("lens.nothingHere2") },
 };
 
 /**
  * @description
  * What is said where the browser keeps what a picture shows to itself
  */
-export const KEPT_MESSAGE = "This browser is set to keep sites from reading pictures, so no color can be taken from one. Allow it for this site.";
+export const KEPT_MESSAGE = t("lens.thisBrowserIsSetToKeepSites");

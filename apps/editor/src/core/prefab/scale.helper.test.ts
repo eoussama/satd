@@ -72,6 +72,7 @@ describe("a copy that is larger than its prefab", () => {
   it("should have the prefab laid out once, however many copies there are of it, and again for another one", async () => {
     // What lays it out was there before it could be watched.
     vi.resetModules();
+    await import("@satd/language/english");
 
     const { createLayouter } = await import("../layout/layouter.helper.ts");
     const { createScaler } = await import("./scale.helper.ts");

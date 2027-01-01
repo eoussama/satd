@@ -3,6 +3,7 @@ import type { JSX, KeyboardEvent, MouseEvent, PointerEvent, WheelEvent } from "r
 
 import type { IMenuChange } from "../../../core/types/menu-change.type.ts";
 
+import { t } from "@satd/language";
 import { Plus } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { TAB_FIELD_WIDTH, TAB_MIN_WIDTH } from "../../../core/consts/tab.const.ts";
@@ -393,7 +394,7 @@ function TabStrip(): JSX.Element {
               ref={listRef}
               role="tablist"
               data-area-start=""
-              aria-label="Open projects"
+              aria-label={t("tabs.tabStrip.openProjects")}
               className="group/tabs flex h-full"
               onPointerDown={onPointerDown}
               onMouseDown={onMouseDown}

@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
 
+import { t } from "@satd/language";
 import { EIssueCode, MAX_NAME_LENGTH, validateName } from "@satd/model";
 import { TEXTDRAW_NAME_STEM } from "../consts/document.const.ts";
 import { listIds, toRenamedId } from "../document/id.helper.ts";
@@ -11,7 +12,7 @@ import { listIds, toRenamedId } from "../document/id.helper.ts";
  * @description
  * What is said of a name the model does not take
  */
-const NAME_RULE = `A name has letters, digits, _ and @, starts with a letter or _, is ${MAX_NAME_LENGTH} characters long at most, and is no word of Pawn, such as new.`;
+const NAME_RULE = t("textdraw.aNameHasLettersDigitsAndStarts", { maxNameLength: MAX_NAME_LENGTH });
 
 /**
  * @description
@@ -192,10 +193,10 @@ export function checkName(document: IDocument, id: string, name: string): TNulla
   }
 
   if (issue.code === EIssueCode.DUPLICATE_NAME) {
-    return `Another TextDraw is named ${trimmed}.`;
+    return t("textdraw.anotherTextdrawIsNamedTrimmed", { trimmed });
   }
 
-  return trimmed === "" ? "A TextDraw needs a name." : NAME_RULE;
+  return trimmed === "" ? t("textdraw.aTextdrawNeedsAName") : NAME_RULE;
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
@@ -14,8 +15,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const handToolCommand: ICommand = {
   id: ECommand.HAND_TOOL,
-  title: "Hand tool",
-  words: "pan, move the canvas, drag",
+  title: t("commands.handTool.handTool"),
+  words: t("commands.panMoveTheCanvasDrag"),
   group: ECommandGroup.TOOL,
   shortcuts: ["h"],
   whileTyping: false,

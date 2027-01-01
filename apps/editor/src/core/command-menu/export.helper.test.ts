@@ -52,7 +52,7 @@ describe("the options of the exports in the command menu", () => {
 
   it("should say what it takes for one that does nothing with the others as they are", () => {
     expect(toControlItem(PAWN_CONTROLS.globalArray).problem).toBe("The variables are not arrays");
-    expect(toControlItem(PAWN_CONTROLS.decimals).problem).toBe("The numbers are not fixed");
+    expect(toControlItem(PAWN_CONTROLS.decimals).problem).toBe("The numbers have no fixed count of decimals");
     expect(toControlItem(PAWN_CONTROLS.unknownDefaults).problem).toBe("Only code for SA-MP has it");
     expect(toControlItem(PAWN_CONTROLS.longNames).problem).toBeNull();
     expect(toControlItem(PAWN_CONTROLS.keepsSetters).problem).toBe("No TextDraw was imported from code");

@@ -9,6 +9,7 @@ import type { ISheetColorSpot, ISheetFault, ISheetListeners, ISheetReading, IShe
 import { foldedRanges, foldEffect, unfoldEffect } from "@codemirror/language";
 import { Annotation, ChangeSet, EditorSelection, EditorState, Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
@@ -274,7 +275,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
           });
         },
       }),
-      createCodeField({ label: "Text of the document", description: `Tab indents a line. Escape and then Tab leaves the text. ${getAltName()} and Enter pick the color of a line.`, isSettled: true }),
+      createCodeField({ label: t("sheet.textOfTheDocument"), description: t("sheet.tabIndentsALineEscapeAndThen", { altName: getAltName() }), isSettled: true }),
       EditorView.updateListener.of(onUpdate),
       EditorView.domEventHandlers({
         beforeinput: (event) => {

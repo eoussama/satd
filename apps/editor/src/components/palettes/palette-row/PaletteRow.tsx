@@ -2,6 +2,7 @@ import type { JSX, KeyboardEvent } from "react";
 
 import type { IPaletteRowProps } from "../../../core/types/props/palette-row.props.type.ts";
 
+import { t } from "@satd/language";
 import { MAX_PALETTE_COLORS } from "@satd/model";
 import { AppWindow, ChevronRight, ClipboardCopy, Ellipsis, PencilLine, Plus, Trash2 } from "lucide-react";
 import { memo, useId, useLayoutEffect, useRef, useState } from "react";
@@ -48,7 +49,7 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const isNamedRef = useRef(false);
   const stop = [gone, shown].find(known => colors.some(color => color.id === known)) ?? colors[0]?.id;
-  const [add, more] = [`Add a color to ${name}`, `More of ${name}`];
+  const [add, more] = [t("palettes.addAColorToName", { name }), t("palettes.paletteRow.moreOfName", { name })];
   const isFull = colors.length >= MAX_PALETTE_COLORS;
 
   /**
@@ -104,7 +105,7 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
                 tabIndex={0}
                 aria-expanded={isOpen}
                 aria-describedby={standing === EPaletteStanding.SHARED ? undefined : standingId}
-                aria-label={`${name}, ${colors.length} ${colors.length === 1 ? "color" : "colors"}`}
+                aria-label={`${name}, ${t("common.colors", { count: colors.length })}`}
                 className="group/fold flex h-7 min-w-0 flex-1 items-center gap-1 rounded-md text-start text-xs focus-frame [--frame-offset:-2px]"
                 onClick={() => fold(id, !isOpen)}
                 onDoubleClick={(event) => {
@@ -142,7 +143,7 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
               <Plus />
             </TooltipTrigger>
 
-            <TooltipContent align="end">{isFull ? `A palette has ${MAX_PALETTE_COLORS} colors at most` : add}</TooltipContent>
+            <TooltipContent align="end">{isFull ? t("palettes.aPaletteHasMaxpalettecolorsColorsAtMost", { maxPaletteColors: MAX_PALETTE_COLORS }) : add}</TooltipContent>
           </Tooltip>
 
           <DropdownMenu onOpenChange={isShown => isShown && readyCopies()}>
@@ -158,18 +159,18 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
             <DropdownMenuContent align="end" className="min-w-40" finalFocus={() => document.getElementById(toPaletteId(id)) !== null && usePaletteListStore.getState().renaming === null}>
               <DropdownMenuItem onClick={() => rename({ id, mergeKey: null })}>
                 <PencilLine />
-                Rename
+                {t("palettes.paletteRow.rename")}
               </DropdownMenuItem>
 
               <DropdownMenuItem onClick={() => void copyPalette(palette)}>
                 <ClipboardCopy />
-                Copy as text
+                {t("palettes.copyAsText")}
               </DropdownMenuItem>
 
               {standing === EPaletteStanding.OTHER && (
                 <DropdownMenuItem onClick={() => readPalettesPart().sharePalette(id)}>
                   <AppWindow />
-                  Use this one in this browser
+                  {t("palettes.useThisOneInThisBrowser")}
                 </DropdownMenuItem>
               )}
 
@@ -177,7 +178,7 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
 
               <DropdownMenuItem variant="destructive" onClick={() => onDelete(palette)}>
                 <Trash2 />
-                Delete
+                {t("palettes.paletteRow.delete")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -187,7 +188,7 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
       <PaletteStanding id={standingId} listed={listed} />
 
       {isOpen && colors.length > 0 && (
-        <div ref={listRef} role="toolbar" aria-orientation="vertical" aria-label={`Colors of ${name}`} onKeyDown={onKeyDown} onFocus={event => setGone(event.target.dataset.color)}>
+        <div ref={listRef} role="toolbar" aria-orientation="vertical" aria-label={t("palettes.paletteRow.colorsOfName", { name })} onKeyDown={onKeyDown} onFocus={event => setGone(event.target.dataset.color)}>
           {colors.map(color => <PaletteEntry key={color.id} palette={id} color={color} isOn={color.id === shown} isStop={color.id === stop} />)}
         </div>
       )}

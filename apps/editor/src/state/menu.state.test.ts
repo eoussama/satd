@@ -6,8 +6,9 @@ import { useMenuStore } from "./menu.state.ts";
 
 
 describe("the store of the command menu", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
+    await import("@satd/language/english");
   });
 
   it("should start with nothing used and no texture known", () => {
@@ -36,6 +37,7 @@ describe("the store of the command menu", () => {
     expect(kept.useMenuStore.getState().used).toEqual(["a", "b"]);
 
     vi.resetModules();
+    await import("@satd/language/english");
     localStorage.setItem(MENU_STORAGE_KEY, JSON.stringify("a"));
 
     const broken = await import("./menu.state.ts");

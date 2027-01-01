@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ISelectOption, ISelectPropertyProps } from "../../../core/types/props/select-property.props.type.ts";
 
+import { t } from "@satd/language";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "../../ui/select.tsx";
 
@@ -42,7 +43,7 @@ function SelectProperty<T extends number | string>(props: ISelectPropertyProps<T
       }}
     >
       <SelectTrigger aria-label={title}>
-        <SelectValue placeholder="Mixed" />
+        <SelectValue placeholder={t("properties.selectProperty.mixed")} />
       </SelectTrigger>
 
       <SelectContent>

@@ -2,6 +2,7 @@ import type { FocusEvent, JSX, KeyboardEvent, SyntheticEvent } from "react";
 
 import type { ISheetPlaceProps } from "../../../core/types/props/sheet-place.props.type.ts";
 
+import { t } from "@satd/language";
 import { useLayoutEffect, useRef } from "react";
 import { leaveField } from "../../../core/utils/focus.ts";
 import { isShortcutPress } from "../../../core/utils/keyboard.ts";
@@ -87,7 +88,7 @@ function SheetPlace(props: ISheetPlaceProps): JSX.Element {
     <textarea
       ref={ref}
       data-slot="sheet-place"
-      aria-label="Text of the document"
+      aria-label={t("sheet.textOfTheDocument")}
       spellCheck={false}
       autoComplete="off"
       value={typed}

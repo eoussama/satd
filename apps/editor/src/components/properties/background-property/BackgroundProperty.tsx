@@ -3,6 +3,7 @@ import type { JSX } from "react";
 
 import type { IBackground } from "../../../core/types/background.type.ts";
 
+import { t } from "@satd/language";
 import { withAlpha } from "@satd/model";
 import { useRef } from "react";
 import { choosePicture, showBackground } from "../../../core/background/picture.helper.ts";
@@ -53,14 +54,14 @@ function BackgroundProperty(): JSX.Element {
 
   return (
     <>
-      <PropertyRow label="Background">
-        <SelectProperty title="Background" value={background.kind} options={BACKGROUND_OPTIONS} onChange={showBackground} />
+      <PropertyRow label={t("properties.backgroundProperty.background")}>
+        <SelectProperty title={t("properties.backgroundProperty.background")} value={background.kind} options={BACKGROUND_OPTIONS} onChange={showBackground} />
       </PropertyRow>
 
       {background.kind === EBackground.COLOR && (
-        <PropertyRow label="Color">
+        <PropertyRow label={t("properties.backgroundProperty.color")}>
           <ColorField
-            title="Background color"
+            title={t("properties.backgroundProperty.backgroundColor")}
             value={background.color}
             isSolid
             toGoal={back => ({ hint: SCREEN_HINT, give: taken => fill(taken.color), back })}
@@ -81,13 +82,13 @@ function BackgroundProperty(): JSX.Element {
       {background.kind === EBackground.PICTURE && <BackgroundPictures />}
 
       {background.kind === EBackground.PICTURE && scene === null && (
-        <PropertyRow label="Picture">
+        <PropertyRow label={t("properties.backgroundProperty.picture")}>
           <span data-slot="background-picture" className="min-w-0 flex-1 truncate text-xs" title={picture?.name}>
-            {picture === null ? "None" : picture.name}
+            {picture === null ? t("properties.backgroundProperty.none") : picture.name}
           </span>
 
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => void choosePicture()}>
-            {picture === null ? "Choose" : "Replace"}
+            {picture === null ? t("properties.backgroundProperty.choose") : t("properties.backgroundProperty.replace")}
           </Button>
         </PropertyRow>
       )}
@@ -95,14 +96,14 @@ function BackgroundProperty(): JSX.Element {
       {scene !== null && picture === null && (
         <p data-slot="scene-missing" className="animate-late text-[0.6875rem] leading-4 text-pretty text-muted-foreground">
           {findScene(scene) === null
-            ? `This version of SATD has no picture called ${scene}, and shows black. The project keeps its name.`
-            : "The picture is not there yet, and black shows in its place. Pick it again to load it."}
+            ? t("properties.thisVersionOfSatdHasNoPicture", { scene })
+            : t("properties.thePictureIsNotThereYetAnd")}
         </p>
       )}
 
       {background.kind === EBackground.PICTURE && scene === null && picture === null && (
         <p data-slot="picture-missing" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">
-          Black shows until you pick a picture. One of your own stays in the browser it was chosen in: no project file carries it.
+          {t("properties.blackShowsUntilYouPickAPicture")}
         </p>
       )}
     </>

@@ -5,6 +5,7 @@ import type { IModelTable } from "@satd/preview";
 import type { IGameBounds, IGameCache, IGameFolder, IGameProblem, ILoadedBounds } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
+import { t } from "@satd/language";
 import { cutCollisionFile, EArchiveEntryKind, parseCollisionFile, readArchiveEntry } from "@satd/models";
 import { toNameKey } from "@satd/preview";
 
@@ -138,7 +139,7 @@ export async function loadArchiveBounds(folder: TNullable<IGameFolder>, path: st
     else {
       const code = readError === null ? EGameProblemCode.INVALID_COLLISION : EGameProblemCode.UNREADABLE_FILE;
 
-      problems.push({ code, path, message: `${entry.name}.${entry.kind} of ${path} could not be read. ${error.message}. An object whose collision it holds can stand nearer than it does in the game.` });
+      problems.push({ code, path, message: t("game.nameKindOfPathCouldNotBe", { name: entry.name, kind: entry.kind, path, message: error.message }) });
     }
   }
 
@@ -188,7 +189,7 @@ export async function loadBounds(folder: TNullable<IGameFolder>, definition: TMo
   const lacking = COLLISION_ARCHIVE_PATHS.filter(path => folder?.files.has(toPathKey(path)) !== true && !read.files.has(toEntryPlace(path, BOUNDS_NAME, EArchiveEntryKind.COLLISION)));
 
   if (lacking.length > 0) {
-    problems.push({ code: EGameProblemCode.MISSING_FILE, path: lacking[0] ?? null, message: `The collision of ${modelName} was not found, and ${lacking.join(", ")} could not be looked in. It can stand nearer than it does in the game.` });
+    problems.push({ code: EGameProblemCode.MISSING_FILE, path: lacking[0] ?? null, message: t("game.theCollisionOfModelWasNotFound", { model: modelName, files: lacking.join(", ") }) });
   }
 
   return { bounds: null, cache: read, problems };

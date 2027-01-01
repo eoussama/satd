@@ -1,6 +1,7 @@
 import type { TBackground } from "../enums/background.enum.ts";
 import type { IMenuColor, IMenuItem, IMenuNumber, IMenuNumbers, IMenuOffer, IMenuOption, TMenuControl } from "../types/menu.type.ts";
 
+import { t } from "@satd/language";
 import { withAlpha } from "@satd/model";
 import { ZOOM_MAX, ZOOM_MIN } from "@satd/viewport";
 
@@ -25,8 +26,8 @@ import { beginViewTrial, readView } from "./trial.helper.ts";
  * The two sides of a screen, as they are typed: its width, then its height
  */
 export const SCREEN_PARTS: ReadonlyArray<IMenuNumber> = [
-  { label: "a width", limits: { min: SCREEN_MIN.width, max: SCREEN_MAX.width, integer: true } },
-  { label: "a height", limits: { min: SCREEN_MIN.height, max: SCREEN_MAX.height, integer: true } },
+  { label: t("commandMenu.aWidth"), limits: { min: SCREEN_MIN.width, max: SCREEN_MAX.width, integer: true } },
+  { label: t("commandMenu.aHeight"), limits: { min: SCREEN_MIN.height, max: SCREEN_MAX.height, integer: true } },
 ];
 
 /**
@@ -39,9 +40,9 @@ const SCREEN_NAMES: Readonly<Record<string, ReadonlyArray<string>>> = {
   "1024 × 768": ["XGA"],
   "1280 × 720": ["720p", "HD"],
   "1366 × 768": ["768p", "laptop"],
-  "1920 × 1080": ["1080p", "Full HD", "FHD"],
+  "1920 × 1080": ["1080p", t("commandMenu.view.fullHd"), "FHD"],
   "2560 × 1440": ["1440p", "2K", "QHD"],
-  "3840 × 2160": ["4K", "2160p", "Ultra HD", "UHD"],
+  "3840 × 2160": ["4K", "2160p", t("commandMenu.view.ultraHd"), "UHD"],
 };
 
 /**
@@ -65,11 +66,11 @@ const ZOOMS: ReadonlyArray<number> = [25, 50, 75, 100, 150, 200, 300, 400];
  * What else people call each thing that can lie behind the TextDraws. Whoever adds one is told by the type checker to give it its words.
  */
 const BACKGROUND_WORDS: Readonly<Record<TBackground, string>> = {
-  [EBackground.BLACK]: "dark, none, empty",
-  [EBackground.WHITE]: "bright, light, blank, paper",
-  [EBackground.COLOR]: "one color, fill, solid",
-  [EBackground.CHECKERBOARD]: "transparent, squares, checkered",
-  [EBackground.PICTURE]: "image, wallpaper, screenshot, photo, preview",
+  [EBackground.BLACK]: t("commandMenu.darkNoneEmpty"),
+  [EBackground.WHITE]: t("commandMenu.brightLightBlankPaper"),
+  [EBackground.COLOR]: t("commandMenu.oneColorFillSolid"),
+  [EBackground.CHECKERBOARD]: t("commandMenu.transparentSquaresCheckered"),
+  [EBackground.PICTURE]: t("commandMenu.imageWallpaperScreenshotPhotoPreview"),
 };
 
 /**
@@ -105,7 +106,7 @@ const SCENE_PREFIX = "scene:";
 const SCENE_BACKGROUNDS: ReadonlyArray<IMenuOption> = SCENES.map(scene => ({
   id: `${SCENE_PREFIX}${scene.name}`,
   label: scene.title,
-  words: `${scene.words}, san andreas, picture, image`,
+  words: t("commandMenu.wordsSanAndreasPictureImage", { words: scene.words }),
   set: () => void showScene(scene),
 }));
 
@@ -116,9 +117,9 @@ const SCENE_BACKGROUNDS: ReadonlyArray<IMenuOption> = SCENES.map(scene => ({
 const SCREEN_CONTROL: IMenuNumbers = {
   id: "view:screen",
   group: EMenuGroup.VIEW,
-  title: "Resolution",
-  place: "Screen",
-  words: "target screen, screen size, monitor, aspect ratio, 16:9, 4:3",
+  title: t("commandMenu.view.resolution"),
+  place: t("commandMenu.view.screen"),
+  words: t("commandMenu.targetScreenScreenSizeMonitorAspectRatio"),
   kind: EMenuControl.NUMBERS,
   parts: SCREEN_PARTS,
   example: "1366x768",
@@ -140,11 +141,11 @@ const SCREEN_CONTROL: IMenuNumbers = {
 const ZOOM_CONTROL: IMenuNumbers = {
   id: "view:zoom",
   group: EMenuGroup.VIEW,
-  title: "Zoom",
-  place: "View",
-  words: "magnification, scale, percent",
+  title: t("commandMenu.view.zoom"),
+  place: t("commandMenu.view.view"),
+  words: t("commandMenu.magnificationScalePercent"),
   kind: EMenuControl.NUMBERS,
-  parts: [{ label: "a percentage", limits: { min: ZOOM_MIN * 100, max: ZOOM_MAX * 100 } }],
+  parts: [{ label: t("commandMenu.aPercentage"), limits: { min: ZOOM_MIN * 100, max: ZOOM_MAX * 100 } }],
   example: "150%",
   isPercent: true,
   offers: ZOOMS.map(value => ({ values: [value] })),
@@ -161,9 +162,9 @@ const ZOOM_CONTROL: IMenuNumbers = {
 const BACKGROUND_COLOR_CONTROL: IMenuColor = {
   id: "view:background-color",
   group: EMenuGroup.VIEW,
-  title: "Background color",
-  place: "Screen",
-  words: "screen color, color behind the TextDraws, fill",
+  title: t("commandMenu.view.backgroundColor"),
+  place: t("commandMenu.view.screen"),
+  words: t("commandMenu.screenColorColorBehindTheTextdrawsFill"),
   kind: EMenuControl.COLOR,
   read: () => readView().background.color,
   write: color => useViewStore.getState().setBackground({ ...useViewStore.getState().background, kind: EBackground.COLOR, color: withAlpha(color, 255) }),
@@ -182,9 +183,9 @@ export function toPictureItem(): IMenuItem {
   return {
     id: "view:background-picture",
     group: EMenuGroup.VIEW,
-    title: "Choose a background picture…",
-    place: "Screen",
-    words: "image, wallpaper, screenshot, photo, preview, replace the picture",
+    title: t("commandMenu.chooseABackgroundPicture"),
+    place: t("commandMenu.view.screen"),
+    words: t("commandMenu.imageWallpaperScreenshotPhotoPreviewReplaceThe"),
     value: picture?.name,
     run: () => void choosePicture(),
   };
@@ -200,11 +201,11 @@ export const LOOK_CONTROLS: ReadonlyArray<TMenuControl> = [
   {
     id: "view:background",
     group: EMenuGroup.VIEW,
-    title: "Background",
-    place: "Screen",
-    words: "behind the TextDraws, wallpaper, image, picture",
+    title: t("commandMenu.view.background"),
+    place: t("commandMenu.view.screen"),
+    words: t("commandMenu.behindTheTextdrawsWallpaperImagePicture"),
     kind: EMenuControl.CHOICE,
-    placeholder: "Search the backgrounds",
+    placeholder: t("commandMenu.searchTheBackgrounds"),
     options: () => [...BACKGROUNDS, ...SCENE_BACKGROUNDS],
     others: () => [toControlItem(BACKGROUND_COLOR_CONTROL), toPictureItem()],
     read: () => {

@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { copySelection } from "../clipboard/clipboard.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
@@ -13,8 +14,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const copyCommand: ICommand = {
   id: ECommand.COPY,
-  title: "Copy",
-  words: "clipboard",
+  title: t("commands.copy.copy"),
+  words: t("commands.copy.clipboard"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+c"],
   whileTyping: false,

@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import type { INote } from "../../../core/types/note.type.ts";
 import type { IScriptFieldProps } from "../../../core/types/props/script-field.props.type.ts";
 
+import { t } from "@satd/language";
 import { useMemo, useState } from "react";
 import { describeScript } from "../../../core/export/note.helper.ts";
 import { useScriptField } from "../../../hooks/script-field.hook.ts";
@@ -57,14 +58,14 @@ function ScriptField(props: IScriptFieldProps): JSX.Element {
       <MarkIcons ref={iconsRef} />
 
       <NoteDrawer
-        label={isOfScript ? "The script" : "What could not be written"}
-        listLabel={isOfScript ? "What to know of the code" : "Could not be written as it is"}
+        label={isOfScript ? t("export.scriptField.theScript") : t("export.whatCouldNotBeWritten")}
+        listLabel={isOfScript ? t("export.whatToKnowOfTheCode") : t("export.couldNotBeWrittenAsItIs")}
         said={said}
         notes={notes}
         picked={selects ? null : picked}
         onPick={onPick}
       >
-        <span aria-hidden="true" data-behind={isBehind} className="hidden truncate font-normal text-muted-foreground transition-opacity delay-300 data-behind:block starting:opacity-0">Behind the change</span>
+        <span aria-hidden="true" data-behind={isBehind} className="hidden truncate font-normal text-muted-foreground transition-opacity delay-300 data-behind:block starting:opacity-0">{t("export.behindTheChange")}</span>
       </NoteDrawer>
     </div>
   );

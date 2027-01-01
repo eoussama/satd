@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { Fragment } from "react";
 import { HUD_CLIENT_OPTIONS, HUD_GROUPS } from "../../../core/consts/hud.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -41,14 +42,14 @@ function HudItems(): JSX.Element {
         </Fragment>
       ))}
 
-      <CommandMenuItem command={ECommand.SHOW_HUD} label="Show all"><span className="size-4" /></CommandMenuItem>
-      <CommandMenuItem command={ECommand.HIDE_HUD} label="Hide all"><span className="size-4" /></CommandMenuItem>
+      <CommandMenuItem command={ECommand.SHOW_HUD} label={t("layout.hudItems.showAll")}><span className="size-4" /></CommandMenuItem>
+      <CommandMenuItem command={ECommand.HIDE_HUD} label={t("layout.hudItems.hideAll")}><span className="size-4" /></CommandMenuItem>
 
       <DropdownMenuSeparator />
 
       <DropdownMenuRadioGroup value={client} onValueChange={picked => setHud({ client: picked })}>
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="pl-8">Client</DropdownMenuLabel>
+          <DropdownMenuLabel className="pl-8">{t("layout.hudItems.client")}</DropdownMenuLabel>
           {HUD_CLIENT_OPTIONS.map(({ label, value }) => <DropdownMenuRadioItem key={value} value={value}>{label}</DropdownMenuRadioItem>)}
         </DropdownMenuGroup>
       </DropdownMenuRadioGroup>

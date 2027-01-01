@@ -1,6 +1,7 @@
 import type { IBackground } from "../types/background.type.ts";
 import type { ISelectOption } from "../types/props/select-property.props.type.ts";
 
+import { t } from "@satd/language";
 import { BACKGROUND_OPTIONS } from "../consts/background.const.ts";
 import { SCENES } from "../consts/scene.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
@@ -25,7 +26,7 @@ export function listBackgroundOptions(): ReadonlyArray<ISelectOption<string>> {
   return [
     ...BACKGROUND_OPTIONS.filter(({ value }) => value !== EBackground.PICTURE),
     ...SCENES.map(({ name, title }) => ({ value: `${SCENE_PREFIX}${name}`, label: title })),
-    { value: EBackground.PICTURE, label: "Your own picture" },
+    { value: EBackground.PICTURE, label: t("background.yourOwnPicture") },
   ];
 }
 

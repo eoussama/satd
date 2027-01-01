@@ -4,6 +4,7 @@ import type { TPut } from "../../../core/types/prefab.type.ts";
 import type { IPrefabBrowserProps } from "../../../core/types/props/prefab-browser.props.type.ts";
 import type { IPutTileProps } from "../../../core/types/props/put-tile.props.type.ts";
 
+import { t } from "@satd/language";
 import { FileUp, Search, TriangleAlert, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { PREFAB_SEARCH } from "../../../core/consts/picker.const.ts";
@@ -218,7 +219,7 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Clear the search"
+                  aria-label={t("prefabs.clearTheSearch")}
                   className="absolute right-2.5"
                   onClick={() => {
                     setTyped("");
@@ -230,14 +231,14 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
               <X className="size-3.5" />
             </TooltipTrigger>
 
-            <TooltipContent>Clear the search</TooltipContent>
+            <TooltipContent>{t("prefabs.clearTheSearch")}</TooltipContent>
           </Tooltip>
         )}
       </div>
 
       <div className="flex min-h-0 flex-1 scroll-p-2 flex-col gap-2 overflow-y-auto p-2" onKeyDown={onTilesKeyDown}>
         {ready.length > 0 && (
-          <PrefabPart title="Ready-made">
+          <PrefabPart title={t("prefabs.readyMade")}>
             <div className="grid grid-cols-3 content-start gap-1">
               {ready.map(kind => <PutTile key={kind} document={usual.get(kind)!} {...toTile(kind)} />)}
             </div>
@@ -245,7 +246,7 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
         )}
 
         {own.length > 0 && (
-          <PrefabPart title="Your own">
+          <PrefabPart title={t("prefabs.prefabBrowser.yourOwn")}>
             <div className="grid grid-cols-3 content-start gap-1">
               {own.map(prefab => <PrefabTile key={prefab.id} prefab={prefab} {...toTile(prefab)} onLeave={onLeave} />)}
             </div>
@@ -253,32 +254,32 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
         )}
 
         {listed.length === 0 && query === "" && (
-          <PrefabPart title="Your own">
+          <PrefabPart title={t("prefabs.prefabBrowser.yourOwn")}>
             <div className="flex flex-col items-start gap-2 px-1.25 pb-1 text-xs text-pretty text-muted-foreground">
-              <p>A prefab is a group you save once and put again and again, on any screen of any project. Change the original, and its copies follow.</p>
+              <p>{t("prefabs.aPrefabIsAGroupYouSave")}</p>
 
-              <Button variant="outline" size="sm" disabled={!make.available} onClick={make.run}>Make a prefab of what is selected</Button>
-              {!make.available && <p>Select something on the canvas first.</p>}
+              <Button variant="outline" size="sm" disabled={!make.available} onClick={make.run}>{t("prefabs.makeAPrefabOfWhatIsSelected")}</Button>
+              {!make.available && <p>{t("prefabs.selectSomethingOnTheCanvasFirst")}</p>}
             </div>
           </PrefabPart>
         )}
 
-        {found.length === 0 && <p className="p-1.25 text-xs text-muted-foreground">No prefab matches.</p>}
+        {found.length === 0 && <p className="p-1.25 text-xs text-muted-foreground">{t("prefabs.noPrefabMatches")}</p>}
       </div>
 
       {lost.map(({ id, name }) => (
         <p key={id} className="flex shrink-0 items-start gap-2 border-t px-3 py-1.5 text-xs text-pretty">
           <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warning" />
-          <span>{`${name} cannot be read by this version of SATD. It is kept as it is.`}</span>
+          <span>{t("prefabs.nameCannotBeReadByThisVersion", { name })}</span>
         </p>
       ))}
 
       <div className="flex shrink-0 items-center justify-between gap-3 border-t px-3 py-1.5 text-xs text-muted-foreground">
-        <span aria-live="polite">{query === "" ? listed.length === 0 ? `${ready.length} ready-made` : `${ready.length} ready-made, ${listed.length} of your own` : `${found.length} found`}</span>
+        <span aria-live="polite">{query === "" ? listed.length === 0 ? t("prefabs.countReadyMade", { count: ready.length }) : t("prefabs.countReadyMadeCount2OfYourOwn", { count: ready.length, count2: listed.length }) : t("prefabs.countFound", { count: found.length })}</span>
 
         <Button variant="outline" size="sm" onClick={() => void importPrefabFiles()}>
           <FileUp className="size-3.5" />
-          Import
+          {t("prefabs.prefabBrowser.import")}
         </Button>
       </div>
     </div>

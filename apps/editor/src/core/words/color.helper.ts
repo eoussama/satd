@@ -7,6 +7,7 @@ import type { TTextRange } from "../types/typing.type.ts";
 import type { IGivenWords, IWordColors } from "../types/words.type.ts";
 
 import { isDefined } from "@eoussama/core";
+import { t } from "@satd/language";
 import { colorText, EColoringProblem, ELayoutKind, EMPTY_FONT_BUFFER, ETextColor, findShade, getNextShade, isSameShade, listLetterColors, toShadeColor } from "@satd/layout";
 import { MAX_KEY_TOKEN_TEXT_LENGTH, MAX_TEXT_LENGTH, toChannels } from "@satd/model";
 import { GIVEN_WORDS, NO_OWN_TITLE, REST_NOTES, STRAY_NOTE } from "../consts/words.const.ts";
@@ -227,19 +228,19 @@ function describeProblem(colored: Pick<IColoredText, "length" | "problem">): str
 
   switch (problem) {
     case EColoringProblem.LOOSE_TILDE:
-      return "A ~ begins a code and needs another to end it.";
+      return t("words.aBeginsACodeAndNeedsAnother");
 
     case EColoringProblem.TOO_LONG:
-      return `That would be ${length} characters, and the game takes ${MAX_TEXT_LENGTH}.`;
+      return t("words.thatWouldBeLengthCharactersAndThe", { length, maxTextLength: MAX_TEXT_LENGTH });
 
     case EColoringProblem.TOO_LONG_WITH_KEY:
-      return `That would be ${length} characters, and with a key in it the game takes ${MAX_KEY_TOKEN_TEXT_LENGTH}.`;
+      return t("words.thatWouldBeLengthCharactersAndWith", { length, maxKeyTokenTextLength: MAX_KEY_TOKEN_TEXT_LENGTH });
 
     case EColoringProblem.NO_WAY_BACK:
       return NO_OWN_TITLE;
 
     default:
-      return "The game would lose some of the letters with a color there.";
+      return t("words.theGameWouldLoseSomeOfThe");
   }
 }
 

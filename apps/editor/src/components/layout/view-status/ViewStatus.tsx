@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { useSyncExternalStore } from "react";
 import { EOutlineReason } from "../../../core/enums/outline-reason.enum.ts";
 import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
@@ -33,10 +34,10 @@ function ViewStatus(): JSX.Element {
   return (
     <Tooltip>
       <TooltipTrigger render={<Button variant="ghost" size="sm" className={cn("-mx-1.75 px-1.5 font-normal", isMissing && "text-warning hover:text-warning")} onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)} />}>
-        <span data-slot="view-status">{isReading ? "Reading the game's files" : describeView(reason, game)}</span>
+        <span data-slot="view-status">{isReading ? t("layout.readingTheGamesFiles") : describeView(reason, game)}</span>
       </TooltipTrigger>
 
-      <TooltipContent side="top" align="end">Game files</TooltipContent>
+      <TooltipContent side="top" align="end">{t("layout.viewStatus.gameFiles")}</TooltipContent>
     </Tooltip>
   );
 }

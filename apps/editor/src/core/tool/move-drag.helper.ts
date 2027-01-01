@@ -4,6 +4,7 @@ import type { IPoint } from "@satd/viewport";
 import type { IDuplication } from "../types/duplication.type.ts";
 import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -26,13 +27,13 @@ import { createSnapping, readMovable, readStep } from "./subject.helper.ts";
  * @description
  * What the step of a drag that moves is called
  */
-const MOVE_LABEL = "Move";
+const MOVE_LABEL = t("tool.moveDrag.move");
 
 /**
  * @description
  * What the step of a drag that leaves a copy behind is called
  */
-const COPY_LABEL = "Duplicate";
+const COPY_LABEL = t("tool.moveDrag.duplicate");
 
 /**
  * @description

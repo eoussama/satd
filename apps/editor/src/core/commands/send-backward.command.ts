@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { lowerMembers } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { readUnlocked, readUnlockedPicked } from "../document/locked.helper.ts";
@@ -14,8 +15,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const sendBackwardCommand: ICommand = {
   id: ECommand.SEND_BACKWARD,
-  title: "Send backward",
-  words: "down, under, below, z order, layer",
+  title: t("commands.sendBackward.sendBackward"),
+  words: t("commands.downUnderBelowZOrderLayer"),
   group: ECommandGroup.ARRANGE,
   shortcuts: ["mod+["],
   whileTyping: false,
@@ -24,6 +25,6 @@ export const sendBackwardCommand: ICommand = {
   run: () => {
     const picked = readUnlockedPicked();
 
-    useDocumentStore.getState().change("Send backward", document => lowerMembers(document, picked));
+    useDocumentStore.getState().change(t("commands.sendBackward.sendBackward"), document => lowerMembers(document, picked));
   },
 };

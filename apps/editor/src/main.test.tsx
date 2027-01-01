@@ -46,6 +46,7 @@ vi.mock("./components/layout/app/App.tsx", () => ({
 async function start(): Promise<void> {
   document.body.innerHTML = "<div id=\"root\"></div>";
   vi.resetModules();
+  await import("@satd/language/english");
   await import("./main.tsx");
 }
 

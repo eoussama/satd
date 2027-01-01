@@ -1,5 +1,6 @@
 import type { TPieceGroup } from "@satd/prefab";
 
+import { t } from "@satd/language";
 import { EPieceSetting } from "@satd/model";
 import { getMostThickness } from "@satd/piece";
 import { getShared, isMixed } from "../properties/mixed.helper.ts";
@@ -44,6 +45,6 @@ export function explainThin(pieces: ReadonlyArray<TPieceGroup>): string | null {
   }
 
   return isMixed(most) || isMixed(dots)
-    ? "The dots of some are thinner than that, so that a gap stays between them."
-    : `At most ${most} with ${dots} dots, so that a gap stays between them.`;
+    ? t("piece.theDotsOfSomeAreThinnerThan")
+    : t("piece.atMostMostWithDotsDotsSo", { most, dots });
 }

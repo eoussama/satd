@@ -1,12 +1,15 @@
 import type { TNullable } from "@eoussama/core";
+import type { TTextKey } from "@satd/language";
 import type { IDocument, IGroup, ITextDraw } from "@satd/model";
+
 import type { IGuide } from "@satd/snap";
-
 import type { IMoment, ISaidElsewhere } from "../types/announce.type.ts";
-import type { IScreenLayout } from "../types/layout.type.ts";
 
+import type { IScreenLayout } from "../types/layout.type.ts";
 import { redoLabel, undoLabel } from "@satd/history";
+import { t } from "@satd/language";
 import { listGroupTextDraws } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { KINDS } from "../consts/kind.const.ts";
 import { REPEAT_TITLE } from "../consts/repeat.const.ts";
 import { SCOPE_TITLES } from "../consts/scope.const.ts";
@@ -15,7 +18,7 @@ import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { getGroupTitle } from "../group/name.helper.ts";
 import { getSelectedGroup, getSelectedUnits } from "../group/unit.helper.ts";
-import { describeGuide, findGuide, getGuideWay } from "../guide/guide.helper.ts";
+import { describeGuide, findGuide } from "../guide/guide.helper.ts";
 import { getGuides } from "../guide/keep.helper.ts";
 import { formatIssueCount, formatSeverity } from "../issues/issue.helper.ts";
 import { getGroupPreview } from "../layers/preview.helper.ts";
@@ -47,7 +50,7 @@ function toSubject(textdraws: ReadonlyArray<ITextDraw>, group: TNullable<IGroup>
     return getGroupTitle(group);
   }
 
-  return textdraws.length === 1 ? textdraws[0]!.name : `${textdraws.length} TextDraws`;
+  return textdraws.length === 1 ? textdraws[0]!.name : t("common.textdraws", { count: textdraws.length });
 }
 
 /**
@@ -63,10 +66,10 @@ function describeTravel(before: IMoment, after: IMoment): TNullable<string> {
   const isIn = (entries: IMoment["history"]["past"]): boolean => entries.some(entry => entry.state === state);
 
   if (isIn(before.history.past)) {
-    return `Undid ${redoLabel(after.history)?.toLowerCase() ?? "a step"}`;
+    return t("announce.undidStep", { step: redoLabel(after.history) ?? t("announce.aStep") });
   }
 
-  return isIn(before.history.future) ? `Redid ${undoLabel(after.history)?.toLowerCase() ?? "a step"}` : null;
+  return isIn(before.history.future) ? t("announce.redidStep", { step: undoLabel(after.history) ?? t("announce.aStep") }) : null;
 }
 
 /**
@@ -86,12 +89,12 @@ function describeMembers(before: ReadonlyArray<ITextDraw>, after: ReadonlyArray<
   const [renamed] = removed;
 
   if (added.length === 1 && renamed !== undefined && removed.length === 1 && before.indexOf(renamed) === after.indexOf(added[0]!)) {
-    return `${renamed.name} renamed to ${added[0]!.name}`;
+    return t("announce.change.nameRenamedToName2", { name: renamed.name, name2: added[0]!.name });
   }
 
   const parts = [
-    added.length > 0 ? `${toSubject(added)} added${added.length === 1 ? `, ${KINDS[getTextDrawKind(added[0]!)].title.toLowerCase()}` : ""}` : "",
-    removed.length > 0 ? `${toSubject(removed)} deleted, ${after.length} left` : "",
+    added.length > 0 ? added.length === 1 ? t("announce.subjectAddedKind", { subject: toSubject(added), kind: KINDS[getTextDrawKind(added[0]!)].title }) : t("announce.subjectAdded", { subject: toSubject(added) }) : "",
+    removed.length > 0 ? t("announce.change.removedDeletedCountLeft", { removed: toSubject(removed), count: after.length }) : "",
   ].filter(part => part !== "");
 
   return parts.length === 0 ? null : parts.join(". ");
@@ -118,12 +121,12 @@ function describeGroups(before: IDocument, after: IDocument): TNullable<string> 
   const [names] = renamed;
 
   if (renamed.length === 1 && names !== undefined && added.length === removed.length) {
-    return `${getGroupTitle(names[0])} renamed to ${getGroupTitle(names[1])}`;
+    return t("announce.change.grouptitleRenamedToGrouptitle2", { groupTitle: getGroupTitle(names[0]), groupTitle2: getGroupTitle(names[1]) });
   }
 
   const parts = [
-    ...added.map(group => `${getGroupTitle(group)} made of ${getGroupPreview(listGroupTextDraws(after, [group.id]).length)}`),
-    ...removed.map(group => `${getGroupTitle(group)} taken apart`),
+    ...added.map(group => t("announce.change.grouptitleMadeOfGrouppreview", { groupTitle: getGroupTitle(group), groupPreview: getGroupPreview(listGroupTextDraws(after, [group.id]).length) })),
+    ...removed.map(group => t("announce.change.grouptitleTakenApart", { groupTitle: getGroupTitle(group) })),
   ];
 
   return parts.length === 0 ? null : parts.join(". ");
@@ -157,7 +160,7 @@ function describeEdits(before: IMoment, after: IMoment, layout: IScreenLayout, o
 
     return first === undefined || place === toPlace(before.history.present.state.textdraws)
       ? null
-      : selected.length > 1 ? "Order changed" : `Now ${count - place} of ${count} from the front`;
+      : selected.length > 1 ? t("announce.change.orderChanged") : t("announce.nowPlaceOfCountFromTheFront", { place: count - place, count });
   }
 
   const isMoved = edited.position.x !== old.position.x || edited.position.y !== old.position.y;
@@ -167,7 +170,7 @@ function describeEdits(before: IMoment, after: IMoment, layout: IScreenLayout, o
   const parts: Array<string> = [];
 
   if (edited.scope !== old.scope) {
-    parts.push(`Now ${SCOPE_TITLES[edited.scope].toLowerCase()}`);
+    parts.push(t("announce.nowScope", { scope: SCOPE_TITLES[edited.scope] }));
   }
 
   // The size of a text can be given by where it ends, which goes along with it as it is moved.
@@ -175,19 +178,19 @@ function describeEdits(before: IMoment, after: IMoment, layout: IScreenLayout, o
   const wasSize = isResized ? describeSize([old], layout)?.units : undefined;
 
   if (size !== undefined && size !== wasSize) {
-    parts.push(`${changed.length > 1 ? `${toSubject(changed, group)} resized` : `Resized to ${size}`}`);
+    parts.push(changed.length > 1 ? t("announce.subjectResized", { subject: toSubject(changed, group) }) : t("announce.resizedToSize", { size }));
   }
 
   if (isMoved) {
-    parts.push(changed.length > 1 ? `${toSubject(changed, group)} moved` : `Moved to ${formatNumber(edited.position.x)}, ${formatNumber(edited.position.y)}`);
+    parts.push(changed.length > 1 ? t("announce.subjectMoved", { subject: toSubject(changed, group) }) : t("announce.movedToXY", { x: formatNumber(edited.position.x), y: formatNumber(edited.position.y) }));
   }
 
   if (isTurned) {
-    parts.push(changed.length > 1 ? `${toSubject(changed, group)} turned` : `Turned to ${formatNumber(rotation.x)}, ${formatNumber(rotation.y)}, ${formatNumber(rotation.z)}`);
+    parts.push(changed.length > 1 ? t("announce.subjectTurned", { subject: toSubject(changed, group) }) : t("announce.turnedToXYZ", { x: formatNumber(rotation.x), y: formatNumber(rotation.y), z: formatNumber(rotation.z) }));
   }
 
   if (zoom !== old.preview.zoom && changed.length === 1) {
-    parts.push(`At a zoom of ${formatNumber(zoom)}`);
+    parts.push(t("announce.atAZoomOfZoom", { zoom: formatNumber(zoom) }));
   }
 
   return parts.length > 0 ? parts.join(". ") : otherwise;
@@ -203,7 +206,7 @@ function describeEdits(before: IMoment, after: IMoment, layout: IScreenLayout, o
 function describeStep(after: IMoment): TNullable<string> {
   const step = undoLabel(after.history);
 
-  return step === null ? null : `Done: ${step.toLowerCase()}`;
+  return step === null ? null : t("announce.change.doneStep", { step });
 }
 
 /**
@@ -216,14 +219,14 @@ function describeStep(after: IMoment): TNullable<string> {
  * @param words - What it is called to be marked, and to be no longer
  * @returns What happened, or null when nothing did
  */
-function describeMarks(before: ReadonlySet<string>, after: ReadonlySet<string>, textdraws: ReadonlyArray<ITextDraw>, words: readonly [on: string, off: string]): TNullable<string> {
+function describeMarks(before: ReadonlySet<string>, after: ReadonlySet<string>, textdraws: ReadonlyArray<ITextDraw>, words: readonly [on: TTextKey, off: TTextKey]): TNullable<string> {
   if (before === after) {
     return null;
   }
 
   const changed = [true, false].map(on => textdraws.filter(({ id }) => after.has(id) === on && before.has(id) !== on));
 
-  return changed.flatMap((list, index) => list.length === 0 ? [] : [`${toSubject(list)} ${words[index]}`]).join(". ") || null;
+  return changed.flatMap((list, index) => list.length === 0 ? [] : [t(words[index]!, { subject: toSubject(list) })]).join(". ") || null;
 }
 
 /**
@@ -242,7 +245,7 @@ function describeTool(before: IMoment, after: IMoment): TNullable<string> {
   }
 
   if (tool === null) {
-    return before.tool === null || isDrawTool(before.tool) ? "Drawing is off" : STAGE_TOOL_ENDS[before.tool];
+    return before.tool === null || isDrawTool(before.tool) ? t("announce.drawingIsOff") : STAGE_TOOL_ENDS[before.tool];
   }
 
   if (!isDrawTool(tool)) {
@@ -270,19 +273,19 @@ function describeGuides(before: IMoment, after: IMoment): TNullable<string> {
   const removed = old.filter(guide => findGuide(now, guide.id) === null);
   const moved = now.filter(guide => (findGuide(old, guide.id)?.position ?? guide.position) !== guide.position);
   const selected = after.guide === before.guide ? null : findGuide(now, after.guide);
-  const toGuides = (guides: ReadonlyArray<IGuide>): string => guides.length === 1 ? describeGuide(guides[0]!) : `${guides.length} guides`;
+  const toGuides = (guides: ReadonlyArray<IGuide>): string => guides.length === 1 ? describeGuide(guides[0]!) : t("common.guides", { count: guides.length });
 
   const parts = [
-    added.length > 0 ? `${toGuides(added)} added` : "",
-    removed.length > 0 ? `${toGuides(removed)} deleted, ${now.length} left` : "",
-    ...moved.map(guide => `${getGuideWay(guide.axis)} guide moved to ${formatNumber(guide.position)}`),
+    added.length > 0 ? t("announce.subjectAdded", { subject: toGuides(added) }) : "",
+    removed.length > 0 ? t("announce.change.removedDeletedCountLeft", { removed: toGuides(removed), count: now.length }) : "",
+    ...moved.map(guide => t(guide.axis === EAxis.X ? "announce.verticalGuideMoved" : "announce.horizontalGuideMoved", { position: formatNumber(guide.position) })),
   ].filter(part => part !== "");
 
   if (parts.length > 0) {
     return parts.join(". ");
   }
 
-  return selected === null ? null : `${describeGuide(selected)} selected`;
+  return selected === null ? null : t("announce.subjectSelected", { subject: describeGuide(selected) });
 }
 
 /**
@@ -306,7 +309,7 @@ function describeIssues(before: IMoment, after: IMoment): TNullable<string> {
     return null;
   }
 
-  return found.length === 1 ? `${formatSeverity(first.severity)}: ${first.message}` : `${found.length} new issues`;
+  return found.length === 1 ? `${formatSeverity(first.severity)}: ${first.message}` : t("announce.change.countNewIssues", { count: found.length });
 }
 
 /**
@@ -322,14 +325,14 @@ function describePicked(after: IMoment, selected: ReadonlyArray<ITextDraw>): str
   const units = getSelectedUnits(after);
 
   if (group !== null) {
-    return `${getGroupTitle(group)} selected, ${sayGroup(group, selected.length)}`;
+    return t("announce.change.grouptitleSelectedGroup", { groupTitle: getGroupTitle(group), group: sayGroup(group, selected.length) });
   }
 
   if (selected.length === 1) {
-    return `${selected[0]!.name} selected, ${KINDS[getTextDrawKind(selected[0]!)].title.toLowerCase()}`;
+    return t("announce.change.nameSelectedTitle", { name: selected[0]!.name, title: KINDS[getTextDrawKind(selected[0]!)].title });
   }
 
-  return units.length === selected.length ? `${toSubject(selected)} selected` : `${units.length} selected, ${toSubject(selected)} in all`;
+  return units.length === selected.length ? t("announce.subjectSelected", { subject: toSubject(selected) }) : t("announce.countSelectedSelectedInAll", { count: units.length, selected: toSubject(selected) });
 }
 
 /**
@@ -353,16 +356,16 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
   const travel = isChanged ? describeTravel(before, after) : null;
 
   const [place, tabs] = after.tab;
-  const count = textdraws.length === 1 ? "1 TextDraw" : `${textdraws.length} TextDraws`;
+  const count = t("common.textdraws", { count: textdraws.length });
 
   // Another project has nothing to do with the one before, whatever the two have in them.
   if (after.project !== before.project && tabs > 1) {
-    return `${name}, ${count}, tab ${place} of ${tabs}`;
+    return t("announce.nameCountTabPlaceOfTabs", { name, count, place, tabs });
   }
 
   // One that was opened in the place of another has a timeline of its own, which starts with it.
   if (after.project !== before.project || (isChanged && travel === null && after.history.past.length === 0)) {
-    return `${name} opened, ${count}`;
+    return t("announce.change.nameOpenedCount", { name, count });
   }
 
   // What the grid has was seen before it was kept, and says more than how many TextDraws came with it.
@@ -381,7 +384,7 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
   // A guide that is selected or let go of is told of in the place of the TextDraws, of which none is selected then.
   const isLetGo = before.guide !== null && after.guide === null && after.selection.length === 0 && guides === null;
   const isPicked = (isLetGo || ((after.selection !== before.selection || after.selectedGroups !== before.selectedGroups) && after.guide === null)) && members === null && groups === null && (done !== null || (!elsewhere.selection && !elsewhere.edits));
-  const picked = selected.length === 0 ? "Nothing selected" : describePicked(after, selected);
+  const picked = selected.length === 0 ? t("announce.change.nothingSelected") : describePicked(after, selected);
 
   const changes = [
     travel,
@@ -394,8 +397,8 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
     members === null && !isTaken ? describeTool(before, after) : null,
     isPicked ? picked : null,
     isTold && members === null && groups === null && guides === null && (palettes === null || travel !== null) ? describeEdits(before, after, layout, travel === null ? done ?? describeStep(after) : null) : null,
-    describeMarks(before.hidden, after.hidden, textdraws, ["hidden", "shown"]),
-    describeMarks(before.locked, after.locked, textdraws, ["locked", "unlocked"]),
+    describeMarks(before.hidden, after.hidden, textdraws, ["announce.subjectHidden", "announce.subjectShown"]),
+    describeMarks(before.locked, after.locked, textdraws, ["announce.subjectLocked", "announce.subjectUnlocked"]),
   ].filter(part => part !== null);
 
   return [...changes.length === 0 ? [done] : changes, describeIssues(before, after)].filter(part => part !== null).join(". ");

@@ -2,6 +2,7 @@ import type { ITextDraw } from "@satd/model";
 
 import type { INumberField } from "../types/property.type.ts";
 
+import { t } from "@satd/language";
 import { EProperty } from "../enums/property.enum.ts";
 
 
@@ -44,8 +45,8 @@ export const NUMBER_FIELDS = {
   positionX: {
     property: EProperty.POSITION,
     label: "X",
-    title: "Position X",
-    action: "Move",
+    title: t("numberFields.positionX"),
+    action: t("numberFields.move"),
     step: 1,
     read: textdraw => textdraw.position.x,
     write: (textdraw, x) => ({ ...textdraw, position: { ...textdraw.position, x } }),
@@ -53,8 +54,8 @@ export const NUMBER_FIELDS = {
   positionY: {
     property: EProperty.POSITION,
     label: "Y",
-    title: "Position Y",
-    action: "Move",
+    title: t("numberFields.positionY"),
+    action: t("numberFields.move"),
     step: 1,
     read: textdraw => textdraw.position.y,
     write: (textdraw, y) => ({ ...textdraw, position: { ...textdraw.position, y } }),
@@ -62,8 +63,8 @@ export const NUMBER_FIELDS = {
   letterX: {
     property: EProperty.LETTER_SIZE,
     label: "X",
-    title: "Letter size X",
-    action: "Change letter size",
+    title: t("numberFields.letterSizeX"),
+    action: t("numberFields.changeLetterSize"),
     step: 0.01,
     read: textdraw => textdraw.letterSize.x,
     write: (textdraw, x) => ({ ...textdraw, letterSize: { ...textdraw.letterSize, x } }),
@@ -71,8 +72,8 @@ export const NUMBER_FIELDS = {
   letterY: {
     property: EProperty.LETTER_SIZE,
     label: "Y",
-    title: "Letter size Y",
-    action: "Change letter size",
+    title: t("numberFields.letterSizeY"),
+    action: t("numberFields.changeLetterSize"),
     step: 0.01,
     read: textdraw => textdraw.letterSize.y,
     write: (textdraw, y) => ({ ...textdraw, letterSize: { ...textdraw.letterSize, y } }),
@@ -80,8 +81,8 @@ export const NUMBER_FIELDS = {
   sizeX: {
     property: EProperty.TEXT_SIZE,
     label: "X",
-    title: "Text size X",
-    action: "Change text size",
+    title: t("numberFields.textSizeX"),
+    action: t("numberFields.changeTextSize"),
     step: 1,
     read: textdraw => textdraw.textSize.x,
     write: (textdraw, x) => ({ ...textdraw, textSize: { ...textdraw.textSize, x } }),
@@ -89,17 +90,17 @@ export const NUMBER_FIELDS = {
   sizeY: {
     property: EProperty.TEXT_SIZE,
     label: "Y",
-    title: "Text size Y",
-    action: "Change text size",
+    title: t("numberFields.textSizeY"),
+    action: t("numberFields.changeTextSize"),
     step: 1,
     read: textdraw => textdraw.textSize.y,
     write: (textdraw, y) => ({ ...textdraw, textSize: { ...textdraw.textSize, y } }),
   },
   outline: {
     property: EProperty.OUTLINE,
-    label: "Outline",
-    title: "Outline",
-    action: "Change outline",
+    label: t("numberFields.outline"),
+    title: t("numberFields.outline"),
+    action: t("numberFields.changeOutline"),
     step: 1,
     ...BYTE,
     read: textdraw => textdraw.outline,
@@ -107,9 +108,9 @@ export const NUMBER_FIELDS = {
   },
   shadow: {
     property: EProperty.SHADOW,
-    label: "Shadow",
-    title: "Shadow",
-    action: "Change shadow",
+    label: t("numberFields.shadow"),
+    title: t("numberFields.shadow"),
+    action: t("numberFields.changeShadow"),
     step: 1,
     ...BYTE,
     read: textdraw => textdraw.shadow,
@@ -118,8 +119,8 @@ export const NUMBER_FIELDS = {
   model: {
     property: EProperty.PREVIEW,
     label: "ID",
-    title: "Model number",
-    action: "Change model",
+    title: t("numberFields.modelNumber"),
+    action: t("numberFields.changeModel"),
     step: 1,
     ...WORD,
     read: textdraw => textdraw.preview.model,
@@ -128,8 +129,8 @@ export const NUMBER_FIELDS = {
   rotationX: {
     property: EProperty.PREVIEW,
     label: "X",
-    title: "Rotation X",
-    action: "Rotate model",
+    title: t("numberFields.rotationX"),
+    action: t("numberFields.rotateModel"),
     step: 1,
     read: textdraw => textdraw.preview.rotation.x,
     write: (textdraw, x) => withPreview(textdraw, { rotation: { ...textdraw.preview.rotation, x } }),
@@ -137,8 +138,8 @@ export const NUMBER_FIELDS = {
   rotationY: {
     property: EProperty.PREVIEW,
     label: "Y",
-    title: "Rotation Y",
-    action: "Rotate model",
+    title: t("numberFields.rotationY"),
+    action: t("numberFields.rotateModel"),
     step: 1,
     read: textdraw => textdraw.preview.rotation.y,
     write: (textdraw, y) => withPreview(textdraw, { rotation: { ...textdraw.preview.rotation, y } }),
@@ -146,8 +147,8 @@ export const NUMBER_FIELDS = {
   rotationZ: {
     property: EProperty.PREVIEW,
     label: "Z",
-    title: "Rotation Z",
-    action: "Rotate model",
+    title: t("numberFields.rotationZ"),
+    action: t("numberFields.rotateModel"),
     step: 1,
     read: textdraw => textdraw.preview.rotation.z,
     write: (textdraw, z) => withPreview(textdraw, { rotation: { ...textdraw.preview.rotation, z } }),
@@ -155,8 +156,8 @@ export const NUMBER_FIELDS = {
   zoom: {
     property: EProperty.PREVIEW,
     label: "×",
-    title: "Zoom",
-    action: "Zoom model",
+    title: t("numberFields.zoom"),
+    action: t("numberFields.zoomModel"),
     step: 0.05,
     read: textdraw => textdraw.preview.zoom,
     write: (textdraw, zoom) => withPreview(textdraw, { zoom }),
@@ -164,8 +165,8 @@ export const NUMBER_FIELDS = {
   vehicleColor1: {
     property: EProperty.VEHICLE_COLORS,
     label: "1",
-    title: "Vehicle color 1",
-    action: "Change vehicle color",
+    title: t("numberFields.vehicleColor1"),
+    action: t("numberFields.changeVehicleColor"),
     step: 1,
     ...WORD,
     read: textdraw => textdraw.preview.vehicleColors[0],
@@ -174,8 +175,8 @@ export const NUMBER_FIELDS = {
   vehicleColor2: {
     property: EProperty.VEHICLE_COLORS,
     label: "2",
-    title: "Vehicle color 2",
-    action: "Change vehicle color",
+    title: t("numberFields.vehicleColor2"),
+    action: t("numberFields.changeVehicleColor"),
     step: 1,
     ...WORD,
     read: textdraw => textdraw.preview.vehicleColors[1],

@@ -1,3 +1,7 @@
+import { getNumberRules, t } from "@satd/language";
+
+
+
 /**
  * @description
  * The lengths of time an age is told in, from the longest, each in milliseconds
@@ -15,13 +19,13 @@ const UNITS: ReadonlyArray<readonly [unit: Intl.RelativeTimeFormatUnit, length: 
  * @description
  * Writes how long ago something was, the way people say it: "5 minutes ago", "yesterday", "last week"
  */
-const AGES = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+const AGES = new Intl.RelativeTimeFormat(getNumberRules(), { numeric: "auto" });
 
 /**
  * @description
  * Writes the day and the time something was at
  */
-const TIMES = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+const TIMES = new Intl.DateTimeFormat(getNumberRules(), { dateStyle: "medium", timeStyle: "short" });
 
 /**
  * @description
@@ -50,7 +54,7 @@ export function formatAge(time: number, now: number): string {
   const found = UNITS.find(([, length]) => elapsed >= length);
 
   if (found === undefined) {
-    return "just now";
+    return t("project.time.justNow");
   }
 
   const [unit, length] = found;
@@ -66,5 +70,5 @@ export function formatAge(time: number, now: number): string {
  * @returns The count with what is counted, as in "1 TextDraw" or "12 TextDraws"
  */
 export function formatCount(count: number): string {
-  return `${count} ${count === 1 ? "TextDraw" : "TextDraws"}`;
+  return t("common.textdraws", { count });
 }

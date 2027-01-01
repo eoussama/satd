@@ -1,3 +1,4 @@
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { renameTextDraw } from "../textdraw/name.helper.ts";
@@ -23,7 +24,7 @@ export function giveName(id: string, name: string): void {
   const follow = <T>(value: T): T | string => value === id ? renamed : value;
 
   carryTraces(new Map([[id, renamed]]));
-  change("Rename", () => document, null, selection.map(follow));
+  change(t("document.rename.rename"), () => document, null, selection.map(follow));
   carryCopies(selection, follow);
   track(follow(anchor), follow(active));
 }

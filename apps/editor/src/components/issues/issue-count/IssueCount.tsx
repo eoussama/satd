@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { CircleCheck } from "lucide-react";
 import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
 import { countIssues, formatIssueCount, getWorstSeverity } from "../../../core/issues/issue.helper.ts";
@@ -32,7 +33,7 @@ function IssueCount(): JSX.Element {
         {formatIssueCount(count)}
       </TooltipTrigger>
 
-      <TooltipContent side="top">Show the issues</TooltipContent>
+      <TooltipContent side="top">{t("issues.showTheIssues")}</TooltipContent>
     </Tooltip>
   );
 }

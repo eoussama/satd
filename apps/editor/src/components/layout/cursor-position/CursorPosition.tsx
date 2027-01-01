@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { useLayoutEffect, useRef } from "react";
 import { readCursor } from "../../../core/view/cursor.helper.ts";
 import { useCursorStore } from "../../../state/cursor.state.ts";
@@ -62,7 +63,7 @@ function CursorPosition(): TNullable<JSX.Element> {
 
   return (
     <>
-      <span title="Cursor position, in canvas units" className="flex gap-2 max-md:hidden">
+      <span title={t("layout.cursorPositionInCanvasUnits")} className="flex gap-2 max-md:hidden">
         <span>
           {"X "}
           <span ref={xRef} className="text-foreground" />
@@ -76,7 +77,7 @@ function CursorPosition(): TNullable<JSX.Element> {
         <span>{" units"}</span>
       </span>
 
-      <span title="Cursor position, in pixels of the target screen" className="flex gap-2 max-xl:hidden">
+      <span title={t("layout.cursorPositionInPixelsOfTheTarget")} className="flex gap-2 max-xl:hidden">
         <span>
           {"X "}
           <span ref={pixelXRef} className="text-foreground" />

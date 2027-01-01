@@ -2,6 +2,7 @@ import type { TBackground } from "../enums/background.enum.ts";
 import type { IBackground } from "../types/background.type.ts";
 import type { ISelectOption } from "../types/props/select-property.props.type.ts";
 
+import { t } from "@satd/language";
 import { EBackground } from "../enums/background.enum.ts";
 
 
@@ -18,18 +19,12 @@ export const DEFAULT_BACKGROUND: IBackground = { kind: EBackground.BLACK, color:
  * What the game's screen can show behind the TextDraws, in the order it is offered
  */
 export const BACKGROUND_OPTIONS: ReadonlyArray<ISelectOption<TBackground>> = [
-  { value: EBackground.BLACK, label: "Black" },
-  { value: EBackground.WHITE, label: "White" },
-  { value: EBackground.COLOR, label: "Color" },
-  { value: EBackground.CHECKERBOARD, label: "Checkerboard" },
-  { value: EBackground.PICTURE, label: "Picture" },
+  { value: EBackground.BLACK, label: t("background.black") },
+  { value: EBackground.WHITE, label: t("background.white") },
+  { value: EBackground.COLOR, label: t("background.color") },
+  { value: EBackground.CHECKERBOARD, label: t("background.checkerboard") },
+  { value: EBackground.PICTURE, label: t("background.picture") },
 ];
-
-/**
- * @description
- * How large a square of the checkerboard is, in CSS pixels. It is that large at every zoom.
- */
-export const CHECKER_SIZE = 8;
 
 /**
  * @description

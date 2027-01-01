@@ -83,7 +83,7 @@ describe("what the game ignores of a TextDraw", () => {
     });
 
     it("should say what a sprite does not read", () => {
-      expect(getIgnoredReason(EProperty.LETTER_SIZE, SPRITE)).toBe("A sprite does not read the letter size.");
+      expect(getIgnoredReason(EProperty.LETTER_SIZE, SPRITE)).toBe("A sprite does not read this.");
       expect(getIgnoredReason(EProperty.BACKGROUND_COLOR, SPRITE)).toBe("A sprite does not read the background color.");
       expect(getIgnoredReason(EProperty.PREVIEW, SPRITE)).toBe("Only a model preview reads it.");
     });
@@ -110,8 +110,8 @@ describe("what the game ignores of a TextDraw", () => {
     });
 
     it("should say what a model preview does not read", () => {
-      expect(getIgnoredReason(EProperty.TEXT, PREVIEW)).toBe("A model preview does not read the text.");
-      expect(getIgnoredReason(EProperty.PROPORTIONAL, PREVIEW)).toBe("A model preview does not read the letter widths.");
+      expect(getIgnoredReason(EProperty.TEXT, PREVIEW)).toBe("A model preview does not read this.");
+      expect(getIgnoredReason(EProperty.PROPORTIONAL, PREVIEW)).toBe("A model preview does not read this.");
     });
 
     it("should read the vehicle colors of a vehicle, though one of them is still to be set", () => {
@@ -133,7 +133,7 @@ describe("what the game ignores of a TextDraw", () => {
     });
 
     it("should be the reason they share when none reads it", () => {
-      expect(getSharedIgnoredReason(EProperty.LETTER_SIZE, [SPRITE, SPRITE])).toBe("A sprite does not read the letter size.");
+      expect(getSharedIgnoredReason(EProperty.LETTER_SIZE, [SPRITE, SPRITE])).toBe("A sprite does not read this.");
       expect(getSharedIgnoredReason(EProperty.PREVIEW, [TEXT, SPRITE])).toBe("Only a model preview reads it.");
     });
 
@@ -147,7 +147,7 @@ describe("what the game ignores of a TextDraw", () => {
       expect(getSectionReason(edges, [TEXT])).toBeNull();
       expect(getSectionReason([EProperty.USE_BOX, EProperty.BOX_COLOR], [TEXT])).toBeNull();
       expect(getSectionReason(edges, [SPRITE, TEXT])).toBeNull();
-      expect(getSectionReason([EProperty.OUTLINE], [SPRITE])).toBe("A sprite does not read the outline.");
+      expect(getSectionReason([EProperty.OUTLINE], [SPRITE])).toBe("A sprite does not read this.");
       expect(getSectionReason(edges, [SPRITE])).toBe("A sprite reads none of it.");
       expect(getSectionReason(edges, [PREVIEW, PREVIEW])).toBe("A model preview reads none of it.");
       expect(getSectionReason(edges, [SPRITE, PREVIEW])).toBe("None of the selected TextDraws reads it.");

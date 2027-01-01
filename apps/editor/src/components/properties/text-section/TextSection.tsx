@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import type { TProperty } from "../../../core/enums/property.enum.ts";
 import type { ITextDrawSectionProps } from "../../../core/types/props/textdraw-section.props.type.ts";
 
+import { t } from "@satd/language";
 import { ESettingField, isSpriteFont, isTextFont } from "@satd/model";
 import { EVEN_WIDTHS_FIELD, KIND_COLOR_FIELDS } from "../../../core/consts/fields.const.ts";
 import { EProperty } from "../../../core/enums/property.enum.ts";
@@ -62,17 +63,17 @@ function TextSection(props: ITextDrawSectionProps): JSX.Element {
   const listTexts = (document: IDocument): ReadonlyArray<ISettingPlace> => listPlaces(document, textdraws.filter(({ font, settings }) => isTextFont(font) && (!isBox || settings?.text !== undefined)), ESettingField.TEXT);
 
   return (
-    <PropertySection title="Text" ignored={reason} action={<PrefabSettingButton title="Text" toPlaces={listTexts} />}>
+    <PropertySection title={t("properties.textSection.text")} ignored={reason} action={<PrefabSettingButton title={t("properties.textSection.text")} toPlaces={listTexts} />}>
       {hasText && textdraws.length === 1 && <TextProperty textdraws={textdraws} />}
       {hasFont && <FontProperty textdraws={textdraws} />}
       {!isBox && <LettersProperty textdraws={textdraws} ignored={ignored(EProperty.LETTER_SIZE)} />}
 
-      <PropertyRow label="Align" ignored={ignored(EProperty.ALIGNMENT)}>
+      <PropertyRow label={t("properties.textSection.align")} ignored={ignored(EProperty.ALIGNMENT)}>
         <AlignmentProperty textdraws={textdraws} />
       </PropertyRow>
 
       {hasTexts && (
-        <PropertyRow label="Color">
+        <PropertyRow label={t("properties.textSection.color")}>
           <ColorProperty textdraws={textdraws} field={KIND_COLOR_FIELDS.text} />
         </PropertyRow>
       )}

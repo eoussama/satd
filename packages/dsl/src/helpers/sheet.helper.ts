@@ -29,6 +29,7 @@ import type {
 } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
+import { listWords, t } from "@satd/language";
 import { createDocument, DEFAULT_TEXTDRAW, EAlignment, EFont, EPieceValue, getSettingKind, isColorName, MAX_NAME_LENGTH, MAX_PALETTE_COLORS, MAX_PALETTES, PIECE_VERSION, toFloat32, toSettingName, withAlpha } from "@satd/model";
 
 import { COLOR_NAMES, MAX_SUGGESTION_SEARCHES, SETTING_FIELDS, SHEET_KEYWORDS, SHEET_PROPERTIES, SHEET_PROPERTY_SPECS } from "../consts/index.ts";
@@ -37,7 +38,7 @@ import { evaluateSheetArithmetic } from "./arithmetic.helper.ts";
 import { findColorName } from "./color.helper.ts";
 import { findOwnName, formatSheetOwn, parseSheetOwn, readSheetCopy } from "./copy.helper.ts";
 import { toSheetField, toSheetTextDraw } from "./field.helper.ts";
-import { describeUnknownProperty, listWords } from "./hint.helper.ts";
+import { describeUnknownProperty } from "./hint.helper.ts";
 import { toDerivedId } from "./id.helper.ts";
 import { findNearestName, findSheetProperty } from "./name.helper.ts";
 import { listPaletteWords } from "./palette.helper.ts";
@@ -354,19 +355,13 @@ const MAX_ALPHA = 0xFF;
 
 /**
  * @description
- * The counts of values a property can take or be given, each as a message says it
- */
-const COUNT_WORDS: ReadonlyArray<string> = ["no", "one", "two", "three", "four"];
-
-/**
- * @description
  * Say how many values there are, for a message
  *
  * @param count - How many
  * @returns The count in a word and what is counted, as in "two values"
  */
 function countValues(count: number): string {
-  return `${COUNT_WORDS[count] ?? count} value${count === 1 ? "" : "s"}`;
+  return t("dsl.countValues", { count });
 }
 
 /**
@@ -410,7 +405,7 @@ function textOf(state: IState, range: ISheetRange): string {
 function suggest(name: string, known: ReadonlyArray<string>, quote: string = ""): string {
   const nearest = findNearestName(name, known);
 
-  return isNil(nearest) ? "" : ` Did you mean ${quote}${nearest}${quote}?`;
+  return isNil(nearest) ? "" : ` ${t("dsl.didYouMeanName", { nearest: `${quote}${nearest}${quote}` })}`;
 }
 
 /**
@@ -440,7 +435,7 @@ function suggestVariable(state: IState, name: string, isDefinition: boolean): st
     state.meant.set(name, found);
   }
 
-  return isNil(nearest) ? "" : ` Did you mean $${nearest}?`;
+  return isNil(nearest) ? "" : ` ${t("dsl.didYouMeanName", { nearest: `$${nearest}` })}`;
 }
 
 /**
@@ -473,20 +468,20 @@ function resolveVariable(state: IState, token: ISheetToken, isDefinition: boolea
     const owners = state.palettes.filter(({ id }) => entries.some(({ palette }) => palette === id));
     const [names, ways] = [owners.map(({ statement }) => statement.name ?? ""), owners.map(({ word }) => `$${word}.${name.slice(1)}`)];
 
-    return report(state, ESheetProblemCode.AMBIGUOUS_VARIABLE, `${name} is in ${owners.length === 2 ? "both " : ""}${listWords(names, "and")}. Write ${listWords(ways)}.`, token);
+    return report(state, ESheetProblemCode.AMBIGUOUS_VARIABLE, t(owners.length === 2 ? "dsl.nameIsInBothPalettes" : "dsl.nameIsInPalettes", { name, palettes: listWords(names), ways: listWords(ways, "or") }), token);
   }
 
   if (held === undefined && isDefined(entry) && (entry.isMet || !isDefinition)) {
     return entry.value === null
-      ? report(state, ESheetProblemCode.UNKNOWN_VARIABLE, `${name} has no value: what defines it could not be read.`, token)
+      ? report(state, ESheetProblemCode.UNKNOWN_VARIABLE, t("dsl.nameHasNoValueWhatDefinesIt", { name }), token)
       : { kind: ESheetValueKind.COLOR, value: entry.value, named: { palette: entry.palette, color: entry.name } };
   }
 
   if (held === undefined) {
-    return report(state, ESheetProblemCode.UNKNOWN_VARIABLE, `Nothing ${isDefinition ? "above " : ""}defines ${name}.${suggestVariable(state, name, isDefinition)}`, token);
+    return report(state, ESheetProblemCode.UNKNOWN_VARIABLE, `${t(isDefinition ? "dsl.nothingAboveDefinesName" : "dsl.nothingDefinesName", { name })}${suggestVariable(state, name, isDefinition)}`, token);
   }
 
-  return held ?? report(state, ESheetProblemCode.UNKNOWN_VARIABLE, `${name} has no value: what defines it could not be read.`, token);
+  return held ?? report(state, ESheetProblemCode.UNKNOWN_VARIABLE, t("dsl.nameHasNoValueWhatDefinesIt", { name }), token);
 }
 
 /**
@@ -529,7 +524,7 @@ function resolveNumber(state: IState, token: ISheetToken, isDefinition: boolean)
     return isNil(held) ? null : Number(held.value);
   }
 
-  return report(state, ESheetProblemCode.INVALID_EXPRESSION, `${textOf(state, token)} holds ${KIND_NAMES[held.kind]}, and arithmetic takes numbers.`, token);
+  return report(state, ESheetProblemCode.INVALID_EXPRESSION, t("dsl.stateHoldsKindnamesAndArithmeticTakesNumbers", { state: textOf(state, token), kindNames: KIND_NAMES[held.kind] }), token);
 }
 
 /**
@@ -555,7 +550,7 @@ function readOperand(state: IState, value: ISheetWrittenValue, isDefinition: boo
       state.problems.push(...computed.problems);
 
       if (computed.value !== null && !Number.isFinite(computed.value)) {
-        return report(state, ESheetProblemCode.NON_FINITE_NUMBER, `${textOf(state, value)} does not give a number.`, first, value.end);
+        return report(state, ESheetProblemCode.NON_FINITE_NUMBER, t("dsl.stateDoesNotGiveANumber", { state: textOf(state, value) }), first, value.end);
       }
 
       return computed.value === null ? null : { kind: ESheetValueKind.NUMBER, value: computed.value + 0 };
@@ -605,9 +600,9 @@ function readKeyword(state: IState, value: ISheetWrittenValue, operand: IOperand
 
   // The natives take numbers where a sheet takes words: 1 for true, 2 for centered. Each is told its word.
   const numbered = words.find(candidate => operand.kind === ESheetValueKind.NUMBER && Number(keywords[candidate]) === operand.value);
-  const advice = isDefined(numbered) ? ` ${written} is written ${numbered}.` : suggest(word, words);
+  const advice = isDefined(numbered) ? ` ${t("dsl.writtenIsWrittenNumbered", { written, numbered })}` : suggest(word, words);
 
-  return report(state, ESheetProblemCode.INVALID_VALUE, `${spec.name} takes ${listWords(words)}.${advice}`, value.tokens[0], value.end);
+  return report(state, ESheetProblemCode.INVALID_VALUE, `${t("dsl.sheet.nameTakesWords", { name: spec.name, words: listWords(words, "or") })}${advice}`, value.tokens[0], value.end);
 }
 
 /**
@@ -630,8 +625,8 @@ function coerceColor(state: IState, value: ISheetWrittenValue, operand: IOperand
   }
 
   return operand.kind === ESheetValueKind.WORD
-    ? reject(`"${written}" is not a color.${suggest(String(operand.value), Object.keys(COLOR_NAMES), "\"")}`)
-    : reject(`${taker} takes a color, and ${written} is ${KIND_NAMES[operand.kind]}. A color is written #RRGGBB or #RRGGBBAA.`);
+    ? reject(`${t("dsl.writtenIsNotAColor", { written })}${suggest(String(operand.value), Object.keys(COLOR_NAMES), "\"")}`)
+    : reject(t("dsl.takerTakesAColorAndWrittenIs", { taker, written, kindNames: KIND_NAMES[operand.kind] }));
 }
 
 /**
@@ -656,12 +651,12 @@ function coerce(state: IState, value: ISheetWrittenValue, operand: IOperand, spe
 
     case ESheetPropertyKind.NUMBER: {
       if (operand.kind !== ESheetValueKind.NUMBER) {
-        return reject(`${spec.name} takes a number, and ${written} is ${KIND_NAMES[operand.kind]}.`);
+        return reject(t("dsl.nameTakesANumberAndWrittenIs", { name: spec.name, written, kindNames: KIND_NAMES[operand.kind] }));
       }
 
       return spec.kind === ESheetPropertyKind.NUMBER || Number.isFinite(toFloat32(Number(operand.value)))
         ? operand.value
-        : report(state, ESheetProblemCode.NON_FINITE_NUMBER, `${written} is too large for the 32-bit float that ${spec.name} is held in.`, first, value.end);
+        : report(state, ESheetProblemCode.NON_FINITE_NUMBER, t("dsl.writtenIsTooLargeForThe32", { written, name: spec.name }), first, value.end);
     }
 
     case ESheetPropertyKind.COLOR: {
@@ -674,22 +669,22 @@ function coerce(state: IState, value: ISheetWrittenValue, operand: IOperand, spe
       if (operand.kind === ESheetValueKind.TEXT && unknown !== null) {
         const nearest = findOwnName(unknown);
 
-        return reject(`${spec.name} takes the names of properties, and "${unknown}" is none that can be its own.${isNil(nearest) ? "" : ` Did you mean ${nearest}?`}`);
+        return reject(`${t("dsl.nameTakesTheNamesOfProperties", { name: spec.name, unknown })}${isNil(nearest) ? "" : ` ${t("dsl.didYouMeanName", { nearest })}`}`);
       }
 
-      return operand.kind === ESheetValueKind.TEXT ? formatSheetOwn(own) : reject(`${spec.name} takes the names of properties between double quotes, and ${written} is ${KIND_NAMES[operand.kind]}.`);
+      return operand.kind === ESheetValueKind.TEXT ? formatSheetOwn(own) : reject(t("dsl.nameTakesTheNamesOfPropertiesBetween", { name: spec.name, written, kindNames: KIND_NAMES[operand.kind] }));
     }
 
     case ESheetPropertyKind.PARTS:
 
     case ESheetPropertyKind.TEXT: {
-      return operand.kind === ESheetValueKind.TEXT ? operand.value : reject(`${spec.name} takes a text between double quotes, and ${written} is ${KIND_NAMES[operand.kind]}.`);
+      return operand.kind === ESheetValueKind.TEXT ? operand.value : reject(t("dsl.nameTakesATextBetweenDoubleQuotes", { name: spec.name, written, kindNames: KIND_NAMES[operand.kind] }));
     }
 
     case ESheetPropertyKind.FONT: {
       const font = Object.values(EFont).find(candidate => operand.kind === ESheetValueKind.NUMBER && candidate === operand.value);
 
-      return font ?? reject(`${spec.name} takes a number from 0 to 5: 0 to 3 draw text, 4 is a sprite and 5 a model preview. ${written} is none of them, and a font has no name here.`);
+      return font ?? reject(t("dsl.nameTakesANumberFrom0To", { name: spec.name, written }));
     }
 
     case ESheetPropertyKind.PIECE: {
@@ -699,14 +694,14 @@ function coerce(state: IState, value: ISheetWrittenValue, operand: IOperand, spe
 
       return Array.from({ length: PIECE_VERSION }, (_, index) => index + 1).includes(Number(operand.value)) && operand.kind === ESheetValueKind.NUMBER
         ? operand.value
-        : reject(`The second value of ${spec.name} is the version of its recipe, and ${written} is none there is. The latest is ${PIECE_VERSION}.`);
+        : reject(t("dsl.theSecondValueOfNameIsThe", { name: spec.name, written, pieceVersion: PIECE_VERSION }));
     }
 
     case ESheetPropertyKind.GIVEN: {
       if (component === 0) {
         return operand.kind === ESheetValueKind.TEXT
           ? operand.value
-          : reject(`${spec.name} takes the name of a setting of the prefab between double quotes and what the copy has for it after it, and ${written} is ${KIND_NAMES[operand.kind]}.`);
+          : reject(t("dsl.nameTakesTheNameOfASetting", { name: spec.name, written, kindNames: KIND_NAMES[operand.kind] }));
       }
 
       return operand.kind === ESheetValueKind.WORD ? coerceColor(state, value, operand, spec.name) : operand.value;
@@ -716,14 +711,14 @@ function coerce(state: IState, value: ISheetWrittenValue, operand: IOperand, spe
       if (component === 0) {
         return operand.kind === ESheetValueKind.TEXT
           ? isNil(explainSheetSetting(operand.value)) ? operand.value : reject(explainSheetSetting(operand.value) ?? "")
-          : reject(`${spec.name} takes the name of a setting between double quotes and what it is set to after it, and ${written} is ${KIND_NAMES[operand.kind]}.`);
+          : reject(t("dsl.nameTakesTheNameOfASetting2", { name: spec.name, written, kindNames: KIND_NAMES[operand.kind] }));
       }
 
       const named = operand.kind === ESheetValueKind.WORD ? findColorName(String(operand.value)) : null;
       const taken = named ?? operand.value;
       const problem = isNil(name) ? null : explainSheetSettingValue(String(name), taken, isDefined(named) ? ESheetValueKind.COLOR : operand.kind);
 
-      return isNil(name) ? null : isNil(problem) ? taken : reject(`${problem} ${written} is none.`);
+      return isNil(name) ? null : isNil(problem) ? taken : reject(`${problem} ${t("dsl.sheet.thisIsNone", { written })}`);
     }
 
     default: {
@@ -750,7 +745,7 @@ function readOwnAlpha(state: IState, color: TNullable<TColor>, operand: TNullabl
   if (isNil(named)) {
     // What a name that nothing defines would have taken is not known, where it can be that of a palette.
     if (isDefined(operand) || state.palettes.length === 0) {
-      report(state, ESheetProblemCode.WRONG_VALUE_COUNT, "Only a color of a palette takes an alpha of its own. Write it in the last two digits.", value.tokens[0], end);
+      report(state, ESheetProblemCode.WRONG_VALUE_COUNT, t("dsl.onlyAColorOfAPaletteTakes"), value.tokens[0], end);
     }
 
     return [color, null, undefined];
@@ -760,7 +755,7 @@ function readOwnAlpha(state: IState, color: TNullable<TColor>, operand: TNullabl
   const alpha = written?.kind === ESheetValueKind.NUMBER && Number.isInteger(written.value) && Number(written.value) >= 0 && Number(written.value) <= MAX_ALPHA ? Number(written.value) : null;
 
   if (isDefined(written) && alpha === null) {
-    report(state, ESheetProblemCode.INVALID_VALUE, `An alpha is a whole number from 0 to ${MAX_ALPHA}, and ${textOf(state, value)} is none.`, value.tokens[0], value.end);
+    report(state, ESheetProblemCode.INVALID_VALUE, t("dsl.anAlphaIsAWholeNumberFrom", { maxAlpha: MAX_ALPHA, state: textOf(state, value) }), value.tokens[0], value.end);
   }
 
   return color === null || alpha === null ? [null, null, undefined] : [withAlpha(color, alpha), alpha, { ...named, alpha }];
@@ -783,7 +778,7 @@ function readColorValue(state: IState, values: ReadonlyArray<ISheetWrittenValue>
   const origin = isDefined(second) ? toOrigin({ named }) : toOrigin(operand);
 
   if (isDefined(extra) && isDefined(operand?.named)) {
-    report(state, ESheetProblemCode.WRONG_VALUE_COUNT, `${spec.name} takes a color and an alpha of its own. What follows is not read.`, extra.tokens[0], values.at(-1)?.end);
+    report(state, ESheetProblemCode.WRONG_VALUE_COUNT, t("dsl.nameTakesAColorAndAnAlpha", { name: spec.name }), extra.tokens[0], values.at(-1)?.end);
   }
 
   return { read: isDefined(second) ? [color, alpha] : [color], links: new Map(isDefined(origin) ? [[0, origin]] : []) };
@@ -841,7 +836,7 @@ function readSettings(state: IState, values: ReadonlyArray<ISheetWrittenValue>, 
     read.push(name);
 
     if (isNil(value)) {
-      report(state, ESheetProblemCode.WRONG_VALUE_COUNT, `${spec.name} takes what each setting is set to after its name, and nothing follows the last.`, head?.tokens[0] ?? word);
+      report(state, ESheetProblemCode.WRONG_VALUE_COUNT, t("dsl.nameTakesWhatEachSettingIsSet", { name: spec.name }), head?.tokens[0] ?? word);
       break;
     }
 
@@ -900,11 +895,11 @@ function readValues(state: IState, values: ReadonlyArray<ISheetWrittenValue>, sp
   });
 
   if (isDefined(first) && values.length < count) {
-    report(state, ESheetProblemCode.WRONG_VALUE_COUNT, `${name} takes ${countValues(count)}, and ${COUNT_WORDS[values.length]} ${values.length === 1 ? "is" : "are"} given.`, first.tokens[0], values.at(-1)?.end);
+    report(state, ESheetProblemCode.WRONG_VALUE_COUNT, t("dsl.nameTakesCountAndGiven", { name, count: countValues(count), given: values.length }), first.tokens[0], values.at(-1)?.end);
   }
 
   if (isDefined(extra)) {
-    report(state, ESheetProblemCode.WRONG_VALUE_COUNT, `${name} takes ${countValues(count)}. What follows is not read.`, extra.tokens[0], values.at(-1)?.end);
+    report(state, ESheetProblemCode.WRONG_VALUE_COUNT, t("dsl.nameTakesCountWhatFollowsIsNot", { name, count: countValues(count) }), extra.tokens[0], values.at(-1)?.end);
   }
 
   return { read, links };
@@ -940,18 +935,18 @@ function readDeclarations(state: IState, statements: ReadonlyArray<ISheetDeclara
     }
     else if (isGroup ? !spec.group : !spec.rule) {
       const where = spec.name === ESheetProperty.ORIGIN
-        ? "Only a group has an origin. A rule says where it is with position."
+        ? t("dsl.onlyAGroupHasAnOriginA")
         : spec.name === ESheetProperty.POSITION
-          ? `A group has no ${spec.name}. Its origin says where it is.`
+          ? t("dsl.aGroupHasNoNameItsOrigin", { name: spec.name })
           : isGroup
-            ? "Each rule says by itself what of it is its own."
-            : `Only a group is ${spec.name.startsWith(ESheetProperty.PIECE) ? "ready-made" : "a copy of a prefab"}, and has ${spec.name}.`;
+            ? t("dsl.eachRuleSaysByItselfWhatOf")
+            : t(spec.name.startsWith(ESheetProperty.PIECE) ? "dsl.onlyAGroupIsReadyMade" : "dsl.onlyAGroupIsACopy", { name: spec.name });
 
       report(state, ESheetProblemCode.MISPLACED_PROPERTY, where, word);
     }
     else if (!statement.broken) {
       if (seen.has(spec.name)) {
-        report(state, ESheetProblemCode.DUPLICATE_PROPERTY, `${spec.name} is written twice in this block. The later one counts.`, word);
+        report(state, ESheetProblemCode.DUPLICATE_PROPERTY, t("dsl.nameIsWrittenTwiceInThisBlock", { name: spec.name }), word);
       }
 
       seen.add(spec.name);
@@ -1028,7 +1023,7 @@ function meetPalettes(state: IState, statements: ReadonlyArray<TSheetStatement>)
     }
 
     if (id === null) {
-      report(state, ESheetProblemCode.TOO_MANY, `A sheet has ${MAX_PALETTES} palettes at most. This one was not read.`, statement.open);
+      report(state, ESheetProblemCode.TOO_MANY, t("dsl.aSheetHasMaxpalettesPalettesAtMost", { maxPalettes: MAX_PALETTES }), statement.open);
     }
     else {
       taken.add(id);
@@ -1058,23 +1053,23 @@ function readPalette(state: IState, palette: IOpenPalette): ISheetPalette {
     const entry = entries.get(key);
     const before = seen.get(key);
     const operand = isDefined(first) ? readOperand(state, first, true) : null;
-    const value = isDefined(first) && isDefined(operand) ? coerceColor(state, first, operand, "A palette") : null;
+    const value = isDefined(first) && isDefined(operand) ? coerceColor(state, first, operand, t("dsl.sheet.aPalette")) : null;
 
     if (name.includes(".")) {
-      report(state, ESheetProblemCode.INVALID_NAME, `A color is defined by its name alone: $${name.slice(name.indexOf(".") + 1)}. This one was not read.`, definition.word);
+      report(state, ESheetProblemCode.INVALID_NAME, t("dsl.aColorIsDefinedByItsNameAlone", { name: `$${name.slice(name.indexOf(".") + 1)}` }), definition.word);
     }
     else if (!isColorName(name)) {
-      report(state, ESheetProblemCode.INVALID_NAME, `The name of a color has ${MAX_NAME_LENGTH} characters at most. This one was not read.`, definition.word);
+      report(state, ESheetProblemCode.INVALID_NAME, t("dsl.theNameOfAColorHasMaxnamelength", { maxNameLength: MAX_NAME_LENGTH }), definition.word);
     }
     else if (id !== null && isNil(entry)) {
-      report(state, ESheetProblemCode.TOO_MANY, `A palette has ${MAX_PALETTE_COLORS} colors at most. This one was not read.`, definition.word);
+      report(state, ESheetProblemCode.TOO_MANY, t("dsl.aPaletteHasMaxpalettecolorsColorsAtMost", { maxPaletteColors: MAX_PALETTE_COLORS }), definition.word);
     }
     else if (isDefined(before)) {
-      report(state, ESheetProblemCode.DUPLICATE_DEFINITION, `${before === written ? `${written} is` : `${before} and ${written} are one name, which is`} defined twice in this palette. The later definition counts.`, definition.word);
+      report(state, ESheetProblemCode.DUPLICATE_DEFINITION, before === written ? t("dsl.nameIsDefinedTwiceInThisPalette", { name: written }) : t("dsl.namesAreOneNameDefinedTwice", { before, name: written }), definition.word);
     }
 
     if (isDefined(extra)) {
-      report(state, ESheetProblemCode.WRONG_VALUE_COUNT, "A color of a palette takes one value. What follows is not read.", extra.tokens[0], definition.values.at(-1)?.end);
+      report(state, ESheetProblemCode.WRONG_VALUE_COUNT, t("dsl.aColorOfAPaletteTakesOne"), extra.tokens[0], definition.values.at(-1)?.end);
     }
 
     seen.set(key, written);
@@ -1134,7 +1129,7 @@ function readSetting(state: IState, definition: ISheetDefinitionStatement): IShe
   const id = written.slice(1);
   const operand = isDefined(first) ? readOperand(state, first, true) : null;
   const kind = operand?.kind === ESheetValueKind.NUMBER ? EPieceValue.NUMBER : operand?.kind === ESheetValueKind.TEXT ? EPieceValue.TEXT : EPieceValue.COLOR;
-  const plain = isNil(first) || isNil(operand) ? null : kind === EPieceValue.COLOR ? coerceColor(state, first, operand, "A setting") : operand.value;
+  const plain = isNil(first) || isNil(operand) ? null : kind === EPieceValue.COLOR ? coerceColor(state, first, operand, t("dsl.sheet.aSetting")) : operand.value;
 
   // A text has no numbers behind it, a color the alpha of its own, and a number its limits.
   const most = isNil(operand) || kind === EPieceValue.NUMBER ? 2 : kind === EPieceValue.COLOR ? 1 : 0;
@@ -1151,18 +1146,18 @@ function readSetting(state: IState, definition: ISheetDefinitionStatement): IShe
   const [min, max] = limits;
 
   if (limits.length === 1) {
-    report(state, ESheetProblemCode.WRONG_VALUE_COUNT, "A setting that is a number has both the least and the most it can be behind it, or neither.", numbers[0]?.tokens[0] ?? word);
+    report(state, ESheetProblemCode.WRONG_VALUE_COUNT, t("dsl.aSettingThatIsANumberHas"), numbers[0]?.tokens[0] ?? word);
   }
 
   if (isDefined(operand) && isDefined(extra)) {
-    report(state, ESheetProblemCode.WRONG_VALUE_COUNT, "Behind a setting stands nothing but what it is called, as a text. What follows is not read.", extra.tokens[0], values.at(-1)?.end);
+    report(state, ESheetProblemCode.WRONG_VALUE_COUNT, t("dsl.behindASettingStandsNothingButWhat"), extra.tokens[0], values.at(-1)?.end);
   }
 
   if (!isColorName(id)) {
-    report(state, ESheetProblemCode.INVALID_NAME, id.includes(".") ? "The name of a setting has no point in it. This one was not read." : `The name of a setting has ${MAX_NAME_LENGTH} characters at most. This one was not read.`, word);
+    report(state, ESheetProblemCode.INVALID_NAME, id.includes(".") ? t("dsl.theNameOfASettingHasNo") : t("dsl.theNameOfASettingHasMaxnamelength", { maxNameLength: MAX_NAME_LENGTH }), word);
   }
   else if (state.settings.has(written)) {
-    report(state, ESheetProblemCode.DUPLICATE_DEFINITION, `${written} is defined twice among the settings. The later definition counts.`, word);
+    report(state, ESheetProblemCode.DUPLICATE_DEFINITION, t("dsl.writtenIsDefinedTwiceAmongTheSettings", { written }), word);
   }
 
   const setting: TNullable<ISetting> = isNil(value) || !isColorName(id)
@@ -1260,17 +1255,17 @@ function readDefinitions(state: IState, statements: ReadonlyArray<TSheetStatemen
     const range = isDefined(first) ? { start: first.start, end: first.end } : null;
 
     if (!isTitle && written.includes(".")) {
-      report(state, ESheetProblemCode.INVALID_NAME, `A named value has no point in its name. A color of a palette is defined in its ${ESheetAtWord.PALETTE}. This one was not read.`, word);
+      report(state, ESheetProblemCode.INVALID_NAME, t("dsl.aNamedValueHasNoPointIn", { palette: ESheetAtWord.PALETTE }), word);
 
       continue;
     }
 
     if (isDefined(extra)) {
-      report(state, ESheetProblemCode.WRONG_VALUE_COUNT, `${isTitle ? written : "A named value"} takes one value. What follows is not read.`, extra.tokens[0], values.at(-1)?.end);
+      report(state, ESheetProblemCode.WRONG_VALUE_COUNT, t("dsl.nameTakesOneValueWhatFollows", { name: isTitle ? written : t("dsl.aNamedValue") }), extra.tokens[0], values.at(-1)?.end);
     }
 
     if (isTitle ? isDefined(title) : state.variables.has(written)) {
-      report(state, ESheetProblemCode.DUPLICATE_DEFINITION, isTitle ? "The document is named twice. The later name counts." : `${written} is defined twice. The later definition counts.`, word);
+      report(state, ESheetProblemCode.DUPLICATE_DEFINITION, isTitle ? t("dsl.theDocumentIsNamedTwiceTheLater") : t("dsl.writtenIsDefinedTwiceTheLaterDefinition", { written }), word);
     }
 
     if (isTitle) {
@@ -1280,7 +1275,7 @@ function readDefinitions(state: IState, statements: ReadonlyArray<TSheetStatemen
         name = String(first.tokens[0].value);
       }
       else if (isDefined(first)) {
-        report(state, ESheetProblemCode.INVALID_VALUE, `${written} takes a text between double quotes.`, first.tokens[0], first.end);
+        report(state, ESheetProblemCode.INVALID_VALUE, t("dsl.writtenTakesATextBetweenDoubleQuotes", { written }), first.tokens[0], first.end);
       }
     }
     else {
@@ -1410,7 +1405,7 @@ function readRule(state: IState, statement: ISheetRuleStatement, frames: Readonl
       const field = isNil(written) ? null : toSheetField(spec.name, component, written, offset, isPlace);
 
       if (typeof field === "number" && !Number.isFinite(field)) {
-        return report(state, ESheetProblemCode.NON_FINITE_NUMBER, `The origins around "${statement.name}" put its ${spec.name} beyond what a 32-bit float holds. It was left at its default.`, statement.open);
+        return report(state, ESheetProblemCode.NON_FINITE_NUMBER, t("dsl.theOriginsAroundNamePutItsName2", { name: statement.name, name2: spec.name }), statement.open);
       }
 
       return field;
@@ -1425,7 +1420,7 @@ function readRule(state: IState, statement: ISheetRuleStatement, frames: Readonl
   const id = claim !== null && !isTaken ? claim.id : toDerivedId(statement.name, state.taken, state.cursors);
 
   if (claim !== null && isTaken) {
-    report(state, ESheetProblemCode.DUPLICATE_ID, `A TextDraw above has the id "${claim.id}". This one took the id its name gives, "${id}".`, claim.value.tokens[0], claim.value.end);
+    report(state, ESheetProblemCode.DUPLICATE_ID, t("dsl.aTextdrawAboveHasTheIdId", { id: claim.id, id2: id }), claim.value.tokens[0], claim.value.end);
   }
 
   state.taken.add(id);
@@ -1523,7 +1518,7 @@ function identifyGroups(state: IState): Array<ISheetGroup> {
     const id = claim !== null && !isTaken ? claim.id : toDerivedId(group.name ?? "", taken, cursors);
 
     if (claim !== null && isTaken) {
-      report(state, ESheetProblemCode.DUPLICATE_ID, `A group above has the id "${claim.id}". This one took the id its name gives, "${id}".`, claim.value.tokens[0], claim.value.end);
+      report(state, ESheetProblemCode.DUPLICATE_ID, t("dsl.aGroupAboveHasTheIdId", { id: claim.id, id2: id }), claim.value.tokens[0], claim.value.end);
     }
 
     taken.add(id);

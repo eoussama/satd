@@ -2,6 +2,7 @@ import type { ITextDraw } from "@satd/model";
 
 import type { IEditorIssue } from "../types/issue.type.ts";
 
+import { t } from "@satd/language";
 import { EAlignment, ESeverity, isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
 import { describeUnknown } from "../character/describe.helper.ts";
 import { ETextIssue } from "../enums/text-issue.enum.ts";
@@ -32,7 +33,7 @@ function findNotes(textdraw: ITextDraw): Array<IEditorIssue> {
     // The text of a sprite names a texture, and one that names none is wrong, which the model says.
     return isSpriteFont(font)
       ? []
-      : [{ code: ETextIssue.NOTHING_IN_IT, severity: null, textdrawId: id, message: `There is nothing ${text.trim() === "" ? "in" : "left of"} its text. It is written as _, a blank line: an empty text shows nothing, not even a box.` }];
+      : [{ code: ETextIssue.NOTHING_IN_IT, severity: null, textdrawId: id, message: t(text.trim() === "" ? "issues.thereIsNothingInItsText" : "issues.thereIsNothingLeftOfItsText") }];
   }
 
   if (!text.endsWith(" ")) {
@@ -40,13 +41,12 @@ function findNotes(textdraw: ITextDraw): Array<IEditorIssue> {
   }
 
   const isOne = !text.endsWith("  ");
-  const loss = isSpriteFont(font) ? "its texture is not found" : "its last line is not drawn";
 
   return [{
     code: ETextIssue.SPACE_AT_END,
     severity: null,
     textdrawId: id,
-    message: `The ${isOne ? "space at its end is" : "spaces at its end are"} left out. A script that sets this text has to do so too, or ${loss}.`,
+    message: `${t("issues.theSpacesAtItsEndAreLeft", { count: isOne ? 1 : 2 })} ${t(isSpriteFont(font) ? "issues.aScriptHasToDoSoTexture" : "issues.aScriptHasToDoSoLine")}`,
   }];
 }
 
@@ -73,8 +73,8 @@ function findAside(textdraw: ITextDraw): Array<IEditorIssue> {
   const isTooFar = isRight && lines.slice(0, -1).some(line => hasLetters(line) && !line.endsWith(" "));
   const isMoved = (isRight ? lines.slice(-1) : lines).some(line => hasLetters(line) && line.endsWith(" "));
   const messages = [
-    ...isTooFar ? ["A ~n~ right after a letter moves a right aligned line a space to the right. A space before it undoes that."] : [],
-    ...isMoved ? ["The game counts the space at the end of a line, and sets the line further left for it. Without it all are in line."] : [],
+    ...isTooFar ? [t("issues.aNRightAfterALetterMoves")] : [],
+    ...isMoved ? [t("issues.theGameCountsTheSpaceAtThe")] : [],
   ];
 
   return messages.map(message => ({ code: ETextIssue.LINE_ASIDE, severity: null, textdrawId: id, message }));

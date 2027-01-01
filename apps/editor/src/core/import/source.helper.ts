@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import { tryCatch } from "@eoussama/core";
+import { t } from "@satd/language";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
@@ -28,7 +29,7 @@ import { notify } from "../toast/toast.helper.ts";
  */
 async function takeScriptFile(file: File): Promise<boolean> {
   if (file.size > SCRIPT_MAX_BYTES) {
-    notify(`${file.name} was not imported. It is larger than the ${SCRIPT_MAX_BYTES / 1024 / 1024} MB a script can have.`, { tone: EToastTone.ERROR });
+    notify(t("import.nameWasNotImportedItIsLarger", { name: file.name, size: SCRIPT_MAX_BYTES / 1024 / 1024 }), { tone: EToastTone.ERROR });
 
     return false;
   }
@@ -36,13 +37,13 @@ async function takeScriptFile(file: File): Promise<boolean> {
   const [error, source] = await tryCatch<Error, string>(async () => readText(file));
 
   if (error !== null) {
-    notify(`${file.name} could not be read. ${describeFileError(error)}`, { tone: EToastTone.ERROR });
+    notify(t("import.nameCouldNotBeReadError", { name: file.name, error: describeFileError(error) }), { tone: EToastTone.ERROR });
 
     return false;
   }
 
   if (source.includes("\0")) {
-    notify(`${file.name} was not imported. It holds no text the compiler could read: give the source of the script, a .pwn or .inc file.`, { tone: EToastTone.ERROR });
+    notify(t("import.nameWasNotImportedItHoldsNo", { name: file.name }), { tone: EToastTone.ERROR });
 
     return false;
   }
@@ -106,7 +107,7 @@ export async function holdsScript(text: string): Promise<TNullable<boolean>> {
     return false;
   }
 
-  const reader = await askForPart(READER_PART, "The Pawn import");
+  const reader = await askForPart(READER_PART, t("import.thePawnImport"));
 
   return reader === null ? null : reader.createsTextDraws(toPlainScript(toUnfenced(text)));
 }

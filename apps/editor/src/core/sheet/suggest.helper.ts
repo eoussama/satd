@@ -24,6 +24,7 @@ import {
   SHEET_PROPERTIES,
   tokenizeSheet,
 } from "@satd/dsl";
+import { t } from "@satd/language";
 import { EPieceValue, isSpriteFont } from "@satd/model";
 import { FONT_TITLES } from "../consts/fields.const.ts";
 import { SHEET_HINTS, SHEET_WORD_HINTS } from "../consts/sheet-hint.const.ts";
@@ -61,7 +62,7 @@ const NAMED_COLORS: ReadonlyArray<ISheetSuggestion> = Object.entries(COLOR_NAMES
  * @description
  * The colors of vehicles, each by its number, and what leaves one as it comes
  */
-const VEHICLE_NUMBERS: ReadonlyArray<ISheetSuggestion> = [{ label: "-1", detail: "as it comes" }, ...VEHICLE_COLORS.map((color, index) => ({ label: String(index), color }))];
+const VEHICLE_NUMBERS: ReadonlyArray<ISheetSuggestion> = [{ label: "-1", detail: t("sheet.asItComes") }, ...VEHICLE_COLORS.map((color, index) => ({ label: String(index), color }))];
 
 /**
  * @description

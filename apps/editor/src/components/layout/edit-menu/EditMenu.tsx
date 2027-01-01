@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { ChevronDown, Search, SquareDashed, SquareDashedMousePointer } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { returnsFocus } from "../../../core/utils/focus.ts";
@@ -23,11 +24,11 @@ function EditMenu(): JSX.Element {
     <DropdownMenu>
       <Tooltip>
         <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" className="gap-1 px-2 text-foreground" />} />}>
-          Edit
+          {t("layout.editMenu.edit")}
           <ChevronDown className="size-3.5 text-muted-foreground max-lg:hidden" />
         </TooltipTrigger>
 
-        <TooltipContent>Edit menu</TooltipContent>
+        <TooltipContent>{t("layout.editMenu.editMenu")}</TooltipContent>
       </Tooltip>
 
       <DropdownMenuContent className="min-w-52" finalFocus={returnsFocus}>

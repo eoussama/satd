@@ -4,6 +4,7 @@ import type { IDocument } from "@satd/model";
 
 import type { IEditorIssue } from "../types/issue.type.ts";
 
+import { t } from "@satd/language";
 import { countCommands, ECommandKind, getRuns } from "@satd/layout";
 import { readHolders } from "@satd/model";
 import { isPiece } from "@satd/prefab";
@@ -99,7 +100,7 @@ export function findSpriteNotes(list: IDisplayList, document: Pick<IDocument, "g
     const { group = null, part } = textdraws.get(id) ?? {};
     const piece = part === undefined || group === null ? undefined : pieces.get(holders.get(group) ?? "");
     const key = `${piece?.id ?? ""} ${box}`;
-    const name = textdraws.get(box)?.name ?? "another TextDraw";
+    const name = textdraws.get(box)?.name ?? t("issues.sprite.anotherTextdraw");
 
     if (piece !== undefined && told.has(key)) {
       return [];
@@ -112,8 +113,8 @@ export function findSpriteNotes(list: IDisplayList, document: Pick<IDocument, "g
       severity: null,
       textdrawId: id,
       message: piece === undefined
-        ? `The game draws it solid, though its color is see-through: its texture has no alpha, and the box of ${name} is drawn before it. With no box before it, it is see-through.`
-        : `The game draws the rectangles of ${getGroupTitle(piece)} solid, though their color is see-through: their texture has no alpha, and the box of ${name} is drawn before them. With no box before them, they are see-through.`,
+        ? t("issues.theGameDrawsItSolidThoughIts", { name })
+        : t("issues.theGameDrawsTheRectanglesOfGrouptitle", { groupTitle: getGroupTitle(piece), name }),
     }];
   });
 }

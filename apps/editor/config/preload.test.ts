@@ -16,7 +16,11 @@ import { FIRST_FILES, listNeeded, preload, SHOWN_FILES, writePreload } from "./p
  * A build in which the setup and the properties have a file in common, and a file each that the editor starts with as well
  */
 const CHUNKS: TChunks = {
-  "assets/index.js": { imports: ["assets/libraries.js"], moduleIds: ["/satd/apps/editor/src/main.tsx"] },
+  "assets/page.js": { imports: [], moduleIds: ["/satd/apps/editor/src/main.tsx"] },
+  "assets/editor-door.js": { imports: ["assets/index.js"], moduleIds: [], facadeModuleId: "/satd/apps/editor/src/editor.tsx" },
+  "assets/index.js": { imports: ["assets/libraries.js", "assets/page.js"], moduleIds: ["/satd/apps/editor/src/editor.tsx"] },
+  "assets/texts-en-abcdefgh.js": { imports: [], moduleIds: ["/satd/packages/language/src/texts/en.json"] },
+  "assets/texts-pt-BR-ab_d-fgh.js": { imports: [], moduleIds: ["/satd/packages/language/src/texts/pt-BR.json"] },
   "assets/libraries.js": { imports: [], moduleIds: ["/satd/node_modules/react/index.js"] },
   "assets/Setup.js": { imports: ["assets/libraries.js", "assets/Dot.js"], moduleIds: [`/satd/apps/editor/src/${FIRST_FILES[0]}`] },
   "assets/Dot.js": { imports: ["assets/index.js", "assets/Setup.js"], moduleIds: ["/satd/apps/editor/src/components/Dot.tsx"] },
@@ -28,12 +32,13 @@ const CHUNKS: TChunks = {
  * Run the script of the page in a browser
  *
  * @param kept - What the browser kept something under, or an error for one that does not say
+ * @param lang - The language the page is marked with
  * @returns The files the page asks for ahead
  */
-function run(kept: Error | ReadonlyArray<string>): Array<unknown> {
-  const [, script = ""] = /<script>([\s\S]*?)<\/script>/.exec(writePreload(["assets/a.js", "assets/b.js"], ["assets/c.js"])) ?? [];
+function run(kept: Error | ReadonlyArray<string>, lang: string = "en"): Array<unknown> {
+  const [, script = ""] = /<script>([\s\S]*?)<\/script>/.exec(writePreload(["assets/a.js", "assets/b.js"], ["assets/c.js"], { "en": "./en.js", "pt-BR": "./pt.js" })) ?? [];
   const links: Array<Record<string, unknown>> = [];
-  const page = { createElement: () => ({}), head: { append: (link: Record<string, unknown>) => void links.push(link) } };
+  const page = { documentElement: { lang }, createElement: () => ({}), head: { append: (link: Record<string, unknown>) => void links.push(link) } };
 
   /**
    * @description
@@ -58,37 +63,53 @@ function run(kept: Error | ReadonlyArray<string>): Array<unknown> {
   return links.map(link => link.href);
 }
 
+/**
+ * @description
+ * What is there in any case
+ */
+const STARTS: ReadonlyArray<string> = ["main.tsx", "editor.tsx"];
+
 describe("what the page asks for along with the editor", () => {
   it("should be made of files there are", () => {
     expect([...SHOWN_FILES, ...FIRST_FILES].filter(file => !existsSync(join(import.meta.dirname, "../src", file)))).toEqual([]);
   });
 
   it("should be each file of a part once, and none the editor starts with", () => {
-    expect(listNeeded(FIRST_FILES, CHUNKS, "assets/index.js")).toEqual(["assets/Setup.js", "assets/Dot.js"]);
-    expect(listNeeded(SHOWN_FILES, CHUNKS, "assets/index.js")).toEqual(["assets/shown.js", "assets/Dot.js", "assets/Setup.js"]);
+    expect(listNeeded(FIRST_FILES, CHUNKS, STARTS)).toEqual(["assets/Setup.js", "assets/Dot.js"]);
+    expect(listNeeded(SHOWN_FILES, CHUNKS, STARTS)).toEqual(["assets/shown.js", "assets/Dot.js", "assets/Setup.js"]);
   });
 
   it("should stop a build that has no file for a part", () => {
-    expect(() => listNeeded(["core/gone.ts"], CHUNKS, "assets/index.js")).toThrow("core/gone.ts");
+    expect(() => listNeeded(["core/gone.ts"], CHUNKS, STARTS)).toThrow("core/gone.ts");
   });
 
   it("should go by whether the editor was in the browser before", () => {
-    expect(run([])).toEqual(["./assets/c.js"]);
-    expect(run(["other"])).toEqual(["./assets/c.js"]);
-    expect(run(["other", "satd.settings"])).toEqual(["./assets/a.js", "./assets/b.js"]);
+    expect(run([])).toEqual(["./assets/c.js", "./en.js"]);
+    expect(run(["other"])).toEqual(["./assets/c.js", "./en.js"]);
+    expect(run(["other", "satd.settings"])).toEqual(["./assets/a.js", "./assets/b.js", "./en.js"]);
+  });
+
+  it("should have the language the page is marked with, or the nearest one there is", () => {
+    expect(run([], "pt-BR").at(-1)).toBe("./pt.js");
+    expect(run([], "pt-PT").at(-1)).toBe("./pt.js");
+    expect(run([], "nl").at(-1)).toBe("./en.js");
   });
 
   it("should be nothing where the browser does not say what it keeps", () => {
     expect(run(new Error("No."))).toEqual([]);
   });
 
-  it("should be told before the script of the editor in the page of a build", () => {
+  it("should be told before the one script the page runs, which loads the editor itself", () => {
     const { handler } = (preload() as Plugin & { transformIndexHtml: { handler: IndexHtmlTransformHook } }).transformIndexHtml;
     const bundle = Object.fromEntries(Object.entries(CHUNKS).map(([fileName, chunk]) => [fileName, { ...chunk, type: "chunk", fileName }]));
-    const page = handler.call({} as never, "<head>\n    <script type=\"module\" src=\"./assets/index.js\"></script></head>", { path: "/", filename: "index.html", bundle, chunk: bundle["assets/index.js"] } as never) as string;
+    const scripts = ["page", "libraries", "index"].map(name => `    <script type="module" crossorigin src="./assets/${name}.js"></script>\n`).join("");
+    const page = handler.call({} as never, `<head>\n${scripts}</head>`, { path: "/", filename: "index.html", bundle } as never) as string;
+    const [before = "", after] = page.split("<script type=\"module\" crossorigin src=\"./assets/page.js\"></script>");
 
-    expect(page.indexOf("assets/shown.js")).toBeGreaterThan(0);
-    expect(page.indexOf("assets/shown.js")).toBeLessThan(page.indexOf("<script type=\"module\""));
+    expect(before).toContain("assets/shown.js");
+    expect(before).toContain("\"pt-BR\":\"./assets/texts-pt-BR-ab_d-fgh.js\"");
+    expect(Array.from(before.matchAll(/<link rel="modulepreload" crossorigin href="([^"]+)">/g), ([, file]) => file)).toEqual(["./assets/editor-door.js", "./assets/index.js", "./assets/libraries.js"]);
+    expect(after).toBe("\n</head>");
     expect(page.match(/<script type="module"/g)).toHaveLength(1);
   });
 });

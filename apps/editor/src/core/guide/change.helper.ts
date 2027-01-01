@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IGuide, TAxis } from "@satd/snap";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -81,7 +82,7 @@ export function addGuide(axis: TAxis, position: number): void {
   const id = same?.id ?? createId();
 
   if (same === undefined) {
-    useDocumentStore.getState().change("Add guide", document => withGuides(document, [...getGuides(document), { id, axis, position: place }]), null, []);
+    useDocumentStore.getState().change(t("guide.change.addGuide"), document => withGuides(document, [...getGuides(document), { id, axis, position: place }]), null, []);
   }
 
   selectGuide(id);
@@ -96,7 +97,7 @@ export function addGuide(axis: TAxis, position: number): void {
  * @param mergeKey - What tells the moves that are one step, such as those of a key that is held. The move is a step of its own unless given.
  */
 export function changeGuide(id: string, position: number, mergeKey: TNullable<string> = null): void {
-  useDocumentStore.getState().change("Move guide", document => withGuides(document, moveGuide(getGuides(document), id, position)), mergeKey, []);
+  useDocumentStore.getState().change(t("guide.change.moveGuide"), document => withGuides(document, moveGuide(getGuides(document), id, position)), mergeKey, []);
   selectGuide(id);
 }
 
@@ -107,7 +108,7 @@ export function changeGuide(id: string, position: number, mergeKey: TNullable<st
  * @param id - The id of the guide
  */
 export function deleteGuide(id: string): void {
-  useDocumentStore.getState().change("Delete guide", document => withGuides(document, removeGuide(getGuides(document), id)));
+  useDocumentStore.getState().change(t("guide.change.deleteGuide"), document => withGuides(document, removeGuide(getGuides(document), id)));
 }
 
 /**
@@ -115,7 +116,7 @@ export function deleteGuide(id: string): void {
  * Delete every guide, as one step
  */
 export function clearGuides(): void {
-  useDocumentStore.getState().change("Remove all guides", document => getGuides(document).length === 0 ? document : withGuides(document, []));
+  useDocumentStore.getState().change(t("guide.removeAllGuides"), document => getGuides(document).length === 0 ? document : withGuides(document, []));
 }
 
 /**
@@ -124,14 +125,14 @@ export function clearGuides(): void {
  * and takes back something else.
  *
  * @param travel - Goes along the history
- * @param way - What is said of the step, such as "undone"
+ * @param isRedo - Whether the step is done again, and not undone
  */
-export function travelInSight(travel: () => void, way: string): void {
+export function travelInSight(travel: () => void, isRedo: boolean): void {
   const before = readGuideList();
 
   travel();
 
   if (readGuideList() !== before && reveal()) {
-    notify(`The guides show again. The step that was ${way} changed one of them.`);
+    notify(t(isRedo ? "guide.theGuidesShowAgainRedone" : "guide.theGuidesShowAgainUndone"));
   }
 }

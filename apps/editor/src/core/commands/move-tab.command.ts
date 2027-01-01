@@ -1,6 +1,7 @@
 import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useProjectStore } from "../../state/project.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -22,7 +23,7 @@ function createMove(id: TCommand, title: string, step: 1 | -1): ICommand {
   return {
     id,
     title,
-    words: "reorder tabs, order of the projects",
+    words: t("commands.reorderTabsOrderOfTheProjects"),
     group: ECommandGroup.VIEW,
     shortcuts: [],
     whileTyping: false,
@@ -43,6 +44,6 @@ function createMove(id: TCommand, title: string, step: 1 | -1): ICommand {
  * The commands that put the tab that is on elsewhere in the strip without a pointer
  */
 export const MOVE_TAB_COMMANDS: ReadonlyArray<ICommand> = [
-  createMove(ECommand.MOVE_TAB_LEFT, "Move tab left", -1),
-  createMove(ECommand.MOVE_TAB_RIGHT, "Move tab right", 1),
+  createMove(ECommand.MOVE_TAB_LEFT, t("commands.moveTabLeft"), -1),
+  createMove(ECommand.MOVE_TAB_RIGHT, t("commands.moveTabRight"), 1),
 ];
