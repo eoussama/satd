@@ -37,6 +37,13 @@ export interface IColoredText {
 
   /**
    * @description
+   * Whether a letter outside of the part has another color than it had for the line it is on, and not for what the rest turned to:
+   * the game has not every lighter color where a line starts
+   */
+  readonly hasStrays: boolean;
+
+  /**
+   * @description
    * What kept the part from its color, or null when it has it
    */
   readonly problem: TNullable<TColoringProblem>;
