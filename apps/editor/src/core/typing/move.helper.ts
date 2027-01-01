@@ -64,6 +64,41 @@ export function leaveCode(codes: ReadonlyArray<ITypedCode>, place: number, isBac
 
 /**
  * @description
+ * Find the line a key goes to from another: the next one with a place of its own. The game can end a line at a button that goes to the next one,
+ * with a color alone before it or nothing at all. The one place on such a line is the start of the line after it.
+ *
+ * @param shown - Where a caret stands
+ * @param from - The number of the line it goes from
+ * @param way - -1 for the lines above, 1 for those below
+ * @returns The number of the line, or one there is none of past the first line and the last
+ */
+function findNextLine(shown: IShownText, from: number, way: -1 | 1): number {
+  let next = from + way;
+  let line = shown.lines[next];
+
+  while (line !== undefined && line.isWrapped && line.start === line.end) {
+    next += way;
+    line = shown.lines[next];
+  }
+
+  return next;
+}
+
+/**
+ * @description
+ * Find the ends of a line. The game cuts one within a token that is longer than three bytes, such as ~up~: no end of a line is within a code for that.
+ *
+ * @param shown - Where a caret stands
+ * @param codes - What stands in the text
+ * @param line - The number of the line
+ * @returns The places in the text
+ */
+function findEnds(shown: IShownText, codes: ReadonlyArray<ITypedCode>, line: number): TTextRange {
+  return [leaveCode(codes, shown.lines[line]?.start ?? 0, false), leaveCode(codes, findLineEnd(shown, codes, line), true)];
+}
+
+/**
+ * @description
  * Find where a word ends that begins at a place, or begins that ends there, for a key that goes by words: past what parts it from the place, and to its other end.
  * A code and a new line are words of their own.
  *
@@ -159,13 +194,13 @@ export function findCaretMove(press: Pick<KeyboardEvent, "altKey" | "ctrlKey" | 
     // What is selected is left by its own end.
     const from = start !== end && !shiftKey ? way < 0 ? start : end : caret;
     const across = goal ?? standAt(shown, from).x;
-    const next = findLine(shown, from) + way;
+    const next = findNextLine(shown, findLine(shown, from), way);
 
     if (next < 0 || next >= shown.lines.length) {
       return { to: isApple ? way < 0 ? 0 : text.length : from, goal: null };
     }
 
-    return { to: findOnLine(shown, next, across), goal: across };
+    return { to: leaveCode(codes, findOnLine(shown, next, across), way < 0), goal: across };
   }
 
   if (isPlain && (key === "ArrowLeft" || key === "ArrowRight")) {
@@ -176,11 +211,11 @@ export function findCaretMove(press: Pick<KeyboardEvent, "altKey" | "ctrlKey" | 
   }
 
   if ((!isApple && isPlain && key === "Home") || (isCommand && key === "ArrowLeft") || (isControl && key === "a")) {
-    return { to: shown.lines[line]?.start ?? 0, goal: null };
+    return { to: findEnds(shown, codes, line)[0], goal: null };
   }
 
   if ((!isApple && isPlain && key === "End") || (isCommand && key === "ArrowRight") || (isControl && key === "e")) {
-    return { to: findLineEnd(shown, codes, line), goal: null };
+    return { to: findEnds(shown, codes, line)[1], goal: null };
   }
 
   return isPlain && (key === "PageUp" || key === "PageDown") ? { to: key === "PageUp" ? 0 : text.length, goal: null } : null;
@@ -215,7 +250,7 @@ export function findDeletion(inputType: string, typed: ITyped, shown: IShownText
   }
 
   if (inputType.includes("Line")) {
-    const to = way < 0 ? shown.lines[line]?.start ?? 0 : findLineEnd(shown, codes, line);
+    const to = findEnds(shown, codes, line)[way < 0 ? 0 : 1];
 
     return beside !== null && to === caret ? { range: [beside.start, beside.end], isCode: false } : upTo(to);
   }

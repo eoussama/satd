@@ -85,6 +85,23 @@ describe("a key in a text that is typed", () => {
     expect(press("AB C|D", "ArrowDown", {}, true)).toEqual({ to: 5, goal: null });
   });
 
+  it("should go past a line with no place of its own, as the one the game ends at a button that does not fit", () => {
+    // The color is put back in front of a line that has nothing else on it, and the game loses what comes after that: it has the third line here.
+    expect(type("~r~~u~ABD|")[1].lines.map(({ end, start }) => [start, end])).toEqual([[0, 3], [3, 3], [3, 9]]);
+    expect(press("~r~~u~A|BD", "ArrowUp")?.to).toBe(0);
+    expect(press("|~r~~u~ABD", "ArrowDown")?.to).toBe(3);
+  });
+
+  it("should put the caret in no code the game cuts a line in", () => {
+    // What is left of the token starts the second line.
+    expect(type("AB~up~CD|")[1].lines.map(({ end, start }) => [start, end])).toEqual([[0, 3], [3, 8]]);
+    expect(press("AB~up~CD|", "Home")?.to).toBe(6);
+    expect(press("|AB~up~CD", "End")?.to).toBe(2);
+    expect(press("|AB~up~CD", "ArrowDown")?.to).toBe(6);
+    expect(press("~up~AB|", "ArrowUp")?.to).toBe(6);
+    expect(take("AB~up~CD|", "deleteSoftLineBackward")).toEqual({ range: [6, 8], isCode: false });
+  });
+
   it("should leave what is selected by its own end, and go on from the caret with Shift", () => {
     expect(press("|AB CD>\nE", "ArrowDown")).toEqual({ to: 9, goal: 129 });
     expect(press("A|B CD>", "ArrowUp")).toEqual({ to: 1, goal: null });
