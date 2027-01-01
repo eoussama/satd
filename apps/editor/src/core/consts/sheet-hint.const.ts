@@ -41,6 +41,7 @@ export const SHEET_HINTS: Readonly<Record<TSheetProperty, ISheetHint>> = {
   [ESheetProperty.PREFAB_SCALE]: { takes: "x y", means: "How many times as large as the prefab the copy is." },
   [ESheetProperty.PREFAB_WITHOUT]: { takes: "\"parts\"", means: "The parts of the prefab that were taken out of this copy." },
   [ESheetProperty.PREFAB_ARRANGED]: { takes: "true or false", means: "Whether what is in the copy was put in another order than the prefab has. It stays so then." },
+  [ESheetProperty.PREFAB_SETTINGS]: { takes: "\"setting\" value, and so on", means: "What this copy has of its own for the settings of the prefab, each by its id. It is laid out anew with that." },
   [ESheetProperty.PIECE]: { takes: "a kind and a version", means: "What it is of what comes ready-made: panel, button, frame, gradient, bar, radial or window. The editor writes it. Without this line it is a plain group." },
   [ESheetProperty.PIECE_PLACE]: { takes: "x y width height", means: "Where its frame starts, and how large it is. Everything in it is laid out anew by that." },
   [ESheetProperty.PIECE_SCREEN]: { takes: "width height", means: "The screen it is made for, in pixels. Its corners are round there, and its lines as thick on every side." },
@@ -57,4 +58,5 @@ export const SHEET_WORD_HINTS: Readonly<Record<TSheetAtWord, ISheetHint>> = {
   [ESheetAtWord.GROUP]: { takes: "a name, if any, and a block", means: "Holds TextDraws together: they are placed from its origin, and share whatever else is written in it." },
   [ESheetAtWord.NAME]: { takes: "\"text\"", means: "What the document is called." },
   [ESheetAtWord.PALETTE]: { takes: "a name and a block", means: "Holds colors under their names, a line for each. What has one of them, as in color: $gold;, changes with it." },
+  [ESheetAtWord.SETTINGS]: { takes: "a block", means: "What each copy of this prefab can have its own of, a line for each. What has one of them, as in color: $accent;, has its value." },
 };
