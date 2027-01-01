@@ -6,6 +6,13 @@ export const LINE_BREAK = "~n~";
 
 /**
  * @description
+ * The id of what a screen reader is told of the keys of a text that is typed on the canvas, which is on the page from the start:
+ * what the status bar says comes a moment after the field has the focus
+ */
+export const TYPING_HELP_ID = "typing-help";
+
+/**
+ * @description
  * How long the caret shows and is gone in turn while a text is typed on the canvas, in milliseconds
  */
 export const CARET_BLINK = 530;
