@@ -2,9 +2,8 @@ import type { TNullable } from "@eoussama/core";
 import type { IDocument, INamedColor, IPalette } from "@satd/model";
 
 import { bringPalettes, readUsedPalettes, settleColors } from "@satd/model";
-import { settlePieces } from "@satd/prefab";
 import { usePaletteStore } from "../../state/palette.state.ts";
-import { toSettling } from "../prefab/own.helper.ts";
+import { settleCopiesAside } from "../prefab/own.helper.ts";
 import { carryLostColors } from "./lost.helper.ts";
 
 
@@ -86,7 +85,7 @@ export function dropSpentPalettes(before: IDocument, after: IDocument, made: IDo
 /**
  * @description
  * Bring the colors and the palettes of a document together that no store holds, once it was changed: one of a tab that is not on, or of a prefab nobody has open.
- * What is ready-made in it is laid out anew with that.
+ * What is ready-made in it is laid out anew with that, and so is what a copy of a prefab was given.
  *
  * @param before - The document before
  * @param after - The document after
@@ -94,8 +93,7 @@ export function dropSpentPalettes(before: IDocument, after: IDocument, made: IDo
  * @returns The document after with that, which is the very one it was where there is nothing to bring together
  */
 export function settleAside(before: IDocument, after: IDocument, beside: TNullable<INamedColor> = null): IDocument {
-  const settled = settlePalettes(before, after);
-  const next = dropSpentPalettes(before, settlePieces(before, settled, toSettling(settled)), after, beside);
+  const next = dropSpentPalettes(before, settleCopiesAside(before, settlePalettes(before, after)), after, beside);
 
   carryLostColors(before, next);
 

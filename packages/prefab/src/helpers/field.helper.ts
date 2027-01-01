@@ -140,3 +140,19 @@ export function takeField(textdraw: ITextDraw, from: ITextDraw, field: TOwnField
 export function takeNumbers(textdraw: ITextDraw, from: ITextDraw): ITextDraw {
   return Object.values(EColorField).reduce((next, field) => next.named?.[field] !== undefined && next[field] !== from[field] && isSameNamed(next.named[field], from.named?.[field]) ? { ...next, [field]: from[field] } : next, textdraw);
 }
+
+/**
+ * @description
+ * Have fields of a TextDraw be its own no longer, so that they go by what it is a part of again. One that took a setting of the prefab it stands in takes none then.
+ *
+ * @param textdraw - The TextDraw
+ * @param isMeant - Tells which fields
+ * @returns The TextDraw, which is the very one it was where none of them was its own
+ */
+export function withoutOwn(textdraw: ITextDraw, isMeant: (field: TOwnField) => boolean): ITextDraw {
+  const { own = [], settings = {}, ...rest } = textdraw;
+  const kept = own.filter(field => !isMeant(field));
+  const links = Object.entries(settings).filter(([field]) => !isMeant(field as TOwnField));
+
+  return kept.length === own.length ? textdraw : { ...rest, ...kept.length === 0 ? null : { own: kept }, ...links.length === 0 ? null : { settings: Object.fromEntries(links) } };
+}

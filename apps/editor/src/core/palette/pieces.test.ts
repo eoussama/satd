@@ -21,7 +21,7 @@ import { importPrefabs } from "../prefab/import.helper.ts";
 import { watchLibrary } from "../prefab/library.helper.ts";
 import { makePrefab } from "../prefab/make.helper.ts";
 import { changePrefab } from "../prefab/manage.helper.ts";
-import { readPrefabs } from "../prefab/own.helper.ts";
+import { readPrefabs } from "../prefab/known.helper.ts";
 import { addPrefab } from "../prefab/place.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";

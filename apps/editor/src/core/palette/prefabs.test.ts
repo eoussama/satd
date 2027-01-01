@@ -23,7 +23,7 @@ import { EPanel } from "../enums/panel.enum.ts";
 import { listNewer } from "../prefab/follow.helper.ts";
 import { toPrefabProject, watchLibrary } from "../prefab/library.helper.ts";
 import { changePrefab } from "../prefab/manage.helper.ts";
-import { readPrefabs } from "../prefab/own.helper.ts";
+import { readPrefabs } from "../prefab/known.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { switchProject } from "../project/manage.helper.ts";
 import { createProject } from "../project/project.helper.ts";

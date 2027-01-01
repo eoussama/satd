@@ -1,38 +1,19 @@
 import type { TNullable } from "@eoussama/core";
 import type { ICopy, IDocument } from "@satd/model";
-import type { IPieceSettling } from "@satd/prefab";
+import type { IPieceSettling, ISettling } from "@satd/prefab";
 
-import type { IKnownPrefab } from "../types/prefab.type.ts";
-
-import { listGroupTextDraws } from "@satd/model";
-import { canHold, dropCopies, isAhead, isCopy, isPiece, scaleNumbers, settlePieces, trackCopies } from "@satd/prefab";
-import { usePrefabStore } from "../../state/prefab.state.ts";
+import { isHolder, listGroupTextDraws } from "@satd/model";
+import { canHold, dropSettings, isAhead, isPiece, scaleNumbers, settleHeld } from "@satd/prefab";
+import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
 import { withMembers } from "../utils/set.ts";
+import { readPrefabs } from "./known.helper.ts";
 import { followIn } from "./naming.helper.ts";
+import { createScaler } from "./scale.helper.ts";
+import { readUnlike } from "./unlike.helper.ts";
 
 
-
-/**
- * @description
- * The prefabs of the store by their ids, by the list they were found in: every change of a document asks for them
- */
-const known = new WeakMap<ReadonlyArray<IKnownPrefab>, ReadonlyMap<string, IKnownPrefab>>();
-
-/**
- * @description
- * Read the prefabs of this browser by their ids
- *
- * @returns The prefabs
- */
-export function readPrefabs(): ReadonlyMap<string, IKnownPrefab> {
-  const { prefabs } = usePrefabStore.getState();
-  const found = known.get(prefabs) ?? new Map(prefabs.map(prefab => [prefab.id, prefab]));
-
-  known.set(prefabs, found);
-
-  return found;
-}
 
 /**
  * @description
@@ -90,7 +71,27 @@ export function toSettling(document: IDocument, locked: ReadonlySet<string> = ne
 
 /**
  * @description
- * Tell what is hidden or locked once parts came into what is ready-made, as its corners do as they are made round. Each is shown and free,
+ * Tell what is asked for as a document is brought to the rules of what is made after something, once it was changed
+ *
+ * @param before - The document before the change
+ * @returns What tells of the prefabs its copies follow, and what it has to say to what comes into it
+ */
+function toHeldSettling(before: IDocument): ISettling {
+  return {
+    toFollowing: document => followIn(document, createScaler(useGameStore.getState().data, useViewStore.getState().screen)),
+    // One of another version can have the same in it all the same, and one of an older one waits for somebody to bring it up to date.
+    toPrefab: (copy, id) => {
+      const prefab = readPrefabs().get(copy.prefab) ?? null;
+
+      return prefab === null || copy.version === prefab.version || !readUnlike(before, prefab).has(id) ? prefab : null;
+    },
+    isPart,
+  };
+}
+
+/**
+ * @description
+ * Tell what is hidden or locked once parts came into what is ready-made or into a copy of a prefab, as corners do as they are made round. Each is shown and free,
  * whatever had its id before, but in something that is hidden or locked as a whole.
  *
  * @param before - The document before
@@ -99,32 +100,53 @@ export function toSettling(document: IDocument, locked: ReadonlySet<string> = ne
  * @returns The ids of what is now, which are the very ones that were given where nothing came in
  */
 export function markComing(before: IDocument, after: IDocument, marked: ReadonlySet<string>): ReadonlySet<string> {
-  if (marked.size === 0 || before.textdraws === after.textdraws || !after.groups.some(isPiece)) {
+  if (marked.size === 0 || before.textdraws === after.textdraws || !after.groups.some(isHolder)) {
     return marked;
   }
 
   const known = new Set(before.textdraws.map(({ id }) => id));
-  const were = new Set(before.groups.filter(isPiece).map(({ id }) => id));
+  const were = new Set(before.groups.filter(isHolder).map(({ id }) => id));
+  const added = new Map(after.textdraws.filter(({ id }) => !known.has(id)).map(textdraw => [textdraw.id, textdraw]));
 
-  return after.groups.filter(group => isPiece(group) && were.has(group.id)).reduce((next, { id }) => {
-    const added = listGroupTextDraws(after, [id]).filter(textdraw => !known.has(textdraw));
+  return added.size === 0
+    ? marked
+    : after.groups.filter(group => isHolder(group) && were.has(group.id)).reduce((next, group) => {
+        // What somebody puts into a copy is no part of it, and is to be seen.
+        const coming = listGroupTextDraws(after, [group.id]).filter(id => added.has(id) && (isPiece(group) || added.get(id)?.part !== undefined));
 
-    return added.length === 0 ? next : withMembers(next, added, listGroupTextDraws(before, [id]).every(textdraw => marked.has(textdraw)));
-  }, marked);
+        return coming.length === 0 ? next : withMembers(next, coming, listGroupTextDraws(before, [group.id]).every(textdraw => marked.has(textdraw)));
+      }, marked);
 }
 
 /**
  * @description
  * Bring the copies of prefabs and what is ready-made in the document being edited to the rules, once the document was changed: what was changed on one is its own
  * from then on, in a prefab that is edited a copy of itself is a plain group, however it came there, and what is ready-made is what it is set to.
+ * In a prefab everything that takes a setting of it has the value of that, and no other project has settings.
  *
  * @param before - The document before
  * @param after - The document after
  * @param locked - The ids of the TextDraws that are locked, none unless given
  * @returns The document after with that, which is the very one it was where there is nothing to say
  */
-export function settleCopies(before: IDocument, after: IDocument, locked?: ReadonlySet<string>): IDocument {
-  const tracked = before === after || !after.groups.some(isCopy) ? after : dropCopies(trackCopies(before, after, isPart), ({ prefab }) => !isPlaceable(prefab));
+export function settleCopies(before: IDocument, after: IDocument, locked: ReadonlySet<string> = new Set()): IDocument {
+  return before === after
+    ? after
+    : settleHeld(before, useProjectStore.getState().prefab === null ? dropSettings(after) : after, {
+        ...toHeldSettling(before),
+        isStanding: ({ prefab }) => isPlaceable(prefab),
+        isLocked: id => locked.has(id),
+      });
+}
 
-  return settlePieces(before, tracked, toSettling(tracked, locked));
+/**
+ * @description
+ * Bring a document that no store holds to the same rules, once it was changed: one of a tab that is not on, or of a prefab nobody has open. Nothing of it is taken for locked.
+ *
+ * @param before - The document before
+ * @param after - The document after
+ * @returns The document after with that, which is the very one it was where there is nothing to say
+ */
+export function settleCopiesAside(before: IDocument, after: IDocument): IDocument {
+  return before === after ? after : settleHeld(before, after, toHeldSettling(before));
 }

@@ -28,7 +28,7 @@ import { readCopies } from "./copies.helper.ts";
 import { importPrefabs } from "./import.helper.ts";
 import { watchLibrary } from "./library.helper.ts";
 import { removePrefab, renamePrefab } from "./manage.helper.ts";
-import { readPrefabs } from "./own.helper.ts";
+import { readPrefabs } from "./known.helper.ts";
 
 
 

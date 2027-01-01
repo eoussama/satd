@@ -1,13 +1,14 @@
 import type { TNullable } from "@eoussama/core";
-import type { ICopy, IGroup, IGroupMember, ITextDraw, TMember } from "@satd/model";
+import type { ICopy, IDocument, IGroup, IGroupMember, ITextDraw, TMember, TOwnField } from "@satd/model";
 
 import type { IFollowing, IPrefab } from "../types/index.ts";
 import type { ICopyParts, TCopyGroup } from "./copy.helper.ts";
 
 import { DEFAULT_TEXTDRAW, EMemberKind, EOwnField, isHolder, isTextSizePlace, toGroupMember, toMembers } from "@satd/model";
+import { toTextDrawPart } from "./copy.helper.ts";
 import { isSameField, isSameValue, takeField, takeNumbers } from "./field.helper.ts";
-import { toTextDrawPart } from "./make.helper.ts";
-import { placeParts, scaleNumbers, tidyNumber } from "./place.helper.ts";
+import { tidyNumber } from "./place.helper.ts";
+import { keepGiven } from "./setting.helper.ts";
 
 
 
@@ -55,7 +56,9 @@ function followPart(from: ITextDraw, textdraw: ITextDraw, isLaidOut: (field: TPl
   // One that is as large as in the prefab is so from where the prefab has it, though it may have stood elsewhere until now.
   const sized = stays(EOwnField.TEXT_SIZE) ? textdraw : from;
   const { group, id, name, part } = textdraw;
-  let next: ITextDraw = { ...from, id, name, group, part, ...own.size === 0 ? null : { own: textdraw.own } };
+  // What takes a setting of the prefab it stands in, as a part of something else there, has that as its own.
+  const links = Object.entries(textdraw.settings ?? {}).filter(([field]) => own.has(field as TOwnField));
+  let next: ITextDraw = { ...from, id, name, group, part, ...own.size === 0 ? null : { own: textdraw.own }, ...links.length === 0 ? null : { settings: Object.fromEntries(links) } };
 
   for (const field of own) {
     next = takeField(next, textdraw, field);
@@ -72,7 +75,7 @@ function followPart(from: ITextDraw, textdraw: ITextDraw, isLaidOut: (field: TPl
     textSize: shift === 0 ? sized.textSize : { x: tidyNumber(sized.textSize.x + shift), y: sized.textSize.y },
   };
 
-  if (Object.values(EOwnField).every(field => isSameField(textdraw, next, field))) {
+  if (links.length === Object.keys(textdraw.settings ?? {}).length && Object.values(EOwnField).every(field => isSameField(textdraw, next, field))) {
     return textdraw;
   }
 
@@ -171,6 +174,12 @@ export interface IFollow {
 
   /**
    * @description
+   * The document of the prefab as the copy is to have it: with what that was given for its settings, where it stands and as large
+   */
+  readonly placed: IDocument;
+
+  /**
+   * @description
    * What the document has to say to what comes into it
    */
   readonly following: IFollowing;
@@ -193,13 +202,11 @@ export interface IFollow {
  * @returns The copy after that
  */
 export function followMember(member: IGroupMember, copy: ICopy, parts: ICopyParts, follow: IFollow): IGroupMember {
-  const { following, isAstray, prefab } = follow;
-  const { nameGroup, nameTextDraw, scale = scaleNumbers } = following;
-  const { document } = prefab;
+  const { following: { nameGroup, nameTextDraw }, isAstray, placed: document, prefab } = follow;
   const without = new Set(copy.without);
   const isRecent = copy.version >= prefab.shaped;
 
-  const textdraws = new Map(placeParts(prefab, copy, scale).filter(({ id }) => !without.has(id)).map((placed) => {
+  const textdraws = new Map(document.textdraws.filter(({ id }) => !without.has(id)).map((placed) => {
     const [from, known] = [toTextDrawPart(placed), parts.textdraws.get(placed.id)];
 
     return [placed.id, known === undefined ? { ...from, ...nameTextDraw(placed.name), group: null } : followPart(from, known, field => isRecent && !isAstray(placed.id, field))];
@@ -250,7 +257,7 @@ export function followMember(member: IGroupMember, copy: ICopy, parts: ICopyPart
     return textdraw === undefined ? [] : [{ ...own, textdraw }];
   });
 
-  const said = { ...copy, name: document.name, version: prefab.version, without: copy.without.filter(part => document.textdraws.some(({ id }) => id === part)) };
+  const said = keepGiven({ ...copy, name: prefab.document.name, version: prefab.version, without: copy.without.filter(part => document.textdraws.some(({ id }) => id === part)) }, prefab.document);
   const group: TCopyGroup = { ...member.group, copy: said };
 
   return toGroupMember(group, copy.isArranged ? bringIn(keep(member.members), document.textdraws.map(({ id }) => id), textdraws, parts) : weave(take(toMembers(document)), member.members));

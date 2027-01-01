@@ -10,7 +10,7 @@ import { EMemberKind, EOwnField, isSameNamed, isTextFont, readHolders, toGroupMe
 import { countParts, fitPiece, layPiece, readPartSettings, withPieceValue } from "@satd/piece";
 import { ECopyChange } from "../enums/index.ts";
 import { createArrangement, findChanged } from "./compare.helper.ts";
-import { isSameField, isSameValue } from "./field.helper.ts";
+import { isSameField, isSameValue, withoutOwn } from "./field.helper.ts";
 import { followMember } from "./member.helper.ts";
 import { stretchPlace, tidyNumber } from "./place.helper.ts";
 import { findCommonMove } from "./version.helper.ts";
@@ -272,9 +272,12 @@ function layAnew(member: IGroupMember, piece: IPiece, parts: ReadonlyMap<string,
   const names = coming.length === 0 ? null : toNames();
   const called = new Map(coming.map(({ id, name }) => [id, names?.nameTextDraw(name) ?? { id, name }]));
 
+  const document: IDocument = { version: 1, name: "", textdraws: wanted, groups: [], palettes: [] };
+
   // It is brought to what the recipe gives as a copy is to its prefab.
   const { members } = followMember(member, { prefab: "", name: "", version: 0, place: ORIGIN, scale: { x: 1, y: 1 }, without: piece.without, isArranged: piece.isArranged }, { textdraws: known, groups: new Map() }, {
-    prefab: { id: "", version: 1, shaped: 1, origin: ORIGIN, document: { version: 1, name: "", textdraws: wanted, groups: [], palettes: [] } },
+    prefab: { id: "", version: 1, shaped: 1, origin: ORIGIN, document },
+    placed: document,
     following: {
       nameTextDraw: name => called.get(name) ?? { id: name, name },
       nameGroup: name => ({ id: name, name }),
@@ -555,12 +558,7 @@ export function putPieceBack(document: IDocument, group: string, changes: Readon
 
   return {
     ...document,
-    textdraws: document.textdraws.map((textdraw) => {
-      const { own = [], ...rest } = textdraw;
-      const kept = ids.has(textdraw.id) ? own.filter(field => !isMeant(textdraw.id, field)) : own;
-
-      return kept.length === own.length ? textdraw : kept.length === 0 ? rest : { ...rest, own: kept };
-    }),
+    textdraws: document.textdraws.map(textdraw => ids.has(textdraw.id) ? withoutOwn(textdraw, field => isMeant(textdraw.id, field)) : textdraw),
     groups: document.groups.map(other => other.id !== group
       ? other
       : {

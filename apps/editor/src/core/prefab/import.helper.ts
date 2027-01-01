@@ -43,7 +43,7 @@ import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
 import { parsePrefabs } from "./file.helper.ts";
 import { toPrefab, toPrefabProject } from "./library.helper.ts";
 import { changePrefab, withHeld } from "./manage.helper.ts";
-import { readPrefabs } from "./own.helper.ts";
+import { readPrefabs } from "./known.helper.ts";
 import { countOn, noteMark } from "./taken.helper.ts";
 
 
