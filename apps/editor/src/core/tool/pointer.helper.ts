@@ -573,9 +573,9 @@ export function attachPointer(container: HTMLElement): () => void {
     }
 
     // A field that is being typed in is left first, so that what was typed goes to the TextDraws it was typed for
-    // and not to the ones this press selects.
+    // and not to the ones this press selects. It is left for the canvas, so that what waits in it for something still on its way does not take the keys back later.
     if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) {
-      document.activeElement.blur();
+      container.focus({ preventScroll: true });
     }
 
     const { selectedGroups, selection } = useDocumentStore.getState();
