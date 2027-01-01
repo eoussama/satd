@@ -2,6 +2,7 @@ import type { Plugin } from "vite";
 
 import { invariant } from "@eoussama/core";
 import { STORAGE_PREFIX } from "../src/core/consts/storage-prefix.const.ts";
+import { TEXTS_FILE } from "../src/core/consts/worker.const.ts";
 
 
 
@@ -22,6 +23,12 @@ export type TChunks = Readonly<Record<string, {
    * The files it is made of
    */
   readonly moduleIds: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * The file of the sources it stands for, where others load it by that
+   */
+  readonly facadeModuleId?: string | null;
 }>>;
 
 /**
@@ -43,9 +50,21 @@ export const FIRST_FILES: ReadonlyArray<string> = ["components/setup/setup-view/
 
 /**
  * @description
- * What the page starts the editor with, which the script of this file is written before
+ * The file the page runs: it loads a language, and then the editor
  */
-const START = "<script type=\"module\"";
+const PAGE_FILE = "main.tsx";
+
+/**
+ * @description
+ * The file it loads the editor by
+ */
+const EDITOR_FILE = "editor.tsx";
+
+/**
+ * @description
+ * What the page runs a file of the build with
+ */
+const SCRIPT = /[ \t]*<script type="module" crossorigin src="\.\/([^"]+)"><\/script>\n/g;
 
 /**
  * @description
@@ -67,25 +86,37 @@ function collect(file: string, chunks: TChunks, known: Set<string>): Set<string>
 
 /**
  * @description
- * List the files of a build some parts of the editor need beside what it starts with
+ * Find the file of a build that has a file of the sources
+ *
+ * @param file - The file of the sources, relative to their folder
+ * @param chunks - The chunks of the build
+ * @returns The file of the build. Where it has none that stops it: the lists above are to be put right then.
+ */
+function findChunk(file: string, chunks: TChunks): string {
+  const chunk = Object.keys(chunks).find(name => chunks[name]?.moduleIds.some(id => id.endsWith(`/src/${file}`)) === true);
+
+  invariant(chunk, `The editor waits for ${file} before it shows, and no file of the build has it`);
+
+  return chunk;
+}
+
+/**
+ * @description
+ * List the files of a build some parts of the editor need beside others
  *
  * @param files - What makes the parts, each relative to the folder of the sources
  * @param chunks - The chunks of the build
- * @param entry - The file the editor starts with
- * @returns The files. One of a part that is not in the build stops it: the lists above are to be put right then.
+ * @param there - What the others are made of, which need no asking for
+ * @returns The files
  */
-export function listNeeded(files: ReadonlyArray<string>, chunks: TChunks, entry: string): Array<string> {
-  const there = collect(entry, chunks, new Set());
+export function listNeeded(files: ReadonlyArray<string>, chunks: TChunks, there: ReadonlyArray<string>): Array<string> {
+  const collected = new Set<string>();
   const needed = new Set<string>();
 
-  for (const file of files) {
-    const chunk = Object.keys(chunks).find(name => chunks[name]?.moduleIds.some(id => id.endsWith(`/src/${file}`)) === true);
+  there.forEach(file => collect(findChunk(file, chunks), chunks, collected));
+  files.forEach(file => collect(findChunk(file, chunks), chunks, needed));
 
-    invariant(chunk, `The editor waits for ${file} before it shows, and no file of the build has it`);
-    collect(chunk, chunks, needed);
-  }
-
-  return Array.from(needed).filter(file => !there.has(file));
+  return Array.from(needed).filter(file => !collected.has(file));
 }
 
 /**
@@ -96,14 +127,18 @@ export function listNeeded(files: ReadonlyArray<string>, chunks: TChunks, entry:
  *
  * @param shown - The files for a browser the editor was in before
  * @param first - The files for one it was never in
+ * @param texts - The file of each language, by its tag. The page is marked with the language it is most likely to speak by then.
  * @returns The script, as it stands in the page
  */
-export function writePreload(shown: ReadonlyArray<string>, first: ReadonlyArray<string>): string {
+export function writePreload(shown: ReadonlyArray<string>, first: ReadonlyArray<string>, texts: Readonly<Record<string, string>>): string {
   const [before, never] = [shown, first].map(files => JSON.stringify(files.map(file => `./${file}`)));
 
   return `<script>
       try {
-        for (const file of Object.keys(localStorage).some(key => key.startsWith(${JSON.stringify(STORAGE_PREFIX)})) ? ${before} : ${never}) {
+        const texts = ${JSON.stringify(texts)};
+        const { lang } = document.documentElement;
+
+        for (const file of (Object.keys(localStorage).some(key => key.startsWith(${JSON.stringify(STORAGE_PREFIX)})) ? ${before} : ${never}).concat(texts[lang] ?? texts[Object.keys(texts).find(tag => tag.split("-")[0] === lang.split("-")[0]) ?? "en"])) {
           document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", crossOrigin: "", href: file }));
         }
       }
@@ -114,7 +149,8 @@ export function writePreload(shown: ReadonlyArray<string>, first: ReadonlyArray<
 
 /**
  * @description
- * A Vite plugin that has the page of a build ask for the parts of the editor that are to be there as it shows, along with the editor itself.
+ * A Vite plugin that has the page of a build ask for the editor as the page loads, and along with it for the language it is to speak
+ * and the parts of it that are to be there as it shows.
  * The development server has none of it, where nothing is far away.
  *
  * @returns The plugin
@@ -125,12 +161,20 @@ export function preload(): Plugin {
     apply: "build",
     transformIndexHtml: {
       order: "post",
-      handler(html, { bundle = {}, chunk }) {
+      handler(html, { bundle = {} }) {
         const chunks = Object.fromEntries(Object.entries(bundle).flatMap(([file, output]) => output.type === "chunk" ? [[file, output]] : []));
+        const page = findChunk(PAGE_FILE, chunks);
+        const start = Array.from(collect(findChunk(EDITOR_FILE, chunks), chunks, new Set(Object.keys(chunks).filter(file => chunks[file]?.facadeModuleId?.endsWith(`/src/${EDITOR_FILE}`))))).filter(file => file !== page);
+        const texts = Object.fromEntries(Object.keys(chunks).flatMap((file) => {
+          const [, language] = TEXTS_FILE.exec(file) ?? [];
 
-        invariant(chunk, "The page of the build starts no editor");
+          return language === undefined ? [] : [[language, `./${file}`]];
+        }));
+        const links = start.map(file => `    <link rel="modulepreload" crossorigin href="./${file}">\n`).join("");
+        const script = writePreload(listNeeded(SHOWN_FILES, chunks, [PAGE_FILE, EDITOR_FILE]), listNeeded(FIRST_FILES, chunks, [PAGE_FILE, EDITOR_FILE]), texts);
 
-        return html.replace(START, () => `${writePreload(listNeeded(SHOWN_FILES, chunks, chunk.fileName), listNeeded(FIRST_FILES, chunks, chunk.fileName))}${START}`);
+        // The build counts the editor as something the page starts with, and has the page run it. It is only asked for here: main.tsx runs it once it can speak.
+        return html.replace(SCRIPT, (run, file) => file === page ? `    ${script}${links}${run}` : "");
       },
     },
   };

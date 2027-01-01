@@ -6,8 +6,10 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 import { notices } from "./config/notices.ts";
+import { listPage } from "./config/groups.ts";
 import { preload } from "./config/preload.ts";
 import { serviceWorker } from "./config/service-worker.ts";
+import { TEXTS_NAME } from "./src/core/consts/worker.const.ts";
 
 
 
@@ -28,15 +30,26 @@ export default defineConfig({
     // something of that came back into what is loaded with the editor.
     chunkSizeWarningLimit: 750,
     rolldownOptions: {
+      // The page loads the editor itself once it speaks a language, and the editor counts as something the page starts with all the same.
+      input: {
+        index: fileURLToPath(new URL("./index.html", import.meta.url)),
+        editor: fileURLToPath(new URL("./src/editor.tsx", import.meta.url)),
+      },
       output: {
         codeSplitting: {
           groups: [
+            // What loads a language, and then the editor, is not kept with the editor: that would be there first.
+            { name: (id, context) => listPage(context).has(id) ? "page" : null, priority: 3 },
+
             // React and the primitives of the interface change with their versions alone, so somebody who was here before keeps this file
             // as the editor changes, and fetches less.
             { name: "libraries", tags: ["$initial"], test: /[\\/]node_modules[\\/]/, priority: 2 },
 
             // All the rest the editor starts with stays in one file: left to itself, it would be scattered over many small ones.
             { name: "editor", tags: ["$initial"], priority: 1 },
+
+            // What the editor says in each language is a file the service worker knows by its name.
+            { name: id => `${TEXTS_NAME}${/([\w-]+)\.json$/.exec(id)?.[1]}`, test: /[\\/]language[\\/]src[\\/]texts[\\/]/, priority: 4 },
           ],
         },
       },

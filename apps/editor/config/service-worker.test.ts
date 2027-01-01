@@ -270,6 +270,15 @@ function runWorker(source: string, location: string = "https://satd.test/sw.js")
 
         requests.forEach((request, index) => entries.set(request.url, responses[index] as IResponse));
       },
+      add: async (url: string): Promise<void> => {
+        const response = await fetch(new Request(url));
+
+        if (!response.ok) {
+          throw new TypeError("Request failed");
+        }
+
+        entries.set(url, response);
+      },
       match: async (url: string): Promise<IResponse | undefined> => entries.get(url),
       put: async (url: string, response: IResponse): Promise<void> => void entries.set(url, response),
       keys: async (): Promise<Array<{ url: string }>> => Array.from(entries.keys(), url => ({ url })),
@@ -330,7 +339,7 @@ function runWorker(source: string, location: string = "https://satd.test/sw.js")
     return answer === undefined ? { answered: false, response: null } : { answered: true, response: await answer };
   };
 
-  runInNewContext(source, { self, caches: { open, keys: async () => [...stores.keys()], delete: async (name: string) => stores.delete(name) }, fetch, Request, URL });
+  runInNewContext(source, { self, caches: { open, has: async (name: string) => stores.has(name), keys: async () => [...stores.keys()], delete: async (name: string) => stores.delete(name) }, fetch, Request, URL });
 
   return {
     server,
@@ -619,6 +628,23 @@ describe("the service worker of a build", () => {
       await pictured.dispatch("activate");
 
       expect(Array.from(pictured.caches.get("satd-pictures")?.keys() ?? [])).toEqual([`${picture}?aaa`]);
+    });
+
+    it("should keep the languages that were spoken before as a new version comes, and no other", async () => {
+      const spoken = runWorker(createServiceWorker(FILES, "two", { "assets/texts-de-22222222.js": "de", "assets/texts-fr-22222222.js": "fr" }));
+
+      FILES.forEach(file => spoken.server.set(`${ORIGIN}/${file === "index.html" ? "" : file}`, file));
+      spoken.server.set(`${ORIGIN}/assets/texts-de-22222222.js`, "neu");
+      spoken.server.set(`${ORIGIN}/assets/texts-fr-22222222.js`, "nouveau");
+      spoken.caches.set("satd-pictures", new Map([[`${ORIGIN}/assets/texts-de-11111111.js?old`, { ok: true, body: "alt" }]]));
+      await spoken.dispatch("install");
+
+      expect(Array.from(spoken.caches.get("satd-pictures")?.keys() ?? [])).toEqual([`${ORIGIN}/assets/texts-de-11111111.js?old`, `${ORIGIN}/assets/texts-de-22222222.js?de`]);
+
+      spoken.server.delete(`${ORIGIN}/assets/texts-de-22222222.js`);
+
+      // One that cannot be had stops nothing.
+      await expect(spoken.dispatch("install")).resolves.not.toThrow();
     });
 
     it("should let go of a picture that is another one now, or is gone from this version", async () => {
