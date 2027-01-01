@@ -52,7 +52,7 @@ To see a screen as players do, give it the folder GTA San Andreas is installed i
 
 ## What it never does
 
-- It sends nothing anywhere. There is no server behind it, no account and no tracking: your projects, your settings and what it reads of the game stay in your browser.
+- It sends nothing anywhere. There is no server behind it, no account and no tracking: your projects, your settings and what it reads of the game stay in your browser. So does the count of how much you used it, by which it reminds you now and then that you can leave a tip, until you tell it not to.
 - It ships no file made by Rockstar Games, whole or in part, and fetches none: no font, no sprite and no model. Five pictures of the game that others took come with it as backgrounds. They are in [a folder of their own](apps/editor/public/backgrounds), which says whose they are.
 - It changes nothing in the folder of your game, and needs no plugin on your server.
 
