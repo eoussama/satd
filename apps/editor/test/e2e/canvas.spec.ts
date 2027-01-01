@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
+import type { IPoint } from "@satd/viewport";
 
 import { expect, test } from "@playwright/test";
 
-import { addTextDraw, canvasToWindow, property, readSelection, readTextDraws, tool } from "./helpers/document.helper.ts";
+import { addTextDraw, canvasToWindow, property, readSelection, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { findScreen, readPixels } from "./helpers/pixels.helper.ts";
 import { readCamera, readPosition, readScreen, readStage, readStageCursor, toWindow, toWorld } from "./helpers/stores.helper.ts";
 
@@ -572,6 +573,54 @@ test.describe("the canvas", () => {
       await page.keyboard.press("ControlOrMeta+z");
 
       expect(lit(await readPixels(page, "content", middle))).toBe(0);
+    });
+
+    test("draws the words a code colors in that color, and a text past the edge with the letters the game draws, as wide as they are on it", async ({ page }) => {
+      await setTextDraws(page, [
+        { name: "Price", text: "OO~r~OO~n~OO", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 }, textSize: { x: 600, y: 0 }, outline: 0, shadow: 0 },
+        { name: "Whole", text: "OOOOOOOO", position: { x: 100, y: 200 }, letterSize: { x: 1, y: 4 }, textSize: { x: 1280, y: 0 }, outline: 0, shadow: 0 },
+        { name: "Edge", text: "OOOOOOOO", position: { x: 560, y: 300 }, letterSize: { x: 1, y: 4 }, textSize: { x: 1280, y: 0 }, outline: 0, shadow: 0 },
+      ]);
+
+      const stage = await readStage(page);
+
+      /**
+       * @description
+       * Count the pixels of two kinds in a band of the canvas: those of a red and those as light as the quiet color of every text
+       *
+       * @param from - Where the band starts, in canvas units
+       * @param to - Where it ends
+       * @returns How many there are of each
+       */
+      const count = async (from: IPoint, to: IPoint): Promise<readonly [red: number, light: number]> => {
+        const [start, end] = [await canvasToWindow(page, from), await canvasToWindow(page, to)];
+        const pixels = await readPixels(page, "content", { x: Math.round(start.x - stage.x), y: Math.round(start.y - stage.y), width: Math.round(end.x - start.x), height: Math.round(end.y - start.y) });
+        const counts: [number, number] = [0, 0];
+
+        for (let index = 0; index < pixels.length; index += 4) {
+          const [red = 0, green = 0, blue = 0] = pixels.slice(index, index + 3);
+
+          counts[0] += red > 140 && green < 60 && blue < 60 ? 1 : 0;
+          counts[1] += red > 200 && green > 200 && blue > 200 ? 1 : 0;
+        }
+
+        return counts;
+      };
+
+      const first = await count({ x: 90, y: 101 }, { x: 400, y: 136 });
+      const second = await count({ x: 90, y: 138 }, { x: 400, y: 172 });
+
+      // The first line is half of each, and the second goes on in the color the first ends in.
+      expect(Math.min(...first)).toBeGreaterThan(20);
+      expect(second[0]).toBeGreaterThan(20);
+      expect(second[1]).toBe(0);
+
+      // As much is written on the same room as of a line that is there whole. With all eight letters squeezed into it there would be far more.
+      const [, whole] = await count({ x: 99, y: 201 }, { x: 179, y: 240 });
+      const [, edge] = await count({ x: 559, y: 301 }, { x: 639, y: 340 });
+
+      expect(edge).toBeGreaterThan(whole * 0.8);
+      expect(edge).toBeLessThan(whole * 1.2);
     });
 
     test("is drawn again only when something it shows changes: nothing asks for a frame while the editor is idle", async ({ page }) => {
