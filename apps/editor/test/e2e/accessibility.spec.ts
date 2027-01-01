@@ -289,7 +289,7 @@ test.describe("every screen, for everybody", () => {
     }
 
     // The blue that says that something is a setting already is gone in a contrast theme, where its ground says it.
-    const readGround = async (button: string): Promise<string> => settingButton(page, button).evaluate(element => getComputedStyle(element).backgroundColor);
+    const readGround = async (button: string): Promise<string> => settingButton(page, button).evaluate(element => element.ownerDocument.defaultView!.getComputedStyle(element).backgroundColor);
 
     await page.emulateMedia({ forcedColors: "active" });
     await expectAccessible(page, "a text that can be a setting and a color that is one in a contrast theme");
