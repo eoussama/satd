@@ -13,6 +13,7 @@ import type { useScriptStore } from "../../state/script.state.ts";
 import type { useSettingsStore } from "../../state/settings.state.ts";
 import type { useSheetStore } from "../../state/sheet.state.ts";
 import type { useTabsStore } from "../../state/tabs.state.ts";
+import type { useTypingStore } from "../../state/typing.state.ts";
 import type { useViewStore } from "../../state/view.state.ts";
 import type { readGuideList } from "../guide/change.helper.ts";
 import type { TPaletteMaker } from "./palette.type.ts";
@@ -131,6 +132,12 @@ export interface IE2eHook {
    * The store of what the editor shows over itself
    */
   readonly dialog: typeof useDialogStore;
+
+  /**
+   * @description
+   * The store of the text that is typed right on the canvas
+   */
+  readonly typing: typeof useTypingStore;
 
   /**
    * @description

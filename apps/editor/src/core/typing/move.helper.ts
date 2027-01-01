@@ -43,7 +43,7 @@ function toWordKind(character: string): number {
  * @param way - Which side to look at: -1 for what is before it, 1 for what is after it
  * @returns What stands there, or null when it is a letter or nothing
  */
-function findBeside(codes: ReadonlyArray<ITypedCode>, place: number, way: -1 | 1): TNullable<ITypedCode> {
+export function findBeside(codes: ReadonlyArray<ITypedCode>, place: number, way: -1 | 1): TNullable<ITypedCode> {
   return codes.find(({ end, start }) => (way < 0 ? end : start) === place) ?? null;
 }
 
