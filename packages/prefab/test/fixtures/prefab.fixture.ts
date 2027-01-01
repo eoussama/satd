@@ -163,7 +163,7 @@ export function edit(document: IDocument, id: string, change: Partial<ITextDraw>
  * @returns The ids of their groups
  */
 export function listUnlike(document: IDocument, prefab: IPrefab, scale?: TScaler): ReadonlySet<string> {
-  return createUnlikeList(prefab, scale)(document);
+  return createUnlikeList(prefab, scale === undefined ? {} : { scale })(document);
 }
 
 /**

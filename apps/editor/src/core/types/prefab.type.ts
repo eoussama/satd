@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IFontData } from "@satd/fonts";
 import type { ICopy, INamedColor, TColor, TPieceKind } from "@satd/model";
-import type { IPrefab, TCopyChanged } from "@satd/prefab";
+import type { IPrefab, THandChange } from "@satd/prefab";
 import type { ISize } from "@satd/viewport";
 
 import type { IBackground } from "./background.type.ts";
@@ -136,7 +136,7 @@ export interface ICopyDifference {
    * @description
    * The change
    */
-  readonly change: TCopyChanged;
+  readonly change: THandChange;
 }
 
 /**

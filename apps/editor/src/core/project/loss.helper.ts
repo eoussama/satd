@@ -18,7 +18,7 @@ import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { followGame } from "../game/game.helper.ts";
 import { toPrefabProject } from "../prefab/library.helper.ts";
-import { readPrefabs } from "../prefab/own.helper.ts";
+import { readPrefabs } from "../prefab/known.helper.ts";
 import { watchDatabase } from "../storage/database.helper.ts";
 import { countProjects, listProjects, writeProject } from "../storage/projects.helper.ts";
 import { keepTabs } from "../tabs/record.helper.ts";

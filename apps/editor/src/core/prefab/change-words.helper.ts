@@ -1,4 +1,4 @@
-import type { TCopyChanged } from "@satd/prefab";
+import type { THandChange } from "@satd/prefab";
 
 import type { ICopyDifference } from "../types/prefab.type.ts";
 
@@ -15,7 +15,7 @@ import { OWN_FIELD_TITLES } from "../consts/prefab.const.ts";
  * @param readName - Tells what a part is called, by the id it has as one
  * @returns What it was made on and what about it, with what tells it from the others
  */
-export function sayChange(change: TCopyChanged, readName: (part: string) => string): ICopyDifference {
+export function sayChange(change: THandChange, readName: (part: string) => string): ICopyDifference {
   const base = { change, key: JSON.stringify(change) };
 
   switch (change.kind) {

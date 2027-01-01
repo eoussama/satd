@@ -214,7 +214,7 @@ describe("a copy that follows its prefab", () => {
     const two = scaled(put(SCREEN, first, { x: 0, y: 100 }));
     const document = followPrefab(two, first, nameIn(two), copy => copy, () => true);
     const scale = vi.fn(scaleNumbers);
-    const list = createUnlikeList(second, scale);
+    const list = createUnlikeList(second, { scale });
     const recolored = edit(document, "label2", { color: 5 });
 
     expect([...list(document)]).toEqual([]);
