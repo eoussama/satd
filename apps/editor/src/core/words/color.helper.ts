@@ -107,6 +107,40 @@ function isGiven(textdraw: ITextDraw, part: TTextRange, color: TColor): boolean 
 
 /**
  * @description
+ * Check if any of some words have a color once they were given it: a word that starts a line has not every lighter color, and got the nearest there is
+ *
+ * @param textdraw - The TextDraw
+ * @param colored - What came of giving it
+ * @param color - The color
+ * @returns True if a letter of theirs has it, false otherwise
+ */
+function isReached(textdraw: ITextDraw, colored: IColoredText, color: TColor): boolean {
+  return listWordColors({ ...textdraw, text: colored.text }, [colored.start, colored.end]).some(drawn => isSameShade(drawn, color));
+}
+
+/**
+ * @description
+ * Check if some words can have the color of their text. One that no code writes is gone for good once a code gave another before them.
+ *
+ * @param textdraw - The TextDraw
+ * @param part - Where the words start and end in its text
+ * @returns True if they can, false otherwise
+ */
+function canHaveOwn(textdraw: ITextDraw, part: TTextRange): boolean {
+  const own = findShade(textdraw.color);
+
+  // White and pure white are to be had everywhere, as is every color that is not made lighter.
+  if (own !== null && (own.lighter === 0 || own.color === ETextColor.WHITE)) {
+    return true;
+  }
+
+  const colored = giveShade(textdraw, part, null);
+
+  return colored.problem === null ? isReached(textdraw, colored, textdraw.color) : colored.problem !== EColoringProblem.NO_WAY_BACK;
+}
+
+/**
+ * @description
  * What came of giving some words the shade that a dot has next for them
  */
 interface INextShade {
@@ -141,7 +175,7 @@ function giveNextShade(textdraw: ITextDraw, part: TTextRange, dot: TTextColor, c
   const color = toShadeColor(shade);
 
   // Every word can have the color itself, so this comes to an end.
-  return shade.lighter === 0 || colored.problem !== null || listWordColors({ ...textdraw, text: colored.text }, [colored.start, colored.end]).some(drawn => isSameShade(drawn, color))
+  return shade.lighter === 0 || colored.problem !== null || isReached(textdraw, colored, color)
     ? { shade, colored }
     : giveNextShade(textdraw, part, dot, color);
 }
@@ -224,7 +258,7 @@ export function readWordColors(textdraw: ITextDraw, part: TTextRange): TNullable
     on: isOwn ? EWordColor.OWN : shade?.color ?? null,
     shade,
     hasLighter: shade !== null && !isBlocked && giveNextShade(textdraw, part, shade.color, toShadeColor({ ...shade, lighter: 0 })).shade.lighter > 0,
-    hasOwn: isLasting || (!isBlocked && giveShade(textdraw, part, null).problem !== EColoringProblem.NO_WAY_BACK),
+    hasOwn: !isBlocked && canHaveOwn(textdraw, part),
     note: tried !== null && isBlocked ? describeProblem(tried) : warning,
     isBlocked,
   };

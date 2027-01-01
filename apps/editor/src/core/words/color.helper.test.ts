@@ -108,6 +108,9 @@ describe("the colors of the selected words", () => {
       expect(readWordColors(...put("~r~[one] two", { color: GOLD }))?.hasOwn).toBe(true);
       expect(readWordColors(...put("~r~one [two]", { color: GOLD }))?.hasOwn).toBe(false);
       expect(readWordColors(...put("~r~one [two]"))?.hasOwn).toBe(true);
+      // A light red is to be had again behind another color, but not by a word that starts a line.
+      expect(readWordColors(...put("You are ~g~wanted by the [police]", { ...WRAPPED, color: 0xFF252BFF }))?.hasOwn).toBe(true);
+      expect(readWordColors(...put("You are ~g~wanted by [the] police", { ...WRAPPED, color: 0xFF252BFF }))?.hasOwn).toBe(false);
     });
 
     it("should tell whether another press makes the words lighter, which black never is, nor a word the game has no lighter color for where it stands", () => {
