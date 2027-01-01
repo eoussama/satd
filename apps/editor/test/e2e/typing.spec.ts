@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { EAlignment } from "@satd/model";
 
+import { openPawn, openText, readPawn, readText } from "./helpers/code.helper.ts";
 import { canvasText, canvasToWindow, layer, property, readSelection, readSteps, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { giveFolder, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { readUnits, setNest } from "./helpers/group.helper.ts";
@@ -143,10 +144,12 @@ test.describe("typing right on the canvas", () => {
 
   test("takes typing back with an undo while one types, and has it again", async ({ page }) => {
     await setText(page, "Item");
-    await goIn(page);
-    await page.keyboard.type("Sword");
 
     const steps = await readSteps(page);
+
+    await goIn(page);
+    await page.keyboard.type("Sword");
+    expect(await readSteps(page)).toBe(steps + 1);
 
     await expect.poll(async () => {
       await press(page, "ControlOrMeta+z");
@@ -157,6 +160,7 @@ test.describe("typing right on the canvas", () => {
 
     await press(page, shortcut("Control+y", "Meta+Shift+z"));
     await expect.poll(async () => readFirst(page)).not.toBe("Item");
+    expect(await readSteps(page)).toBe(steps + 1);
   });
 
   test("makes no step where nothing was typed in the end, and leaves an undo to the document until something is", async ({ page }) => {
@@ -876,17 +880,27 @@ test.describe("the words of what is ready-made", () => {
     await pick(page, "rounded button");
     await press(page, "Enter");
     await expect(canvasText(page)).toBeFocused();
-    await press(page, "Escape", "ControlOrMeta+j");
-    await expect(page.locator(".cm-content")).toContainText("\"text\" \"Button\"");
+    await press(page, "Escape");
+
+    const text = await openText(page);
+
+    await expect(text).toContainText("text: \"Button\"");
+    expect(await readText(page)).toContain("piece-settings: \"text\" \"Button\"");
     await page.getByRole("application", { name: "Canvas" }).focus();
     await pickFromMenu(page, /^Edit text$/, "Edit");
     await expect(canvasText(page)).toBeFocused();
     await page.keyboard.type("Buy~n~now");
-    await expect(page.locator(".cm-content")).toContainText("\"text\" \"Buy~n~now\"");
+    await expect(text).toContainText("text: \"Buy~n~now\"");
+    expect(await readText(page)).toContain("piece-settings: \"text\" \"Buy~n~now\"");
     await expect(canvasText(page)).toBeFocused();
 
-    await page.getByRole("tab", { name: "Pawn" }).click();
-    await expect(page.locator(".cm-content")).toContainText("\"Buy~n~now\"");
+    await openPawn(page);
+    await expect.poll(async () => readPawn(page)).toContain("\"Buy~n~now\"");
+    await pickFromMenu(page, /^Edit text$/, "Edit");
+    await expect(canvasText(page)).toBeFocused();
+    await page.keyboard.type("Sold");
+    await expect.poll(async () => readPawn(page)).toContain("\"Sold\"");
+    await expect(canvasText(page)).toBeFocused();
   });
 });
 
