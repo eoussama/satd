@@ -11,11 +11,13 @@ import { getGroupPreview } from "../../../core/layers/preview.helper.ts";
 import { explainThin } from "../../../core/piece/dots.helper.ts";
 import { explainClear, fitSelected, listUnfit } from "../../../core/piece/screen.helper.ts";
 import { listPieceFields } from "../../../core/piece/value.helper.ts";
+import { listPiecePlaces } from "../../../core/prefab/offer.helper.ts";
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import CommandTextButton from "../../generic/command-text-button/CommandTextButton.tsx";
+import PrefabSettingButton from "../../prefabs/prefab-setting-button/PrefabSettingButton.tsx";
 import PropertyRow from "../../properties/property-row/PropertyRow.tsx";
 import PropertySection from "../../properties/property-section/PropertySection.tsx";
 import { Button } from "../../ui/button.tsx";
@@ -36,6 +38,8 @@ const NOTE_CLASS = "text-[0.6875rem] leading-4 text-pretty text-muted-foreground
  * The section of the properties for what is ready-made: what it is and how many TextDraws it takes, everything that is set on it as a whole,
  * what there is to say of that, what was changed on it by hand, and what is done with it as a group.
  * Several of one kind show what they share, and take every change together.
+ *
+ * In a prefab each color, text and number of it can be a setting of that, with the button at the end of its row.
  *
  * With all of it locked nothing can be set: what is locked stays as it is, and there would be nothing left to change.
  *
@@ -78,6 +82,7 @@ function PieceSection(props: IPiecesProps): JSX.Element {
           <Fragment key={field.setting.key}>
             <PropertyRow label={field.setting.key === EPieceSetting.TEXT && fields.some(({ setting }) => setting.key === EPieceSetting.TEXT_KIND) ? "" : field.title}>
               <PieceProperty pieces={pieces} field={field} disabled={isLocked} />
+              <PrefabSettingButton title={field.title} toPlaces={() => listPiecePlaces(pieces, field.setting.key)} />
             </PropertyRow>
 
             {field.setting.key === EPieceSetting.DOTS && <p className={`-mt-0.5 ${NOTE_CLASS}`}>{`Takes ${sprites} of the game's ${MAX_TEXTURES} sprites.`}</p>}
