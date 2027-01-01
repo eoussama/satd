@@ -1,6 +1,6 @@
 import type { IFoldedText } from "./fold.helper.ts";
 
-import { MENU_FILLERS, MENU_SPELLINGS } from "../consts/menu.const.ts";
+import { MENU_CODES, MENU_FILLERS, MENU_SPELLINGS } from "../consts/menu.const.ts";
 import { foldText, isLetter, LETTER } from "./fold.helper.ts";
 
 
@@ -151,13 +151,14 @@ export function toSearchable(title: string, words: string = "", place: string = 
 
 /**
  * @description
- * Read what is searched for from what is typed. Whatever is no letter and no digit only stands between two words.
+ * Read what is searched for from what is typed. Whatever is no letter and no digit only stands between two words. A code of a color, such as ~y~, is the name of that.
  *
  * @param text - What is typed
  * @returns What is searched for, which has no word when nothing to search for was typed
  */
 export function toSearch(text: string): ISearch {
-  const words = foldText(text).letters.split(/[^\p{L}\p{N}]+/u).filter(word => word !== "");
+  const named = text.replaceAll(/~([a-z])~/gi, (code, letter: string) => ` ${MENU_CODES[letter.toLowerCase()] ?? code} `);
+  const words = foldText(named).letters.split(/[^\p{L}\p{N}]+/u).filter(word => word !== "");
 
   return {
     whole: words.join(" "),
