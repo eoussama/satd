@@ -1,7 +1,8 @@
 import { createTextDraw, EIssueCode, ESeverity } from "@satd/model";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
+import { ISSUES_PART } from "../../../core/consts/part.const.ts";
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { EHalf } from "../../../core/enums/half.enum.ts";
 import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
@@ -25,6 +26,11 @@ function panel(): void {
 }
 
 describe("the layers of the side panel", () => {
+  // What looks for issues is there before the editor shows.
+  beforeAll(async () => {
+    await ISSUES_PART.load();
+  });
+
   it("should be the panel named Layers, with a tab for the layers and one for the issues", () => {
     panel();
 

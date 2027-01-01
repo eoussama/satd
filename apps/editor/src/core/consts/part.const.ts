@@ -278,9 +278,13 @@ export const TOUR_PART = createPart(async () => import("../../components/setup/t
 
 /**
  * @description
- * What looks for issues with the document. What it finds shows from the start, so it is there before the editor shows, or a moment after.
+ * What looks for issues with the document, and the list of them. What it finds shows from the start, so it is there before the editor shows, or a moment after.
  */
-export const ISSUES_PART = createPart(async () => import("../issues/validation.helper.ts"));
+export const ISSUES_PART = createPart(async () => {
+  const [component, validation] = await Promise.all([import("../../components/issues/issue-list/IssueList.tsx"), import("../issues/validation.helper.ts")]);
+
+  return { ...component, ...validation };
+});
 
 /**
  * @description
