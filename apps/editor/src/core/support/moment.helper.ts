@@ -15,9 +15,10 @@ const FLOATING = "[role=dialog], [role=alertdialog], [role=menu], [data-slot=sel
 
 /**
  * @description
- * What tells that somebody does something: a key, a press, the wheel, a file that is dragged over the window, and coming back to it
+ * What tells that somebody does something: a key, a press, the wheel, two fingers on a trackpad, which Safari tells of in events of its own,
+ * a file that is dragged over the window, and coming back to it
  */
-const SIGNS = ["keydown", "pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "dragover", "focus"] as const;
+const SIGNS = ["keydown", "pointerdown", "pointermove", "pointerup", "pointercancel", "wheel", "gesturestart", "gesturechange", "dragover", "focus"] as const;
 
 /**
  * @description

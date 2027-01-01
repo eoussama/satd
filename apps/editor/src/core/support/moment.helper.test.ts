@@ -128,12 +128,12 @@ describe("for how long nobody did anything", () => {
     vi.useRealTimers();
   });
 
-  it("should begin as it is asked for, and begin again with a key, a press, the wheel, a file that is dragged and coming back to the window", () => {
+  it("should begin as it is asked for, and begin again with a key, a press, the wheel, two fingers in Safari, a file that is dragged and coming back to the window", () => {
     vi.advanceTimersByTime(4000);
 
     expect(rest.read()).toBe(4000);
 
-    for (const event of [new KeyboardEvent("keydown", { key: "a" }), new PointerEvent("pointerup"), new WheelEvent("wheel"), new Event("dragover"), new Event("focus")]) {
+    for (const event of [new KeyboardEvent("keydown", { key: "a" }), new PointerEvent("pointerup"), new WheelEvent("wheel"), new Event("gesturestart"), new Event("gesturechange"), new Event("dragover"), new Event("focus")]) {
       window.dispatchEvent(event);
 
       expect(rest.read(), event.type).toBe(0);
