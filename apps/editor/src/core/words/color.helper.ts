@@ -1,0 +1,198 @@
+import type { TNullable } from "@eoussama/core";
+import type { IColoredText, IFontBuffer, ITextShade } from "@satd/layout";
+import type { ITextDraw, TColor } from "@satd/model";
+
+import type { TWordColor } from "../enums/word-color.enum.ts";
+import type { TTextRange } from "../types/typing.type.ts";
+import type { IGivenWords, IWordColors } from "../types/words.type.ts";
+
+import { isDefined } from "@eoussama/core";
+import { colorText, EColoringProblem, ELayoutKind, EMPTY_FONT_BUFFER, ETextColor, findShade, getNextShade, isSameShade, listLetterColors, toShadeColor } from "@satd/layout";
+import { MAX_KEY_TOKEN_TEXT_LENGTH, MAX_TEXT_LENGTH } from "@satd/model";
+import { GIVEN_WORDS, NO_OWN_TITLE, REST_NOTES } from "../consts/words.const.ts";
+import { EWordColor } from "../enums/word-color.enum.ts";
+import { readScreenLayout } from "../layout/screen.helper.ts";
+import { findSentEnd } from "../textdraw/sent.helper.ts";
+
+
+
+/*
+ * What the row of dots shows of the words that are selected in a text, and what a dot makes of the text. The codes are written by @satd/layout, which asks
+ * the lines of the game for the color of each letter. Here it is told of the TextDraw as the editor has it: on the target screen, in the letters that are known,
+ * after the TextDraws that are drawn before it, and without the spaces at its end, which are not sent.
+ */
+
+/**
+ * @description
+ * What is tried to see what becomes of what comes after the words: that is the same for each color
+ */
+const TRIAL: ITextShade = { color: ETextColor.RED, lighter: 0 };
+
+/**
+ * @description
+ * Give some words of a text a shade, on the screen as it is
+ *
+ * @param textdraw - The TextDraw
+ * @param part - Where the words start and end in its text
+ * @param shade - The shade, or null for the color of the text
+ * @returns What came of it, with what the text has at its end and is not sent
+ */
+function giveShade(textdraw: ITextDraw, part: TTextRange, shade: TNullable<ITextShade>): IColoredText {
+  const { data, screen } = readScreenLayout();
+  const sent = findSentEnd(textdraw.text);
+  const [start, end] = part;
+  const colored = colorText({ ...textdraw, text: textdraw.text.slice(0, sent) }, [Math.min(start, sent), Math.min(end, sent)], shade, data, screen, readBuffer(textdraw));
+
+  return { ...colored, text: `${colored.text}${textdraw.text.slice(sent)}`, end: colored.end + Math.max(0, end - sent) };
+}
+
+/**
+ * @description
+ * Read what the font buffer of the game holds as it comes to a text, which tells whether a line hands its color on to the next
+ *
+ * @param textdraw - The TextDraw
+ * @returns The buffer
+ */
+function readBuffer(textdraw: ITextDraw): IFontBuffer {
+  const layout = readScreenLayout().layouts.get(textdraw.id);
+
+  return (layout?.kind === ELayoutKind.TEXT ? layout.lines[0]?.buffer : null) ?? EMPTY_FONT_BUFFER;
+}
+
+/**
+ * @description
+ * List the colors the letters of some words have
+ *
+ * @param textdraw - The TextDraw
+ * @param part - Where the words start and end in its text
+ * @returns The colors, one for each letter, or none where the game shows nothing of the text
+ */
+function listWordColors(textdraw: ITextDraw, part: TTextRange): ReadonlyArray<TColor> {
+  const { data, screen } = readScreenLayout();
+  const colors = listLetterColors({ ...textdraw, text: textdraw.text.slice(0, findSentEnd(textdraw.text)) }, data, screen, readBuffer(textdraw));
+
+  return (colors ?? []).slice(...part).filter(isDefined);
+}
+
+/**
+ * @description
+ * Tell the one color some words have. At the start of a line that wrapped the game has not every shade, so words with another one there are still said to have
+ * the one they were given, where giving them that again would change nothing.
+ *
+ * @param textdraw - The TextDraw
+ * @param part - Where the words start and end in its text
+ * @returns The color, or null where they have several or none shows
+ */
+function findWordColor(textdraw: ITextDraw, part: TTextRange): TNullable<TColor> {
+  const colors = listWordColors(textdraw, part);
+
+  return colors.find((color, index) => colors.indexOf(color) === index && (colors.every(other => other === color) || isGiven(textdraw, part, color))) ?? null;
+}
+
+/**
+ * @description
+ * Check if some words were given a color, whatever the game makes of it
+ *
+ * @param textdraw - The TextDraw
+ * @param part - Where the words start and end in its text
+ * @param color - The color
+ * @returns True if giving it to them changes nothing, false otherwise
+ */
+function isGiven(textdraw: ITextDraw, part: TTextRange, color: TColor): boolean {
+  const shade = findShade(color);
+
+  return shade !== null && shade.lighter > 0 && giveShade(textdraw, part, shade).text === textdraw.text;
+}
+
+/**
+ * @description
+ * Say why some words were not given a color
+ *
+ * @param colored - What came of it
+ * @returns The reason
+ */
+function describeProblem(colored: Pick<IColoredText, "length" | "problem">): string {
+  const { length, problem } = colored;
+
+  switch (problem) {
+    case EColoringProblem.LOOSE_TILDE:
+      return "A ~ begins a code and needs another to end it.";
+
+    case EColoringProblem.TOO_LONG:
+      return `That would be ${length} characters, and the game takes ${MAX_TEXT_LENGTH}.`;
+
+    case EColoringProblem.TOO_LONG_WITH_KEY:
+      return `That would be ${length} characters, and with a key in it the game takes ${MAX_KEY_TOKEN_TEXT_LENGTH}.`;
+
+    case EColoringProblem.NO_WAY_BACK:
+      return NO_OWN_TITLE;
+
+    default:
+      return "The game would lose some of the letters with a color there.";
+  }
+}
+
+/**
+ * @description
+ * Read what the row of dots shows of the words that are selected in a text
+ *
+ * @param textdraw - The TextDraw
+ * @param part - Where the words start and end in its text
+ * @returns What it shows, or null where nothing that is selected is drawn as a letter and there is nothing to color
+ */
+export function readWordColors(textdraw: ITextDraw, part: TTextRange): TNullable<IWordColors> {
+  const tried = giveShade(textdraw, part, TRIAL);
+
+  if (tried.problem === EColoringProblem.NO_LETTER) {
+    return null;
+  }
+
+  const isBlocked = tried.problem === EColoringProblem.LOOSE_TILDE;
+  const color = isBlocked ? null : findWordColor(textdraw, part);
+  const isOwn = color !== null && isSameShade(color, textdraw.color);
+  const shade = color === null || isOwn ? null : findShade(color);
+  const { rest } = tried;
+
+  return {
+    own: textdraw.color,
+    on: isOwn ? EWordColor.OWN : shade?.color ?? null,
+    shade,
+    hasOwn: !isBlocked && giveShade(textdraw, part, null).problem !== EColoringProblem.NO_WAY_BACK,
+    note: isBlocked ? describeProblem(tried) : rest === null ? null : REST_NOTES[rest.color][rest.lighter > 0 ? 1 : 0],
+    isBlocked,
+  };
+}
+
+/**
+ * @description
+ * Give the words that are selected in a text the color of a dot, or the next lighter shade of it where they have it already.
+ * White that the text has by itself is white already as well: a dot always does something.
+ *
+ * @param textdraw - The TextDraw
+ * @param part - Where the words start and end in its text
+ * @param dot - The dot
+ * @returns The text with the words in that color, or why they do not have it
+ */
+export function giveWordColor(textdraw: ITextDraw, part: TTextRange, dot: TWordColor): IGivenWords {
+  const shade = dot === EWordColor.OWN ? null : getNextShade(dot, findWordColor(textdraw, part));
+  const colored = giveShade(textdraw, part, shade);
+  const { end, problem, start, text } = colored;
+
+  return problem === null
+    ? { text, start, end, said: GIVEN_WORDS[dot][(shade?.lighter ?? 0) > 0 ? 1 : 0] }
+    : { text: null, start: part[0], end: part[1], said: describeProblem(colored) };
+}
+
+/**
+ * @description
+ * Tell the color a dot is drawn in: the shade of it that is on, or the color itself
+ *
+ * @param dot - The dot
+ * @param colors - What the row shows
+ * @returns The color, which is solid: a dot says which color it is, and not how much of it shows
+ */
+export function getDotColor(dot: TWordColor, colors: Pick<IWordColors, "on" | "own" | "shade">): TColor {
+  const { on, own, shade } = colors;
+
+  return dot === EWordColor.OWN ? (own | 0xFF) >>> 0 : toShadeColor(on === dot && shade !== null ? shade : { color: dot, lighter: 0 });
+}
