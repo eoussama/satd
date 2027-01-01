@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IKnownPrefab, TPut } from "../types/prefab.type.ts";
 
+import { getLanguage } from "@satd/language";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { PIECE_TITLES } from "../consts/piece.const.ts";
@@ -13,7 +14,7 @@ import { isPlaceable } from "./own.helper.ts";
  * @description
  * What names are put in order by: as a person would, whatever their capitals, and 2 before 10
  */
-const NAMES = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+const NAMES = new Intl.Collator(getLanguage(), { numeric: true, sensitivity: "base" });
 
 /**
  * @description

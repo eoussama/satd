@@ -3,6 +3,7 @@ import type { ISize } from "@satd/viewport";
 
 import type { IScreenLayout } from "../types/layout.type.ts";
 
+import { t } from "@satd/language";
 import { isTextFont } from "@satd/model";
 import { getTextSizeMeaning } from "../properties/meaning.helper.ts";
 import { formatNumber, formatSize } from "../properties/number.helper.ts";
@@ -78,7 +79,7 @@ export function describeResize(before: ITextDraw, after: ITextDraw): string {
 
   const meaning = getTextSizeMeaning(after);
   const parts = [
-    letterSize.x !== before.letterSize.x || letterSize.y !== before.letterSize.y ? `Letters ${formatNumber(letterSize.x)} × ${formatNumber(letterSize.y)}` : "",
+    letterSize.x !== before.letterSize.x || letterSize.y !== before.letterSize.y ? t("tool.readout.lettersXY", { x: formatNumber(letterSize.x), y: formatNumber(letterSize.y) }) : "",
     textSize.x === before.textSize.x ? "" : `${meaning.x.label} ${formatNumber(textSize.x)}`,
     textSize.y === before.textSize.y ? "" : `${meaning.y.label} ${formatNumber(textSize.y)}`,
   ];
@@ -110,5 +111,5 @@ export function describeDrawn(textdraw: ITextDraw, layout: IScreenLayout): strin
     return describeSize([textdraw], layout)?.units ?? "";
   }
 
-  return hasRoom(textdraw) ? `${formatNumber(textdraw.textSize.x - textdraw.position.x)} wide` : "";
+  return hasRoom(textdraw) ? t("tool.sizeWide", { size: formatNumber(textdraw.textSize.x - textdraw.position.x) }) : "";
 }

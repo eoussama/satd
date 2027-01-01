@@ -6,6 +6,7 @@ import type { listMeantByHand } from "../piece/own.helper.ts";
 import type { IKnownPrefab, ILaidBy, IMeantCopy } from "../types/prefab.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
+import { t } from "@satd/language";
 import { EMemberKind, findSetting, readHolders } from "@satd/model";
 import { ECopyChange, isAhead, isBehind, listChanges, makeUnique, putBack, readParts } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -27,13 +28,13 @@ import { readUnlike } from "./unlike.helper.ts";
  * @description
  * What the step is called that puts back what was changed on a copy
  */
-const PUT_BACK_LABEL = "Put back";
+const PUT_BACK_LABEL = t("prefab.copies.putBack");
 
 /**
  * @description
  * What the step is called that has a copy follow nothing anymore
  */
-const UNIQUE_LABEL = "Make unique";
+const UNIQUE_LABEL = t("prefab.copies.makeUnique");
 
 /**
  * @description
@@ -246,10 +247,10 @@ function isKeptByLock(document: IDocument, group: string, change: TCopyChanged):
  */
 export function explainKept(meant: IMeantCopy): TNullable<string> {
   if (meant.prefab.document.textdraws.length === 0) {
-    return "There is nothing in the prefab";
+    return t("prefab.thereIsNothingInThePrefab");
   }
 
-  return isLate(meant) ? "It is brought up to date first" : isEarly(meant) ? "The prefab here is older than this copy" : null;
+  return isLate(meant) ? t("prefab.itIsBroughtUpToDateFirst") : isEarly(meant) ? t("prefab.thePrefabHereIsOlderThanThis") : null;
 }
 
 /**

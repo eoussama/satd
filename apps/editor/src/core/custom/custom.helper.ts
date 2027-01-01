@@ -3,6 +3,7 @@ import type { ICustomModel } from "@satd/game";
 import type { ICustomEntry, ICustomStatus } from "../types/custom.type.ts";
 
 import { toError, tryCatch } from "@eoussama/core";
+import { t } from "@satd/language";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
@@ -112,9 +113,9 @@ export async function settleAndTell(isAsked: (model: number) => boolean = () => 
     const names = joinNames(useCustomStore.getState().customs.filter(custom => missing.includes(custom.model)).map(custom => `${getCustomName(custom)} (${custom.model})`));
 
     notify(missing.length === 1
-      ? `The files of the custom model ${names} are not in this browser. A placeholder stands in for it until you give them.`
-      : `The files of the custom models ${names} are not in this browser. Placeholders stand in for them until you give them.`, {
-      action: { label: missing.length === 1 ? "Give its files" : "Give their files", run: () => useDialogStore.getState().openCustoms(missing[0]) },
+      ? t("custom.theFilesOfTheCustomModelNames", { names })
+      : t("custom.theFilesOfTheCustomModelsNames", { names }), {
+      action: { label: missing.length === 1 ? t("custom.giveItsFiles") : t("custom.giveTheirFiles"), run: () => useDialogStore.getState().openCustoms(missing[0]) },
     });
   }
 }
@@ -151,7 +152,7 @@ export async function addCustom(custom: ICustomModel, shape: File, textures: Fil
   resume();
 
   if (error !== null) {
-    return [false, [`The files could not be read. ${describeFileError(toError(error))}`]];
+    return [false, [t("custom.theFilesCouldNotBeReadError", { error: describeFileError(toError(error)) })]];
   }
 
   if (taking.entry === null) {
@@ -198,7 +199,7 @@ export async function askForCustomFiles(entry: ICustomEntry): Promise<void> {
   }
 
   const [isTaken, problems] = shape === null || textures === null
-    ? [false, [`${getCustomName(entry)} needs two files, chosen together: its model file (.dff) and its texture dictionary (.txd).`]]
+    ? [false, [t("custom.customnameNeedsTwoFilesChosenTogetherIts", { customName: getCustomName(entry) })]]
     : await addCustom({ model: entry.model, base: entry.base }, shape, textures);
 
   if (problems.length > 0) {
@@ -224,9 +225,9 @@ export function removeCustom(entry: ICustomEntry): void {
   useCustomStore.getState().remove(entry.model);
   void settleCustoms();
 
-  notify(`Removed ${getCustomName(entry)}`, {
+  notify(t("custom.removedName", { name: getCustomName(entry) }), {
     action: {
-      label: "Undo",
+      label: t("custom.undo"),
       run: () => {
         // Another tab may be on by then. The worker is handed the model once the one of its project is gone back to.
         if (useProjectStore.getState().id === id) {

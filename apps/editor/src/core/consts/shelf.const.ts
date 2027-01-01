@@ -1,6 +1,7 @@
 import type { TVehicleCategory } from "@satd/catalog";
 
 import { EModelGroup, EVehicleCategory } from "@satd/catalog";
+import { t } from "@satd/language";
 
 
 
@@ -27,21 +28,21 @@ export const MAP_SHELF = "map";
  * What the shelf of each sort of vehicle is called
  */
 export const VEHICLE_TITLES: Readonly<Record<TVehicleCategory, string>> = {
-  [EVehicleCategory.AIRPLANE]: "Airplanes",
-  [EVehicleCategory.BIKE]: "Bikes",
-  [EVehicleCategory.BOAT]: "Boats",
-  [EVehicleCategory.CONVERTIBLE]: "Convertibles",
-  [EVehicleCategory.HELICOPTER]: "Helicopters",
-  [EVehicleCategory.INDUSTRIAL]: "Industrial",
-  [EVehicleCategory.LOWRIDER]: "Lowriders",
-  [EVehicleCategory.OFF_ROAD]: "Off road",
-  [EVehicleCategory.PUBLIC_SERVICE]: "Public service",
-  [EVehicleCategory.RC_VEHICLE]: "Remote control",
-  [EVehicleCategory.SALOON]: "Saloons",
-  [EVehicleCategory.SPORT_VEHICLE]: "Sports cars",
-  [EVehicleCategory.STATION_WAGON]: "Station wagons",
-  [EVehicleCategory.TRAILER]: "Trailers",
-  [EVehicleCategory.UNIQUE_VEHICLE]: "Unique",
+  [EVehicleCategory.AIRPLANE]: t("shelf.airplanes"),
+  [EVehicleCategory.BIKE]: t("shelf.bikes"),
+  [EVehicleCategory.BOAT]: t("shelf.boats"),
+  [EVehicleCategory.CONVERTIBLE]: t("shelf.convertibles"),
+  [EVehicleCategory.HELICOPTER]: t("shelf.helicopters"),
+  [EVehicleCategory.INDUSTRIAL]: t("shelf.industrial"),
+  [EVehicleCategory.LOWRIDER]: t("shelf.lowriders"),
+  [EVehicleCategory.OFF_ROAD]: t("shelf.offRoad"),
+  [EVehicleCategory.PUBLIC_SERVICE]: t("shelf.publicService"),
+  [EVehicleCategory.RC_VEHICLE]: t("shelf.remoteControl"),
+  [EVehicleCategory.SALOON]: t("shelf.saloons"),
+  [EVehicleCategory.SPORT_VEHICLE]: t("shelf.sportsCars"),
+  [EVehicleCategory.STATION_WAGON]: t("shelf.stationWagons"),
+  [EVehicleCategory.TRAILER]: t("shelf.trailers"),
+  [EVehicleCategory.UNIQUE_VEHICLE]: t("shelf.unique"),
 };
 
 /**

@@ -25,6 +25,7 @@ import { bracketMatching } from "@codemirror/language";
 import { highlightSelectionMatches, search, searchKeymap, searchPanelOpen } from "@codemirror/search";
 import { EditorState, Prec } from "@codemirror/state";
 import { drawSelection, EditorView, highlightActiveLineGutter, keymap, lineNumbers, placeholder, rectangularSelection, ViewPlugin } from "@codemirror/view";
+import { t } from "@satd/language";
 import { CODE_LINE_HEIGHT, CODE_PADDING } from "../consts/code.const.ts";
 
 
@@ -103,15 +104,15 @@ const LOOK: Extension = EditorView.theme({
  * What the search says, in the voice of the editor
  */
 const PHRASES = {
-  "next": "Next",
-  "previous": "Previous",
-  "all": "All",
-  "match case": "Match case",
-  "regexp": "Pattern",
-  "by word": "Whole word",
-  "replace": "Replace",
-  "replace all": "Replace all",
-  "close": "Close the search",
+  "next": t("code.field.next"),
+  "previous": t("code.field.previous"),
+  "all": t("code.field.all"),
+  "match case": t("code.field.matchCase"),
+  "regexp": t("code.field.pattern"),
+  "by word": t("code.field.wholeWord"),
+  "replace": t("code.field.replace"),
+  "replace all": t("code.field.replaceAll"),
+  "close": t("code.closeTheSearch"),
 };
 
 /**

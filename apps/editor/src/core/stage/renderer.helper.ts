@@ -6,6 +6,7 @@ import type { IGamePainter } from "../types/painter.type.ts";
 import type { IRenderer } from "../types/renderer.type.ts";
 
 import { invariant } from "@eoussama/core";
+import { t } from "@satd/language";
 import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -145,7 +146,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
 
   // The game's screen is the one thing of the stage to name: what lies over it only helps the eye, and takes no pointer.
   content.setAttribute("role", "img");
-  content.setAttribute("aria-label", "Game screen");
+  content.setAttribute("aria-label", t("stage.gameScreen"));
 
   for (const canvas of [game, client, overlay]) {
     canvas.setAttribute("aria-hidden", "true");
@@ -393,7 +394,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     }
 
     if (painters === null) {
-      void askForPart(GAME_VIEW_PART, "The game view", prepareGame).then(loaded => loaded !== null && prepareGame());
+      void askForPart(GAME_VIEW_PART, t("stage.theGameView"), prepareGame).then(loaded => loaded !== null && prepareGame());
 
       return;
     }

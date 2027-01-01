@@ -6,6 +6,7 @@ import type { TCodeTone } from "../enums/code-tone.enum.ts";
 import type { ISheetColorSpot } from "../types/sheet.type.ts";
 
 import { Decoration, EditorView, keymap, ViewPlugin, WidgetType } from "@codemirror/view";
+import { t } from "@satd/language";
 import { toCssColor } from "../color/color.helper.ts";
 import { CODE_COLORS } from "../consts/code.const.ts";
 import { ECodeTone } from "../enums/code-tone.enum.ts";
@@ -71,8 +72,8 @@ class Swatch extends WidgetType {
     swatch.type = "button";
     swatch.tabIndex = -1;
     swatch.className = "cm-swatch bg-checker";
-    swatch.title = `Pick this color, or press ${getAltName()}+Enter on its line`;
-    swatch.setAttribute("aria-label", "Pick this color");
+    swatch.title = t("sheet.pickThisColorOrPress", { key: getAltName() });
+    swatch.setAttribute("aria-label", t("sheet.pickThisColor"));
     fill.style.backgroundColor = toCssColor(this.color);
     swatch.append(fill);
     swatch.addEventListener("mousedown", event => event.preventDefault());

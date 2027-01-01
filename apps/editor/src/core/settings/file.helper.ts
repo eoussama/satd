@@ -1,5 +1,6 @@
 import type { ISettings } from "../types/settings.type.ts";
 
+import { t } from "@satd/language";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { keepNewPicture, takeNewPicture } from "../background/new-picture.helper.ts";
 import { SETTINGS_FILE } from "../consts/file.const.ts";
@@ -18,7 +19,8 @@ import { parseSettings, serializeSettings, toLeftSettings } from "./settings.hel
 
 /**
  * @description
- * Take other settings in place of the current ones, and say so in a toast that offers to bring the current ones back
+ * Take other settings in place of the current ones, and say so in a toast that offers to bring the current ones back.
+ * The language stays: the editor would have to be opened again for another one, and somebody else's settings may have one the user cannot read.
  *
  * @param settings - The settings to take
  * @param message - What the toast says
@@ -28,10 +30,10 @@ function swap(settings: ISettings, message: string, putBack: () => void = () => 
   const { displaced, replace, settings: current } = useSettingsStore.getState();
   const previous = toLeftSettings(current, displaced);
 
-  replace(settings);
+  replace(settings.editor.language === current.editor.language ? settings : { ...settings, editor: { ...settings.editor, language: current.editor.language } });
   notify(message, {
     action: {
-      label: "Undo",
+      label: t("settings.file.undo"),
       run: () => {
         replace(previous);
         putBack();
@@ -52,10 +54,10 @@ export async function exportSettings(): Promise<void> {
   const [error, saved] = await saveFile(SETTINGS_FILE, SETTINGS_FILE_NAME, serializeSettings(toLeftSettings(settings, displaced)), null);
 
   if (error !== null) {
-    notify(`The settings could not be exported. ${describeFileError(error)}`, { tone: EToastTone.ERROR });
+    notify(t("settings.theSettingsCouldNotBeExportedError", { error: describeFileError(error) }), { tone: EToastTone.ERROR });
   }
   else if (saved !== null) {
-    notify(`Settings exported to ${saved.name}`);
+    notify(t("settings.settingsExportedToName", { name: saved.name }));
   }
 }
 
@@ -71,7 +73,7 @@ export async function importSettings(): Promise<void> {
   const [failure, file] = await openFile(SETTINGS_FILE);
 
   if (failure !== null) {
-    notify(`The file could not be read. ${describeFileError(failure)}`, { tone: EToastTone.ERROR });
+    notify(t("settings.theFileCouldNotBeReadFailure", { failure: describeFileError(failure) }), { tone: EToastTone.ERROR });
 
     return;
   }
@@ -83,10 +85,10 @@ export async function importSettings(): Promise<void> {
   const [error, settings] = parseSettings(file.text);
 
   if (error !== null) {
-    notify(`${file.name} was not imported. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(t("settings.nameWasNotImportedMessage", { name: file.name, message: error.message }), { tone: EToastTone.ERROR });
   }
   else {
-    swap(settings, `Settings imported from ${file.name}`);
+    swap(settings, t("settings.settingsImportedFromName", { name: file.name }));
   }
 }
 
@@ -102,7 +104,7 @@ export async function resetSettings(): Promise<void> {
     // The browser can take its time to answer, and the settings do not wait for that.
     const picture = takeNewPicture();
 
-    swap(DEFAULT_SETTINGS, "Settings reset", () => void picture.then(async taken => taken !== null && keepNewPicture(taken)));
+    swap(DEFAULT_SETTINGS, t("settings.file.settingsReset"), () => void picture.then(async taken => taken !== null && keepNewPicture(taken)));
     await picture;
   }
 }
@@ -120,6 +122,6 @@ export async function resetShortcuts(): Promise<void> {
     const previous = settings.shortcuts;
 
     setShortcuts({});
-    notify("Shortcuts reset", { action: { label: "Undo", run: () => useSettingsStore.getState().setShortcuts(previous) } });
+    notify(t("settings.file.shortcutsReset"), { action: { label: t("settings.file.undo"), run: () => useSettingsStore.getState().setShortcuts(previous) } });
   }
 }

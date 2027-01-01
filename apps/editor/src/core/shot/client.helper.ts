@@ -1,6 +1,7 @@
 import type { IPaintedShot, IShotRequest, TShotReply } from "../types/shot.type.ts";
 
 import { toError } from "@eoussama/core";
+import { getSpoken, t } from "@satd/language";
 
 
 
@@ -8,7 +9,7 @@ import { toError } from "@eoussama/core";
  * @description
  * What a painting fails with when its worker breaks down without a word, as one does that runs out of memory
  */
-const STOPPED = "The worker that paints it stopped, as it does when the picture is more than this browser has memory for.";
+const STOPPED = t("shot.theWorkerThatPaintsItStoppedAs");
 
 /**
  * @description
@@ -45,6 +46,7 @@ export async function paintInWorker(request: IShotRequest, signal: AbortSignal):
 
     const image = request.backdrop?.image ?? null;
 
+    worker.postMessage(getSpoken());
     worker.postMessage(request, { transfer: image === null ? [] : [image] });
   }).finally(() => worker.terminate());
 }

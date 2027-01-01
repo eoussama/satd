@@ -1,10 +1,11 @@
 import type { TNullable } from "@eoussama/core";
 import type { THudClient, THudPart } from "@satd/hud";
 import type { TOverrides } from "@satd/keymap";
+import type { TLanguage } from "@satd/language";
 import type { TScope } from "@satd/model";
 import type { TPawnTarget } from "@satd/pawn";
-import type { ISize } from "@satd/viewport";
 
+import type { ISize } from "@satd/viewport";
 import type { TAlignTarget } from "../enums/align-target.enum.ts";
 import type { TConfirmation } from "../enums/confirmation.enum.ts";
 import type { THalf } from "../enums/half.enum.ts";
@@ -125,6 +126,12 @@ export interface ICanvasSettings {
  * What the editor looks like, what it starts new things with, what its panels show, and what it asks before doing
  */
 export interface IEditorSettings {
+
+  /**
+   * @description
+   * The language the editor speaks, or null to speak the one of the browser. What a user writes has nothing to do with it.
+   */
+  readonly language: TNullable<TLanguage>;
 
   /**
    * @description

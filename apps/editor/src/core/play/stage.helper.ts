@@ -6,6 +6,7 @@ import type { IScreenLayout } from "../types/layout.type.ts";
 import type { IClickArea, IPlayFrame } from "../types/play.type.ts";
 import type { IPlayGraphics } from "./graphics.helper.ts";
 
+import { t } from "@satd/language";
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
@@ -229,7 +230,7 @@ export function openStage(room: HTMLElement, board: HTMLElement, host: HTMLEleme
       const call = writeClickCall(clicked, useDocumentStore.getState().history.present.state, useExportStore.getState().settings);
 
       tell(clicked.id, call);
-      useAnnounceStore.getState().say(`The script is told ${call}`);
+      useAnnounceStore.getState().say(t("play.theScriptIsToldCall", { call }));
     }
   };
 
@@ -289,7 +290,7 @@ export function openStage(room: HTMLElement, board: HTMLElement, host: HTMLEleme
     }
 
     if (part === null) {
-      void askForPart(GAME_VIEW_PART, "The game view", prepareGame).then(loaded => loaded !== null && prepareGame());
+      void askForPart(GAME_VIEW_PART, t("play.theGameView"), prepareGame).then(loaded => loaded !== null && prepareGame());
 
       return;
     }

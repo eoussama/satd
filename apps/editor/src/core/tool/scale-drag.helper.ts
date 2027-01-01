@@ -4,6 +4,7 @@ import type { IPoint } from "@satd/viewport";
 
 import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
 
+import { t } from "@satd/language";
 import { EAxis, HANDLE_SIDES } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
@@ -63,7 +64,7 @@ export function createScaleDrag(start: IPoint, handle: THandle): TNullable<ITool
   // A ring stays one, whichever handle it is resized by.
   const isRing = areRings(state, handled.textdraws);
 
-  useDocumentStore.getState().beginGesture("Resize");
+  useDocumentStore.getState().beginGesture(t("tool.scaleDrag.resize"));
 
   return {
     cursor: () => HANDLE_CURSORS[handle],

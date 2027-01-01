@@ -3,6 +3,7 @@ import type { TPawnTarget } from "@satd/pawn";
 import type { IChoice } from "../types/choice.type.ts";
 import type { ICopy } from "../types/copy.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -48,7 +49,7 @@ function copyFor(project: string, target: IChoice<TPawnTarget>): void {
     void copyScript();
   }
   else {
-    notify(`Another project is open now. Go back to the one you copied to have its code for ${target.label}.`);
+    notify(t("export.anotherProjectIsOpenNowGoBack", { label: target.label }));
   }
 }
 
@@ -76,8 +77,8 @@ export async function copyScript(): Promise<void> {
 
     return {
       text: code,
-      said: `Copied the code of ${formatCount(textdraws.length)} for ${server?.label ?? target}`,
-      action: other === undefined ? undefined : { label: `Copy for ${other.label}`, run: () => copyFor(id, other) },
+      said: t("export.copiedTheCodeOfTextdraws", { textdraws: formatCount(textdraws.length), server: server?.label ?? target }),
+      action: other === undefined ? undefined : { label: t("export.file.copyForLabel", { label: other.label }), run: () => copyFor(id, other) },
       onCopied: noteUse,
     };
   };

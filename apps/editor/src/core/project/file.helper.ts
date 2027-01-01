@@ -4,6 +4,7 @@ import type { TAnswer } from "../enums/answer.enum.ts";
 import type { IProjectFile } from "../types/project.type.ts";
 
 import { isDefined, tryCatch } from "@eoussama/core";
+import { t } from "@satd/language";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -56,11 +57,11 @@ async function lookAtFile(file: IProjectFile, handle: FileSystemFileHandle): Pro
   }
 
   return useDialogStore.getState().ask({
-    title: `Save over ${file.name}?`,
-    message: `Something else changed the file ${formatAge(now.lastModified, Date.now())}, after SATD last had it. Saving puts this project in place of what the file holds now, which cannot be brought back.`,
-    confirm: "Save over it",
+    title: t("project.saveOverName", { name: file.name }),
+    message: t("project.somethingElseChangedTheFileLastmodifiedAfter", { lastModified: formatAge(now.lastModified, Date.now()) }),
+    confirm: t("project.saveOverIt"),
     destructive: true,
-    alternative: "Save as a new file",
+    alternative: t("project.saveAsANewFile"),
   });
 }
 
@@ -106,7 +107,7 @@ export async function saveProjectFile(anew: boolean = false, id: string = usePro
 
   if (tied !== null && handle !== null) {
     if (!await canWriteFile(handle)) {
-      notify(`${name} was not saved. The browser did not let SATD write to it.`, { tone: EToastTone.ERROR, action: { label: "Save as a new file", run: () => void saveProjectFile(true, id) } });
+      notify(t("project.nameWasNotSavedTheBrowserDid", { name }), { tone: EToastTone.ERROR, action: { label: t("project.saveAsANewFile"), run: () => void saveProjectFile(true, id) } });
 
       return false;
     }
@@ -127,7 +128,7 @@ export async function saveProjectFile(anew: boolean = false, id: string = usePro
   const [error, saved] = await saveFile(kind, name, text, handle);
 
   if (error !== null) {
-    notify(`${name} could not be saved. ${describeFileError(error)}`, { tone: EToastTone.ERROR });
+    notify(t("project.nameCouldNotBeSavedError", { name, error: describeFileError(error) }), { tone: EToastTone.ERROR });
 
     return false;
   }
@@ -141,7 +142,7 @@ export async function saveProjectFile(anew: boolean = false, id: string = usePro
   // The project may have been left for another while the file was written, and is told of all the same.
   changeKeeping(id, { file: { ...tie, mark, left: null } });
   await keepTie(id, tie);
-  notify(`Saved to ${saved.name}`);
+  notify(t("project.file.savedToName", { name: saved.name }));
   noteUse();
 
   return true;
@@ -185,11 +186,11 @@ export async function settleFile(id: string = useProjectStore.getState().id): Pr
   }
 
   const answer = await useDialogStore.getState().ask({
-    title: `Save the changes to ${file.name}?`,
-    message: "The project has changes the file does not. This browser keeps them either way, and the file stays as it was last saved unless you save it now.",
-    confirm: "Save",
+    title: t("project.saveTheChangesToName", { name: file.name }),
+    message: t("project.theProjectHasChangesTheFileDoes"),
+    confirm: t("project.file.save"),
     destructive: false,
-    alternative: "Don't save",
+    alternative: t("project.file.dontSave"),
   });
 
   if (answer === EAnswer.CONFIRM) {

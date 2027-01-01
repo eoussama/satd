@@ -1,3 +1,4 @@
+import { t } from "@satd/language";
 import { startSetup, startTour } from "../setup/start.helper.ts";
 
 
@@ -52,18 +53,18 @@ interface IFirstStep {
 export const FIRST_STEPS: ReadonlyArray<IFirstStep> = [
   {
     id: "setup",
-    title: "Set up SATD again",
-    hint: "How the editor looks and works, the server, the background and what the game shows, then your game's files.",
-    label: "Start the setup again",
-    words: "setup, wizard, first use, welcome, onboarding, start",
+    title: t("firstSteps.setUpSatdAgain"),
+    hint: t("firstSteps.howTheEditorLooksAndWorksThe"),
+    label: t("firstSteps.startTheSetupAgain"),
+    words: t("firstSteps.setupWizardFirstUseWelcomeOnboardingStart"),
     start: startSetup,
   },
   {
     id: "tour",
-    title: "Take the tour",
-    hint: "Five short steps through the editor.",
-    label: "Start the tour",
-    words: "tour, tutorial, introduction, first steps, how to, help",
+    title: t("firstSteps.takeTheTour"),
+    hint: t("firstSteps.fiveShortStepsThroughTheEditor"),
+    label: t("firstSteps.startTheTour"),
+    words: t("firstSteps.tourTutorialIntroductionFirstStepsHowTo"),
     start: startTour,
   },
 ];

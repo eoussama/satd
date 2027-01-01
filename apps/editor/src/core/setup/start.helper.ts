@@ -1,3 +1,4 @@
+import { t } from "@satd/language";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
 import { SETUP_PART, TOUR_PART } from "../consts/part.const.ts";
@@ -13,7 +14,7 @@ import { EDialog } from "../enums/dialog.enum.ts";
  * @returns A promise that settles once the setup is open, or it was said that it could not be loaded
  */
 export async function startSetup(): Promise<void> {
-  if (await askForPart(SETUP_PART, "The setup", () => void startSetup()) !== null) {
+  if (await askForPart(SETUP_PART, t("setup.start.theSetup"), () => void startSetup()) !== null) {
     const { goTour, openDialog } = useDialogStore.getState();
 
     goTour(null);
@@ -28,7 +29,7 @@ export async function startSetup(): Promise<void> {
  * @returns A promise that settles once the first card shows, or it was said that it could not be loaded
  */
 export async function startTour(): Promise<void> {
-  if (await askForPart(TOUR_PART, "The tour", () => void startTour()) !== null) {
+  if (await askForPart(TOUR_PART, t("setup.start.theTour"), () => void startTour()) !== null) {
     const { closeSettings, goTour } = useDialogStore.getState();
 
     closeSettings();

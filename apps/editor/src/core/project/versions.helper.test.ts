@@ -29,7 +29,7 @@ describe("two versions of a project", () => {
     expect(describeDifference(of(A), of(A, B), "the clipboard")).toBe("1 TextDraw is only in the clipboard.");
     expect(describeDifference(of(A, B), of({ ...A, text: "x" }, { ...B, text: "y" }))).toBe("2 TextDraws are in both and not the same.");
     expect(describeDifference(of(A, B), of({ ...A, text: "x" }, C)))
-      .toBe("1 TextDraw is only in this browser, 1 TextDraw is only in the file, and 1 TextDraw is in both and not the same.");
+      .toBe("1 TextDraw is only in this browser, 1 TextDraw is only in the file and 1 TextDraw is in both and not the same.");
   });
 
   it("should be said to differ in the rest when their TextDraws are the same", () => {

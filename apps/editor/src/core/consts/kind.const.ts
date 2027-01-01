@@ -1,6 +1,7 @@
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import type { IKindInfo } from "../types/kind.type.ts";
 
+import { t } from "@satd/language";
 import { EFont } from "@satd/model";
 import { EModelView } from "../enums/model-view.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
@@ -29,19 +30,19 @@ const UNTINTED = 0xFFFFFFFF;
  */
 export const KINDS: Readonly<Record<TTextDrawKind, IKindInfo>> = {
   [ETextDrawKind.TEXT]: {
-    title: "Text",
+    title: t("kind.text"),
     init: { text: "TextDraw" },
   },
   [ETextDrawKind.BOX]: {
-    title: "Box",
+    title: t("kind.box"),
     init: { text: "_", useBox: true, letterSize: { x: 0, y: 5 }, textSize: { x: 120, y: 45 } },
   },
   [ETextDrawKind.SPRITE]: {
-    title: "Sprite",
+    title: t("kind.sprite"),
     init: { font: EFont.SPRITE, text: "hud:radardisc", textSize: { x: 64, y: 64 }, color: UNTINTED },
   },
   [ETextDrawKind.PREVIEW]: {
-    title: "Model preview",
+    title: t("kind.modelPreview"),
     init: { font: EFont.PREVIEW, textSize: { x: 64, y: 64 }, color: UNTINTED, preview: { model: 411, rotation: VIEWS[EModelView.QUARTER], vehicleColors: [3, 1] } },
   },
 };

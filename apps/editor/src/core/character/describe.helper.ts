@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import { encodeText } from "@satd/fonts";
+import { listWords, t } from "@satd/language";
 import { NEAREST_CHARACTERS, ODD_SPACES } from "../consts/character.const.ts";
 import { isByte } from "./code.helper.ts";
 import { toPlainCharacter } from "./plain.helper.ts";
@@ -71,11 +72,7 @@ export function showCharacter(character: string): string {
  * @returns The list, such as "a, b and c", or "a, b, c, d and 3 more" where there are many
  */
 export function listThings(things: ReadonlyArray<string>): string {
-  if (things.length > MOST_TOLD + 1) {
-    return `${things.slice(0, MOST_TOLD).join(", ")} and ${things.length - MOST_TOLD} more`;
-  }
-
-  return things.length === 1 ? things.join("") : `${things.slice(0, -1).join(", ")} and ${things.at(-1)}`;
+  return listWords(things.length > MOST_TOLD + 1 ? [...things.slice(0, MOST_TOLD), t("common.countMore", { count: things.length - MOST_TOLD })] : things);
 }
 
 /**
@@ -108,20 +105,20 @@ export function describeUnknown(text: string): TNullable<string> {
   const said: Array<string> = [];
 
   if (shown.length > 0) {
-    said.push(`The game has no ${listThings(shown)}, which ${shown.length === 1 ? "is" : "are"} left out.`);
+    said.push(t("character.theGameHasNoThings", { count: shown.length, things: listThings(shown) }));
   }
 
   if (shown.length > 0 && shown.length <= MOST_TOLD + 1 && nearest.every(character => character !== null)) {
-    said.push(shown.length === 1 ? `The nearest it has is ${nearest.join("")}.` : `The nearest it has are ${listThings(nearest)}.`);
+    said.push(shown.length === 1 ? t("character.theNearestItHasIs", { nearest: nearest.join("") }) : t("character.theNearestItHasAreNearest", { nearest: listThings(nearest) }));
   }
   else if (shown.length > 0 && nearest.every(character => character === null)) {
-    said.push("There is nothing like that in its fonts.");
+    said.push(t("character.thereIsNothingLikeThatInIts"));
   }
 
   for (const character of hidden) {
     said.push(ODD_SPACES.includes(character)
-      ? `There is a space in it that is no plain one (${toNumber(character)}), which is left out. Type a space in its place.`
-      : `There is a character in it that does not show (${toNumber(character)}), which is left out. Delete it, or type the text anew.`);
+      ? t("character.thereIsASpaceInItThat", { character: toNumber(character) })
+      : t("character.thereIsACharacterInItThat", { character: toNumber(character) }));
   }
 
   return said.length === 0 ? null : said.join(" ");
@@ -139,7 +136,7 @@ export function describeUnwritten(text: string): TNullable<string> {
 
   return unwritten.length === 0
     ? null
-    : `A script has no byte for ${listThings(unwritten)}. Open a file of it that is saved in the code page of its language, such as Windows-1251. Until then the text is kept as written.`;
+    : t("character.aScriptHasNoByteForUnwritten", { unwritten: listThings(unwritten) });
 }
 
 /**
@@ -158,8 +155,8 @@ export function showHidden(message: string): string {
   }
 
   const advice = hidden.map(character => ODD_SPACES.includes(character)
-    ? `${toNumber(character)} looks like a space and is none: type a space in its place.`
-    : `${toNumber(character)} does not show: delete it.`);
+    ? t("character.characterLooksLikeASpaceAndIs", { character: toNumber(character) })
+    : t("character.characterDoesNotShowDeleteIt", { character: toNumber(character) }));
 
   return `${message.replace(EACH_HIDDEN, character => `[${toNumber(character)}]`)} ${advice.join(" ")}`;
 }

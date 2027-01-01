@@ -1,6 +1,7 @@
 import type { TSetupPage } from "../enums/setup-page.enum.ts";
 import type { ISetupPage } from "../types/setup.type.ts";
 
+import { t } from "@satd/language";
 import { ESetupPage } from "../enums/setup-page.enum.ts";
 
 
@@ -17,22 +18,22 @@ export const SETUP_ORDER: ReadonlyArray<TSetupPage> = [ESetupPage.EDITOR, ESetup
  */
 export const SETUP_PAGES: Readonly<Record<TSetupPage, ISetupPage>> = {
   [ESetupPage.EDITOR]: {
-    name: "Editor",
-    title: "Set up SATD",
-    hint: "It is filled in already, and you can change all of it later.",
-    said: "Set up SATD, step 1 of 3",
+    name: t("setup.editor"),
+    title: t("setup.setUpSatd"),
+    hint: t("setup.itIsFilledInAlreadyAndYou"),
+    said: t("setup.setUpSatdStep1Of3"),
   },
   [ESetupPage.GAME]: {
-    name: "Game",
-    title: "Your game's screen",
-    hint: "What you write for, and what you see around your TextDraws.",
-    said: "Your game's screen, step 2 of 3",
+    name: t("setup.game"),
+    title: t("setup.yourGamesScreen"),
+    hint: t("setup.whatYouWriteForAndWhatYou"),
+    said: t("setup.yourGamesScreenStep2Of3"),
   },
   [ESetupPage.ASSETS]: {
-    name: "Assets",
-    title: "Your game's assets",
-    hint: "SATD draws as the game does once it has them.",
-    said: "Your game's assets, step 3 of 3",
+    name: t("setup.assets"),
+    title: t("setup.yourGamesAssets"),
+    hint: t("setup.satdDrawsAsTheGameDoesOnce"),
+    said: t("setup.yourGamesAssetsStep3Of3"),
   },
 };
 
@@ -40,7 +41,7 @@ export const SETUP_PAGES: Readonly<Record<TSetupPage, ISetupPage>> = {
  * @description
  * What is said once the editor draws with the user's game
  */
-export const GAME_TAKEN = "SATD draws with your game now";
+export const GAME_TAKEN = t("setup.satdDrawsWithYourGameNow");
 
 /**
  * @description

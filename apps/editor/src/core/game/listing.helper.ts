@@ -4,6 +4,7 @@ import type { IListedFile } from "../types/game.type.ts";
 
 import { tryCatch } from "@eoussama/core";
 import { GAME_DICTIONARIES, GAME_PART_PATHS, LIBRARY_EXTENSION, PREVIEW_PATHS } from "@satd/game";
+import { t } from "@satd/language";
 
 
 
@@ -125,7 +126,7 @@ export async function listFolder(folder: FileSystemDirectoryHandle): Promise<Arr
 export async function pickFolder(): Promise<TResult<Error, TNullable<FileSystemDirectoryHandle>>> {
   const [error, folder] = await tryCatch<Error, FileSystemDirectoryHandle>(async () => {
     if (window.showDirectoryPicker === undefined) {
-      throw new Error("This browser has no directory picker.");
+      throw new Error(t("game.thisBrowserHasNoDirectoryPicker"));
     }
 
     return window.showDirectoryPicker({ id: PICKER_ID, mode: "read" });

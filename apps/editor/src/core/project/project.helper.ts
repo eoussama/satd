@@ -7,6 +7,7 @@ import type { IExportSettings } from "../types/export.type.ts";
 import type { IEditorInit, IProject } from "../types/project.type.ts";
 
 import { isObject } from "@eoussama/core";
+import { t } from "@satd/language";
 import { DOCUMENT_VERSION, getNamedColor, readDocument, readNamedColor, toWrittenDocument } from "@satd/model";
 import { createCamera } from "@satd/viewport";
 import { isColor } from "../color/color.helper.ts";
@@ -27,7 +28,7 @@ import { clampScreen } from "../view/screen.helper.ts";
  * @description
  * What is said of a text no project is read from
  */
-const NO_PROJECT = "There is no SATD project in it, or a part of it is missing.";
+const NO_PROJECT = t("project.thereIsNoSatdProjectInIt");
 
 /**
  * @description
@@ -218,7 +219,7 @@ export function readDocumentValue(value: unknown, none: string = NO_PROJECT): TR
 
   return [first.path === ""
     ? new Error(none)
-    : new Error(`A part of it is not as SATD writes it (${first.path}: ${first.message}${others.length === 0 ? "" : `, and ${others.length} more`}).`), null];
+    : new Error(t("project.aPartOfItIsNotAs", { fault: `${first.path}: ${first.message}${others.length === 0 ? "" : `, ${t("common.andCountMore", { count: others.length })}`}` })), null];
 }
 
 /**

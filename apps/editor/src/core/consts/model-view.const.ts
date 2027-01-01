@@ -2,6 +2,7 @@ import type { IVector3 } from "@satd/model";
 
 import type { TModelView } from "../enums/model-view.enum.ts";
 
+import { t } from "@satd/language";
 import { EModelView } from "../enums/model-view.enum.ts";
 
 
@@ -23,10 +24,10 @@ export const VIEWS: Readonly<Record<TModelView, IVector3>> = {
  * The ready views in the order they are offered in, each with what its button says and what it is called in full
  */
 export const VIEW_OPTIONS: ReadonlyArray<readonly [view: TModelView, label: string, title: string]> = [
-  [EModelView.FRONT, "Front", "Turn it to its front"],
-  [EModelView.QUARTER, "3/4", "Turn it to three quarters, from a little above"],
-  [EModelView.SIDE, "Side", "Turn it to its side"],
-  [EModelView.BACK, "Back", "Turn it to its back"],
+  [EModelView.FRONT, t("modelView.front"), t("modelView.turnItToItsFront")],
+  [EModelView.QUARTER, "3/4", t("modelView.turnItToThreeQuartersFromA")],
+  [EModelView.SIDE, t("modelView.side"), t("modelView.turnItToItsSide")],
+  [EModelView.BACK, t("modelView.back"), t("modelView.turnItToItsBack")],
 ];
 
 /**

@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IBackground } from "../types/background.type.ts";
 import type { IPictureRecord } from "../types/picture.type.ts";
 
+import { t } from "@satd/language";
 import { useNewPictureStore } from "../../state/new-picture.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { NEW_PICTURE_ID } from "../consts/background.const.ts";
@@ -32,7 +33,7 @@ export async function keepNewPicture(record: IPictureRecord): Promise<boolean> {
   const [failure] = await writePicture(NEW_PICTURE_ID, record);
 
   if (failure !== null) {
-    notify(`This browser could not keep the picture for new projects. ${failure.message}`, { tone: EToastTone.ERROR });
+    notify(t("background.thisBrowserCouldNotKeepThePicture", { message: failure.message }), { tone: EToastTone.ERROR });
 
     return false;
   }

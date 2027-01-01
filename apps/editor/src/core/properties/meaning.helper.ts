@@ -4,6 +4,7 @@ import type { TEdge } from "../enums/edge.enum.ts";
 import type { ITextSizeMeaning } from "../types/property.type.ts";
 import type { TShared } from "./mixed.helper.ts";
 
+import { t } from "@satd/language";
 import { EAlignment, isTextFont } from "@satd/model";
 import { EEdge } from "../enums/edge.enum.ts";
 import { getShared, isMixed, MIXED } from "./mixed.helper.ts";
@@ -14,15 +15,15 @@ import { getShared, isMixed, MIXED } from "./mixed.helper.ts";
  * @description
  * The height of the area a click lands on, which is all some values of the text size are
  */
-const CLICK_HEIGHT = { label: "Click height", hint: "How tall the area a click lands on is. Nothing else reads it." } as const;
+const CLICK_HEIGHT = { label: t("properties.meaning.clickHeight"), hint: t("properties.howTallTheAreaAClickLands") } as const;
 
 /**
  * @description
  * What the text size means for a sprite and for a model preview: a plain width and height
  */
 const PICTURE: ITextSizeMeaning = {
-  x: { label: "Width", hint: "How wide the picture is, from its position." },
-  y: { label: "Height", hint: "How tall the picture is, from its position." },
+  x: { label: t("properties.meaning.width"), hint: t("properties.howWideThePictureIsFromIts") },
+  y: { label: t("properties.meaning.height"), hint: t("properties.howTallThePictureIsFromIts") },
 };
 
 /**
@@ -31,15 +32,15 @@ const PICTURE: ITextSizeMeaning = {
  */
 const TEXT: Readonly<Record<ITextDraw["alignment"], ITextSizeMeaning>> = {
   [EAlignment.LEFT]: {
-    x: { label: "Right edge", hint: "Where lines wrap and the box ends, as a place on the canvas and not a width. A click reaches as far." },
+    x: { label: t("properties.meaning.rightEdge"), hint: t("properties.whereLinesWrapAndTheBoxEnds") },
     y: CLICK_HEIGHT,
   },
   [EAlignment.CENTER]: {
     x: CLICK_HEIGHT,
-    y: { label: "Width", hint: "How wide a line may be, and how wide the box and the area a click lands on are, centered on the position." },
+    y: { label: t("properties.meaning.width"), hint: t("properties.howWideALineMayBeAnd") },
   },
   [EAlignment.RIGHT]: {
-    x: { label: "Click edge", hint: "A click lands as far to the left of the position as this is to its right. Nothing else reads it." },
+    x: { label: t("properties.meaning.clickEdge"), hint: t("properties.aClickLandsAsFarToThe") },
     y: CLICK_HEIGHT,
   },
 };
@@ -49,8 +50,8 @@ const TEXT: Readonly<Record<ITextDraw["alignment"], ITextSizeMeaning>> = {
  * What stands for the text size of TextDraws it means different things for
  */
 const UNLIKE: ITextSizeMeaning = {
-  x: { label: "X", hint: "It means something else for each of the selected TextDraws." },
-  y: { label: "Y", hint: "It means something else for each of the selected TextDraws." },
+  x: { label: "X", hint: t("properties.itMeansSomethingElseForEachOf") },
+  y: { label: "Y", hint: t("properties.itMeansSomethingElseForEachOf") },
 };
 
 /**
@@ -86,7 +87,7 @@ export function nameField(label: string, title: string): string {
  * @returns The name, such as "Right edge, text size X"
  */
 export function nameTextSize(label: string, axis: "X" | "Y"): string {
-  return label === axis ? `Text size ${axis}` : `${label}, text size ${axis}`;
+  return label === axis ? t("properties.meaning.textSizeAxis", { axis }) : t("properties.labelTextSizeAxis", { label, axis });
 }
 
 /**
@@ -129,10 +130,10 @@ export function getEdge(textdraw: ITextDraw): TEdge {
 export function describeEdge(textdraws: ReadonlyArray<ITextDraw>): string {
   const edge: TShared<TEdge> = textdraws.length === 0 ? MIXED : getShared(textdraws, getEdge);
   const sentences: Record<TEdge, string> = {
-    [EEdge.OUTLINE]: "The outline is in effect. The game draws one of the two, and the outline comes first.",
-    [EEdge.SHADOW]: "The shadow is in effect.",
-    [EEdge.NONE]: "Neither is in effect: both are 0.",
+    [EEdge.OUTLINE]: t("properties.theOutlineIsInEffectTheGame"),
+    [EEdge.SHADOW]: t("properties.theShadowIsInEffect"),
+    [EEdge.NONE]: t("properties.neitherIsInEffectBothAre0"),
   };
 
-  return isMixed(edge) ? "Which is in effect differs among the selected TextDraws." : sentences[edge];
+  return isMixed(edge) ? t("properties.whichIsInEffectDiffersAmongThe") : sentences[edge];
 }

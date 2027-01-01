@@ -4,6 +4,7 @@ import type { IProject } from "../types/project.type.ts";
 import type { IVersionQuestion } from "../types/question.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
+import { t } from "@satd/language";
 import { canHold, countTaken, dropCopies } from "@satd/prefab";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
@@ -59,7 +60,7 @@ async function keep(prefab: IKnownPrefab): Promise<boolean> {
   const [error, summary] = await writeProject(prefab.id, toPrefabProject(prefab), Date.now());
 
   if (error !== null) {
-    notify(`${prefab.document.name} could not be kept in this browser. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(t("prefab.nameCouldNotBeKeptInThis", { name: prefab.document.name, message: error.message }), { tone: EToastTone.ERROR });
 
     return false;
   }
@@ -83,7 +84,7 @@ async function replaceOpen(given: IKnownPrefab, work: ITabWork): Promise<boolean
   const { document: { history: { present: { state } } }, project: { kept, prefab } } = work;
   const mark = countOn(prefab, kept?.document ?? state, state);
 
-  if (!await changePrefab(id, "Take another version", () => document)) {
+  if (!await changePrefab(id, t("prefab.takeAnotherVersion"), () => document)) {
     return false;
   }
 
@@ -203,7 +204,7 @@ async function replace(known: IKnownPrefab, given: IKnownPrefab): Promise<boolea
       useProjectStore.getState().keep(summary, null);
     }
     else {
-      notify(`${document.name} could not be kept in this browser. ${error.message}`, { tone: EToastTone.ERROR });
+      notify(t("prefab.nameCouldNotBeKeptInThis", { name: document.name, message: error.message }), { tone: EToastTone.ERROR });
     }
 
     return error === null;
@@ -241,7 +242,7 @@ async function takeBack(id: string, before: IProject, since: number): Promise<vo
         useProjectStore.getState().keep(summary, null);
       }
       else {
-        notify(`${before.document.name} could not be brought back. ${error.message}`, { tone: EToastTone.ERROR });
+        notify(t("prefab.nameCouldNotBeBroughtBackMessage", { name: before.document.name, message: error.message }), { tone: EToastTone.ERROR });
       }
 
       return error === null;
@@ -297,27 +298,27 @@ function isSamePrefab(known: IKnownPrefab, given: IKnownPrefab): boolean {
  */
 function createQuestion(known: IKnownPrefab, given: IKnownPrefab, from: string): IVersionQuestion {
   return {
-    title: `Which ${known.document.name} do you want to keep?`,
-    message: `This browser has the prefab already, and the one from ${from} is not the same. ${describeDifference(known.document, given.document, from)}`,
+    title: t("prefab.whichNameDoYouWantToKeep", { name: known.document.name }),
+    message: t("prefab.thisBrowserHasThePrefabAlreadyAnd", { from, document: describeDifference(known.document, given.document, from) }),
     versions: [
       {
-        title: "In this browser",
+        title: t("prefab.inThisBrowser"),
         name: known.document.name,
         count: known.document.textdraws.length,
         changedAt: known.version,
-        outcome: "Everything stays as it is.",
-        choose: "Keep this browser's",
+        outcome: t("prefab.everythingStaysAsItIs"),
+        choose: t("prefab.keepThisBrowsers"),
       },
       {
-        title: `From ${from}`,
+        title: t("common.fromName", { name: from }),
         name: given.document.name,
         count: given.document.textdraws.length,
         changedAt: given.version,
-        outcome: "It takes the place of the one in this browser, and the copies in the projects that are open follow it. You can undo that right after.",
-        choose: "Take the other",
+        outcome: t("prefab.itTakesThePlaceOfTheOne"),
+        choose: t("prefab.takeTheOther"),
       },
     ],
-    alternative: "Keep both",
+    alternative: t("prefab.import.keepBoth"),
   };
 }
 
@@ -448,10 +449,10 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
     useToolStore.getState().pick({ prefab: first.id });
   }
 
-  const action = { label: "Show", run: () => useToolStore.getState().openPicker(EToolKind.PREFAB) };
+  const action = { label: t("prefab.import.show"), run: () => useToolStore.getState().openPicker(EToolKind.PREFAB) };
 
   if (kept.length > 0) {
-    notify(`${joinNames(kept.map(({ document }) => document.name))} ${kept.length === 1 ? "is" : "are"} among your prefabs.`, { action });
+    notify(t("prefab.namesAreAmongYourPrefabs", { count: kept.length, names: joinNames(kept.map(({ document }) => document.name)) }), { action });
   }
 
   if (changed.length > 0) {
@@ -470,11 +471,11 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
     };
 
     // One that is open in a browser that keeps nothing is undone on its tab.
-    notify(`${joinNames(changed.map(({ document }) => document.name))} ${changed.length === 1 ? "is" : "are"} now as ${from} has ${changed.length === 1 ? "it" : "them"}.`, undone.length < changed.length ? { action, onExpire: letGo } : { action: { label: "Undo", run: () => void undo().finally(letGo) }, onExpire: letGo });
+    notify(t("prefab.namesAreNowAsFromHas", { count: changed.length, names: joinNames(changed.map(({ document }) => document.name)), from }), undone.length < changed.length ? { action, onExpire: letGo } : { action: { label: t("prefab.import.undo"), run: () => void undo().finally(letGo) }, onExpire: letGo });
   }
 
   if (kept.length + changed.length === 0 && same.length > 0 && asked.length === 0) {
-    notify(`${joinNames(same.map(({ document }) => document.name))} ${same.length === 1 ? "is" : "are"} among your prefabs already, just as ${from} has ${same.length === 1 ? "it" : "them"}.`);
+    notify(t("prefab.namesAreAmongYourPrefabsAlready", { count: same.length, names: joinNames(same.map(({ document }) => document.name)), from }));
   }
 
   return [...kept, ...changed, ...same].map(({ id }) => id);
@@ -492,7 +493,7 @@ export async function importPrefabText(text: string, from: string): Promise<Read
   const [error, prefabs] = parsePrefabs(text);
 
   if (error !== null) {
-    notify(`No prefab was taken from ${from}. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(t("prefab.noPrefabWasTakenFromFromMessage", { from, message: error.message }), { tone: EToastTone.ERROR });
 
     return [];
   }
@@ -521,6 +522,6 @@ export async function importPrefabFiles(): Promise<void> {
   }
 
   if (unread !== null) {
-    notify(`A file could not be opened. ${describeFileError(unread)}`, { tone: EToastTone.ERROR });
+    notify(t("prefab.aFileCouldNotBeOpenedUnread", { unread: describeFileError(unread) }), { tone: EToastTone.ERROR });
   }
 }

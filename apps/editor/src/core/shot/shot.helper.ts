@@ -12,6 +12,7 @@ import type { IPreviewAnswer } from "../types/preview.type.ts";
 import type { IShot, IShotBackdrop, IShotInit } from "../types/shot.type.ts";
 
 import { BUTTONS_PATH, EGamePart, FONT_DATA_PATH, FONT_SHEETS_PATH, getLibraryPath, getScreenNeeds, listPreviews, toPathKey } from "@satd/game";
+import { t } from "@satd/language";
 import { ECommandKind } from "@satd/layout";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -175,7 +176,7 @@ export function describeMissing(list: IDisplayList, crop: IRect, skipped: Readon
     ...(game.data === null && widths !== null && list.commands.some(command => command.kind === ECommandKind.GLYPH && isInside(command, crop)) ? [widths] : []),
     ...problems.filter(problem => problem.path !== null && files.has(toPathKey(problem.path))).map(problem => problem.message),
     ...reasons,
-    ...(untold.size === 0 ? [] : [untold.size === 1 ? "A model preview is left out. The editor has no picture of its model." : `${untold.size} model previews are left out. The editor has no picture of their models.`]),
+    ...(untold.size === 0 ? [] : [untold.size === 1 ? t("shot.aModelPreviewIsLeftOutThe") : t("shot.countModelPreviewsAreLeftOutThe", { count: untold.size })]),
   ])];
 }
 
@@ -196,14 +197,14 @@ export async function takeShot(init: IShotInit, signal: AbortSignal): Promise<IS
   const screen = getShotScreen(init.scale, useViewStore.getState().screen);
 
   if (game === null) {
-    throw new Error("The editor knows no files of your game to paint with.");
+    throw new Error(t("shot.theEditorKnowsNoFilesOfYour"));
   }
 
   const layout = createLayouter().layout(document.textdraws, init.document === undefined ? hidden : new Set(), data, screen);
   const crop = init.around === null ? { x: 0, y: 0, ...screen } : findCrop(init.around, layout, document);
 
   if (crop === null) {
-    throw new Error("Nothing of what is selected is on the screen.");
+    throw new Error(t("shot.nothingOfWhatIsSelectedIsOn"));
   }
 
   const [textures, answers, backdrop, hud] = await Promise.all([

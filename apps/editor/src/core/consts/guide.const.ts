@@ -1,5 +1,6 @@
 import type { TAxis } from "@satd/snap";
 
+import { t } from "@satd/language";
 import { EAxis } from "@satd/snap";
 
 
@@ -51,7 +52,7 @@ export const GUIDE_LABEL_OFFSET = { x: 14, y: 14 } as const;
  * @description
  * What is said beside the pointer of a guide that is gone once it is let go of there
  */
-export const GUIDE_LOST = "Let go to delete";
+export const GUIDE_LOST = t("guide.letGoToDelete");
 
 /**
  * @description

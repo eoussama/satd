@@ -1,4 +1,5 @@
 import { tryCatch } from "@eoussama/core";
+import { t } from "@satd/language";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { notify } from "../toast/toast.helper.ts";
 
@@ -19,6 +20,6 @@ export async function copyFile(file: Blob, said: string): Promise<void> {
     notify(said);
   }
   else {
-    notify("The browser did not let the editor write to the clipboard. The file can still be downloaded.", { tone: EToastTone.ERROR });
+    notify(t("clipboard.theBrowserDidNotLetTheEditor2"), { tone: EToastTone.ERROR });
   }
 }

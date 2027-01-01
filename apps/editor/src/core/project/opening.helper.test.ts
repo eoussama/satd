@@ -481,7 +481,7 @@ describe("opening a project file", () => {
 
       await asked();
       expect((useDialogStore.getState().question as IVersionQuestion).message)
-        .toBe("Something else changed radar.satd.json since SATD last had it. 1 TextDraw is only in the file, and 1 TextDraw is in both and not the same.");
+        .toBe("Something else changed radar.satd.json since SATD last had it. 1 TextDraw is only in the file and 1 TextDraw is in both and not the same.");
       useDialogStore.getState().answer(EAnswer.CANCEL);
       await first;
       add("x");

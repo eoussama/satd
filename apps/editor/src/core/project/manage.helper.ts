@@ -5,6 +5,7 @@ import type { IProject } from "../types/project.type.ts";
 import type { IProjectRecord } from "../types/storage.type.ts";
 import type { IFileTie } from "../types/tie.type.ts";
 
+import { t } from "@satd/language";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { copyPicture, keepPicture, takePicture } from "../background/picture.helper.ts";
@@ -95,7 +96,7 @@ export async function duplicateProject(): Promise<void> {
   const [error, summary] = await writeProject(id, copy, Date.now());
 
   if (error !== null) {
-    notify(`${project.document.name} could not be duplicated. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(t("project.nameCouldNotBeDuplicatedMessage", { name: project.document.name, message: error.message }), { tone: EToastTone.ERROR });
 
     return;
   }
@@ -105,7 +106,7 @@ export async function duplicateProject(): Promise<void> {
 
   useProjectStore.getState().keep(summary, null);
   showProject(id, copy, null, useTabsStore.getState().tabs.findIndex(tab => tab.id === from) + 1);
-  notify(`Duplicated as ${copy.document.name}`);
+  notify(t("project.manage.duplicatedAsName", { name: copy.document.name }));
 }
 
 /**
@@ -119,21 +120,20 @@ export async function duplicateProject(): Promise<void> {
  * @returns A promise that settles once the project is among those of the browser, and that is said, or was said not to be
  */
 export async function bringBeside(record: IProjectRecord, project: IProject, picture: TNullable<IPictureRecord>): Promise<void> {
-  const [id, itself, place] = project.editor.prefab === undefined
-    ? [createId(), "a project of its own", "under Open recent in the File menu"]
-    : [createPrefabId(), "a prefab of its own", "among your prefabs"];
+  const isPrefab = project.editor.prefab !== undefined;
+  const id = isPrefab ? createPrefabId() : createId();
   const name = `${project.document.name}${RECOVERED_SUFFIX}`;
   const [error, summary] = await writeProject(id, { ...project, document: renameDocument(project.document, name) }, Date.now());
 
   if (error !== null) {
-    notify(`${record.name} could not be brought back. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(t("project.nameCouldNotBeBroughtBackMessage", { name: record.name, message: error.message }), { tone: EToastTone.ERROR });
 
     return;
   }
 
   useProjectStore.getState().keep(summary, null);
   await (picture === null ? copyPicture(record.id, id) : keepPicture(id, picture));
-  notify(`${record.name} was opened again or changed meanwhile, and stays as it is now. What you brought back is ${itself}, ${name}. It is ${place}.`, { tone: EToastTone.ERROR });
+  notify(t(isPrefab ? "project.thePrefabWasBroughtBesideIt" : "project.theProjectWasBroughtBesideIt", { name: record.name, copy: name }), { tone: EToastTone.ERROR });
 }
 
 /**
@@ -156,7 +156,7 @@ export async function bringProjectBack(record: IProjectRecord, tie: TNullable<IF
   const [problem, project] = parseProject(record.project);
 
   if (problem !== null) {
-    notify(`${record.name} could not be brought back. ${problem.message}`, { tone: EToastTone.ERROR });
+    notify(t("project.nameCouldNotBeBroughtBackMessage", { name: record.name, message: problem.message }), { tone: EToastTone.ERROR });
 
     return;
   }
@@ -203,10 +203,10 @@ function describeGoing(project: IProject): string {
   const hasPicture = project.editor.background?.kind === EBackground.PICTURE;
 
   if (project.editor.customs.length > 0) {
-    return ` ${hasPicture ? "The picture behind it and the" : "The"} files of its custom models are in no such file, and go with the project.`;
+    return ` ${t(hasPicture ? "project.thePictureAndTheFilesGo" : "project.theFilesOfItsCustomModelsGo")}`;
   }
 
-  return hasPicture ? " The picture behind it is in no such file, and goes with the project." : "";
+  return hasPicture ? ` ${t("project.thePictureBehindItIsInNo")}` : "";
 }
 
 /**
@@ -221,11 +221,11 @@ export async function askToDelete(project: IProject): Promise<boolean> {
   const isPrefab = project.editor.prefab !== undefined;
 
   return await askFirst(EConfirmation.DELETE_PROJECT, {
-    title: `Delete ${name}?`,
+    title: t("project.manage.deleteName", { name }),
     message: isPrefab
-      ? "The prefab is taken out of this browser. Its copies stay where they are, as plain groups, and a file it was saved to stays too."
-      : `The project is taken out of this browser. A file it was saved to stays where it is.${describeGoing(project)}`,
-    confirm: "Delete",
+      ? t("project.thePrefabIsTakenOutOfThis")
+      : `${t("project.theProjectIsTakenOutOfThis")}${describeGoing(project)}`,
+    confirm: t("common.delete"),
     destructive: true,
     alternative: null,
   }) === EAnswer.CONFIRM;
@@ -275,7 +275,7 @@ export async function removeProject(id: string = useProjectStore.getState().id):
 
   if (error !== null) {
     changeKeeping(id, { file, kept: mark ?? readProjectMark(work) });
-    notify(`${name} could not be deleted. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(t("project.nameCouldNotBeDeletedMessage", { name, message: error.message }), { tone: EToastTone.ERROR });
 
     return;
   }
@@ -298,6 +298,6 @@ export async function removeProject(id: string = useProjectStore.getState().id):
       }
     };
 
-    notify(`Deleted ${name}`, { action: { label: "Undo", run: () => void bringBack().finally(letGo) }, onExpire: letGo });
+    notify(t("project.deletedName", { name }), { action: { label: t("project.manage.undo"), run: () => void bringBack().finally(letGo) }, onExpire: letGo });
   }
 }

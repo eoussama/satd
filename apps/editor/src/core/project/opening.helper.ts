@@ -5,6 +5,7 @@ import type { IFiledProject, IProject } from "../types/project.type.ts";
 import type { IFileTie } from "../types/tie.type.ts";
 import type { IKnownProject } from "./known.helper.ts";
 
+import { t } from "@satd/language";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -142,7 +143,7 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
   const { history } = useDocumentStore.getState();
   const since = useProjectStore.getState().projects.find(listed => listed.id === id)?.updatedAt ?? null;
   const letGo = holdUntilGone(listProjectUses(known.project));
-  const toast = notify(`${project.document.name} is now as ${file.name} has it`, { action: { label: "Undo", run: () => void bringProjectBack(record, tie, null, since).finally(letGo) }, onExpire: letGo });
+  const toast = notify(t("project.nameIsNowAsName2HasIt", { name: project.document.name, name2: file.name }), { action: { label: t("project.opening.undo"), run: () => void bringProjectBack(record, tie, null, since).finally(letGo) }, onExpire: letGo });
   const stop = useDocumentStore.subscribe((state) => {
     // A document that changes because another project is gone to is none of this one.
     if (useProjectStore.getState().id === id && state.history !== history) {
@@ -201,7 +202,7 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
 
     // Nothing is seen to change then.
     if (isOn) {
-      notify(`${known.project.document.name} is open already, just as ${file.name} has it`);
+      notify(t("project.nameIsOpenAlreadyJustAsName2", { name: known.project.document.name, name2: file.name }));
     }
 
     return isShown;

@@ -1,4 +1,5 @@
 import { deferred, tryCatch, withTimeout } from "@eoussama/core";
+import { t } from "@satd/language";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { HANDOVER_WAIT } from "../consts/window.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
@@ -53,7 +54,7 @@ export async function takeProject(id: string, name: string): Promise<boolean> {
     return holdProject(id, { steal: true });
   }
 
-  notify(`${name} stays in the other window. Its last changes could not be kept there: go to that window and save them to a file first.`, { tone: EToastTone.ERROR });
+  notify(t("window.nameStaysInTheOtherWindowIts", { name }), { tone: EToastTone.ERROR });
 
   return false;
 }
@@ -72,9 +73,9 @@ export async function claimProject(id: string, name: string): Promise<boolean> {
   }
 
   const answer = await useDialogStore.getState().ask({
-    title: `${name} is open in another window`,
-    message: "One window edits a project at a time, so that neither writes over the other. Going on with it here keeps every change made there first.",
-    confirm: "Go on here",
+    title: t("window.nameIsOpenInAnotherWindow", { name }),
+    message: t("window.oneWindowEditsAProjectAtA"),
+    confirm: t("window.goOnHere"),
     destructive: false,
     alternative: null,
   });

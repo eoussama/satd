@@ -1,6 +1,7 @@
 import type { TConfirmation } from "../enums/confirmation.enum.ts";
 import type { TSnapTarget } from "../enums/snap-target.enum.ts";
 
+import { t } from "@satd/language";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 
@@ -34,10 +35,10 @@ interface IFlagTitle {
  * What things can snap to, in the order the settings list them, each with what it is called and what it stands for
  */
 export const SNAP_TARGET_TITLES: ReadonlyArray<readonly [target: TSnapTarget, title: IFlagTitle]> = [
-  [ESnapTarget.GUIDES, { label: "Snap to the guides", hint: "The guides you drag out of the rulers, while they show, before anything else that is as near." }],
-  [ESnapTarget.GRID, { label: "Snap to the grid", hint: "The lines of the grid, while it shows. What catches on nothing else goes to the nearest one." }],
-  [ESnapTarget.SCREEN, { label: "Snap to the screen", hint: "The edges and the middle of the game's screen." }],
-  [ESnapTarget.TEXTDRAWS, { label: "Snap to TextDraws", hint: "The sides and the middles of the other TextDraws in view, and gaps as wide as those between them." }],
+  [ESnapTarget.GUIDES, { label: t("settingTitles.snapToTheGuides"), hint: t("settingTitles.theGuidesYouDragOutOfThe") }],
+  [ESnapTarget.GRID, { label: t("settingTitles.snapToTheGrid"), hint: t("settingTitles.theLinesOfTheGridWhileIt") }],
+  [ESnapTarget.SCREEN, { label: t("settingTitles.snapToTheScreen"), hint: t("settingTitles.theEdgesAndTheMiddleOfThe") }],
+  [ESnapTarget.TEXTDRAWS, { label: t("settingTitles.snapToTextdraws"), hint: t("settingTitles.theSidesAndTheMiddlesOfThe") }],
 ];
 
 /**
@@ -45,7 +46,7 @@ export const SNAP_TARGET_TITLES: ReadonlyArray<readonly [target: TSnapTarget, ti
  * What the editor can ask before doing, in the order the settings list them, each with what it is called and what it is about
  */
 export const CONFIRMATION_TITLES: ReadonlyArray<readonly [confirmation: TConfirmation, title: IFlagTitle]> = [
-  [EConfirmation.DELETE_PROJECT, { label: "Ask before deleting a project", hint: "A deleted project can be brought back for a moment either way." }],
-  [EConfirmation.LEAVE_FILE, { label: "Ask before leaving unsaved changes", hint: "When a project has changes its file does not, and its tab or the window is closed." }],
-  [EConfirmation.RESET_SETTINGS, { label: "Ask before resetting", hint: "When the settings, or all the shortcuts, are put back to their defaults." }],
+  [EConfirmation.DELETE_PROJECT, { label: t("settingTitles.askBeforeDeletingAProject"), hint: t("settingTitles.aDeletedProjectCanBeBroughtBack") }],
+  [EConfirmation.LEAVE_FILE, { label: t("settingTitles.askBeforeLeavingUnsavedChanges"), hint: t("settingTitles.whenAProjectHasChangesItsFile") }],
+  [EConfirmation.RESET_SETTINGS, { label: t("settingTitles.askBeforeResetting"), hint: t("settingTitles.whenTheSettingsOrAllTheShortcuts") }],
 ];

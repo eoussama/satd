@@ -1,5 +1,6 @@
 import type { IHandedFile } from "../types/file.type.ts";
 
+import { t } from "@satd/language";
 import { askForPart } from "../app/ask.helper.ts";
 import { PROJECT_FILE } from "../consts/file.const.ts";
 import { OPENING_PART } from "../consts/part.const.ts";
@@ -19,7 +20,7 @@ import { notify } from "../toast/toast.helper.ts";
  */
 async function openHanded(files: ReadonlyArray<IHandedFile>): Promise<void> {
   if (files.length > 0) {
-    const opener = await askForPart(OPENING_PART, "What opens files", () => void openHanded(files));
+    const opener = await askForPart(OPENING_PART, t("project.whatOpensFiles"), () => void openHanded(files));
 
     await opener?.openFiles(files);
   }
@@ -38,7 +39,7 @@ export async function openProjectFile(): Promise<void> {
     await openHanded(files);
   }
   else {
-    notify(`The files could not be opened. ${describeFileError(error)}`, { tone: EToastTone.ERROR });
+    notify(t("project.theFilesCouldNotBeOpenedError", { error: describeFileError(error) }), { tone: EToastTone.ERROR });
   }
 }
 
@@ -57,7 +58,7 @@ export async function openLaunchedFiles(handles: ReadonlyArray<FileSystemHandle>
     const [error, file] = await takeFile(handle);
 
     if (error !== null) {
-      notify(`${handle.name} could not be read. ${describeFileError(error)}`, { tone: EToastTone.ERROR });
+      notify(t("project.nameCouldNotBeReadError", { name: handle.name, error: describeFileError(error) }), { tone: EToastTone.ERROR });
     }
     else if (file !== null) {
       files.push(file);

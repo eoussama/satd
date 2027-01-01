@@ -4,6 +4,7 @@ import type { THalf } from "../enums/half.enum.ts";
 import type { TLayersTab } from "../enums/layers-tab.enum.ts";
 import type { IHalvesSettings } from "../types/settings.type.ts";
 
+import { t } from "@satd/language";
 import { useHalvesStore } from "../../state/halves.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -103,7 +104,7 @@ export function describeShare(): string {
   const collapsed = readCollapsedHalf();
   const share = readShare();
 
-  return collapsed === null ? `Properties ${share}%, layers ${100 - share}%` : `${HALVES[collapsed].title} collapsed`;
+  return collapsed === null ? t("panel.propertiesShareLayersRest", { share, rest: 100 - share }) : t("panel.titleCollapsed", { title: HALVES[collapsed].title });
 }
 
 /**

@@ -6,10 +6,11 @@ import type { IRect, ISize } from "@satd/viewport";
 import type { IPaintedShot, IShotBackdrop, IShotRequest } from "../types/shot.type.ts";
 
 import { invariant } from "@eoussama/core";
+import { t } from "@satd/language";
 import { toChannels } from "@satd/model";
 import { compositeSurface, createSurface, paintDisplayList, toPlainPixels } from "@satd/raster";
 import { getCover } from "../background/scene.helper.ts";
-import { CHECKER_SIZE } from "../consts/background.const.ts";
+import { CHECKER_SIZE } from "../consts/checker.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { givesBack } from "../utils/pixels.ts";
 import { encodePng } from "./png.helper.ts";
@@ -63,7 +64,7 @@ function drawImage(screen: ISize, image: ImageBitmap, isCover: boolean): Uint8Ar
 
   context.fillStyle = "#000000";
   context.fillRect(0, 0, screen.width, screen.height);
-  invariant(givesBack(context), "This browser is set to keep sites from reading pictures, so the one behind the TextDraws cannot be in the export. Turn the background off, or allow it for this site.");
+  invariant(givesBack(context), t("shot.thisBrowserIsSetToKeepSites"));
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
 

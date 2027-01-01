@@ -43,6 +43,18 @@ export interface IPanelInfo {
 
   /**
    * @description
+   * What the handle is called that it is resized with
+   */
+  readonly resize: string;
+
+  /**
+   * @description
+   * What its width is called
+   */
+  readonly width: string;
+
+  /**
+   * @description
    * How wide it can be
    */
   readonly widths: IPanelWidths;

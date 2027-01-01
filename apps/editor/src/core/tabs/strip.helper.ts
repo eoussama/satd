@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
+import { t } from "@satd/language";
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
@@ -48,7 +49,7 @@ export async function closeFocused(id: string): Promise<void> {
   const index = useTabsStore.getState().tabs.findIndex(tab => tab.id === id);
 
   if (isPinned(id)) {
-    useAnnounceStore.getState().say("It is pinned, unpin it first");
+    useAnnounceStore.getState().say(t("tabs.itIsPinnedUnpinItFirst"));
   }
   else if (await closeTab(id)) {
     const { tabs } = useTabsStore.getState();

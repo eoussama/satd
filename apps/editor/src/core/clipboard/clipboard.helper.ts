@@ -7,6 +7,7 @@ import type { IExportSettings } from "../types/export.type.ts";
 
 import { isObject, tryCatch } from "@eoussama/core";
 import { formatShortcut } from "@satd/keymap";
+import { t } from "@satd/language";
 import { createDocument, dropUnusedPalettes, findSetting, getMemberDepth, listGroupsAround, toMembers, withSettings } from "@satd/model";
 import { dropSettings, settlePieces, settleSettings, shiftCopies, trackCopies } from "@satd/prefab";
 import { screenToWorld } from "@satd/viewport";
@@ -168,7 +169,7 @@ export async function copySelection(ids: ReadonlyArray<string> = useDocumentStor
     isWritten = copied.text === text;
   }
   else {
-    notify("The browser did not let the editor write to the clipboard. What was copied can be pasted in this tab.", { tone: EToastTone.ERROR });
+    notify(t("clipboard.theBrowserDidNotLetTheEditor"), { tone: EToastTone.ERROR });
   }
 }
 
@@ -183,7 +184,7 @@ export async function cutSelection(): Promise<void> {
   const ids = readUnlocked();
   const copying = copySelection(ids);
 
-  useDocumentStore.getState().change("Cut", document => removeTextDraws(document, ids));
+  useDocumentStore.getState().change(t("clipboard.cut"), document => removeTextDraws(document, ids));
 
   return copying;
 }
@@ -226,7 +227,7 @@ function insertPasted(content: TContent, text: string, place: TNullable<IPoint>,
   const made = new Map(next.textdraws.map(textdraw => [textdraw.id, textdraw]));
 
   copyTraces(ids.flatMap(id => made.get(id) ?? []), textdraws.map(textdraw => textdraw.id), isOwn && copied !== null ? copied.read : {});
-  change("Paste", () => next, null, ids, pasted);
+  change(t("clipboard.paste"), () => next, null, ids, pasted);
 }
 
 /**
@@ -237,7 +238,7 @@ function insertPasted(content: TContent, text: string, place: TNullable<IPoint>,
  * @returns A promise that settles once they are, or the user was told why they are not
  */
 async function pastePalettes(palettes: ReadonlyArray<IPalette>): Promise<void> {
-  const part = await askForPart(PALETTES_PART, "What keeps palettes", () => void pastePalettes(palettes));
+  const part = await askForPart(PALETTES_PART, t("clipboard.whatKeepsPalettes"), () => void pastePalettes(palettes));
 
   part?.takePalettes(palettes);
 }
@@ -257,7 +258,7 @@ async function pasteWritten(text: string): Promise<void> {
   const { id } = useProjectStore.getState();
   const isTaken = await openScriptText(text) || await takeSheetText(text, ({ isPartial, name, ...content }) => {
     if (useProjectStore.getState().id !== id) {
-      notify("Nothing was pasted. Another project was gone to before the text was read.");
+      notify(t("clipboard.nothingWasPastedAnotherProjectWasGone"));
 
       return;
     }
@@ -270,12 +271,12 @@ async function pasteWritten(text: string): Promise<void> {
     }
 
     if (isPartial) {
-      notify("Some of the text could not be read. Paste it in the Text panel to see what is wrong with it.");
+      notify(t("clipboard.someOfTheTextCouldNotBe"));
     }
   });
 
   if (!isTaken) {
-    notify("There are no TextDraws on the clipboard.");
+    notify(t("clipboard.thereAreNoTextdrawsOnTheClipboard"));
   }
 }
 
@@ -295,7 +296,7 @@ export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
   const text = isWritten ? clipboard : copied?.text ?? clipboard;
 
   if (isPrefabText(text)) {
-    void takePrefabText(text, "the clipboard");
+    void takePrefabText(text, t("clipboard.theClipboard"));
 
     return;
   }
@@ -303,7 +304,7 @@ export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
   const [error, content] = readTextDraws(text);
 
   if (error !== null) {
-    notify(`The TextDraws on the clipboard could not be pasted. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(t("clipboard.theTextdrawsOnTheClipboardCouldNot", { message: error.message }), { tone: EToastTone.ERROR });
 
     return;
   }
@@ -351,7 +352,7 @@ export async function pasteFromClipboard(): Promise<void> {
     pasteText(text, place);
   }
   else if (copied === null) {
-    notify(`The browser does not let SATD read the clipboard. Paste with ${formatShortcut(PASTE_KEYS, getPlatform())}.`, { tone: EToastTone.ERROR });
+    notify(t("clipboard.theBrowserDoesNotLetSatdRead", { pasteKeys: formatShortcut(PASTE_KEYS, getPlatform()) }), { tone: EToastTone.ERROR });
   }
   else {
     pasteText(copied.text, place);

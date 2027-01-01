@@ -1,6 +1,7 @@
 import type { TNullable, TResult } from "@eoussama/core";
 
 import { deferred, toError, tryCatch, tryCatchSync, wait, withTimeout } from "@eoussama/core";
+import { t } from "@satd/language";
 import { DATABASE_NAME, DATABASE_STORES, DATABASE_TIMEOUT, DATABASE_VERSION } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { StorageError, toStorageError } from "../errors/storage.error.ts";
@@ -116,7 +117,7 @@ async function finish(transaction: IDBTransaction): Promise<void> {
  */
 function waitForClosing(database: IDBDatabase, name: string): readonly [closed: Promise<never>, stop: () => void] {
   const { promise, reject } = deferred<never>();
-  const onClose = (): void => reject(new DOMException("The browser closed the database.", CLOSED));
+  const onClose = (): void => reject(new DOMException(t("storage.theBrowserClosedTheDatabase"), CLOSED));
   const timer = setInterval(() => {
     const [error, probe] = tryCatchSync<Error, IDBTransaction>(() => database.transaction(name, "readonly"));
 

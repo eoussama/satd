@@ -1,5 +1,6 @@
 import type { TScope } from "@satd/model";
 
+import { t } from "@satd/language";
 import { EScope, MAX_GLOBAL_TEXTDRAWS, MAX_PLAYER_TEXTDRAWS } from "@satd/model";
 
 
@@ -9,8 +10,17 @@ import { EScope, MAX_GLOBAL_TEXTDRAWS, MAX_PLAYER_TEXTDRAWS } from "@satd/model"
  * What each scope is called in the editor
  */
 export const SCOPE_TITLES: Readonly<Record<TScope, string>> = {
-  [EScope.GLOBAL]: "Global",
-  [EScope.PLAYER]: "Per-player",
+  [EScope.GLOBAL]: t("scope.global"),
+  [EScope.PLAYER]: t("scope.perPlayer"),
+};
+
+/**
+ * @description
+ * What the step is called that has TextDraws shown to everyone or to one player each
+ */
+export const SCOPE_ACTIONS: Readonly<Record<TScope, string>> = {
+  [EScope.GLOBAL]: t("scope.makeGlobal"),
+  [EScope.PLAYER]: t("scope.makePerPlayer"),
 };
 
 /**

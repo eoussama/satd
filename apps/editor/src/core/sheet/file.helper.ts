@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { ICopy } from "../types/copy.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
 import { copyMade } from "../clipboard/text.helper.ts";
@@ -21,7 +22,7 @@ import { loadEngine } from "./engine.helper.ts";
  * @returns A promise that settles once the clipboard has it, or the user was told that it does not
  */
 export async function copyAsText(): Promise<void> {
-  const write = (text: string): ICopy => ({ text, said: "Copied the document as text" });
+  const write = (text: string): ICopy => ({ text, said: t("sheet.copiedTheDocumentAsText") });
   const engine = ENGINE_PART.get();
 
   return copyMade(() => engine !== null ? write(engine.readText()) : loadEngine().then(loaded => loaded === null ? null : write(loaded.readText())));
@@ -45,10 +46,10 @@ export async function saveAsText(): Promise<void> {
   const [error, saved] = await saveFile(SHEET_FILE, name, engine.readText(), null);
 
   if (error !== null) {
-    notify(`${name} could not be saved. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(t("sheet.nameCouldNotBeSavedMessage", { name, message: error.message }), { tone: EToastTone.ERROR });
   }
   else if (saved !== null) {
-    notify(`Saved to ${saved.name}`);
+    notify(t("sheet.file.savedToName", { name: saved.name }));
   }
 }
 
@@ -72,7 +73,7 @@ export async function copyGuide(): Promise<void> {
    */
   const write = (guide: typeof import("./guide.helper.ts"), engine: TNullable<typeof import("./sync.helper.ts")>): ICopy => ({
     text: guide.buildGuide(isEmpty ? null : engine?.readText() ?? null),
-    said: isEmpty ? "Copied the guide. Paste it into an AI chat, and say what you want." : "Copied the guide with the text of this screen. Paste it into an AI chat, and say what you want.",
+    said: isEmpty ? t("sheet.copiedTheGuidePasteItIntoAn") : t("sheet.copiedTheGuideWithTheTextOf"),
   });
 
   /**
@@ -82,7 +83,7 @@ export async function copyGuide(): Promise<void> {
    * @returns The guide, or null when something of it could not be loaded, which the user was told of
    */
   const load = async (): Promise<TNullable<ICopy>> => {
-    const guide = await askForPart(GUIDE_PART, "The guide");
+    const guide = await askForPart(GUIDE_PART, t("sheet.file.theGuide"));
     const engine = guide === null || isEmpty ? null : await loadEngine();
 
     return guide === null || (!isEmpty && engine === null) ? null : write(guide, engine);

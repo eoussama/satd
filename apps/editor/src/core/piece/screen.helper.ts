@@ -2,6 +2,7 @@ import type { IPiece } from "@satd/model";
 import type { TPieceGroup } from "@satd/prefab";
 import type { ISize } from "@satd/viewport";
 
+import { t } from "@satd/language";
 import { EPieceKind, EPieceSetting, toChannels } from "@satd/model";
 import { fitPiece } from "@satd/piece";
 import { isPiece } from "@satd/prefab";
@@ -20,7 +21,7 @@ const SAME_SHAPE = 0.02;
  * @description
  * What the step is called that makes something ready-made for the target screen
  */
-const FIT_LABEL = "Fit to the screen";
+const FIT_LABEL = t("piece.fitToTheScreen");
 
 /**
  * @description
@@ -107,10 +108,10 @@ function isClear(piece: IPiece, key: keyof IPiece["values"]): boolean {
  */
 export function explainClear(pieces: ReadonlyArray<TPieceGroup>): string | null {
   if (pieces.some(({ piece }) => getCorner(piece) > 0 && (isClear(piece, EPieceSetting.COLOR) || isClear(piece, EPieceSetting.BAR_COLOR)))) {
-    return "See-through, its parts show where they lie over each other. With corner 0 none do.";
+    return t("piece.seeThroughItsPartsShowWhereThey");
   }
 
   return pieces.some(({ piece }) => piece.kind === EPieceKind.RADIAL && typeof piece.values[EPieceSetting.DOTS] === "string" && (isClear(piece, EPieceSetting.COLOR) || isClear(piece, EPieceSetting.BACKGROUND)))
-    ? "See-through, the steps of a smooth ring show where they lie over each other. With dots none do."
+    ? t("piece.seeThroughTheStepsOfASmooth")
     : null;
 }

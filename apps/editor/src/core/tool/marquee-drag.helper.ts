@@ -3,6 +3,7 @@ import type { IPoint } from "@satd/viewport";
 import type { ISelected } from "../types/selected.type.ts";
 import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { repairSelection } from "../document/selection.helper.ts";
@@ -52,7 +53,7 @@ export function createMarqueeDrag(start: IPoint, previous: ISelected): IToolDrag
         kind: EDragKind.MARQUEE,
         marquee: { rect, ids: next.selection, groups: next.selectedGroups },
         guides: null,
-        readout: `${things.length} ${keys.alt ? "enclosed" : "touched"}`,
+        readout: t(keys.alt ? "tool.countEnclosed" : "tool.countTouched", { count: things.length }),
       });
     },
 

@@ -1,6 +1,7 @@
 import type { TAsk } from "../enums/ask.enum.ts";
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 
+import { t } from "@satd/language";
 import { EAsk } from "../enums/ask.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 
@@ -22,8 +23,8 @@ export const ASKS: Readonly<Record<TTextDrawKind, TAsk>> = {
  * What a menu calls changing the content of a TextDraw of each kind
  */
 export const ASK_TITLES: Readonly<Record<TTextDrawKind, string>> = {
-  [ETextDrawKind.TEXT]: "Edit text",
-  [ETextDrawKind.BOX]: "Change box color",
-  [ETextDrawKind.SPRITE]: "Change sprite",
-  [ETextDrawKind.PREVIEW]: "Change model",
+  [ETextDrawKind.TEXT]: t("ask.editText"),
+  [ETextDrawKind.BOX]: t("ask.changeBoxColor"),
+  [ETextDrawKind.SPRITE]: t("ask.changeSprite"),
+  [ETextDrawKind.PREVIEW]: t("ask.changeModel"),
 };

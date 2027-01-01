@@ -2,6 +2,7 @@ import type { IPalette } from "@satd/model";
 
 import type { IPaletteStep } from "../types/palette.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteListStore } from "../../state/palette-list.state.ts";
 import { toPlainName } from "../character/plain.helper.ts";
@@ -71,7 +72,7 @@ export function addFromColors(): void {
   const palette = collectPalette(state, name === "" ? PALETTE_NAME : name);
 
   if (palette.colors.length > 0) {
-    addShown(palette, { label: "Make a palette", update: document => followColors(document, palette) });
+    addShown(palette, { label: t("palette.makeAPalette"), update: document => followColors(document, palette) });
   }
 }
 
@@ -122,6 +123,6 @@ export function addShownColor(palette: IPalette): void {
  */
 export function removePalette(palette: IPalette): void {
   if (readPalettesPart().changePalette(palette.id, () => null)) {
-    notify(`Deleted ${palette.name}. Where it was used the colors stay.`);
+    notify(t("palette.deletedNameWhereItWasUsedThe", { name: palette.name }));
   }
 }

@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { IPart } from "../types/part.type.ts";
 
+import { t } from "@satd/language";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { reopenEditor } from "./reopen.helper.ts";
@@ -22,11 +23,11 @@ export async function askForPart<T>(part: IPart<T>, what: string, retry?: () => 
   const [error, loaded] = await part.load();
 
   if (error !== null) {
-    const again = retry === undefined ? undefined : { label: "Try again", run: retry };
+    const again = retry === undefined ? undefined : { label: t("app.ask.tryAgain"), run: retry };
 
-    notify(`${what} could not be loaded. ${error.message}`, {
+    notify(t("app.whatCouldNotBeLoadedMessage", { what, message: error.message }), {
       tone: EToastTone.ERROR,
-      action: error.needsReload ? { label: "Reload", run: () => void reopenEditor() } : again,
+      action: error.needsReload ? { label: t("app.ask.reload"), run: () => void reopenEditor() } : again,
     });
   }
 

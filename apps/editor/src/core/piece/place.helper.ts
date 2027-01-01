@@ -5,6 +5,7 @@ import type { ICorner, IDrawing } from "../tool/drawing.helper.ts";
 import type { IAxisFlags } from "../types/resize.type.ts";
 import type { IToolDrag } from "../types/tool.type.ts";
 
+import { t } from "@satd/language";
 import { EPieceKind } from "@satd/model";
 import { createPiece, getUsualSize } from "@satd/piece";
 import { createPieceContent } from "@satd/prefab";
@@ -56,7 +57,7 @@ interface IFrame {
  * @returns The words, such as "Add rounded button"
  */
 function toLabel(kind: TPieceKind): string {
-  return `Add ${PIECE_TITLES[kind].toLowerCase()}`;
+  return t("common.addKind", { kind: PIECE_TITLES[kind] });
 }
 
 /**

@@ -1,5 +1,7 @@
 import type { IQuestion } from "../types/question.type.ts";
 
+import { t } from "@satd/language";
+
 
 
 /**
@@ -7,9 +9,9 @@ import type { IQuestion } from "../types/question.type.ts";
  * What is asked before every command is given back the shortcuts it started with
  */
 export const RESET_SHORTCUTS_QUESTION: IQuestion = {
-  title: "Reset all shortcuts?",
-  message: "Every command goes back to the shortcuts it started with, in place of the ones you set.",
-  confirm: "Reset shortcuts",
+  title: t("question.resetAllShortcuts"),
+  message: t("question.everyCommandGoesBackToTheShortcuts"),
+  confirm: t("question.resetShortcuts"),
   destructive: true,
   alternative: null,
 };
@@ -19,9 +21,9 @@ export const RESET_SHORTCUTS_QUESTION: IQuestion = {
  * What is asked before every setting is put back to its default
  */
 export const RESET_SETTINGS_QUESTION: IQuestion = {
-  title: "Reset all settings?",
-  message: "Every setting goes back to its default, the shortcuts among them. Your projects are left as they are.",
-  confirm: "Reset settings",
+  title: t("question.resetAllSettings"),
+  message: t("question.everySettingGoesBackToItsDefault"),
+  confirm: t("question.resetSettings"),
   destructive: true,
   alternative: null,
 };

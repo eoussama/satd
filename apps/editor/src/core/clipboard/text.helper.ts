@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ICopy } from "../types/copy.type.ts";
 
 import { tryCatch } from "@eoussama/core";
+import { t } from "@satd/language";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { writeClipboard } from "./write.helper.ts";
@@ -24,10 +25,10 @@ function tell(error: TNullable<Error>, copy: ICopy, isAgain: boolean): void {
     copy.onCopied?.();
   }
   else if (isAgain) {
-    notify("The browser does not let the editor write to the clipboard. The text can still be selected and copied by hand.", { tone: EToastTone.ERROR });
+    notify(t("clipboard.theBrowserDoesNotLetTheEditor"), { tone: EToastTone.ERROR });
   }
   else {
-    notify("The browser did not let the editor write to the clipboard just then.", { tone: EToastTone.ERROR, action: { label: "Copy", run: () => void write(copy, true) } });
+    notify(t("clipboard.theBrowserDidNotLetTheEditor3"), { tone: EToastTone.ERROR, action: { label: t("clipboard.text.copy"), run: () => void write(copy, true) } });
   }
 }
 
@@ -75,7 +76,7 @@ export async function copyMade(make: () => TNullable<ICopy> | Promise<TNullable<
 
   const promised = made.then((copy) => {
     if (copy === null) {
-      throw new Error("There is nothing to copy.");
+      throw new Error(t("clipboard.thereIsNothingToCopy"));
     }
 
     return new Blob([copy.text], { type: "text/plain" });
@@ -86,7 +87,7 @@ export async function copyMade(make: () => TNullable<ICopy> | Promise<TNullable<
 
   const writing = typeof ClipboardItem === "undefined" ? null : tryCatch<Error, void>(async () => navigator.clipboard.write([new ClipboardItem({ "text/plain": promised })]));
   const copy = await made;
-  const [error] = await writing ?? [new Error("A text cannot be promised.")];
+  const [error] = await writing ?? [new Error(t("clipboard.aTextCannotBePromised"))];
 
   if (copy === null) {
     return;

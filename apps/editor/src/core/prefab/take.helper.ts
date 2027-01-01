@@ -1,3 +1,4 @@
+import { t } from "@satd/language";
 import { askForPart } from "../app/ask.helper.ts";
 import { PREFAB_IMPORT_PART } from "../consts/part.const.ts";
 
@@ -12,7 +13,7 @@ import { PREFAB_IMPORT_PART } from "../consts/part.const.ts";
  * @returns A promise that settles with the ids of the prefabs that are here now of those in it
  */
 export async function takePrefabText(text: string, from: string): Promise<ReadonlyArray<string>> {
-  const importer = await askForPart(PREFAB_IMPORT_PART, "What takes prefabs in", () => void takePrefabText(text, from));
+  const importer = await askForPart(PREFAB_IMPORT_PART, t("prefab.whatTakesPrefabsIn"), () => void takePrefabText(text, from));
 
   return importer === null ? [] : importer.importPrefabText(text, from);
 }

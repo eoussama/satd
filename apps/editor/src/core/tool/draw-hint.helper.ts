@@ -1,6 +1,7 @@
 import type { TToolKind } from "../enums/tool-kind.enum.ts";
 import type { IDrawHint } from "../types/tool.type.ts";
 
+import { t } from "@satd/language";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { formatCommandShortcut } from "../commands/keymap.helper.ts";
 import { KINDS } from "../consts/kind.const.ts";
@@ -37,14 +38,14 @@ export function describeDrawTool(kind: TToolKind, shortcuts = useSettingsStore.g
 
   // On the tab of a prefab there may be no other one that can be put there.
   if (put !== null && problem !== null) {
-    return { drag: `${getPutName(put)} cannot be put here`, click: `It ${problem.toLowerCase()}`, key: null, pick: null };
+    return { drag: t("tool.putnameCannotBePutHere", { putName: getPutName(put) }), click: problem, key: null, pick: null };
   }
 
   return {
     ...drawn === null
-      ? { drag: `Click to put ${put === null ? "a prefab" : getPutName(put)} there`, click: "Drag to see it in its place first" }
-      : { drag: `Drag to draw a ${drawn.toLowerCase()}`, click: "Click for the usual size" },
-    key: key === null ? null : `${key} for the middle`,
-    pick: again === null ? null : `${again} to pick another`,
+      ? { drag: t("tool.clickToPutNameThere", { name: put === null ? t("tool.aPrefab") : getPutName(put) }), click: t("tool.dragToSeeItInItsPlace") }
+      : { drag: t("tool.dragToDrawADrawn", { drawn }), click: t("tool.clickForTheUsualSize") },
+    key: key === null ? null : t("tool.keyForTheMiddle", { key }),
+    pick: again === null ? null : t("tool.againToPickAnother", { again }),
   };
 }

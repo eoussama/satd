@@ -1,6 +1,8 @@
+import type { TNullable } from "@eoussama/core";
 import type { TSheetProblemCode } from "@satd/dsl";
 
 import { ESheetProblemCode } from "@satd/dsl";
+import { t } from "@satd/language";
 import { showHidden } from "../character/describe.helper.ts";
 import { toMinus, toPlainText } from "../character/plain.helper.ts";
 
@@ -8,15 +10,24 @@ import { toMinus, toPlainText } from "../character/plain.helper.ts";
 
 /**
  * @description
- * What the dsl package says after characters it skipped, which it quotes first
+ * What stands in for the characters the dsl package quotes, to find where in its words they are
  */
-const SKIPPED = " starts nothing a sheet has. It was skipped.";
+const GAP = "\uE000";
 
 /**
  * @description
- * What the package calls characters that do not show, with the number of the first
+ * Find what the package put into the one gap of something it says
+ *
+ * @param text - What it says, with the stand-in in the gap
+ * @param message - What it said
+ * @returns What is in the gap, or null when it said something else
  */
-const UNSEEN = /^A character that does not show, (U\+[\dA-F]+),$/;
+function readGap(text: string, message: string): TNullable<string> {
+  const [before = "", after = ""] = text.split(GAP);
+  const isSaid = message.length >= before.length + after.length && message.startsWith(before) && message.endsWith(after);
+
+  return isSaid ? message.slice(before.length, message.length - after.length) : null;
+}
 
 /**
  * @description
@@ -28,20 +39,21 @@ const UNSEEN = /^A character that does not show, (U\+[\dA-F]+),$/;
  * @returns What to say
  */
 export function explainProblem(code: TSheetProblemCode, message: string): string {
-  if (code !== ESheetProblemCode.UNEXPECTED_CHARACTER || !message.endsWith(SKIPPED)) {
+  const run = code === ESheetProblemCode.UNEXPECTED_CHARACTER ? readGap(t("dsl.startStartsNothingASheetHasIt", { start: GAP }), message) : null;
+
+  if (run === null) {
     return showHidden(message);
   }
 
-  const run = message.slice(0, -SKIPPED.length);
-  const [, unseen] = UNSEEN.exec(run) ?? [];
+  const unseen = readGap(t("dsl.aCharacterThatDoesNotShow", { code: GAP }), run);
 
-  if (unseen !== undefined) {
-    return `There is a character here that does not show (${unseen}). It was skipped: delete it.`;
+  if (unseen !== null) {
+    return t("sheet.thereIsACharacterHereThatDoes", { unseen });
   }
 
   const plain = toPlainText(toMinus(run)).trim();
 
   return plain !== run && plain !== ""
-    ? showHidden(`${run} was skipped. Write ${plain} in its place.`)
-    : showHidden(`${run} was skipped. Only a text between double quotes can have it.`);
+    ? showHidden(t("sheet.runWasSkippedWritePlainInIts", { run, plain }))
+    : showHidden(t("sheet.runWasSkippedOnlyATextBetween", { run }));
 }

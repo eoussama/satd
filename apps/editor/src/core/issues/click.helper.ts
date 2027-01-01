@@ -2,6 +2,7 @@ import type { ITextDraw } from "@satd/model";
 
 import type { IEditorIssue } from "../types/issue.type.ts";
 
+import { t } from "@satd/language";
 import { DEFAULT_TEXTDRAW, ESeverity, isTextFont } from "@satd/model";
 import { EClickIssue } from "../enums/click-issue.enum.ts";
 import { getTextSizeMeaning } from "../properties/meaning.helper.ts";
@@ -21,7 +22,7 @@ function sayBoundless(textdraw: ITextDraw): string {
   const meaning = getTextSizeMeaning(textdraw);
   const unset = (["x", "y"] as const).filter(axis => textdraw.textSize[axis] === DEFAULT_TEXTDRAW.textSize[axis]).map(axis => meaning[axis].label.toLowerCase());
 
-  return `Set its ${joinNames(unset)} under Place. Until then a click far beside it counts as one on it.`;
+  return t("issues.setItsUnsetUnderPlaceUntilThen", { unset: joinNames(unset) });
 }
 
 /**

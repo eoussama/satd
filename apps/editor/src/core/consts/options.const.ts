@@ -2,6 +2,7 @@ import type { TFont, TScope } from "@satd/model";
 
 import type { ISelectOption } from "../types/props/select-property.props.type.ts";
 
+import { t } from "@satd/language";
 import { EFont, EScope, isTextFont } from "@satd/model";
 import { FONT_TITLES } from "./fields.const.ts";
 import { SCOPE_TITLES } from "./scope.const.ts";
@@ -22,5 +23,5 @@ export const SCOPE_OPTIONS: ReadonlyArray<ISelectOption<TScope>> = [EScope.GLOBA
 export const FONT_OPTIONS: ReadonlyArray<ISelectOption<TFont>> = Object.values(EFont).map(font => ({
   value: font,
   label: `${font} · ${FONT_TITLES[font]}`,
-  group: isTextFont(font) ? "Text" : "Picture",
+  group: isTextFont(font) ? t("options.text") : t("options.picture"),
 }));

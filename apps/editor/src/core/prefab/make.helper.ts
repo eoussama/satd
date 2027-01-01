@@ -6,6 +6,7 @@ import type { IKnownPrefab } from "../types/prefab.type.ts";
 
 import { toDerivedId } from "@satd/dsl";
 import { record } from "@satd/history";
+import { t } from "@satd/language";
 import { canGroup, EMemberKind, groupMembers, isPreviewFont, isSpriteFont, listGroupTextDraws, splitSpriteText } from "@satd/model";
 import { becomeCopy, createPrefab } from "@satd/prefab";
 import { useCustomStore } from "../../state/custom.state.ts";
@@ -35,13 +36,13 @@ import { offerPiece } from "./offer.helper.ts";
  * @description
  * What the step is called that makes a prefab
  */
-const MAKE_LABEL = "Make a prefab";
+const MAKE_LABEL = t("prefab.makeAPrefab");
 
 /**
  * @description
  * What a prefab is named after that is made of what is in no group of its own, with the first number that is free
  */
-const NAME_STEM = "Prefab 0";
+const NAME_STEM = t("prefab.make.prefab0");
 
 /**
  * @description
@@ -161,7 +162,7 @@ async function make(): Promise<TNullable<IKnownPrefab>> {
   const [error, summary] = await writeProject(prefab.id, toPrefabProject(prefab), prefab.version);
 
   if (error !== null) {
-    notify(`${name} could not be made a prefab. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(t("prefab.nameCouldNotBeMadeAPrefab", { name, message: error.message }), { tone: EToastTone.ERROR });
 
     return null;
   }
@@ -171,7 +172,7 @@ async function make(): Promise<TNullable<IKnownPrefab>> {
   useToolStore.getState().pick({ prefab: prefab.id });
 
   if (!putFirst(project, state, becomeCopy(document, group, prefab), group)) {
-    notify(`${name} is among your prefabs. What it was made of was changed meanwhile, and follows nothing.`);
+    notify(t("prefab.nameIsAmongYourPrefabsWhatIt", { name }));
   }
 
   return prefab;

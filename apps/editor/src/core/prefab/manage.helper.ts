@@ -3,6 +3,7 @@ import type { IDocument } from "@satd/model";
 import type { IProjectRecord } from "../types/storage.type.ts";
 
 import { record } from "@satd/history";
+import { t } from "@satd/language";
 import { countVersion } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -40,7 +41,7 @@ import { readPrefabs } from "./known.helper.ts";
  * @returns False, since nothing was done with it here
  */
 function leaveToOther(id: string): false {
-  notify(`${readPrefabs().get(id)?.document.name ?? "The prefab"} is open in another window. Change it there.`, { tone: EToastTone.ERROR });
+  notify(t("prefab.nameIsOpenInAnotherWindow", { name: readPrefabs().get(id)?.document.name ?? t("prefab.thePrefab") }), { tone: EToastTone.ERROR });
 
   return false;
 }
@@ -107,7 +108,7 @@ export async function changePrefab(id: string, label: string, make: (document: I
     const [unread, kept] = await readProject(id);
 
     if (kept === null) {
-      notify(`The prefab could not be changed. ${unread?.message ?? "It is not in this browser anymore."}`, { tone: EToastTone.ERROR });
+      notify(`${t("prefab.thePrefabCouldNotBeChanged")} ${unread?.message ?? t("prefab.itIsNotInThisBrowserAnymore")}`, { tone: EToastTone.ERROR });
 
       return false;
     }
@@ -119,7 +120,7 @@ export async function changePrefab(id: string, label: string, make: (document: I
     const [error, summary] = next === document ? [null, null] : await writeProject(id, { ...kept.project, document: next, editor: changed }, Date.now(), kept.summary.updatedAt);
 
     if (error !== null) {
-      notify(`${document.name} could not be changed. ${error.message}`, { tone: EToastTone.ERROR });
+      notify(t("prefab.nameCouldNotBeChangedMessage", { name: document.name, message: error.message }), { tone: EToastTone.ERROR });
     }
 
     if (summary !== null) {
@@ -141,7 +142,7 @@ export async function changePrefab(id: string, label: string, make: (document: I
 export async function renamePrefab(id: string, name: string): Promise<boolean> {
   const trimmed = name.trim();
 
-  return trimmed !== "" && trimmed !== readPrefabs().get(id)?.document.name && changePrefab(id, "Rename", document => renameDocument(document, trimmed));
+  return trimmed !== "" && trimmed !== readPrefabs().get(id)?.document.name && changePrefab(id, t("prefab.manage.rename"), document => renameDocument(document, trimmed));
 }
 
 /**
@@ -156,7 +157,7 @@ async function bringBack(kept: IProjectRecord): Promise<void> {
   const [error, summary] = now === null ? await writeProjectRecord(kept) : [null, null];
 
   if (error !== null) {
-    notify(`${kept.name} could not be brought back. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(t("prefab.nameCouldNotBeBroughtBackMessage", { name: kept.name, message: error.message }), { tone: EToastTone.ERROR });
   }
   else if (summary !== null) {
     useProjectStore.getState().keep(summary, null);
@@ -175,7 +176,7 @@ async function takeOut(id: string): Promise<boolean> {
   const [, raw] = await readProjectRecord(id);
 
   if (kept === null || raw === null) {
-    notify(`The prefab could not be deleted. ${unread?.message ?? "It is not in this browser anymore."}`, { tone: EToastTone.ERROR });
+    notify(`${t("prefab.thePrefabCouldNotBeDeleted")} ${unread?.message ?? t("prefab.itIsNotInThisBrowserAnymore")}`, { tone: EToastTone.ERROR });
 
     return false;
   }
@@ -187,7 +188,7 @@ async function takeOut(id: string): Promise<boolean> {
   const error = await deleteInTurn(id);
 
   if (error !== null) {
-    notify(`${raw.name} could not be deleted. ${error.message}`, { tone: EToastTone.ERROR });
+    notify(t("prefab.nameCouldNotBeDeletedMessage", { name: raw.name, message: error.message }), { tone: EToastTone.ERROR });
 
     return false;
   }
@@ -204,7 +205,7 @@ async function takeOut(id: string): Promise<boolean> {
 
   const letGo = holdUntilGone(listProjectUses(kept.project));
 
-  notify(`Deleted ${raw.name}. Its copies are plain groups.`, { action: { label: "Undo", run: () => void bringBack(raw).finally(letGo) }, onExpire: letGo });
+  notify(t("prefab.deletedNameItsCopiesArePlainGroups", { name: raw.name }), { action: { label: t("prefab.manage.undo"), run: () => void bringBack(raw).finally(letGo) }, onExpire: letGo });
 
   return true;
 }

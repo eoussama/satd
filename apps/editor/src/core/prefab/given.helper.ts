@@ -4,6 +4,7 @@ import type { ICopy, IDocument, ISetting, ISettingValue } from "@satd/model";
 import type { IMeantCopy } from "../types/prefab.type.ts";
 import type { ISettingTarget } from "../types/setting-target.type.ts";
 
+import { t } from "@satd/language";
 import { ESettingField, getGiven, getNamedColor, isSameNamed, keepNamedColor, listGroupTextDraws, listTakers, withGiven } from "@satd/model";
 import { ECopyChange } from "@satd/prefab";
 import { getShared } from "../properties/mixed.helper.ts";
@@ -21,7 +22,7 @@ import { getSettingNumber } from "./target.helper.ts";
  * @description
  * Why nothing can be set on a copy all of which is locked
  */
-export const LOCKED_REASON = "It is locked";
+export const LOCKED_REASON = t("prefab.itIsLocked");
 
 /**
  * @description

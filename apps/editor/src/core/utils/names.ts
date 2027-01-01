@@ -1,3 +1,7 @@
+import { listWords, t } from "@satd/language";
+
+
+
 /**
  * @description
  * How many names are said before the rest of them are counted
@@ -14,7 +18,7 @@ const NAMES_SAID = 3;
  */
 export function joinNames(names: ReadonlyArray<string>): string {
   const others = names.length - NAMES_SAID;
-  const said = others > 0 ? [...names.slice(0, NAMES_SAID), `${others} ${others === 1 ? "other" : "others"}`] : names;
+  const said = others > 0 ? [...names.slice(0, NAMES_SAID), t("common.others", { count: others })] : names;
 
-  return said.length < 2 ? said.join("") : `${said.slice(0, -1).join(", ")} and ${said.at(-1)}`;
+  return listWords(said);
 }

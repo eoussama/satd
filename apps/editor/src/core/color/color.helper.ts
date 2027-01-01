@@ -3,6 +3,7 @@ import type { TColor } from "@satd/model";
 
 import type { IHsvColor } from "../types/color.type.ts";
 
+import { t } from "@satd/language";
 import { parseColor, toChannels, toColor } from "@satd/model";
 import { toPlainText } from "../character/plain.helper.ts";
 
@@ -58,7 +59,7 @@ export function readColor(text: string): TResult<Error, TColor> {
     return parseColor(trimmed);
   }
 
-  return isWhole ? parseColor(`0x${digits.padEnd(8, "F")}`) : [new Error(`"${text}" is not a color`), null];
+  return isWhole ? parseColor(`0x${digits.padEnd(8, "F")}`) : [new Error(t("color.textIsNotAColor", { text })), null];
 }
 
 /**

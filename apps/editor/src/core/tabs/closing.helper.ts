@@ -1,5 +1,6 @@
 import type { IClosedTab } from "../types/tab.type.ts";
 
+import { t } from "@satd/language";
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -57,11 +58,11 @@ export async function settleProject(id: string): Promise<boolean> {
   }
 
   const answer = await useDialogStore.getState().ask({
-    title: `Save ${findWork(id)?.document.history.present.state.name} to a file first?`,
-    message: "This browser could not keep your last changes to it, and no file has them. They are lost once you close it.",
-    confirm: "Save to a file",
+    title: t("tabs.saveNameToAFileFirst", { name: findWork(id)?.document.history.present.state.name ?? "" }),
+    message: t("tabs.thisBrowserCouldNotKeepYourLast"),
+    confirm: t("tabs.saveToAFile"),
     destructive: false,
-    alternative: "Close without them",
+    alternative: t("tabs.closeWithoutThem"),
   });
 
   return answer === EAnswer.CONFIRM ? saveProjectFile(false, id) : answer === EAnswer.ALTERNATIVE;
@@ -141,7 +142,7 @@ export async function takeTabOut(id: string, isKept: boolean): Promise<boolean> 
 
   // The project that shows in the place of the one that was on is told by itself.
   if (!isOn) {
-    useAnnounceStore.getState().say(`${name} closed`);
+    useAnnounceStore.getState().say(t("tabs.nameClosed", { name }));
   }
 
   return true;

@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { listUses } from "../cleaning/uses.helper.ts";
@@ -41,7 +42,7 @@ async function keepUsed(): Promise<void> {
   const failure = await getGameClient().keep(Array.from(models), [...libraries, ...HUD_LIBRARIES]).catch(() => null);
 
   if (failure !== null && failure !== told) {
-    notify(`This browser could not keep the models of this project. ${failure} They show until this window is closed, and need your game folder after that.`, { tone: EToastTone.ERROR });
+    notify(t("preview.thisBrowserCouldNotKeepTheModels", { failure }), { tone: EToastTone.ERROR });
   }
 
   told = failure;

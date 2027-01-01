@@ -4,6 +4,7 @@ import type { TSaveStatus } from "../enums/save-status.enum.ts";
 import type { TStorageFailure } from "../enums/storage-failure.enum.ts";
 import type { ISaveReport } from "../types/save.type.ts";
 
+import { t } from "@satd/language";
 import { FAILURES } from "../consts/failure.const.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { ESaveTone } from "../enums/save-tone.enum.ts";
@@ -38,21 +39,21 @@ export function describeSaving(status: TSaveStatus, failure: TNullable<TStorageF
   if (file !== null && behind) {
     return {
       tone: ESaveTone.BEHIND,
-      text: `${file} has unsaved changes`,
-      hint: "This browser keeps every change. The file is as it was last saved: save to write the changes to it.",
+      text: t("project.fileHasUnsavedChanges", { file }),
+      hint: t("project.thisBrowserKeepsEveryChangeTheFile"),
       actionable: true,
     };
   }
 
   if (status === ESaveStatus.SAVING) {
-    return { tone: ESaveTone.BUSY, text: "Saving", hint: "The last changes are being kept in this browser.", actionable: false };
+    return { tone: ESaveTone.BUSY, text: t("project.status.saving"), hint: t("project.theLastChangesAreBeingKeptIn"), actionable: false };
   }
 
   if (file === null) {
-    return { tone: ESaveTone.DONE, text: "Saved", hint: "Every change is kept in this browser.", actionable: false };
+    return { tone: ESaveTone.DONE, text: t("project.status.saved"), hint: t("project.everyChangeIsKeptInThisBrowser"), actionable: false };
   }
 
   return status === ESaveStatus.FAILED
-    ? { tone: ESaveTone.DONE, text: `Saved to ${file}`, hint: "The file has every change. This browser keeps none of them.", actionable: false }
-    : { tone: ESaveTone.DONE, text: `Saved to ${file}`, hint: "The file has every change, and so does this browser.", actionable: false };
+    ? { tone: ESaveTone.DONE, text: t("project.status.savedToFile", { file }), hint: t("project.theFileHasEveryChangeThisBrowser"), actionable: false }
+    : { tone: ESaveTone.DONE, text: t("project.status.savedToFile", { file }), hint: t("project.theFileHasEveryChangeAndSo"), actionable: false };
 }

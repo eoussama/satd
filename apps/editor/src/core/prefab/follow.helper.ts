@@ -6,6 +6,7 @@ import type { IKnownPrefab } from "../types/prefab.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
 import { record } from "@satd/history";
+import { t } from "@satd/language";
 import { listGroupsAround, listGroupTextDraws } from "@satd/model";
 import { canHold, countVersion, isBehind, isCopy, listCopies, updateCopies } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -77,7 +78,7 @@ function createGoing(document: IDocument, prefab: IKnownPrefab, before: IKnownPr
 function toLabel(prefabs: ReadonlyArray<IKnownPrefab>): string {
   const [first] = prefabs;
 
-  return first !== undefined && prefabs.length === 1 ? `Update ${first.document.name}` : "Update prefabs";
+  return first !== undefined && prefabs.length === 1 ? t("prefab.updateName", { name: first.document.name }) : t("prefab.follow.updatePrefabs");
 }
 
 /**

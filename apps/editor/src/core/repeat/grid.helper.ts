@@ -6,6 +6,7 @@ import type { IDuplication } from "../types/duplication.type.ts";
 import type { INumberLimits } from "../types/number.type.ts";
 import type { IGrid, IGridExcess, IRepeated } from "../types/repeat.type.ts";
 
+import { t } from "@satd/language";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, EScope } from "@satd/model";
 import { EAxis, tidy } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -119,7 +120,7 @@ export function describeGrid(grid: IGrid, repeated: IRepeated): string {
   const textdraws = countGridTextDraws(grid, repeated);
 
   return excess === null
-    ? `${countCells(grid)} in all, ${textdraws} ${textdraws === 1 ? "TextDraw" : "TextDraws"}`
+    ? `${t("repeat.countInAll", { count: countCells(grid) })}, ${t("common.textdraws", { count: textdraws })}`
     : GRID_EXCESS[excess.scope](excess.count, SCOPE_LIMITS[excess.scope]);
 }
 
@@ -223,5 +224,5 @@ export function repeatInGrid(document: IDocument, grid: IGrid, repeated: IRepeat
 export function describeKept(grid: IGrid): string {
   const { columns, rows } = grid;
 
-  return `Repeated in ${columns} ${columns === 1 ? "column" : "columns"} and ${rows} ${rows === 1 ? "row" : "rows"}, ${countCells(grid)} in all`;
+  return t("repeat.repeatedInColumnsAndRows", { columns: t("common.columns", { count: columns }), rows: t("common.rows", { count: rows }), count: countCells(grid) });
 }

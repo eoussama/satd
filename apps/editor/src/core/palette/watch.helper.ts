@@ -4,6 +4,7 @@ import type { IDocument, IPalette } from "@satd/model";
 
 import type { IPaletteChange } from "../types/palette.type.ts";
 
+import { t } from "@satd/language";
 import { isSamePalette } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
@@ -81,7 +82,7 @@ function goAlong(travel: ReadonlyArray<IPaletteChange>, documents: ReadonlyArray
     const palette = read(change) ?? change.after ?? change.before;
 
     if (palette !== null && documents.every(document => document.palettes.every(({ id }) => id !== palette.id))) {
-      notify(`${palette.name} was changed since in another tab, and stays as it is there.`);
+      notify(t("palette.nameWasChangedSinceInAnotherTab", { name: palette.name }));
     }
   }
 }

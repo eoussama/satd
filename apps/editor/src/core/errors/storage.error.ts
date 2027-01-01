@@ -1,6 +1,8 @@
+import type { TTextKey } from "@satd/language";
 import type { TStorageFailure } from "../enums/storage-failure.enum.ts";
 
 import { toError } from "@eoussama/core";
+import { t } from "@satd/language";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 
 
@@ -9,14 +11,14 @@ import { EStorageFailure } from "../enums/storage-failure.enum.ts";
  * @description
  * What each failure of the browser's storage is said as
  */
-const MESSAGES: Readonly<Record<TStorageFailure, string>> = {
-  [EStorageFailure.UNAVAILABLE]: "This browser keeps nothing: its storage is turned off, or does not answer.",
-  [EStorageFailure.FULL]: "The storage of this browser is full. Make room under Game files in the settings.",
-  [EStorageFailure.OUTDATED]: "A newer version of SATD is open in another window and has the storage of this browser. Reload this window.",
-  [EStorageFailure.BLOCKED]: "An older version of SATD is open in another window and holds the storage of this browser. Close that window.",
-  [EStorageFailure.UNREADABLE]: "What this browser kept cannot be read.",
-  [EStorageFailure.ELSEWHERE]: "This browser keeps a later version of the project than this window has.",
-  [EStorageFailure.FAILED]: "The storage of this browser failed.",
+const MESSAGES: Readonly<Record<TStorageFailure, TTextKey>> = {
+  [EStorageFailure.UNAVAILABLE]: "errors.thisBrowserKeepsNothingItsStorageIs",
+  [EStorageFailure.FULL]: "errors.theStorageOfThisBrowserIsFull",
+  [EStorageFailure.OUTDATED]: "errors.aNewerVersionOfSatdIsOpen",
+  [EStorageFailure.BLOCKED]: "errors.anOlderVersionOfSatdIsOpen",
+  [EStorageFailure.UNREADABLE]: "errors.whatThisBrowserKeptCannotBeRead",
+  [EStorageFailure.ELSEWHERE]: "errors.thisBrowserKeepsALaterVersionOf",
+  [EStorageFailure.FAILED]: "errors.theStorageOfThisBrowserFailed",
 };
 
 /**
@@ -46,7 +48,7 @@ export class StorageError extends Error {
    * @param detail - What the browser or the format said of it, nothing unless given
    */
   constructor(failure: TStorageFailure, detail: string = "") {
-    super(detail === "" ? MESSAGES[failure] : `${MESSAGES[failure]} ${detail}`);
+    super(detail === "" ? t(MESSAGES[failure]) : `${t(MESSAGES[failure])} ${detail}`);
 
     this.failure = failure;
   }

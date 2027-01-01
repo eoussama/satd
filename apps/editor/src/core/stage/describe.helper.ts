@@ -4,6 +4,7 @@ import type { IGuide } from "@satd/snap";
 import type { IScreenLayout } from "../types/layout.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
+import { t } from "@satd/language";
 import { KINDS } from "../consts/kind.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { getGroupTitle } from "../group/name.helper.ts";
@@ -33,33 +34,33 @@ export function describeCanvas(state: Pick<IDocumentState, "history" | "selected
   const { textdraws } = state.history.present.state;
   const selected = getSelectedTextDraws(state);
   const [first] = selected;
-  const screen = `The game's screen, ${formatScreen(layout.screen)},`;
+  const screen = formatScreen(layout.screen);
   const size = describeSize(selected, layout, state)?.units ?? "";
 
-  const picked = guide === null ? "" : ` ${describeGuide(guide)} is selected.`;
+  const picked = guide === null ? "" : ` ${t("stage.describe.guideIsSelected", { guide: describeGuide(guide) })}`;
 
   if (textdraws.length === 0) {
-    return `${screen} with nothing on it.${picked}`;
+    return `${t("stage.screenWithNothingOnIt", { screen })}${picked}`;
   }
 
-  const count = `${screen} with ${textdraws.length === 1 ? "1 TextDraw" : `${textdraws.length} TextDraws`}.`;
+  const count = t("stage.screenWithCount", { screen, count: textdraws.length });
 
   if (first === undefined) {
-    return `${count}${picked === "" ? " Nothing is selected." : picked}`;
+    return `${count}${picked === "" ? ` ${t("stage.nothingIsSelected")}` : picked}`;
   }
 
   const group = getSelectedGroup(state);
   const units = getSelectedUnits(state);
 
   if (group !== null) {
-    return `${count} ${getGroupTitle(group)} is selected: ${sayGroup(group, selected.length)}, ${size} in all.`;
+    return `${count} ${t("stage.nameIsSelectedGroupSize", { name: getGroupTitle(group), group: sayGroup(group, selected.length), size })}`;
   }
 
   if (selected.length > 1) {
-    return `${count} ${units.length} are selected, ${size} in all.`;
+    return `${count} ${t("stage.countAreSelectedSizeInAll", { count: units.length, size })}`;
   }
 
-  const shown = [KINDS[getTextDrawKind(first)].title.toLowerCase(), getLayerPreview(first), `at ${formatNumber(first.position.x)}, ${formatNumber(first.position.y)}`, size];
+  const shown = [KINDS[getTextDrawKind(first)].title.toLowerCase(), getLayerPreview(first), t("stage.describe.atXY", { x: formatNumber(first.position.x), y: formatNumber(first.position.y) }), size];
 
-  return `${count} ${first.name} is selected: ${shown.filter(part => part !== "").join(", ")}.`;
+  return `${count} ${t("stage.nameIsSelectedShown", { name: first.name, shown: shown.filter(part => part !== "").join(", ") })}`;
 }

@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { ITabWork } from "../types/tab.type.ts";
 
+import { t } from "@satd/language";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
@@ -29,7 +30,7 @@ type TEngine = typeof import("./sync.helper.ts");
  * @returns A promise that settles with it, or with null when the browser could not get it, which is said
  */
 export async function loadEngine(): Promise<TNullable<TEngine>> {
-  return askForPart(ENGINE_PART, "The text of the document");
+  return askForPart(ENGINE_PART, t("sheet.theTextOfTheDocument"));
 }
 
 /**

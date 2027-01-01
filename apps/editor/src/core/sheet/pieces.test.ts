@@ -150,7 +150,7 @@ describe("what is ready-made in the text", () => {
 
     type("\"corner\" 6", "\"corner\" round");
     expect(readSaid()).toEqual(piece);
-    expect(useSheetStore.getState().said?.reading.faults.map(({ message }) => message)).toEqual(["\"corner\" takes a number from 0 to 224. round is none."]);
+    expect(useSheetStore.getState().said?.reading.faults.map(({ message }) => message)).toEqual(["\"corner\" takes a number from 0 to 224. This is not one: round."]);
 
     type("\"corner\" round", "\"corner\" 3");
     expect(readSaid().values.corner).toBe(3);

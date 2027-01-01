@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { IColorGoal } from "../types/sample.type.ts";
 
+import { t } from "@satd/language";
 import { useSampleStore } from "../../state/sample.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { showWithKeys } from "../ahead/ahead.helper.ts";
@@ -46,7 +47,7 @@ export function takeColorTool(goal: TNullable<IColorGoal> = null): void {
     return;
   }
 
-  const arrival = askForPart(SAMPLE_PART, "The color picker", () => takeColorTool(goal));
+  const arrival = askForPart(SAMPLE_PART, t("sample.theColorPicker"), () => takeColorTool(goal));
 
   void showWithKeys(arrival, () => {}, { isForIt: isSampleKey });
   void arrival.then((part) => {

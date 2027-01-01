@@ -6,6 +6,7 @@ import type { IAxisFlags } from "../types/resize.type.ts";
 import type { IToolDrag } from "../types/tool.type.ts";
 import type { IDrawing } from "./drawing.helper.ts";
 
+import { t } from "@satd/language";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, isTextFont } from "@satd/model";
 import { roundToStep } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -62,7 +63,7 @@ function createDrawn(kind: TTextDrawKind): ITextDraw {
  * @returns The name of the step
  */
 function toLabel(kind: TTextDrawKind): string {
-  return `Add ${KINDS[kind].title.toLowerCase()}`;
+  return t("common.addKind", { kind: KINDS[kind].title });
 }
 
 /**

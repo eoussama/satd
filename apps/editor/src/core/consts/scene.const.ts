@@ -1,5 +1,7 @@
 import type { IScene } from "../types/scene.type.ts";
 
+import { t } from "@satd/language";
+
 
 
 /**
@@ -9,11 +11,11 @@ import type { IScene } from "../types/scene.type.ts";
  * A project keeps the name of the one it is laid over, so a name stays what it is.
  */
 export const SCENES: ReadonlyArray<IScene> = [
-  { name: "las-venturas", title: "Las Venturas", words: "city, dusk, night, neon, strip, casino" },
-  { name: "los-santos", title: "Los Santos", words: "city, day, airport, bright, sky" },
-  { name: "san-fierro", title: "San Fierro", words: "city, day, bay, harbor, sea" },
-  { name: "desert", title: "Desert", words: "bone county, dawn, morning, sand, calm" },
-  { name: "base", title: "Desert base", words: "inside, interior, room, control room" },
+  { name: "las-venturas", title: "Las Venturas", words: t("scene.lasVenturas") },
+  { name: "los-santos", title: "Los Santos", words: t("scene.losSantos") },
+  { name: "san-fierro", title: "San Fierro", words: t("scene.sanFierro") },
+  { name: "desert", title: t("scene.desert"), words: t("scene.desertWords") },
+  { name: "base", title: t("scene.desertBase"), words: t("scene.baseWords") },
 ];
 
 /**

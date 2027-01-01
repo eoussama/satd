@@ -5,6 +5,7 @@ import type { IPoint } from "@satd/viewport";
 import type { ITextPress, ITypingAim } from "../types/typing.type.ts";
 
 import { undo } from "@satd/history";
+import { t } from "@satd/language";
 import { isTextFont } from "@satd/model";
 import { worldToScreenRect } from "@satd/viewport";
 import { useAnnounceStore } from "../../state/announce.state.ts";
@@ -270,7 +271,7 @@ export function beginTyping(aim: ITypingAim, element: HTMLTextAreaElement, stay:
 
     onLeave(): void {
       leave();
-      useAnnounceStore.getState().say(`Done typing. ${aim.name} is selected.`);
+      useAnnounceStore.getState().say(t("typing.doneTypingNameIsSelected", { name: aim.name }));
     },
   });
 

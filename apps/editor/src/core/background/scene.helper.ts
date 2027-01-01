@@ -5,6 +5,7 @@ import type { IBackdropPicture, IBackground } from "../types/background.type.ts"
 import type { IScene } from "../types/scene.type.ts";
 
 import { tryCatch } from "@eoussama/core";
+import { t } from "@satd/language";
 import { SCENE_FOLDER, SCENES } from "../consts/scene.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 
@@ -69,7 +70,7 @@ export async function readScene(scene: IScene): Promise<TResult<Error, IBackdrop
     const response = await fetch(`${SCENE_FOLDER}/${scene.name}.webp`);
 
     if (!response.ok) {
-      throw new Error(`The server answered ${response.status}.`);
+      throw new Error(t("background.theServerAnsweredStatus", { status: response.status }));
     }
 
     const image = await createImageBitmap(await response.blob());

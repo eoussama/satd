@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
-import type { IGuide, TAxis } from "@satd/snap";
+import type { IGuide } from "@satd/snap";
 
+import { t } from "@satd/language";
 import { EAxis } from "@satd/snap";
 import { GUIDE_LIMIT } from "../consts/guide.const.ts";
 import { formatNumber } from "../properties/number.helper.ts";
@@ -67,22 +68,11 @@ export function removeGuide(guides: ReadonlyArray<IGuide>, id: string): Readonly
 
 /**
  * @description
- * Say which way guides on an axis run. One on the x axis stands upright, at an x.
- *
- * @param axis - The axis
- * @returns The word, as a sentence starts with it
- */
-export function getGuideWay(axis: TAxis): string {
-  return axis === EAxis.X ? "Vertical" : "Horizontal";
-}
-
-/**
- * @description
  * Say which guide it is in words: which way it runs, and where
  *
  * @param guide - The guide
  * @returns The words, such as "Vertical guide at 320"
  */
 export function describeGuide(guide: Pick<IGuide, "axis" | "position">): string {
-  return `${getGuideWay(guide.axis)} guide at ${formatNumber(guide.position)}`;
+  return t(guide.axis === EAxis.X ? "guide.verticalGuideAt" : "guide.horizontalGuideAt", { position: formatNumber(guide.position) });
 }

@@ -1,3 +1,7 @@
+import { t } from "@satd/language";
+
+
+
 /**
  * @description
  * What the names of the files code is read from end with: scripts, and files of text, which code is often passed around in
@@ -38,4 +42,4 @@ export const FOUND_ROW_HEIGHT = 28;
  * @description
  * What the field is called that code is pasted or typed in to be imported, and what it says while it holds none
  */
-export const IMPORT_FIELD = { label: "Pawn code", placeholder: "Paste the code of a script here, or open its file" };
+export const IMPORT_FIELD = { label: t("import.pawnCode"), placeholder: t("import.pasteTheCodeOfAScriptHere") };

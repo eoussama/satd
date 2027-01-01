@@ -2,6 +2,7 @@ import type { THandChange } from "@satd/prefab";
 
 import type { ICopyDifference } from "../types/prefab.type.ts";
 
+import { t } from "@satd/language";
 import { ECopyChange } from "@satd/prefab";
 import { OWN_FIELD_TITLES } from "../consts/prefab.const.ts";
 
@@ -23,12 +24,12 @@ export function sayChange(change: THandChange, readName: (part: string) => strin
       return { ...base, subject: readName(change.part), what: OWN_FIELD_TITLES[change.field] };
 
     case ECopyChange.WITHOUT:
-      return { ...base, subject: readName(change.part), what: "Taken out" };
+      return { ...base, subject: readName(change.part), what: t("prefab.changeWords.takenOut") };
 
     case ECopyChange.ORDER:
-      return { ...base, subject: "", what: "Order of what is in it" };
+      return { ...base, subject: "", what: t("prefab.orderOfWhatIsInIt") };
 
     case ECopyChange.SIZE:
-      return { ...base, subject: "", what: "Size" };
+      return { ...base, subject: "", what: t("prefab.changeWords.size") };
   }
 }

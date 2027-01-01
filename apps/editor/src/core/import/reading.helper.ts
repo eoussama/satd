@@ -4,6 +4,7 @@ import type { IPawnImport, IPawnImported, IPawnLocatedIssue, TPawnCall } from "@
 import type { IReadArgument, IReadTextDraw } from "../types/export.type.ts";
 import type { IReading, IReadNote } from "../types/reading.type.ts";
 
+import { t } from "@satd/language";
 import { ESeverity, isPreviewFont, isSpriteFont } from "@satd/model";
 import { EPawnArgument, EPawnCall, EPawnIssueCode, getArgumentValue, importPawn, toColorNames } from "@satd/pawn";
 import { describeUnwritten, showHidden } from "../character/describe.helper.ts";
@@ -92,8 +93,8 @@ function findUnsent(imported: IPawnImported): Array<TSaid> {
   }
 
   const message = countSentBytes(text) === 0
-    ? "There is nothing in the text, and the game draws no line for it. It is shown and exported as _, a blank line."
-    : `A SA-MP server sends the space at its end, and the game then ${isSpriteFont(font) ? "finds no texture" : "draws no last line"}. It is shown and exported without the space.`;
+    ? t("import.thereIsNothingInTheTextAnd")
+    : t(isSpriteFont(font) ? "import.spaceAtItsEndNoTexture" : "import.spaceAtItsEndNoLastLine");
 
   return [{ severity: ESeverity.WARNING, textdrawId: id, range: written.range, message, isGuess: true }];
 }
@@ -132,7 +133,7 @@ export function readScript(source: string): IReading {
       key: String(index),
       severity: issue.severity,
       title: names.get(issue.textdrawId ?? "") ?? written.trim(),
-      place: `Line ${range.start + 1}`,
+      place: t("common.line", { line: range.start + 1 }),
       message: issue.message,
       range,
     };

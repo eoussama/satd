@@ -3,6 +3,7 @@ import type { IPawnIssue } from "@satd/pawn";
 
 import type { IPawnSettings } from "../types/export.type.ts";
 
+import { t } from "@satd/language";
 import { EIssueCode, EScope, ESeverity } from "@satd/model";
 import { createPawnIssue, EPawnIssueCode, EVariableShape, MAX_NAME_LENGTH, toFreePawnName, toPawnName } from "@satd/pawn";
 import { INCLUDE_NAMES } from "../consts/include-name.const.ts";
@@ -91,7 +92,7 @@ export function withOwnNames(textdraws: ReadonlyArray<ITextDraw>): IOwnNames {
     }
 
     taken.add(name);
-    issues.push(createPawnIssue(EPawnIssueCode.NAME_CHANGED, `${JSON.stringify(textdraw.name)} is a name the includes of a script have already. It is exported as ${name}.`, textdraw.id));
+    issues.push(createPawnIssue(EPawnIssueCode.NAME_CHANGED, t("export.nameIsANameTheIncludesOf", { name: JSON.stringify(textdraw.name), name2: name }), textdraw.id));
 
     return { ...textdraw, name };
   });
@@ -142,7 +143,7 @@ export function withOwnOptions(pawn: IPawnSettings, textdraws: ReadonlyArray<ITe
    * @param instead - What becomes of it
    */
   const tell = (name: string, instead: string): void => {
-    issues.push(createPawnIssue(EPawnIssueCode.NAME_CHANGED, `${JSON.stringify(name)} is a name the includes of a script have already. ${instead}`));
+    issues.push(createPawnIssue(EPawnIssueCode.NAME_CHANGED, t("export.nameIsANameTheIncludesOf2", { name: JSON.stringify(name), instead })));
   };
 
   /**
@@ -160,7 +161,7 @@ export function withOwnOptions(pawn: IPawnSettings, textdraws: ReadonlyArray<ITe
 
     const own = toOwnName(name);
 
-    tell(name, `The array is exported as ${own}.`);
+    tell(name, t("export.theArrayIsExportedAsOwn", { own }));
 
     return own;
   };
@@ -168,7 +169,7 @@ export function withOwnOptions(pawn: IPawnSettings, textdraws: ReadonlyArray<ITe
   const [globalArray, playerArray] = [nameArray(pawn.globalArray, EScope.GLOBAL), nameArray(pawn.playerArray, EScope.PLAYER)];
 
   if (taken !== undefined) {
-    tell(taken, `The functions are named after ${base}_.`);
+    tell(taken, t("export.theFunctionsAreNamedAfterBase", { base }));
   }
 
   return { names: { functionName: taken === undefined ? pawn.functionName : `${base}_`, globalArray, playerArray }, issues };
@@ -186,6 +187,6 @@ export function findNameIssues(textdraws: ReadonlyArray<ITextDraw>): Array<IIssu
     code: EIssueCode.INVALID_NAME,
     severity: ESeverity.ERROR,
     textdrawId: id,
-    message: `${JSON.stringify(name)} is not a name a Pawn variable can have: the includes of a script have it already, for a function or a constant.`,
+    message: t("export.nameIsNotANameAPawn", { name: JSON.stringify(name) }),
   }));
 }

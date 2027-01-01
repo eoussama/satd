@@ -2,6 +2,7 @@ import type { TResult } from "@eoussama/core";
 import type { IKnownPrefab } from "../types/prefab.type.ts";
 
 import { isObject } from "@eoussama/core";
+import { t } from "@satd/language";
 import { dropCopies, listCopies } from "@satd/prefab";
 import { copyText } from "../clipboard/text.helper.ts";
 import { PREFAB_FILE } from "../consts/file.const.ts";
@@ -33,7 +34,7 @@ import { toPrefab, toPrefabProject } from "./library.helper.ts";
  * @description
  * What is said of a text no prefab is read from
  */
-const NO_PREFABS = "There are no SATD prefabs in it, or a part of them is missing.";
+const NO_PREFABS = t("prefab.thereAreNoSatdPrefabsInIt");
 
 /**
  * @description
@@ -93,7 +94,7 @@ export function parsePrefabs(text: string): TResult<Error, ReadonlyArray<IKnownP
   }
 
   if (typeof value.version === "number" && value.version > PREFAB_FILE_VERSION) {
-    return [new Error("It was written by a newer version of SATD. Open it with that one."), null];
+    return [new Error(t("prefab.itWasWrittenByANewerVersion")), null];
   }
 
   const prefabs = new Map<string, IKnownPrefab>();
@@ -108,7 +109,7 @@ export function parsePrefabs(text: string): TResult<Error, ReadonlyArray<IKnownP
     const prefab = filed.id === null ? null : toPrefab(filed.id, filed.project);
 
     if (prefab === null) {
-      return [new Error("One of its prefabs says neither which it is nor in what version."), null];
+      return [new Error(t("prefab.oneOfItsPrefabsSaysNeitherWhich")), null];
     }
 
     const document = dropCopies(prefab.document, copy => copy.prefab === prefab.id);
@@ -117,7 +118,7 @@ export function parsePrefabs(text: string): TResult<Error, ReadonlyArray<IKnownP
     prefabs.set(prefab.id, { ...prefab, document });
   }
 
-  return prefabs.size === 0 ? [new Error("There is no prefab in it."), null] : [null, [...prefabs.values()]];
+  return prefabs.size === 0 ? [new Error(t("prefab.thereIsNoPrefabInIt")), null] : [null, [...prefabs.values()]];
 }
 
 /**
@@ -132,10 +133,10 @@ export async function savePrefab(prefab: IKnownPrefab): Promise<boolean> {
   const [error, saved] = await saveFile(PREFAB_FILE, name, serializePrefabs(listWithHeld(prefab.id)), null);
 
   if (error !== null) {
-    notify(`${name} could not be saved. ${describeFileError(error)}`, { tone: EToastTone.ERROR });
+    notify(t("prefab.nameCouldNotBeSavedError", { name, error: describeFileError(error) }), { tone: EToastTone.ERROR });
   }
   else if (saved !== null) {
-    notify(`Saved to ${saved.name}`);
+    notify(t("prefab.file.savedToName", { name: saved.name }));
   }
 
   return saved !== null;
@@ -149,5 +150,5 @@ export async function savePrefab(prefab: IKnownPrefab): Promise<boolean> {
  * @returns A promise that settles once the clipboard has it, or the user was told that it does not
  */
 export async function copyPrefab(prefab: IKnownPrefab): Promise<void> {
-  return copyText(serializePrefabs(listWithHeld(prefab.id)), `Copied ${prefab.document.name} as text. Pasted in SATD, it is among the prefabs there.`);
+  return copyText(serializePrefabs(listWithHeld(prefab.id)), t("prefab.copiedNameAsTextPastedInSatd", { name: prefab.document.name }));
 }

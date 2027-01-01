@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
+import { t } from "@satd/language";
 import { canGroup, EMemberKind, groupMembers, ungroupMembers } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
@@ -34,7 +35,7 @@ export function groupSelection(): void {
   const group = toNewGroup(history.present.state);
   const picked = toPicked(getSelectedUnits());
 
-  change("Group", document => groupMembers(document, picked, group), null, [], [group.id]);
+  change(t("group.change.group"), document => groupMembers(document, picked, group), null, [], [group.id]);
 }
 
 /**
@@ -46,7 +47,7 @@ export function ungroupSelection(): void {
   const { change, history, selectedGroups, selection } = useDocumentStore.getState();
   const inside = toPicked(listInside(history.present.state, selectedGroups));
 
-  change("Ungroup", document => ungroupMembers(unfollow(document, selectedGroups), selectedGroups), null, selection, inside.groups);
+  change(t("group.change.ungroup"), document => ungroupMembers(unfollow(document, selectedGroups), selectedGroups), null, selection, inside.groups);
 }
 
 /**
@@ -104,6 +105,6 @@ export function giveGroupName(id: string, name: string): void {
   const follow = (key: TNullable<string>): TNullable<string> => key === null ? null : keys.get(key) ?? key;
 
   carryOpen(new Map([[id, renamed]]));
-  change("Rename", () => document, null, selection, selectedGroups.map(group => group === id ? renamed : group));
+  change(t("group.change.rename"), () => document, null, selection, selectedGroups.map(group => group === id ? renamed : group));
   track(follow(anchor), follow(active));
 }

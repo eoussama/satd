@@ -77,7 +77,7 @@ describe("what is told of a model preview", () => {
       const issues = ["seat", "wheel", "frame", "spokes", "logo"].map(subject => ({ problem: EPreviewProblem.MISSING_TEXTURE, subject }));
 
       expect(describePreview(read(-2000, { issues })).reasons).toEqual(["The texture dictionary lacks 5 textures the model names: seat, wheel, frame and 2 more. What is painted with them has its plain color."]);
-      expect(describePreview(read(-2000, { issues: issues.slice(0, 2) })).reasons).toEqual(["The texture dictionary lacks 2 textures the model names: seat, wheel. What is painted with them has its plain color."]);
+      expect(describePreview(read(-2000, { issues: issues.slice(0, 2) })).reasons).toEqual(["The texture dictionary lacks 2 textures the model names: seat and wheel. What is painted with them has its plain color."]);
     });
 
     it("should say nothing of the textures of a placeholder, which is no model of the project", () => {

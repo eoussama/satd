@@ -1,3 +1,7 @@
+import { t } from "@satd/language";
+
+
+
 /**
  * @description
  * How many bytes a kilobyte is, as a file manager counts one
@@ -17,7 +21,7 @@ export function formatBytes(bytes: number): string {
     return `${(bytes / (KILOBYTE * KILOBYTE)).toFixed(1)} MB`;
   }
 
-  return bytes >= KILOBYTE ? `${Math.round(bytes / KILOBYTE)} KB` : `${bytes} ${bytes === 1 ? "byte" : "bytes"}`;
+  return bytes >= KILOBYTE ? `${Math.round(bytes / KILOBYTE)} KB` : t("common.bytes", { count: bytes });
 }
 
 /**
@@ -28,5 +32,5 @@ export function formatBytes(bytes: number): string {
  * @returns The count with what is counted, as in "1 file" or "27 files"
  */
 export function formatFiles(count: number): string {
-  return `${count} ${count === 1 ? "file" : "files"}`;
+  return t("common.files", { count });
 }

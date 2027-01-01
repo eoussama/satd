@@ -3,6 +3,7 @@ import type { TSeverity } from "@satd/model";
 
 import type { IEditorIssue } from "../types/issue.type.ts";
 
+import { t } from "@satd/language";
 import { ESeverity } from "@satd/model";
 
 
@@ -76,7 +77,7 @@ export function isSameIssues(first: ReadonlyArray<IEditorIssue>, second: Readonl
  * @returns The count, such as "No issues", "1 issue" or "12 issues"
  */
 export function formatIssueCount(count: number): string {
-  return count === 0 ? "No issues" : `${count} ${count === 1 ? "issue" : "issues"}`;
+  return count === 0 ? t("issues.issue.noIssues") : t("common.issues", { count });
 }
 
 /**
@@ -88,8 +89,8 @@ export function formatIssueCount(count: number): string {
  */
 export function formatSeverity(severity: TNullable<TSeverity>): string {
   if (severity === null) {
-    return "Note";
+    return t("issues.issue.note");
   }
 
-  return severity === ESeverity.ERROR ? "Error" : "Warning";
+  return severity === ESeverity.ERROR ? t("issues.issue.error") : t("issues.issue.warning");
 }

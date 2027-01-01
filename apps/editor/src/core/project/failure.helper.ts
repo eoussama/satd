@@ -1,6 +1,7 @@
 import type { TStorageFailure } from "../enums/storage-failure.enum.ts";
 import type { IToastAction } from "../types/toast.type.ts";
 
+import { t } from "@satd/language";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
@@ -52,7 +53,7 @@ const told = new Map<TStorageFailure, ITold>();
  * @description
  * What a failure means for a project that was just opened from a file, or saved to one: all of it is there
  */
-const FILED_HINT = "The project is in its file, and nowhere else: save to the file again after you change something.";
+const FILED_HINT = t("project.theProjectIsInItsFileAnd");
 
 /**
  * @description
@@ -78,10 +79,10 @@ function isFiled(id: string): boolean {
  */
 function toAction(failure: TStorageFailure, isAtStake: boolean, id: string): IToastAction | undefined {
   if (failure === EStorageFailure.FULL) {
-    return { label: "Make room", run: () => useDialogStore.getState().openSettings(ESettingsSection.GAME) };
+    return { label: t("project.failure.makeRoom"), run: () => useDialogStore.getState().openSettings(ESettingsSection.GAME) };
   }
 
-  return isAtStake ? { label: "Save to a file", run: () => void saveProjectFile(false, id) } : undefined;
+  return isAtStake ? { label: t("project.saveToAFile"), run: () => void saveProjectFile(false, id) } : undefined;
 }
 
 /**

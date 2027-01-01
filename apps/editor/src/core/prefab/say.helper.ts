@@ -1,5 +1,6 @@
 import type { IGroup } from "@satd/model";
 
+import { t } from "@satd/language";
 import { getGroupPreview } from "../layers/preview.helper.ts";
 import { findPrefab } from "./follow.helper.ts";
 
@@ -16,5 +17,5 @@ import { findPrefab } from "./follow.helper.ts";
 export function sayGroup(group: Pick<IGroup, "copy">, count: number): string {
   const prefab = findPrefab(group.copy);
 
-  return prefab === null ? `group of ${getGroupPreview(count)}` : `copy of the prefab ${prefab.document.name}, ${getGroupPreview(count)}`;
+  return prefab === null ? t("prefab.say.groupOfGrouppreview", { groupPreview: getGroupPreview(count) }) : t("prefab.copyOfThePrefabNameGrouppreview", { name: prefab.document.name, groupPreview: getGroupPreview(count) });
 }

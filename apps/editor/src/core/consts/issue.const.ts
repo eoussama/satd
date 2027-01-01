@@ -1,3 +1,7 @@
+import { t } from "@satd/language";
+
+
+
 /**
  * @description
  * How long the document has to stay as it is before it is validated, in milliseconds.
@@ -17,4 +21,4 @@ export const ISSUE_ROW_HEIGHT = 88;
  * @description
  * What an issue with the document as a whole is listed under, where an issue with a TextDraw has its name
  */
-export const DOCUMENT_ISSUE_TITLE = "Document";
+export const DOCUMENT_ISSUE_TITLE = t("issue.document");

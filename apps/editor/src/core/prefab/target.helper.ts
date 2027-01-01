@@ -5,6 +5,7 @@ import type { IColorFollowing } from "../types/palette.type.ts";
 import type { IColorGoal } from "../types/sample.type.ts";
 import type { ISettingNumber, ISettingTarget } from "../types/setting-target.type.ts";
 
+import { t } from "@satd/language";
 import { clampSetting, EMemberKind, EPieceValue, findPieceSetting, getSettingLimits, listTakers } from "@satd/model";
 import { tidy } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -27,7 +28,7 @@ import { toGivenColor } from "../sample/give.helper.ts";
  * @returns The name of the step
  */
 export function toSettingLabel(setting: Pick<ISetting, "name">): string {
-  return `Change ${setting.name}`;
+  return t("common.changeName", { name: setting.name });
 }
 
 /**
@@ -129,7 +130,7 @@ export function toTargetFollowing(target: ISettingTarget): IColorFollowing {
  */
 export function toTargetGoal(target: ISettingTarget, back: IColorGoal["back"]): IColorGoal {
   return {
-    hint: `Click to take a color for ${target.setting.name}`,
+    hint: t("prefab.clickToTakeAColorForName", { name: target.setting.name }),
     give: taken => changeTarget(target, ({ named, value }) => ({ value: toGivenColor(taken, Number(value)), named: taken.named ?? named })),
     back,
   };

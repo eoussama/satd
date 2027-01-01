@@ -7,8 +7,8 @@ import type { IPreviewAnswer } from "../types/preview.type.ts";
 
 import { EModelGroup, findCatalogModel } from "@satd/catalog";
 import { EGameProblemCode } from "@satd/game";
+import { listWords, t } from "@satd/language";
 import { EPreviewKind, EPreviewProblem, FIRST_OBJECT_MODEL, FIRST_VEHICLE_MODEL, FIRST_WEAPON_MODEL, LAST_VEHICLE_MODEL, LAST_WEAPON_MODEL, REPLACED_OBJECT_MODELS, REPLACED_VEHICLE_MODELS } from "@satd/preview";
-import { MODELS_UNREAD } from "../consts/game-message.const.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EPreviewLack } from "../enums/preview-lack.enum.ts";
 import { formatModel, isCustomNumber } from "../model/number.helper.ts";
@@ -91,7 +91,7 @@ function toTitle(number: number, definition: IPreviewSubject["definition"] = nul
  * @returns What to say
  */
 function describeLost(number: number): string {
-  return `The files of custom model ${number} are not in this browser. Give them to see the model.`;
+  return t("game.theFilesOfCustomModelNumberAre", { number });
 }
 
 /**
@@ -109,11 +109,11 @@ function describeStandIn(number: number, subject: IPreviewSubject, isLost: boole
   }
 
   if (REPLACED_VEHICLE_MODELS.has(number)) {
-    return `The game shows ${toTitle(subject.model)} in the place of ${toTitle(number)}.`;
+    return t("game.theGameShowsModelInThePlace", { model: toTitle(subject.model), number: toTitle(number) });
   }
 
   if (REPLACED_OBJECT_MODELS.has(number)) {
-    return `The game never previews model ${number}. It shows a placeholder in its place.`;
+    return t("game.theGameNeverPreviewsModelNumberIt", { number });
   }
 
   if (isLost) {
@@ -121,12 +121,12 @@ function describeStandIn(number: number, subject: IPreviewSubject, isLost: boole
   }
 
   if (isCustomNumber(number)) {
-    return `The project has no custom model ${number}. The game shows a placeholder for a model it does not have.`;
+    return t("game.theProjectHasNoCustomModelNumber", { number });
   }
 
   return number >= FIRST_UNSAFE_MODEL
-    ? `No model has the number ${number}. The original client can crash on a number of ${FIRST_UNSAFE_MODEL} or more.`
-    : `No model has the number ${number}. The game shows a placeholder in its place.`;
+    ? t("game.noModelHasTheNumberNumberThe", { number, firstUnsafeModel: FIRST_UNSAFE_MODEL })
+    : t("game.noModelHasTheNumberNumberThe2", { number });
 }
 
 /**
@@ -144,15 +144,15 @@ function describeIssues(subject: IPreviewSubject, issues: ReadonlyArray<IPreview
   const textures = isCustomNumber(subject.model) ? issues.filter(issue => issue.problem === EPreviewProblem.MISSING_TEXTURE).map(issue => issue.subject) : [];
   const [texture] = textures;
   const others = textures.length - TEXTURES_TOLD;
-  const reasons = issues.some(issue => issue.problem === EPreviewProblem.MISSING_PART) ? [`A part of ${toTitle(subject.model, subject.definition)} has no place in it, and is left out.`] : [];
+  const reasons = issues.some(issue => issue.problem === EPreviewProblem.MISSING_PART) ? [t("game.aPartOfModelHasNoPlace", { model: toTitle(subject.model, subject.definition) })] : [];
 
   if (texture === undefined) {
     return reasons;
   }
 
   return [...reasons, textures.length === 1
-    ? `The texture dictionary has no texture ${texture}. What is painted with it has its plain color.`
-    : `The texture dictionary lacks ${textures.length} textures the model names: ${textures.slice(0, TEXTURES_TOLD).join(", ")}${others > 0 ? ` and ${others} more` : ""}. What is painted with them has its plain color.`];
+    ? t("game.theTextureDictionaryHasNoTextureTexture", { texture })
+    : t("game.theTextureDictionaryLacksTextures", { count: textures.length, textures: listWords([...textures.slice(0, TEXTURES_TOLD), ...others > 0 ? [t("common.countMore", { count: others })] : []]) })];
 }
 
 /**
@@ -173,20 +173,20 @@ function describeLack(reading: IPreviewReading): IPreviewAnswer {
   }
 
   if (reach === EArchiveReach.UNREAD) {
-    return { picture: null, lack: EPreviewLack.AWAY, reasons: [MODELS_UNREAD] };
+    return { picture: null, lack: EPreviewLack.AWAY, reasons: [t("gameMessage.yourFolderWasReadBeforeTheEditor")] };
   }
 
   if (subject.kind === EPreviewKind.NONE && !isUntold) {
-    const shown = `It shows skins, vehicles from ${FIRST_VEHICLE_MODEL} to ${LAST_VEHICLE_MODEL}, and objects from ${FIRST_WEAPON_MODEL} to ${LAST_WEAPON_MODEL} and from ${FIRST_OBJECT_MODEL} on.`;
+    const shown = t("game.itShowsSkinsVehiclesFromFirstvehiclemodelTo", { firstVehicleModel: FIRST_VEHICLE_MODEL, lastVehicleModel: LAST_VEHICLE_MODEL, firstWeaponModel: FIRST_WEAPON_MODEL, lastWeaponModel: LAST_WEAPON_MODEL, firstObjectModel: FIRST_OBJECT_MODEL });
 
-    return { picture: null, lack: EPreviewLack.NOT_SHOWN, reasons: [`The game shows no model for the number ${number}. ${shown}`] };
+    return { picture: null, lack: EPreviewLack.NOT_SHOWN, reasons: [t("game.theGameShowsNoModelForThe", { number, shown })] };
   }
 
   // A file the browser kept and lost is had back from the folder, and so is one of a folder that was moved.
   const unread = problems.find(problem => problem.code === EGameProblemCode.UNREADABLE_FILE);
 
   if (unread !== undefined) {
-    return { picture: null, lack: EPreviewLack.AWAY, reasons: [`${unread.message} Read your game folder again to have it back.`] };
+    return { picture: null, lack: EPreviewLack.AWAY, reasons: [t("game.messageReadYourGameFolderAgainTo", { message: unread.message })] };
   }
 
   // What is wrong with no file in particular is a model that has none, as the player has.
@@ -199,14 +199,14 @@ function describeLack(reading: IPreviewReading): IPreviewAnswer {
   const isAbsent = isUntold || problems.some(problem => problem.code === EGameProblemCode.MISSING_FILE);
 
   if (isAbsent && reach === EArchiveReach.AWAY) {
-    return { picture: null, lack: EPreviewLack.AWAY, reasons: [`${title} is not kept in this browser, and your game folder is out of reach. Bring the folder back to show it.`] };
+    return { picture: null, lack: EPreviewLack.AWAY, reasons: [t("game.titleIsNotKeptInThisBrowser", { title })] };
   }
 
   if (reach === EArchiveReach.NONE) {
-    return { picture: null, lack: EPreviewLack.MISSING, reasons: [`${title} cannot be shown: your game folder has no models/gta3.img, which the models are in.`] };
+    return { picture: null, lack: EPreviewLack.MISSING, reasons: [t("game.titleCannotBeShownYourGameFolder", { title })] };
   }
 
-  return { picture: null, lack: EPreviewLack.MISSING, reasons: problems.length === 0 ? [`Nothing in your game folder says what model ${number} is.`] : problems.map(problem => problem.message) };
+  return { picture: null, lack: EPreviewLack.MISSING, reasons: problems.length === 0 ? [t("game.nothingInYourGameFolderSaysWhat", { number })] : problems.map(problem => problem.message) };
 }
 
 /**
