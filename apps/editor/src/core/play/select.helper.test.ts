@@ -12,6 +12,8 @@ import { writeSelectCall } from "./select.helper.ts";
 
 
 const TITLE = createTextDraw({ id: "title", name: "Title", ...GILDED });
+const SCREEN = [TITLE];
+const NAMED_SETTINGS = { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_EXPORT_SETTINGS.pawn, paletteColors: EPaletteColors.NAMES } };
 
 /**
  * @description
@@ -22,8 +24,8 @@ const TITLE = createTextDraw({ id: "title", name: "Title", ...GILDED });
  * @param palettes - The palettes of the project, that of the tests unless given
  * @returns The line
  */
-function select(named: TNullable<INamedColor>, textdraws: ReadonlyArray<ITextDraw> = [TITLE], palettes: ReadonlyArray<IPalette> = [SHOP]): string {
-  return writeSelectCall({ hoverColor: 0xF2C14EFF, hoverNamed: named }, { palettes, textdraws }, { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_EXPORT_SETTINGS.pawn, paletteColors: EPaletteColors.NAMES } });
+function select(named: TNullable<INamedColor>, textdraws: ReadonlyArray<ITextDraw> = SCREEN, palettes: ReadonlyArray<IPalette> = [SHOP]): string {
+  return writeSelectCall({ hoverColor: 0xF2C14EFF, hoverNamed: named }, { palettes, textdraws }, NAMED_SETTINGS);
 }
 
 describe("the line that starts the selection", () => {
@@ -49,6 +51,11 @@ describe("the line that starts the selection", () => {
     expect(select(follow("gold"), [TITLE, createTextDraw({ id: "taken", name: "COLOR_GOLD" })])).toBe("SelectTextDraw(playerid, COLOR_GOLD_2);");
     expect(select(follow("gold"), [TITLE, sum], [SHOP, bank])).toBe("SelectTextDraw(playerid, COLOR_LOS_SANTOS_GOLD);");
     expect(select(follow("gold"), [TITLE], [SHOP, bank])).toBe("SelectTextDraw(playerid, COLOR_GOLD);");
+  });
+
+  it("should have the new name once the color is called otherwise, which is another one of no TextDraw", () => {
+    expect(select(follow("gold"))).toBe("SelectTextDraw(playerid, COLOR_GOLD);");
+    expect(select(follow("gold"), SCREEN, [{ ...SHOP, colors: SHOP.colors.map(color => color.id === "gold" ? { ...color, name: "amber" } : color) }])).toBe("SelectTextDraw(playerid, COLOR_AMBER);");
   });
 
   it("should have the number where the code does not define the color, so that it compiles", () => {
