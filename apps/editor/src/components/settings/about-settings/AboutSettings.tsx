@@ -45,7 +45,7 @@ function AboutSettings(): JSX.Element {
           <span className="text-xs text-muted-foreground">{t("settings.sanAndreasTextdrawEditor")}</span>
         </div>
 
-        <dl className="ml-auto grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-xs">
+        <dl className="ms-auto grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-xs">
           <dt className="text-muted-foreground">{t("settings.aboutSettings.version")}</dt>
           <dd className="tabular-nums">{__APP_VERSION__}</dd>
           <dt className="text-muted-foreground">{t("settings.aboutSettings.license")}</dt>

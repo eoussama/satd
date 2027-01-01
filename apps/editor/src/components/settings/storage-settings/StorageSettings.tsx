@@ -64,7 +64,7 @@ function StorageSettings(): JSX.Element {
     <div key={name} data-slot="storage-row" className="grid grid-cols-[8rem_minmax(0,1fr)_auto] items-baseline gap-x-2 py-0.5">
       <dt>{name}</dt>
       <dd className="truncate text-xs text-muted-foreground">{detail}</dd>
-      <dd className="text-right tabular-nums">{formatBytes(tally.bytes)}</dd>
+      <dd className="text-end tabular-nums">{formatBytes(tally.bytes)}</dd>
     </div>
   );
 
@@ -95,19 +95,19 @@ function StorageSettings(): JSX.Element {
             <div className="mt-1 grid grid-cols-[8rem_minmax(0,1fr)_auto] items-baseline gap-x-2 border-t pt-1.5 font-semibold">
               <dt>{t("settings.storageSettings.inAll")}</dt>
               <dd aria-hidden />
-              <dd data-slot="storage-total" className="text-right tabular-nums">{formatBytes(total)}</dd>
+              <dd data-slot="storage-total" className="text-end tabular-nums">{formatBytes(total)}</dd>
             </div>
           </dl>
 
           {survey.unused.tally.count > 0 && (
             <SettingRow label={t("settings.whatNoProjectUses")} hint={t("settings.countBytesLeftFromProjectsAndModels", { count: formatFiles(survey.unused.tally.count), bytes: formatBytes(survey.unused.tally.bytes) })}>
-              <Button variant="outline" className="w-28" aria-label={t("settings.letGoOfWhatNoProjectUses")} disabled={isBusy} onClick={() => run(letUnusedGo)}>{t("settings.storageSettings.letGo")}</Button>
+              <Button variant="outline" className="min-w-28" aria-label={t("settings.letGoOfWhatNoProjectUses")} disabled={isBusy} onClick={() => run(letUnusedGo)}>{t("settings.storageSettings.letGo")}</Button>
             </SettingRow>
           )}
 
           {survey.models.count > 0 && (
             <SettingRow label={t("settings.storageSettings.theModels")} hint={t("settings.letsGoOfTheModelsYourProjects")}>
-              <Button variant="outline" className="w-28" aria-label={t("settings.letGoOfTheModels")} disabled={isBusy} onClick={() => run(letModelsGo)}>{t("settings.storageSettings.letGo")}</Button>
+              <Button variant="outline" className="min-w-28" aria-label={t("settings.letGoOfTheModels")} disabled={isBusy} onClick={() => run(letModelsGo)}>{t("settings.storageSettings.letGo")}</Button>
             </SettingRow>
           )}
         </>
@@ -124,7 +124,7 @@ function StorageSettings(): JSX.Element {
             ? t("settings.thisBrowserDidNotAgreeToKeep")
             : t("settings.thisBrowserMayClearAllOfIt")}
         >
-          <Button variant="outline" className="w-28" aria-label={t("settings.askTheBrowserToKeepItFor")} disabled={isBusy} onClick={() => run(async () => setIsRefused(!await askPersistence()))}>{t("settings.keepForGood")}</Button>
+          <Button variant="outline" className="min-w-28" aria-label={t("settings.askTheBrowserToKeepItFor")} disabled={isBusy} onClick={() => run(async () => setIsRefused(!await askPersistence()))}>{t("settings.keepForGood")}</Button>
         </SettingRow>
       )}
 

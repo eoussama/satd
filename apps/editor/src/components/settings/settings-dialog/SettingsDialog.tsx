@@ -64,7 +64,7 @@ function SettingsDialog(): JSX.Element {
     <Dialog open={open} onOpenChange={next => next ? openSettings() : closeSettings()}>
       <DialogContent finalFocus={findLastFocus} className="flex h-[36rem] gap-0 dialog-parts p-0 sm:max-w-[min(46rem,calc(100%-2rem))]">
         <Tabs orientation="vertical" value={section} className="min-w-0 flex-1 flex-row max-sm:flex-col" onValueChange={(value: TSettingsSection) => showSection(value)}>
-          <div className="flex w-44 shrink-0 flex-col gap-2 border-r bg-panel p-2 max-sm:w-full max-sm:border-r-0 max-sm:border-b">
+          <div className="flex min-w-44 shrink-0 flex-col gap-2 border-e bg-panel p-2 max-sm:w-full max-sm:border-e-0 max-sm:border-b">
             <DialogTitle className="flex h-7 items-center px-2">{t("settings.settingsDialog.settings")}</DialogTitle>
             <DialogDescription className="sr-only">{t("settings.everyChangeIsInForceAtOnce")}</DialogDescription>
 
@@ -99,7 +99,7 @@ function SettingsDialog(): JSX.Element {
 
           {SETTINGS_SECTIONS.map(([id, title, hint]) => (
             <TabsContent key={id} value={id} className="flex min-w-0 flex-col">
-              <div className="flex min-h-12 shrink-0 flex-col justify-center border-b py-1 pr-12 pl-4">
+              <div className="flex min-h-12 shrink-0 flex-col justify-center border-b py-1 pe-12 ps-4">
                 <h2 className="font-semibold">{title}</h2>
                 <p className="text-xs text-muted-foreground">{hint}</p>
               </div>

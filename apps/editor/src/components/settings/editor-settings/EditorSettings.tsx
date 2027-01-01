@@ -90,7 +90,7 @@ function EditorSettings(): JSX.Element {
 
         <SettingRow label={t("settings.editorSettings.theme")} hint={t("settings.autoFollowsYourSystemAsItTurns")}>
           <ToggleGroup value={[editor.theme]} onValueChange={([pressed]) => pickTheme(pressed)}>
-            {THEME_OPTIONS.map(({ value, label }) => <ToggleGroupItem key={value} value={value} className="w-14">{label}</ToggleGroupItem>)}
+            {THEME_OPTIONS.map(({ value, label }) => <ToggleGroupItem key={value} value={value} className="min-w-14">{label}</ToggleGroupItem>)}
           </ToggleGroup>
         </SettingRow>
       </SettingGroup>
@@ -123,7 +123,7 @@ function EditorSettings(): JSX.Element {
 
       <SettingGroup title={t("settings.editorSettings.newTextdraws")}>
         <SettingRow label={t("settings.editorSettings.scope")} hint={t("settings.whetherANewTextdrawIsMadeOnce")}>
-          <div className="flex w-32">
+          <div className="flex min-w-32">
             <SelectProperty title={t("settings.editorSettings.scope")} value={editor.scope} options={SCOPE_OPTIONS} onChange={scope => setEditor({ scope })} />
           </div>
         </SettingRow>
