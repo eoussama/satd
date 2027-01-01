@@ -1,11 +1,12 @@
 import type { TNullable } from "@eoussama/core";
-import type { ICutLine, ITextLayout } from "@satd/layout";
+import type { ICutLine, ITextLayout, IToken } from "@satd/layout";
+import type { TColor } from "@satd/model";
 import type { IRect } from "@satd/viewport";
 
-import type { IPieceOutline, IPieceWords, TLineMeasure } from "../types/outline.type.ts";
+import type { IPieceOutline, IPieceRun, IPieceWords, TLineMeasure } from "../types/outline.type.ts";
 
 import { decodeText } from "@satd/fonts";
-import { EPrintKind, SMALL_ONLY_TOKEN, TOKEN_BUTTONS, TOKEN_COLORS } from "@satd/layout";
+import { applyToken, EPrintKind, ETokenKind, LIGHTER_TOKEN, SMALL_ONLY_TOKEN, TOKEN_BUTTONS, TOKEN_COLORS } from "@satd/layout";
 import { toRect } from "../textdraw/bounds.helper.ts";
 
 
@@ -37,45 +38,100 @@ const TOKEN = /~[^~]*~/g;
 
 /**
  * @description
- * Part what a line says at the tokens the game draws a button for in the place of a glyph, and leave out the others.
+ * The colors of a stretch no token colors, which nearly every one is
+ */
+export const OWN_RUNS: ReadonlyArray<IPieceRun> = [{ start: 0, color: null }];
+
+/**
+ * @description
+ * The token that makes a color lighter
+ */
+const LIGHTER: IToken = { kind: ETokenKind.LIGHTER, letter: LIGHTER_TOKEN.charCodeAt(0), end: 3, color: null, button: null };
+
+/**
+ * @description
+ * Tell which color a token gives the letters after it
+ *
+ * @param token - The token
+ * @param color - The color the letters before it have, or null for that of the TextDraw
+ * @returns The color, or null for that of the TextDraw. One that only makes that lighter leaves it: it is not told here what it is.
+ */
+function readColor(token: string, color: TNullable<TColor>): TNullable<TColor> {
+  const letter = token.charAt(1);
+  const key = letter.toLowerCase();
+
+  if (key === LIGHTER_TOKEN) {
+    return color === null ? null : applyToken(color, LIGHTER);
+  }
+
+  return key === SMALL_ONLY_TOKEN && key !== letter ? color : TOKEN_COLORS[key] ?? color;
+}
+
+/**
+ * @description
+ * Add a color to those of a stretch, in place of one no letter had yet
+ *
+ * @param runs - The colors of the stretch
+ * @param start - Which of its letters has the color first
+ * @param color - The color, or null for that of the TextDraw
+ * @returns The colors, which are the very ones there were where nothing changes
+ */
+function addRun(runs: ReadonlyArray<IPieceRun>, start: number, color: TNullable<TColor>): ReadonlyArray<IPieceRun> {
+  const kept = runs.at(-1)?.start === start ? runs.slice(0, -1) : runs;
+
+  return kept.at(-1)?.color === color && kept.length > 0 ? kept : start === 0 && color === null ? OWN_RUNS : [...kept, { start, color }];
+}
+
+/**
+ * @description
+ * Take some letters out of a stretch with the colors they have
+ *
+ * @param words - The stretch
+ * @param start - The first of the letters
+ * @param end - The place after the last of them
+ * @returns What they say, with their colors from the first on
+ */
+function sliceWords(words: IPieceWords, start: number, end: number): IPieceWords {
+  const { runs, text } = words;
+  const inside = runs.length === 1 && runs[0]?.start === 0
+    ? runs
+    : runs.filter((run, index) => run.start < Math.max(end, start + 1) && (runs[index + 1]?.start ?? Infinity) > start).map(run => ({ ...run, start: Math.max(0, run.start - start) }));
+
+  return { text: text.slice(start, end), runs: inside };
+}
+
+/**
+ * @description
+ * Part what a line says at the tokens the game draws a button for in the place of a glyph, and leave out the others, with the colors the tokens give.
  * A tilde that closes a token opens no other.
  *
  * @param text - What the line says, with its tokens
- * @param isOwn - Whether the line starts in the color of the TextDraw, and not in that of a token before it
- * @returns What stands before, between and after its buttons, all of it where it has none, and whether the line ends in the color of the TextDraw
+ * @param color - The color the line starts in where a token before it gave it that, or null for the color of the TextDraw
+ * @returns What stands before, between and after its buttons, all of it where it has none, and the color the line ends in
  */
-export function splitAtButtons(text: string, isOwn: boolean): readonly [parts: ReadonlyArray<IPieceWords>, isOwn: boolean] {
+export function splitAtButtons(text: string, color: TNullable<TColor>): readonly [parts: ReadonlyArray<IPieceWords>, color: TNullable<TColor>] {
   const parts: Array<IPieceWords> = [];
   let said = "";
-  let own = 0;
-  let isOwnStill = isOwn;
+  let now = color;
+  let runs = addRun([], 0, now);
   let last = 0;
 
-  const add = (end: number): void => {
-    said += text.slice(last, end);
-    own = isOwnStill ? said.length : own;
-  };
-
   for (const { 0: token, index } of text.matchAll(TOKEN)) {
-    const letter = token.charAt(1);
-    const key = letter.toLowerCase();
-
-    add(index);
+    said += text.slice(last, index);
     last = index + token.length;
 
-    if (TOKEN_BUTTONS[key] !== undefined) {
-      parts.push({ text: said, own });
+    if (TOKEN_BUTTONS[token.charAt(1).toLowerCase()] !== undefined) {
+      parts.push({ text: said, runs });
       said = "";
-      own = 0;
+      runs = addRun([], 0, now);
     }
-    else if (TOKEN_COLORS[key] !== undefined && (key !== SMALL_ONLY_TOKEN || key === letter)) {
-      isOwnStill = false;
+    else {
+      now = readColor(token, now);
+      runs = addRun(runs, said.length, now);
     }
   }
 
-  add(text.length);
-
-  return [[...parts, { text: said, own }], isOwnStill];
+  return [[...parts, { text: said + text.slice(last), runs }], now];
 }
 
 /**
@@ -109,6 +165,20 @@ export function createLineMeasure(family: string): TLineMeasure {
 
     return width;
   };
+}
+
+/**
+ * @description
+ * Put the stretches of a line together as one
+ *
+ * @param parts - The stretches
+ * @returns What they say, with their colors
+ */
+function joinWords(parts: ReadonlyArray<IPieceWords>): IPieceWords {
+  return parts.reduce<IPieceWords>((joined, { runs, text }) => ({
+    text: joined.text + text,
+    runs: runs.reduce((known, { color, start }) => addRun(known, joined.text.length + start, color), joined.runs),
+  }), { text: "", runs: [] });
 }
 
 /**
@@ -185,18 +255,19 @@ function placeCut(layout: ITextLayout, index: number, cut: ICutLine, parts: Read
   const { pens } = cut;
   const places = listPlaces(decodeText(layout.lines[index]?.bytes ?? []));
 
-  return parts.map(({ text, own }, part) => {
+  return parts.map((words, part) => {
+    const { text } = words;
     const { end = 0, letters = [], start = 0 } = places[part] ?? {};
     const seen = Array.from(text, (_, letter) => letter).filter(letter => text[letter] !== " " && (letters[letter] ?? -1) >= cut.start && (letters[letter] ?? -1) < cut.end);
     const isAfterButton = part > 0 && start > cut.start;
     const isBeforeButton = part < parts.length - 1 && end < cut.end;
     // Beside a button the spaces count, as they do on a line that is there whole.
     const skipped = isAfterButton ? 0 : seen[0] ?? 0;
-    const said = text.slice(skipped, isBeforeButton ? text.length : (seen.at(-1) ?? -1) + 1);
+    const said = sliceWords(words, skipped, isBeforeButton ? text.length : (seen.at(-1) ?? -1) + 1);
     const from = isAfterButton ? pens[start] ?? rect.x : rect.x;
     const to = isBeforeButton ? pens[end] ?? rect.x : rect.x + rect.width;
 
-    return seen.length === 0 ? null : { text: said, own: Math.min(Math.max(own - skipped, 0), said.length), skipped, rect: { ...rect, x: from, width: to - from }, width: measure(said) };
+    return seen.length === 0 ? null : { ...said, skipped, rect: { ...rect, x: from, width: to - from }, width: measure(said.text) };
   });
 }
 
@@ -222,16 +293,16 @@ export function placePieces(layout: ITextLayout, index: number, parts: ReadonlyA
   const buttons = parts.length === 1 ? [] : layout.prints.find(print => print.line === index && print.kind === EPrintKind.LINE)?.buttons.map(button => toRect(button.rectangle)) ?? [];
 
   // A line that has another number of buttons than its tokens say is one the game cut somewhere else.
-  const pieces = buttons.length === parts.length - 1 ? parts : [{ text: parts.map(part => part.text).join(""), own: parts.reduce((sum, part) => sum + part.own, 0) }];
+  const pieces = buttons.length === parts.length - 1 ? parts : [joinWords(parts)];
 
-  return pieces.map(({ text: piece, own }, place) => {
+  return pieces.map((words, place) => {
+    const { text } = words;
     const [before, after] = [buttons[place - 1], buttons[place]];
-    const text = place === 0 ? place === pieces.length - 1 ? piece.trim() : piece.trimStart() : place === pieces.length - 1 ? piece.trimEnd() : piece;
+    const skipped = place === 0 ? text.length - text.trimStart().length : 0;
+    const said = sliceWords(words, skipped, Math.max(skipped, place === pieces.length - 1 ? text.trimEnd().length : text.length));
     const start = before === undefined || pieces.length === 1 ? rect.x : before.x + before.width;
     const end = after === undefined || pieces.length === 1 ? rect.x + rect.width : after.x;
 
-    const skipped = place === 0 ? piece.length - piece.trimStart().length : 0;
-
-    return text.trim() === "" ? null : { rect: { ...rect, x: start, width: end - start }, text, own: Math.min(Math.max(own - skipped, 0), text.length), skipped, width: measure(text) };
+    return text.trim() === "" ? null : { ...said, rect: { ...rect, x: start, width: end - start }, skipped, width: measure(said.text) };
   });
 }

@@ -105,7 +105,7 @@ function countLetters(source: string): ILineLetters {
  */
 function outlineLine(source: string, line: ITracedLine, laid: ITextLayout, index: number, measure: (text: string) => number): TNullable<(place: number) => number> {
   const rect = line.isDrawn ? getTextExtent(laid).lines[index] ?? null : null;
-  const [parts] = splitAtButtons(decodeText(laid.lines[index]?.bytes ?? []), true);
+  const [parts] = splitAtButtons(decodeText(laid.lines[index]?.bytes ?? []), null);
   const letters = countLetters(source);
 
   if (rect === null || parts.length !== letters.parts.length || parts.some(({ text }, part) => text !== letters.parts[part])) {
