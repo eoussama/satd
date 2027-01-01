@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IFontData } from "@satd/fonts";
-import type { ICopy, INamedColor, TColor, TPieceKind } from "@satd/model";
+import type { ICopy, INamedColor, ITextDraw, TColor, TPieceKind } from "@satd/model";
 import type { IPrefab, THandChange } from "@satd/prefab";
 import type { ISize } from "@satd/viewport";
 
@@ -106,6 +106,31 @@ export interface IMeantCopy {
    * The parts of the prefab that are meant, by the ids they have there, or null when all of the copy is
    */
   readonly parts: TNullable<ReadonlySet<string>>;
+}
+
+/**
+ * @description
+ * What of a copy of a prefab says a text the copy can be given another for
+ */
+export interface ICopyText {
+
+  /**
+   * @description
+   * The copy
+   */
+  readonly meant: IMeantCopy;
+
+  /**
+   * @description
+   * The TextDraw that says it
+   */
+  readonly textdraw: ITextDraw;
+
+  /**
+   * @description
+   * The id of the setting of the prefab it takes
+   */
+  readonly setting: string;
 }
 
 /**

@@ -5,7 +5,7 @@ import type { IDraw } from "../../test/sheet.ts";
 import type { ITypingAim } from "../types/typing.type.ts";
 
 import { invariant } from "@eoussama/core";
-import { createTextDraw, EPieceKind, isTextFont } from "@satd/model";
+import { createTextDraw, EPieceKind, isTextFont, listGroupTextDraws } from "@satd/model";
 import { addSetting, isPiece, settleSettings, takeSetting } from "@satd/prefab";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -15,12 +15,14 @@ import SelectionProperties from "../../components/properties/selection-propertie
 import { TooltipProvider } from "../../components/ui/tooltip.tsx";
 import { useSelectedTextDraws } from "../../hooks/selected-textdraws.hook.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { nest } from "../../test/groups.ts";
 import { putPiece } from "../../test/pieces.ts";
 import { editCopies, knowPrefabs } from "../../test/prefabs.ts";
 import { editPrefabAlone, giveCopy, makeCard, onPiece, onTextDraw } from "../../test/settings.ts";
 import { createDraw } from "../../test/sheet.ts";
 import { addTextDraw } from "../document/document.helper.ts";
-import { toPieceAim, toTextAim } from "./aim.helper.ts";
+import { findCopyTextAt } from "../prefab/text.helper.ts";
+import { toCopyAim, toPieceAim, toTextAim } from "./aim.helper.ts";
 import { toFieldText } from "./break.helper.ts";
 import { beginTyping } from "./session.helper.ts";
 
@@ -257,6 +259,38 @@ describe("a text that is typed on the canvas, against one that is typed in the p
       invariant(textdraw, `There is no ${part}`);
       useDocumentStore.getState().select([textdraw.id]);
       compare(toTextAim(textdraw), draw, name, () => useDocumentStore.getState().select([], [copy]));
+    }
+  });
+
+  it("should be what a copy is given with all of it selected as one, where several texts take the setting and where what is ready-made in it does", () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const draw = createDraw(seed);
+      const card = makeCard();
+      const [labeled] = addSetting(card.document, [onPiece("button", "text")], "Label");
+      // The price is the same text as the name.
+      const shared = { ...card, document: settleSettings(labeled, takeSetting(labeled, [onTextDraw("price", "text")], "name")) };
+
+      knowPrefabs(shared);
+      editCopies(nest(), shared, 0, 120);
+
+      const { groups, textdraws } = read();
+      const copy = draw.pick(groups.filter(group => group.copy !== undefined)).id;
+
+      if (draw.below(2) === 0) {
+        giveCopy(copy, draw.pick(["name", "label"]), "Rifle");
+      }
+
+      const [part, name] = draw.pick([["title", "Name"], ["price", "Name"], ["button_label", "Label"]] as const);
+      const inside = new Set(listGroupTextDraws({ groups, textdraws }, [copy]));
+      const label = textdraws.find(({ id, part: other }) => other === part && inside.has(id));
+
+      useDocumentStore.getState().select([], [copy]);
+
+      const text = findCopyTextAt([label?.id ?? ""]);
+      const aim = text === null ? null : toCopyAim(read(), text, new Set());
+
+      invariant(aim, `There is no ${part}`);
+      compare(aim, draw, name);
     }
   });
 

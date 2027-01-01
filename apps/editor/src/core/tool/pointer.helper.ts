@@ -39,8 +39,11 @@ import { readGuideList } from "../guide/change.helper.ts";
 import { findGuide } from "../guide/guide.helper.ts";
 import { findRuler } from "../guide/place.helper.ts";
 import { findLabelAt } from "../piece/label.helper.ts";
+import { findCopyTextAt } from "../prefab/text.helper.ts";
 import { isSampleKey } from "../sample/tool.helper.ts";
 import { findHandleAt, HANDLE_CURSORS, toStageRect } from "../stage/handle.helper.ts";
+import { toCopyAim } from "../typing/aim.helper.ts";
+import { canTypeOn, typeOn } from "../typing/open.helper.ts";
 import { noteAltUsed } from "../utils/alt-key.ts";
 import { isMainHeld, isMainPress } from "../utils/press.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
@@ -826,11 +829,15 @@ export function attachPointer(container: HTMLElement): () => void {
     if (meant !== null) {
       const { state } = history.present;
       const label = meant.kind === EMemberKind.GROUP ? findLabelAt(state, meant.id, stack) : null;
-      const byHand = label?.own?.includes(EOwnField.TEXT) === true ? label : null;
 
       selectUnits([meant]);
 
-      const isText = meant.kind === EMemberKind.TEXTDRAW || byHand !== null || (label !== null && getPieceTextLabel() !== null);
+      const given = label === null && meant.kind === EMemberKind.GROUP ? findCopyTextAt(stack) : null;
+      const words = label ?? given?.textdraw;
+      const byHand = words?.own?.includes(EOwnField.TEXT) === true ? words : null;
+      const aim = given === null ? null : toCopyAim(state, given, useDocumentStore.getState().locked);
+      const canType = aim !== null && canTypeOn(aim.textdraw);
+      const isText = meant.kind === EMemberKind.TEXTDRAW || byHand !== null || canType || (label !== null && getPieceTextLabel() !== null);
       const inside = byHand !== null ? toTextDrawUnit(byHand.id) : isText ? meant : findInside(state, meant.id, stack) ?? meant;
       const next = toUnitText(inside);
 
@@ -838,7 +845,10 @@ export function attachPointer(container: HTMLElement): () => void {
       reach(next === toThings(stack, false)[0] ? null : next);
       picked = null;
 
-      if (isText) {
+      if (aim !== null && canType) {
+        typeOn(aim);
+      }
+      else if (isText) {
         runCommand(ECommand.EDIT_CONTENT);
       }
 
