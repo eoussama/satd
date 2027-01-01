@@ -281,6 +281,20 @@ export function unfollow(document: IDocument, groups: ReadonlyArray<string>): ID
 
 /**
  * @description
+ * Have what is ready-made in the copies of prefabs say that it is, for whoever writes what a document has: a copy does not, since it follows the prefab,
+ * and a script that moves a bar has to know how wide that is when it is full all the same. Nothing else of the document is another.
+ *
+ * @param document - The document
+ * @returns The document, which is the very one it was where no copy has anything ready-made in it
+ */
+export function revealPieces(document: IDocument): IDocument {
+  const copies = document.groups.filter(({ copy }) => findPrefab(copy)?.document.groups.some(({ piece }) => piece !== undefined) === true);
+
+  return copies.length === 0 ? document : unfollow(document, copies.map(({ id }) => id));
+}
+
+/**
+ * @description
  * Turn the copies that are meant into plain groups that follow nothing, as one step. Nothing that is drawn changes.
  */
 export function makeMeantUnique(): void {
