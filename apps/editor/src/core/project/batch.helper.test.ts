@@ -202,6 +202,41 @@ describe("several files at once", () => {
     expect(said()).toEqual([]);
   });
 
+  it("should not take the user back from the tab they went to while the others were still being opened", async () => {
+    await openFiles([project("Hud")]);
+
+    const leave = useTabsStore.subscribe(({ tabs }) => {
+      if (tabs.some(({ name }) => name === "Map")) {
+        leave();
+        void goToTab("Hud");
+      }
+    });
+
+    await openFiles([project("Radar"), project("Map")]);
+
+    expect(shown()).toBe("Hud");
+    expect(tabs()).toEqual(["Hud", "Radar", "Map"]);
+  });
+
+  it("should not stop a tab from being gone to that is still being read as the file is open", async () => {
+    await openFiles([project("Hud"), project("Menu")]);
+
+    let arrives: Promise<boolean> = Promise.resolve(false);
+
+    // The last the browser writes of it is what it is tied to.
+    fake.onWrite = () => {
+      if (shown() === "Map" && useProjectStore.getState().projects.some(({ name }) => name === "Map")) {
+        fake.onWrite = null;
+        arrives = goToTab("Menu");
+      }
+    };
+
+    await openFiles([project("Map")]);
+
+    expect(await arrives).toBe(true);
+    expect(shown()).toBe("Menu");
+  });
+
   it("should ask which goes on of a project that is not as its file has it, and leave the first on whatever is answered", async () => {
     await openFiles([project("Hud"), project("Menu")]);
 

@@ -5,6 +5,7 @@ import type { IFiledProject } from "../types/project.type.ts";
 
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { dropPicture, isPictureFile } from "../background/picture.helper.ts";
 import { PREFAB_FILE } from "../consts/file.const.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
@@ -99,7 +100,7 @@ async function readProjectOf(handed: IHandedFile): Promise<TNullable<IProjectOfF
 /**
  * @description
  * Open the projects of several files, each on a tab of its own in the order of the files, and leave the first on.
- * One there is something to ask about, or to say, is shown for it.
+ * One there is something to ask about, or to say, is shown for it. A user who goes to another tab meanwhile stays there.
  *
  * @param files - The files with their projects
  * @returns A promise that settles with whether the project of the first shows, which it does not when the user chose otherwise
@@ -108,14 +109,19 @@ async function openProjects(files: ReadonlyArray<IProjectOfFile>): Promise<boole
   const [first, ...rest] = files;
   const isShown = first !== undefined && await showFile(first.file, first.filed);
   const { id } = useProjectStore.getState();
+  let last = id;
 
   for (const { file, filed } of rest) {
     if (!await openBehind(file, filed)) {
       await showFile(file, filed);
+      last = useProjectStore.getState().id;
     }
   }
 
-  await goToTab(id);
+  // Going back is only for one that was shown here: whoever is on another tab by now, or on the way to one, chose that.
+  if (last !== id && last === useProjectStore.getState().id && useTabsStore.getState().going === null) {
+    await goToTab(id);
+  }
 
   if (rest.length > 0) {
     useAnnounceStore.getState().say(`${files.length} projects opened, each on a tab of its own`);
