@@ -311,6 +311,16 @@ describe("the parts of something ready-made", () => {
     expect(act(fewer, set({ steps: 10 })).textdraws.map(({ id }) => id)).not.toContain("gradient_9");
   });
 
+  it("should not be taken for taken out where the thing itself has none of them in the same step, as where a text is pasted over another", () => {
+    const round = make(EPieceKind.PANEL, { corner: 8 });
+    const sharp = act(round, () => make(EPieceKind.PANEL, { corner: 0 }));
+    const without = act(round, () => settleGroups({ ...set({ color: 5 })(round), textdraws: round.textdraws.filter(({ id }) => id !== "panel_top_left") }));
+
+    expect(readPiece(sharp).piece.without).toEqual([]);
+    expect(act(sharp, set({ corner: 8 })).textdraws).toHaveLength(round.textdraws.length);
+    expect(readPiece(without).piece.without).toEqual(["panel_top_left"]);
+  });
+
   it("should stay where they were put among one another, and where something was put among them", () => {
     const before = make(EPieceKind.BAR);
     const star = createTextDraw({ id: "star", name: "star", group: "bar" });

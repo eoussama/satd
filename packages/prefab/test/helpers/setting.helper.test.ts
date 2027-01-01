@@ -257,5 +257,7 @@ describe("the version of a prefab with settings", () => {
 
     expect(rounder.textdraws).toEqual(round.textdraws);
     expect(countVersion({ version: 1, shaped: 1, origin: { x: 0, y: 0 } }, round, rounder, 2)).toMatchObject({ version: 2, shaped: 2 });
+    // A corner the prefab does not show is missing on a copy that is round.
+    expect(countVersion({ version: 1, shaped: 1, origin: { x: 0, y: 0 } }, round, { ...round, groups: round.groups.map(group => group.piece === undefined ? group : { ...group, piece: { ...group.piece, without: ["button_top_left"] } }) }, 2)).toMatchObject({ version: 2, shaped: 2 });
   });
 });
