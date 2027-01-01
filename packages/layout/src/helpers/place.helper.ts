@@ -6,6 +6,7 @@ import { isDefined, isNil } from "@eoussama/core";
 import { CELL_WIDTH } from "@satd/fonts";
 
 import { isFontBufferEmptied, writeFontBuffer } from "./buffer.helper.ts";
+import { readCut } from "./pen.helper.ts";
 import { getCopyDirections, printLine, toOrigins } from "./print.helper.ts";
 import { createSpan, growSpan, toSpanRectangle } from "./rectangle.helper.ts";
 import { getPixelsPerUnit, isOnScreen } from "./screen.helper.ts";
@@ -251,6 +252,7 @@ export function getTextBounds(place: ITextPlace, box: TNullable<IBox>): TNullabl
  * Find what shows of a text: all of it, and each of its lines without the copies, with every glyph as wide as it is.
  * A glyph with no width, or with no height, shows nothing. It counts only where the text shows nothing else.
  * The glyphs are not kept: what is drawn in outline is framed and measured with every move of a drag, and has no use for them.
+ * Of a line that goes past an edge of the screen it tells where the rest of it would be. Nearly every line is whole, and nothing is worked out for that.
  *
  * @param place - Where the text stands
  * @param box - The box of the text, or null when it has none
@@ -262,16 +264,21 @@ export function getTextExtent(place: ITextPlace, box: TNullable<IBox>): ITextExt
   const shown = createSpan();
   const flat = createSpan();
   const prints: Array<TNullable<IRectangle>> = [];
+  const counts: Array<number> = [];
   let print = createSpan();
+  let count = 0;
 
   const add = (left: number, top: number, right: number, bottom: number): void => {
+    count++;
     growSpan(left !== right && top !== bottom ? shown : flat, left, top, right, bottom);
     growSpan(print, left, top, right, bottom);
   };
 
   const end = (): void => {
     prints.push(toSpanRectangle(print));
+    counts.push(count);
     print = createSpan();
+    count = 0;
   };
 
   if (isDefined(box)) {
@@ -299,6 +306,14 @@ export function getTextExtent(place: ITextPlace, box: TNullable<IBox>): ITextExt
 
   // The last print of a line is the line itself, after its copies.
   const size = getCopyDirections(state).length + 1;
+  const ends = isDefined(walks) ? readGlyphs(read, walks).ends : null;
 
-  return { bounds: toSpanRectangle(shown) ?? toSpanRectangle(flat), lines: prints.filter((_, index) => index % size === size - 1) };
+  const cuts = lines.map((line, index) => {
+    const own = (index + 1) * size - 1;
+    const isWhole = isDefined(ends) && counts[own] === (ends[own] ?? 0) - (ends[own - 1] ?? 0);
+
+    return isWhole || counts[own] === 0 ? null : readCut(state, line);
+  });
+
+  return { bounds: toSpanRectangle(shown) ?? toSpanRectangle(flat), lines: prints.filter((_, index) => index % size === size - 1), cuts };
 }
