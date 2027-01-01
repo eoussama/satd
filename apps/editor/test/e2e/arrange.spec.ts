@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { EFont } from "@satd/model";
 
-import { canvasToWindow, layer, property, putInMiddle, readSelection, readSteps, setTextDraws } from "./helpers/document.helper.ts";
+import { canvasText, canvasToWindow, layer, putInMiddle, readSelection, readSteps, setTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, openSettings, recordShortcut } from "./helpers/project.helper.ts";
 import { clickCanvas, readPlaces, readTextDraw } from "./helpers/tool.helper.ts";
 
@@ -128,7 +128,7 @@ test.describe("arranging", () => {
     await page.getByRole("menuitem", { name: /^Edit text/ }).click();
 
     await expect(page.getByRole("menu")).toBeHidden();
-    await expect(property(page, "Text")).toBeFocused();
+    await expect(canvasText(page)).toBeFocused();
   });
 
   test("adds a TextDraw where the canvas is right clicked, and in the middle of the view otherwise, never one on another", async ({ page }) => {

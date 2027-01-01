@@ -103,7 +103,7 @@ function readPixels(size: ISize, exact: TNullable<ISize>, ratio: number): ISize 
  *   unless it is there: without them there is nothing to paint it with. A browser without WebGL2 has no use for it, and the view store is told so.
  * - The client: what SA-MP shows over every TextDraw, such as the chat. It has no pixels while nothing of that shows.
  * - The overlay: the grid, the guides, the rulers, the frames of the TextDraws that are selected or pointed at with the handles of the one
- *   that can be resized, what a drag shows, and in the game view the outlines of the TextDraws the game view has no pixels for.
+ *   that can be resized, what a drag shows, the caret of a text that is typed, and in the game view the outlines of the TextDraws the game view has no pixels for.
  *
  * While the game view cannot paint, because the browser took its context away or the screen is larger than the graphics
  * card holds, the document shows in outline, and is painted the way the game does again as soon as that can be.
@@ -173,6 +173,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     const { camera, screen, options, webgl, background } = useViewStore.getState();
     const { history, hidden, locked, selectedGroups, selection } = useDocumentStore.getState();
     const { game: known, revision } = useGameStore.getState();
+    const { typed } = useTypingStore.getState();
 
     return {
       document: readShownDocument(),
@@ -188,9 +189,10 @@ export function createRenderer(container: HTMLElement): IRenderer {
       hovered: useHoverStore.getState().id,
       hoveredGroup: useHoverStore.getState().group,
       locked,
-      hasHandles: tool === null || isDrawTool(tool),
+      hasHandles: (tool === null || isDrawTool(tool)) && typed === null,
       distances,
       drag,
+      typing: typed,
       camera,
       screen,
       options,

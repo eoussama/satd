@@ -10,6 +10,7 @@ import { useLayersStore } from "../../state/layers.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { exposeStores } from "./hook.helper.ts";
 
@@ -40,5 +41,6 @@ describe("the hook of the end-to-end tests", () => {
     expect(await window.__SATD__?.changePalette("gone", () => null)).toBe(false);
     expect(window.__SATD__?.project).toBe(useProjectStore);
     expect(window.__SATD__?.dialog).toBe(useDialogStore);
+    expect(window.__SATD__?.typing).toBe(useTypingStore);
   });
 });

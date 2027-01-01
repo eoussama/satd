@@ -1,0 +1,317 @@
+import type { TNullable } from "@eoussama/core";
+import type { ITextDraw } from "@satd/model";
+import type { IPoint } from "@satd/viewport";
+
+import type { ITextPress, ITypingStay } from "../types/typing.type.ts";
+
+import { undo } from "@satd/history";
+import { isTextFont } from "@satd/model";
+import { worldToScreenRect } from "@satd/viewport";
+import { useAnnounceStore } from "../../state/announce.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
+import { useTypingStore } from "../../state/typing.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { awaitFocus } from "../command-menu/field.helper.ts";
+import { CARET_BLINK, KEYBOARD_HEIGHT } from "../consts/typing.const.ts";
+import { readScreenLayout } from "../layout/screen.helper.ts";
+import { isTouching } from "../move/snapping.helper.ts";
+import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { onceChanged } from "../utils/at-once.ts";
+import { findCanvas } from "../utils/focus.ts";
+import { getRulerInsets } from "../view/camera.helper.ts";
+import { forgetWidths, placeField, revealCaret } from "./caret.helper.ts";
+import { createTypingField } from "./field.helper.ts";
+import { holdsLineEnd, removeField } from "./open.helper.ts";
+import { createTextPress } from "./press.helper.ts";
+import { readShownDocument } from "./shown.helper.ts";
+
+
+
+/*
+ * One stay in a text that is typed right on the canvas: from the moment its field is there until the field loses the focus to something else in the page.
+ * There is no other end to it. What ends it with a key gives the focus to the canvas.
+ */
+
+/**
+ * @description
+ * What gives the focus back as it closes
+ */
+const DIALOG = "[role=dialog], [role=alertdialog]";
+
+/**
+ * @description
+ * The stay that goes on, or null while nothing is typed
+ */
+let current: TNullable<{ readonly press: ITextPress; readonly end: () => void }> = null;
+
+/**
+ * @description
+ * Find a TextDraw of the document
+ *
+ * @param id - Its id
+ * @returns The TextDraw, or null when the document has none of it
+ */
+function findTextDraw(id: string): TNullable<ITextDraw> {
+  return useDocumentStore.getState().history.present.state.textdraws.find(textdraw => textdraw.id === id) ?? null;
+}
+
+/**
+ * @description
+ * Check if any of a TextDraw is in view. The canvas stays where it is as such a one is gone into, whatever of it sticks out.
+ *
+ * @param id - The id of the TextDraw
+ * @returns True if some of it is, false otherwise
+ */
+function isInView(id: string): boolean {
+  const { camera, options, stage } = useViewStore.getState();
+  const insets = getRulerInsets(options);
+  const textdraw = readShownDocument().textdraws.find(other => other.id === id);
+
+  return textdraw !== undefined
+    && isTouching({ ...insets, width: stage.width - insets.x, height: stage.height - insets.y }, worldToScreenRect(camera, getTextDrawBounds(textdraw, readScreenLayout())));
+}
+
+/**
+ * @description
+ * Create what has the caret come and go. It stands still while the window has not the keyboard, and where the system asks for less motion.
+ *
+ * @returns Starts anew with a caret that shows, and stops
+ */
+function createBlink(): { readonly start: () => void; readonly stop: () => void } {
+  let timer: TNullable<ReturnType<typeof setInterval>> = null;
+
+  const stop = (): void => {
+    clearInterval(timer ?? undefined);
+    timer = null;
+  };
+
+  return {
+    stop,
+
+    start(): void {
+      stop();
+
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || useTypingStore.getState().typed?.isActive === false) {
+        return;
+      }
+
+      timer = setInterval(() => {
+        const { show, typed } = useTypingStore.getState();
+
+        if (typed !== null) {
+          show({ ...typed, isLit: !typed.isLit });
+        }
+      }, CARET_BLINK);
+    },
+  };
+}
+
+/**
+ * @description
+ * Create what keeps the panels as they are until a letter is on the screen, as they stay through a drag: all of them would be worked out first otherwise.
+ * They follow right after the frame the letter shows in.
+ *
+ * @returns Holds them until after the next frame, and lets them go on at once
+ */
+function createHold(): { readonly hold: () => void; readonly settle: () => void } {
+  let isHeld = false;
+
+  const settle = (): void => {
+    if (isHeld) {
+      isHeld = false;
+      useToolStore.getState().hold(null);
+    }
+  };
+
+  return {
+    settle,
+
+    hold(): void {
+      const { held, hold } = useToolStore.getState();
+
+      if (held === null) {
+        isHeld = true;
+        hold(useDocumentStore.getState());
+        requestAnimationFrame(() => setTimeout(settle));
+      }
+    },
+  };
+}
+
+/**
+ * @description
+ * Type a text right on the canvas, in a field that stands there already and has the focus. It goes on until the field loses the focus to something else in the page,
+ * and ends with a key, and as the TextDraw is gone, hidden or no text anymore, or its project is not the one on the screen.
+ * Everything typed is in the document at once, and all of a stay is one step there. Where the text is what it was in the end there is none.
+ *
+ * @param id - The id of the TextDraw
+ * @param element - The field
+ * @param stay - What tells this stay from all others. What was typed in the field until now is part of it.
+ */
+export function beginTyping(id: string, element: HTMLTextAreaElement, stay: ITypingStay): void {
+  const canvas = findCanvas();
+
+  current?.end();
+
+  if (canvas === null) {
+    return;
+  }
+
+  const project = useProjectStore.getState().id;
+  const blink = createBlink();
+  const panels = createHold();
+  const stops: Array<() => void> = [blink.stop];
+  let isOver = false;
+
+  /**
+   * @description
+   * Take the step of this stay back where the text came to what it was before it: nothing was typed in the end
+   */
+  const dropIdleStep = (): void => {
+    const { history, take } = useDocumentStore.getState();
+
+    if (history.mergeKey === stay.key && findTextDraw(id)?.text === stay.begun) {
+      take({ ...undo(history), future: [] });
+    }
+  };
+
+  const end = (): void => {
+    if (isOver) {
+      return;
+    }
+
+    isOver = true;
+    current = null;
+    stops.forEach(stop => stop());
+    useTypingStore.getState().show(null);
+    dropIdleStep();
+    panels.settle();
+    removeField(element);
+  };
+
+  /**
+   * @description
+   * End it, with the keys for the canvas from then on
+   */
+  const leave = (): void => {
+    canvas.focus({ preventScroll: true });
+    // A window that has not the keyboard tells no field that it was left.
+    end();
+    element.remove();
+  };
+
+  forgetWidths();
+
+  const field = createTypingField({
+    element,
+    id,
+    stay: stay.key,
+    onType: panels.hold,
+    onRead: blink.start,
+
+    onEnd(heir: TNullable<EventTarget>): void {
+      end();
+
+      // A dialog gives the focus back to what had it, which is gone by then.
+      if (heir instanceof Element && heir.closest(DIALOG) !== null) {
+        awaitFocus(canvas);
+      }
+    },
+
+    onLeave(): void {
+      const name = findTextDraw(id)?.name ?? "";
+
+      leave();
+      useAnnounceStore.getState().say(`Done typing. ${name} is selected.`);
+    },
+  });
+
+  const press = createTextPress(field, canvas);
+
+  /**
+   * @description
+   * Follow what else becomes of the text, and have the field stand at the caret wherever that is now
+   */
+  const follow = onceChanged((): void => {
+    const textdraw = findTextDraw(id);
+
+    if (isOver) {
+      return;
+    }
+
+    if (textdraw === null || useProjectStore.getState().id !== project || useDocumentStore.getState().hidden.has(id) || !isTextFont(textdraw.font) || holdsLineEnd(textdraw.text)) {
+      leave();
+    }
+    else if (textdraw.text !== field.readText()) {
+      field.take(textdraw.text);
+    }
+    else {
+      placeField(element);
+    }
+  });
+
+  /**
+   * @description
+   * Show the caret again as the keyboard of a tablet comes up, which it does after the field has the focus, and can cover it
+   */
+  const onResize = (): void => {
+    if (window.innerHeight - (window.visualViewport?.height ?? window.innerHeight) > KEYBOARD_HEIGHT) {
+      revealCaret();
+    }
+  };
+
+  window.visualViewport?.addEventListener("resize", onResize);
+
+  stops.push(
+    () => window.visualViewport?.removeEventListener("resize", onResize),
+    press.dispose,
+    field.dispose,
+    useDocumentStore.subscribe(({ hidden, history }, before) => (history.present !== before.history.present || hidden !== before.hidden) && follow()),
+    useProjectStore.subscribe(({ id: open }, before) => open !== before.id && follow()),
+    useGameStore.subscribe(({ data }, before) => data !== before.data && follow()),
+    useViewStore.subscribe(({ camera, screen, stage }, before) => (camera !== before.camera || screen !== before.screen || stage !== before.stage) && follow()),
+  );
+
+  current = { press, end };
+  field.refresh();
+  // It can be gone by now, as with an undo before what shows it was there.
+  follow();
+
+  if (current !== null && !isInView(id)) {
+    revealCaret();
+  }
+}
+
+/**
+ * @description
+ * Take a press of the main button on the canvas, if it is in the text that is typed there
+ *
+ * @param event - The pointer going down
+ * @param place - Where, in CSS pixels from the corner of the stage
+ * @returns True if it is taken, false where it is for something else
+ */
+export function pressText(event: PointerEvent, place: IPoint): boolean {
+  return current?.press.press(event, place) ?? false;
+}
+
+/**
+ * @description
+ * Check if a place of the stage is over the text that is typed there
+ *
+ * @param place - The place, in CSS pixels from the corner of the stage
+ * @returns True if it is, false where it is not, and while nothing is typed
+ */
+export function isOverText(place: IPoint): boolean {
+  return current?.press.isOver(place) ?? false;
+}
+
+/**
+ * @description
+ * Let go of a press that selects in the text, as when a second finger goes down to move the canvas
+ */
+export function releaseText(): void {
+  current?.press.release();
+}

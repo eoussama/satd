@@ -1,0 +1,278 @@
+import { createTextDraw } from "@satd/model";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useAnnounceStore } from "../../state/announce.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
+import { useTypingStore } from "../../state/typing.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { findLastFocus } from "../command-menu/field.helper.ts";
+import { CARET_BLINK } from "../consts/typing.const.ts";
+import { addTextDraw, removeTextDraws } from "../document/document.helper.ts";
+import { editTextDraws } from "../properties/edit.helper.ts";
+import { toFieldText } from "./break.helper.ts";
+import { beginTyping, isOverText, pressText, releaseText } from "./session.helper.ts";
+
+
+
+let canvas: HTMLElement;
+let stays = 0;
+
+/**
+ * @description
+ * Go into a text with all of it selected
+ *
+ * @param text - What it says
+ * @returns The field behind it
+ */
+function begin(text: string = "Item"): HTMLTextAreaElement {
+  useDocumentStore.getState().change("Add", document => addTextDraw(document, createTextDraw({ id: "a", name: "title", text, position: { x: 100, y: 50 } })), null, ["a"]);
+
+  return go();
+}
+
+/**
+ * @description
+ * Go into the text that is there
+ *
+ * @returns The field behind it
+ */
+function go(): HTMLTextAreaElement {
+  const field = canvas.appendChild(document.createElement("textarea"));
+
+  field.value = toFieldText(readText() ?? "");
+  field.focus();
+  field.select();
+  beginTyping("a", field, { key: `stay-${++stays}`, begun: readText() ?? "" });
+
+  return field;
+}
+
+/**
+ * @description
+ * Have the field hold something else, as if it were typed
+ *
+ * @param field - The field
+ * @param value - What it holds then
+ */
+function type(field: HTMLTextAreaElement, value: string): void {
+  field.value = value;
+  field.setSelectionRange(value.length, value.length);
+  field.dispatchEvent(new InputEvent("input", { inputType: "insertText", data: value, bubbles: true }));
+}
+
+/**
+ * @description
+ * Read what the document says by now
+ *
+ * @returns The text, or nothing once it is gone
+ */
+function readText(): string | undefined {
+  return useDocumentStore.getState().history.present.state.textdraws.find(({ id }) => id === "a")?.text;
+}
+
+describe("a stay in a text on the canvas", () => {
+  beforeEach(() => {
+    canvas = document.body.appendChild(document.createElement("main"));
+    canvas.dataset.slot = "canvas";
+    canvas.tabIndex = 0;
+    useViewStore.setState({ screen: { width: 640, height: 448 }, camera: { x: 0, y: 0, zoom: 1 }, stage: { x: 0, y: 0, width: 1000, height: 800 } });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    (document.activeElement as HTMLElement | null)?.blur();
+    canvas.remove();
+  });
+
+  it("should show what is typed for as long as the field has the focus, and take the field away after that", async () => {
+    const field = begin();
+
+    expect(useTypingStore.getState().typed).toMatchObject({ id: "a", text: "Item", start: 0, end: 4 });
+    expect(isOverText({ x: 105, y: 60 })).toBe(true);
+
+    field.blur();
+
+    expect(useTypingStore.getState().typed).toBeNull();
+    expect(isOverText({ x: 105, y: 60 })).toBe(false);
+    await vi.waitFor(() => expect(field.isConnected).toBe(false));
+    expect(pressText(new PointerEvent("pointerdown"), { x: 105, y: 60 })).toBe(false);
+    expect(() => releaseText()).not.toThrow();
+  });
+
+  it("should give the keys to the canvas as a key ends it, and say so, with the text still selected", () => {
+    const field = begin();
+
+    type(field, "Sword");
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+
+    expect(document.activeElement).toBe(canvas);
+    expect(readText()).toBe("Sword");
+    expect(useDocumentStore.getState().selection).toEqual(["a"]);
+    expect(useAnnounceStore.getState().said.at(-1)?.message).toBe("Done typing. title is selected.");
+  });
+
+  it("should be one step, and the next one another", () => {
+    const field = begin();
+    const steps = (): number => useDocumentStore.getState().history.past.length;
+    const before = steps();
+
+    type(field, "S");
+    type(field, "Sw");
+    field.blur();
+    expect(steps()).toBe(before + 1);
+
+    const next = go();
+
+    type(next, "x");
+    next.blur();
+    expect(steps()).toBe(before + 2);
+
+    useDocumentStore.getState().undo();
+    expect(readText()).toBe("Sw");
+    useDocumentStore.getState().undo();
+    expect(readText()).toBe("Item");
+  });
+
+  it("should be no step where nothing was typed, and where the text is what it was in the end", () => {
+    const field = begin();
+    const { history } = useDocumentStore.getState();
+
+    field.blur();
+    expect(useDocumentStore.getState().history).toBe(history);
+
+    const next = go();
+
+    type(next, "Items");
+    type(next, "Item");
+    next.blur();
+    expect(useDocumentStore.getState().history).toMatchObject({ past: history.past, present: history.present, future: [] });
+  });
+
+  it("should hold the panels until the letter is on the screen, and let them go on at once as it ends", async () => {
+    const field = begin();
+
+    type(field, "S");
+    expect(useToolStore.getState().held?.history.present.state.textdraws[0]?.text).toBe("Item");
+
+    await vi.waitFor(() => expect(useToolStore.getState().held).toBeNull());
+
+    type(field, "Sw");
+    field.blur();
+    expect(useToolStore.getState().held).toBeNull();
+  });
+
+  it("should have the caret come and go, and show with everything that is done", () => {
+    vi.useFakeTimers();
+
+    const field = begin();
+    const isLit = (): boolean | undefined => useTypingStore.getState().typed?.isLit;
+
+    expect(isLit()).toBe(true);
+    vi.advanceTimersByTime(CARET_BLINK);
+    expect(isLit()).toBe(false);
+
+    type(field, "S");
+    expect(isLit()).toBe(true);
+    vi.advanceTimersByTime(CARET_BLINK * 2);
+    expect(isLit()).toBe(true);
+
+    field.blur();
+    vi.advanceTimersByTime(CARET_BLINK * 3);
+    expect(useTypingStore.getState().typed).toBeNull();
+  });
+
+  it("should have it stand still where the system asks for less motion", () => {
+    vi.useFakeTimers();
+    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
+    begin();
+    vi.advanceTimersByTime(CARET_BLINK);
+
+    expect(useTypingStore.getState().typed?.isLit).toBe(true);
+    vi.restoreAllMocks();
+  });
+
+  it("should take in what something else makes of the text", () => {
+    const field = begin();
+
+    type(field, "Sword");
+    useDocumentStore.getState().change("Elsewhere", document => editTextDraws(document, ["a"], textdraw => ({ ...textdraw, text: "A~n~shield" })));
+
+    expect(field.value).toBe("A\nshield");
+    expect(useTypingStore.getState().typed?.text).toBe("A~n~shield");
+  });
+
+  it.each([
+    ["deleted", () => useDocumentStore.getState().change("Delete", document => removeTextDraws(document, ["a"]))],
+    ["hidden", () => useDocumentStore.getState().setHidden(["a"], true)],
+    ["no text anymore", () => useDocumentStore.getState().change("Font", document => editTextDraws(document, ["a"], textdraw => ({ ...textdraw, font: 4 })))],
+    ["in another project", () => useProjectStore.setState({ id: "other" })],
+  ])("should end as it is %s, with the keys for the canvas", (_, change) => {
+    const field = begin();
+
+    change();
+
+    expect(useTypingStore.getState().typed).toBeNull();
+    expect(field.isConnected).toBe(false);
+    expect(document.activeElement).toBe(canvas);
+  });
+
+  it("should leave the canvas as it is where some of the text is in view, and bring the caret in where none is", () => {
+    const field = begin();
+    const { camera } = useViewStore.getState();
+
+    expect(camera).toEqual({ x: 0, y: 0, zoom: 1 });
+    field.blur();
+    useViewStore.getState().panBy({ x: 3000, y: 0 });
+    go();
+
+    expect(useViewStore.getState().camera.x).toBeGreaterThan(-1000);
+  });
+
+  it("should have one text typed at a time", async () => {
+    const first = begin();
+    const second = go();
+
+    await vi.waitFor(() => expect(first.isConnected).toBe(false));
+    expect(second.isConnected).toBe(true);
+    expect(useTypingStore.getState().typed).not.toBeNull();
+  });
+
+  it("should end at once where the text is gone by then", () => {
+    const field = canvas.appendChild(document.createElement("textarea"));
+
+    field.focus();
+    beginTyping("a", field, { key: "stay", begun: "" });
+
+    expect(useTypingStore.getState().typed).toBeNull();
+    expect(document.activeElement).toBe(canvas);
+  });
+
+  it("should have a dialog that took the focus give it to the canvas as it closes", () => {
+    const dialog = document.body.appendChild(document.createElement("div"));
+    const button = dialog.appendChild(document.createElement("button"));
+    const field = begin();
+
+    dialog.setAttribute("role", "dialog");
+    field.dispatchEvent(new FocusEvent("blur", { relatedTarget: button }));
+    expect(useTypingStore.getState().typed).not.toBeNull();
+
+    button.focus();
+
+    // The test environment does not say what took the focus.
+    if (useTypingStore.getState().typed !== null) {
+      field.dispatchEvent(new FocusEvent("blur", { relatedTarget: button }));
+    }
+
+    dialog.remove();
+    expect(findLastFocus()).toBe(canvas);
+  });
+
+  it("should do nothing on a page with no canvas", () => {
+    canvas.dataset.slot = "other";
+    begin();
+
+    expect(useTypingStore.getState().typed).toBeNull();
+  });
+});

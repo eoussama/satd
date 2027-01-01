@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { ITextCode } from "@satd/layout";
+import type { IPoint } from "@satd/viewport";
 
 
 
@@ -209,4 +210,158 @@ export interface IDeletion {
    * Whether it is a code, which is only selected at first and goes with the next press
    */
   readonly isCode: boolean;
+}
+
+/**
+ * @description
+ * A code that is written out at the caret
+ */
+export interface IWrittenCode {
+
+  /**
+   * @description
+   * What it says
+   */
+  readonly text: string;
+
+  /**
+   * @description
+   * Whether the game has nothing for it: a tilde alone, or a character that is in none of its fonts
+   */
+  readonly isWrong: boolean;
+}
+
+/**
+ * @description
+ * The codes at the caret, which are written out there
+ */
+export interface IWritten {
+
+  /**
+   * @description
+   * Those before the caret, or before the one that is selected
+   */
+  readonly before: ReadonlyArray<IWrittenCode>;
+
+  /**
+   * @description
+   * The one that is selected, or null while there is a caret
+   */
+  readonly selected: TNullable<IWrittenCode>;
+
+  /**
+   * @description
+   * Those after it
+   */
+  readonly after: ReadonlyArray<IWrittenCode>;
+}
+
+/**
+ * @description
+ * One stay in a text, from the moment it is gone into until it is left
+ */
+export interface ITypingStay {
+
+  /**
+   * @description
+   * What tells its changes of the document from all others, for them to be one step
+   */
+  readonly key: string;
+
+  /**
+   * @description
+   * What the text said before it
+   */
+  readonly begun: string;
+}
+
+/**
+ * @description
+ * The field behind the text that is typed on the canvas, which has the keyboard and which nobody sees. Places are those of the text of the document.
+ */
+export interface ITypingField {
+
+  /**
+   * @description
+   * Have the stores know what it holds and where its caret is
+   */
+  readonly refresh: () => void;
+
+  /**
+   * @description
+   * Read the text it holds
+   *
+   * @returns The text, as the document would have it
+   */
+  readonly readText: () => string;
+
+  /**
+   * @description
+   * Take another text, which something else gave the TextDraw, and leave the caret as near to where it was as that has room for
+   *
+   * @param text - The text
+   */
+  readonly take: (text: string) => void;
+
+  /**
+   * @description
+   * Select a part of the text, or put the caret somewhere
+   *
+   * @param start - Where the part starts
+   * @param end - Where it ends, which is where it starts for a caret
+   * @param isBackward - Whether the caret is at its start, which it is not unless given
+   */
+  readonly select: (start: number, end: number, isBackward?: boolean) => void;
+
+  /**
+   * @description
+   * Have it lie under the pointer for a moment, so that the menu the browser opens for a right click there is that of a field
+   *
+   * @param place - Where the pointer is, in CSS pixels from the corner of the stage
+   */
+  readonly lend: (place: IPoint) => void;
+
+  /**
+   * @description
+   * Hear of nothing anymore
+   */
+  readonly dispose: () => void;
+}
+
+/**
+ * @description
+ * What a pointer does in the text that is typed on the canvas
+ */
+export interface ITextPress {
+
+  /**
+   * @description
+   * Take a press of the main button, if it is in the text
+   *
+   * @param event - The pointer going down
+   * @param place - Where, in CSS pixels from the corner of the stage
+   * @returns True if it is taken, false where it is for something else
+   */
+  readonly press: (event: PointerEvent, place: IPoint) => boolean;
+
+  /**
+   * @description
+   * Check if a place of the stage is over the text, or right beside it
+   *
+   * @param place - The place, in CSS pixels from the corner of the stage
+   * @returns True if it is, false otherwise
+   */
+  readonly isOver: (place: IPoint) => boolean;
+
+  /**
+   * @description
+   * Let go of a press that selects, as when a second finger goes down
+   */
+  readonly release: () => void;
+
+  /**
+   * @description
+   * Hear of nothing anymore
+   */
+  readonly dispose: () => void;
 }

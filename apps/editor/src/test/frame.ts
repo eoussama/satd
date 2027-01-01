@@ -35,6 +35,7 @@ export function frame(change: Partial<IFrame> = {}): IFrame {
     hasHandles: true,
     distances: null,
     drag: null,
+    typing: null,
     camera: { x: -50, y: -30, zoom: 2 },
     screen: { width: 640, height: 448 },
     pixels: { width: 1000, height: 700 },
