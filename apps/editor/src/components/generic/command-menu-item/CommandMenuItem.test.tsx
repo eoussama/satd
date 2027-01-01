@@ -64,6 +64,17 @@ describe("the command menu item", () => {
     expect(screen.getByRole("menuitem").textContent).toBe("Make global");
   });
 
+  it("should be red where its command takes something away, and not unless it is told", () => {
+    render(
+      <Menu>
+        <CommandMenuItem command={ECommand.DELETE} isDestructive><Undo2 /></CommandMenuItem>
+        <CommandMenuItem command={ECommand.SELECT_ALL}><Undo2 /></CommandMenuItem>
+      </Menu>,
+    );
+
+    expect(screen.getAllByRole("menuitem").map(item => item.dataset.variant)).toEqual(["destructive", "default"]);
+  });
+
   it("should be disabled while its command is not available, and enabled as soon as it is", () => {
     render(<Menu><CommandMenuItem command={ECommand.UNDO}><Undo2 /></CommandMenuItem></Menu>);
 
