@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { ITypingState } from "../core/types/state/typing-state.type.ts";
+import type { ITypingHint, ITypingState } from "../core/types/state/typing-state.type.ts";
 import type { ITyped } from "../core/types/typing.type.ts";
 
 import { create } from "zustand";
@@ -29,6 +29,26 @@ export const useTypingStore = create<ITypingState>((set, get) => ({
   show(typed: TNullable<ITyped>): void {
     if (typed !== get().typed) {
       set({ typed });
+    }
+  },
+
+  /**
+   * @description
+   * What the status bar says of it, or null while nothing is typed
+   */
+  hint: null,
+
+  /**
+   * @description
+   * Take what the status bar says
+   *
+   * @param hint - What it says, or null for nothing
+   */
+  tell(hint: TNullable<ITypingHint>): void {
+    const { hint: said } = get();
+
+    if (hint?.first !== said?.first || hint?.more !== said?.more) {
+      set({ hint });
     }
   },
 }));
