@@ -280,7 +280,12 @@ export function settleHeld(before: IDocument, after: IDocument, settling: ISettl
 
     return prefab?.document.settings === undefined ? null : giveValues(prefab.document, copy, { nameWithin });
   };
-  const tracked = claimed.groups.some(isCopy) ? dropCopies(trackCopies(before, claimed, { ...isPart === undefined ? null : { isPart }, toDocument }), copy => !isStanding(copy)) : claimed;
+  const toPlaced = (copy: ICopy, id: string): TNullable<IDocument> => {
+    const prefab = toPrefab(copy, id);
+
+    return prefab === null ? null : placePrefab(prefab, copy, toFollowing(claimed));
+  };
+  const tracked = claimed.groups.some(isCopy) ? dropCopies(trackCopies(before, claimed, { ...isPart === undefined ? null : { isPart }, toDocument, toPlaced }), copy => !isStanding(copy)) : claimed;
 
   return layHeld(before, tracked, settling);
 }
