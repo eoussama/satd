@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { colorWordsCommand } from "../../../core/commands/color-words.command.ts";
 import { TYPING_PART } from "../../../core/consts/part.const.ts";
 import { addTextDraw } from "../../../core/document/document.helper.ts";
+import { toTextAim } from "../../../core/typing/aim.helper.ts";
 import { beginTyping } from "../../../core/typing/session.helper.ts";
 import { useAnnounceStore } from "../../../state/announce.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
@@ -35,12 +36,14 @@ async function begin(text: string, start: number, end: number, color: number = 0
 
   render(<TooltipProvider><CanvasDots /></TooltipProvider>);
 
+  const textdraw = createTextDraw({ id: "a", name: "title", text, color, position: { x: 100, y: 150 }, textSize: { x: 1280, y: 1280 } });
+
   act(() => {
-    useDocumentStore.getState().change("Add", document => addTextDraw(document, createTextDraw({ id: "a", name: "title", text, color, position: { x: 100, y: 150 }, textSize: { x: 1280, y: 1280 } })), null, ["a"]);
+    useDocumentStore.getState().change("Add", document => addTextDraw(document, textdraw), null, ["a"]);
     field.value = text;
     field.focus();
     field.setSelectionRange(start, end);
-    beginTyping("a", field, `dots-${++stays}`);
+    beginTyping(toTextAim(textdraw), field, `dots-${++stays}`);
   });
 
   await screen.findByRole("toolbar");
