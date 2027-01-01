@@ -72,6 +72,27 @@ describe("a link to the web", () => {
     expect(onAuxClick).toHaveBeenCalledTimes(1);
   });
 
+  it("should tell as it opens, whichever button of the mouse opens it, and not where it opens nothing", () => {
+    const onFollow = vi.fn();
+
+    render(<WebLink href="https://github.com/eoussama" onFollow={onFollow}>Author</WebLink>);
+
+    const link = screen.getByRole("link", { name: "Author" });
+
+    // The link itself is kept from opening: a test asks nothing of the web.
+    window.addEventListener("click", event => event.preventDefault(), { once: true });
+    fireEvent.click(link);
+    fireEvent(link, new MouseEvent("auxclick", { button: 1, bubbles: true, cancelable: true }));
+    fireEvent(link, new MouseEvent("auxclick", { button: 2, bubbles: true, cancelable: true }));
+
+    expect(onFollow).toHaveBeenCalledTimes(2);
+
+    vi.stubGlobal("navigator", { onLine: false });
+    fireEvent.click(link);
+
+    expect(onFollow).toHaveBeenCalledTimes(2);
+  });
+
   it("should open nothing with no network, and say why", () => {
     vi.stubGlobal("navigator", { onLine: false });
 

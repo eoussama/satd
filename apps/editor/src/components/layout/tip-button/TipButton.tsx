@@ -1,8 +1,7 @@
 import type { JSX } from "react";
 
 import { Coffee } from "lucide-react";
-import { TIP_URL } from "../../../core/consts/about.const.ts";
-import WebLink from "../../generic/web-link/WebLink.tsx";
+import TipLink from "../../generic/tip-link/TipLink.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 
@@ -19,8 +18,7 @@ function TipButton(): JSX.Element {
     <Tooltip>
       <TooltipTrigger
         render={(
-          <WebLink
-            href={TIP_URL}
+          <TipLink
             className="inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 text-sm font-medium whitespace-nowrap transition-colors select-none hover:bg-muted active:bg-accent focus-frame max-[90rem]:w-7 max-[90rem]:px-0 max-sm:hidden"
           />
         )}

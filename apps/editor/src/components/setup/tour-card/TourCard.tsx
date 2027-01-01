@@ -3,7 +3,6 @@ import type { JSX } from "react";
 
 import { Coffee } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
-import { TIP_URL } from "../../../core/consts/about.const.ts";
 import { TOUR_KEYS, TOUR_STEPS } from "../../../core/consts/tour.const.ts";
 import { isCovered } from "../../../core/dialog/dialog.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -12,7 +11,7 @@ import { pressOnce } from "../../../core/setup/press.helper.ts";
 import { useCommand } from "../../../hooks/command.hook.ts";
 import { useTourPlace } from "../../../hooks/tour-place.hook.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
-import WebLink from "../../generic/web-link/WebLink.tsx";
+import TipLink from "../../generic/tip-link/TipLink.tsx";
 import { Button } from "../../ui/button.tsx";
 import { Kbd } from "../../ui/kbd.tsx";
 import { Popover, PopoverContent } from "../../ui/popover.tsx";
@@ -127,10 +126,10 @@ function TourCard(): TNullable<JSX.Element> {
             <div className="flex flex-wrap items-center justify-between gap-x-2 border-t pt-2 text-xs">
               <p className="text-muted-foreground">SATD is free and open source.</p>
 
-              <WebLink href={TIP_URL} className="-mx-1.5 inline-flex h-6 items-center gap-1 rounded-md px-1.5 font-medium whitespace-nowrap transition-colors hover:bg-muted active:bg-accent focus-frame">
+              <TipLink className="-mx-1.5 inline-flex h-6 items-center gap-1 rounded-md px-1.5 font-medium whitespace-nowrap transition-colors hover:bg-muted active:bg-accent focus-frame">
                 <Coffee className="size-3.5 shrink-0" />
                 Leave a tip
-              </WebLink>
+              </TipLink>
             </div>
           )}
 
