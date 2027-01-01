@@ -8,7 +8,7 @@ import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
 import { explainKept, isEarly, isLate, putBackOn } from "../../../core/prefab/copies.helper.ts";
 import { describeChanges } from "../../../core/prefab/describe.helper.ts";
-import { hasGiven } from "../../../core/prefab/given.helper.ts";
+import { hasGiven, takesGiven } from "../../../core/prefab/given.helper.ts";
 import { useMeantCopies } from "../../../hooks/meant-copies.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import CommandTextButton from "../../generic/command-text-button/CommandTextButton.tsx";
@@ -92,7 +92,7 @@ function PrefabSection(): TNullable<JSX.Element> {
               <div className="flex"><CommandTextButton command={ECommand.PUT_BACK} hint="Have all of it be as the prefab has it again" /></div>
             </>
           )
-        : <p className="text-xs text-muted-foreground">{!isWhole || hasLate || hasEarly ? "Nothing was changed on it." : isGrown ? "It is as the original, with something put into it." : "It is as the original, in its own place."}</p>}
+        : <p className="text-xs text-pretty text-muted-foreground">{takesGiven(first) ? "It has what the copy was given. Nothing else was changed on it." : !isWhole || hasLate || hasEarly ? "Nothing was changed on it." : isGrown ? "It is as the original, with something put into it." : "It is as the original, in its own place."}</p>}
     </section>
   );
 }

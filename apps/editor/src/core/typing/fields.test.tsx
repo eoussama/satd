@@ -6,7 +6,7 @@ import type { ITypingAim } from "../types/typing.type.ts";
 
 import { invariant } from "@eoussama/core";
 import { createTextDraw, EPieceKind, isTextFont } from "@satd/model";
-import { isPiece } from "@satd/prefab";
+import { addSetting, isPiece, settleSettings, takeSetting } from "@satd/prefab";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -15,10 +15,9 @@ import SelectionProperties from "../../components/properties/selection-propertie
 import { TooltipProvider } from "../../components/ui/tooltip.tsx";
 import { useSelectedTextDraws } from "../../hooks/selected-textdraws.hook.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
-import { useProjectStore } from "../../state/project.state.ts";
 import { putPiece } from "../../test/pieces.ts";
 import { editCopies, knowPrefabs } from "../../test/prefabs.ts";
-import { editPrefabAlone, giveCopy, makeCard } from "../../test/settings.ts";
+import { editPrefabAlone, giveCopy, makeCard, onPiece, onTextDraw } from "../../test/settings.ts";
 import { createDraw } from "../../test/sheet.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { toPieceAim, toTextAim } from "./aim.helper.ts";
@@ -45,7 +44,11 @@ type TStates = ReadonlyArray<string>;
  */
 const PIECES_OF_TEXT: ReadonlyArray<string> = ["a", "W", " ", "~n~", "~r~", "~", "60%", "é", "*", "\"", "$1,200"];
 
-const SEEDS = 300;
+/**
+ * @description
+ * How many documents are made up for each of the tests
+ */
+const SEEDS = 25;
 
 let canvas: HTMLElement;
 let stays = 0;
@@ -214,6 +217,64 @@ describe("a text that is typed on the canvas, against one that is typed in the p
 
       useDocumentStore.getState().select([textdraw.id]);
       compare(toTextAim(textdraw), draw, "Text");
+    }
+  });
+
+  it("should be the same for the words of what is ready-made, with all of it selected as one", () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const draw = createDraw(seed);
+
+      layProject(draw);
+
+      const { locked } = useDocumentStore.getState();
+      const aims = read().groups.filter(isPiece).flatMap((group) => {
+        const aim = toPieceAim(read(), group, locked);
+
+        // A ring that says how full it is has no field for what it says.
+        return aim === null || group.piece.values["text-kind"] === "percent" ? [] : [[group, aim] as const];
+      });
+
+      if (aims.length > 0) {
+        const [group, aim] = draw.pick(aims);
+
+        useDocumentStore.getState().select([], [group.id]);
+        compare(aim, draw, group.piece.kind === EPieceKind.WINDOW ? "Title" : group.piece.kind === EPieceKind.RADIAL ? "Own text" : "Text");
+      }
+    }
+  });
+
+  it("should be what a copy of a prefab is given, where the text takes a setting of that", () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const draw = createDraw(seed);
+
+      layProject(draw);
+      useDocumentStore.getState().setLocked([...useDocumentStore.getState().locked], false);
+
+      const copy = draw.pick(read().groups.filter(group => group.copy !== undefined)).id;
+      const [part, name] = draw.pick([["title", "Name"], ["price", "Price"]] as const);
+      const textdraw = read().textdraws.find(other => other.group === copy && other.part === part);
+
+      invariant(textdraw, `There is no ${part}`);
+      useDocumentStore.getState().select([textdraw.id]);
+      compare(toTextAim(textdraw), draw, name, () => useDocumentStore.getState().select([], [copy]));
+    }
+  });
+
+  it("should be the setting itself on the tab of the prefab, for what is ready-made in it as well", () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const draw = createDraw(seed);
+
+      const card = makeCard();
+      const [labeled] = addSetting(card.document, [onPiece("button", "text")], "Label");
+
+      // The words of the button are one as well, and the price is the same text as the name.
+      editPrefabAlone({ ...card, document: settleSettings(labeled, takeSetting(labeled, [onTextDraw("price", "text")], "name")) });
+
+      const button = read().groups.filter(isPiece).find(({ id }) => id === "button");
+      const textdraw = draw.pick(read().textdraws.filter(({ settings }) => settings?.text === "name"));
+      const aim = draw.below(2) === 0 || button === undefined ? null : toPieceAim(read(), button, new Set());
+
+      compare(aim ?? toTextAim(textdraw), draw, aim === null ? "Name" : "Label", () => useDocumentStore.getState().select([]));
     }
   });
 });

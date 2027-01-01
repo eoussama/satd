@@ -4,10 +4,11 @@ import type { ICopy, IDocument, ISetting, ISettingValue } from "@satd/model";
 import type { IMeantCopy } from "../types/prefab.type.ts";
 import type { ISettingTarget } from "../types/setting-target.type.ts";
 
-import { getGiven, getNamedColor, isSameNamed, keepNamedColor, listGroupTextDraws, listTakers, withGiven } from "@satd/model";
+import { ESettingField, getGiven, getNamedColor, isSameNamed, keepNamedColor, listGroupTextDraws, listTakers, withGiven } from "@satd/model";
 import { ECopyChange } from "@satd/prefab";
 import { getShared } from "../properties/mixed.helper.ts";
 import { explainKept, putBackOn } from "./copies.helper.ts";
+import { listPlaces } from "./setting.helper.ts";
 import { getSettingNumber } from "./target.helper.ts";
 
 
@@ -124,4 +125,19 @@ export function takeBackGiven(copies: ReadonlyArray<IMeantCopy>, setting: string
  */
 export function hasGiven(copies: ReadonlyArray<IMeantCopy>): boolean {
   return copies.some(({ copy, parts, prefab }) => parts === null && prefab.document.settings?.some(({ id }) => getGiven(copy, id) !== null) === true);
+}
+
+/**
+ * @description
+ * Check if some parts of a copy, and not all of it, have something from what the copy was given for the settings of its prefab. That is no change on them, and is put back on the copy.
+ *
+ * @param meant - The copy, with the parts that are meant
+ * @returns True if they have, false otherwise, as where all of the copy is meant
+ */
+export function takesGiven(meant: IMeantCopy): boolean {
+  const { copy, parts, prefab: { document } } = meant;
+  const places = document.textdraws.filter(({ id }) => parts?.has(id) === true).flatMap(textdraw => Object.values(ESettingField).flatMap(field => listPlaces(document, [textdraw], field)));
+  const taken = listTakers(document).filter(({ field, id, kind }) => places.some(place => place.field === field && place.id === id && place.kind === kind));
+
+  return taken.some(({ setting }) => getGiven(copy, setting) !== null);
 }
