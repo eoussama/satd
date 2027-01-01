@@ -278,7 +278,7 @@ function isOnGrouped(stack: ReadonlyArray<string>): boolean {
 
 /**
  * @description
- * Find the handle a place of the stage is on, of the ones around what is selected
+ * Find the handle a place of the stage is on, of the ones around what is selected, which has none while a text is typed there
  *
  * @param place - The place, in CSS pixels from the corner of the stage
  * @param reach - How far from its middle a handle is grabbed, in CSS pixels
@@ -286,7 +286,7 @@ function isOnGrouped(stack: ReadonlyArray<string>): boolean {
  */
 function findHandle(place: IPoint, reach: number): TNullable<THandle> {
   const { camera, options } = useViewStore.getState();
-  const handled = isUnderRuler(place, options) ? null : readHandled();
+  const handled = isUnderRuler(place, options) || isTyping() ? null : readHandled();
 
   return handled === null ? null : findHandleAt(toStageRect(handled.rect, readViewMode(), camera), handled.handles, place, reach);
 }
@@ -558,6 +558,8 @@ export function attachPointer(container: HTMLElement): () => void {
     }
 
     const { guide, ruler } = findOver(place, isTouch, event.shiftKey || event.ctrlKey || event.metaKey);
+    // The handles show again once the typing has ended, which is with this very press. It was for what shows there now.
+    const hasHandles = !isTyping();
 
     // The corner where the rulers meet is there for nothing.
     if (ruler === null && isUnderRuler(place, useViewStore.getState().options)) {
@@ -579,7 +581,7 @@ export function attachPointer(container: HTMLElement): () => void {
     const tool = ruler === null ? useToolStore.getState().tool : null;
     const draws = isDrawTool(tool) ? tool : null;
     const stageTool = isDrawTool(tool) ? null : tool;
-    const handle = tool === null && ruler === null ? findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) : null;
+    const handle = tool === null && ruler === null && hasHandles ? findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) : null;
     const isPick = tool === null && handle === null && ruler === null && guide === null;
     const { select: selectGuide, selected: previousGuide } = useGuideStore.getState();
     const stack = isPick ? findStack(place) : [];

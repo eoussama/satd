@@ -791,6 +791,33 @@ test.describe("the ways out of a text on the canvas", () => {
     expect(await page.evaluate("document.activeElement === document.body")).toBe(false);
   });
 
+  test("are a press right beside the text as well, where no handle shows meanwhile, and so resizes nothing", async ({ page }) => {
+    await layer(page, "Title").click();
+
+    const { x, y } = await canvasToWindow(page, { x: 110, y: 125 });
+    let beside = 0;
+
+    // From the letters to the right: the last place the handle at that side is still grabbed from.
+    for (let at = x; at < x + 400 && (beside === 0 || beside === at - 2); at += 2) {
+      await page.mouse.move(at, y);
+      beside = (await readStageCursor(page)).endsWith("-resize") ? at : beside;
+    }
+
+    expect(beside).toBeGreaterThan(x);
+    await goIn(page);
+
+    const before = (await readTextDraws(page))[0];
+
+    await page.mouse.move(beside, y);
+    expect(await readStageCursor(page)).not.toContain("resize");
+    await page.mouse.down();
+    await page.mouse.move(beside + 40, y, { steps: 4 });
+    await page.mouse.up();
+    await expect(canvasText(page)).toHaveCount(0);
+    expect((await readTextDraws(page))[0]).toEqual(before);
+    expect(await readSelection(page)).toEqual([]);
+  });
+
   test("are the command menu and a dialog, after which the canvas has the keys, and another tab, where nothing of it is typed", async ({ page }) => {
     await goIn(page);
     await page.keyboard.type("One");
