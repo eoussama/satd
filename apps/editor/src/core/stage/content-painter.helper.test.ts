@@ -8,6 +8,7 @@ import { createDocument, createTextDraw, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { getRecording } from "../../test/context.ts";
+import { sides } from "../../test/frame.ts";
 import { layOut } from "../../test/layout.ts";
 import { TEST_THEME } from "../../test/theme.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
@@ -165,20 +166,20 @@ describe("the content painter", () => {
     it("should draw every TextDraw in outline, over the game's screen", () => {
       const calls = paint(frame([sprite]));
       const screenAt = calls.findIndex(call => call.state.fillStyle === "screen");
-      const outlineAt = calls.findIndex(call => call.method === "fillRect" && call.state.fillStyle === "outline");
+      const outlineAt = calls.findIndex(call => call.method === "strokeRect" && call.state.strokeStyle === "outline");
 
       expect(outlineAt).toBeGreaterThan(screenAt);
       expect(texts(calls).map(call => call.args[0])).toContain("Logo");
     });
 
     it("should draw nothing over the screen for a document with no TextDraw", () => {
-      expect(fills(paint(frame()), "outline")).toEqual([]);
+      expect(sides(paint(frame()), "outline")).toEqual([]);
     });
 
     it("should leave the TextDraws to the game view when it is the one shown, and paint the stage alone", () => {
       const calls = paint(frame([sprite], { mode: EViewMode.GAME }));
 
-      expect(fills(calls, "outline")).toEqual([]);
+      expect(sides(calls, "outline")).toEqual([]);
       expect(fills(calls, "screen")).toEqual([[20, 30, 960, 540]]);
       expect(texts(calls).map(call => call.args[0])).toEqual(["1920 × 1080 · 16:9"]);
     });

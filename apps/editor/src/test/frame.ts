@@ -62,3 +62,26 @@ export function frame(change: Partial<IFrame> = {}): IFrame {
 export function fills(calls: ReadonlyArray<IContextCall>, fillStyle: string): Array<IContextCall> {
   return calls.filter(call => call.method === "fillRect" && call.state.fillStyle === fillStyle);
 }
+
+/**
+ * @description
+ * Pick the lines along the sides of the rectangles a painting drew in one color, each of them in one go
+ *
+ * @param calls - The calls of the painting
+ * @param color - The color
+ * @returns The lines, each as x, y, width and height: the top, the bottom, the left and the right one of each rectangle, and one for a rectangle that is a line itself
+ */
+export function sides(calls: ReadonlyArray<IContextCall>, color: string): Array<ReadonlyArray<number>> {
+  return calls.flatMap(({ args, method, state }) => {
+    const [x = 0, y = 0, width = 0, height = 0] = args.map(Number);
+
+    if (method !== "strokeRect" || state.strokeStyle !== color || state.lineJoin !== "miter") {
+      return method === "fillRect" && state.fillStyle === color ? [[x, y, width, height]] : [];
+    }
+
+    const line = Number(state.lineWidth);
+    const [left, top] = [x - line / 2, y - line / 2];
+
+    return [[left, top, width + line, line], [left, top + height, width + line, line], [left, top, line, height + line], [left + width, top, line, height + line]];
+  });
+}

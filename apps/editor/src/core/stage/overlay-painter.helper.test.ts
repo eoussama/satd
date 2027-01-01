@@ -5,7 +5,7 @@ import { createDocument, createTextDraw, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { createRecordingContext } from "../../test/context.ts";
-import { fills, frame } from "../../test/frame.ts";
+import { fills, frame, sides } from "../../test/frame.ts";
 import { TEST_THEME } from "../../test/theme.ts";
 import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA } from "../consts/stage.const.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
@@ -229,8 +229,8 @@ describe("the overlay painter", () => {
     it("should be drawn in outline, where it is, and nothing else of the document", () => {
       const calls = paint(frame({ document, mode: EViewMode.GAME }), new Set(["a"]));
 
-      expect(fills(calls, "text").map(call => call.args)[0]).toEqual([120, 100, 200, 1]);
-      expect(fills(calls, "text")).toHaveLength(4);
+      expect(sides(calls, "text")[0]).toEqual([120, 100, 200, 1]);
+      expect(sides(calls, "text")).toHaveLength(4);
       expect(calls.filter(call => call.method === "fillText").map(call => call.args[0])).toEqual(["Model 0", "A"]);
     });
 
@@ -238,13 +238,13 @@ describe("the overlay painter", () => {
       const between = createDocument({ name: "Untitled", textdraws: [createTextDraw({ id: "a", name: "A", font: EFont.PREVIEW, position: { x: 10.25, y: 20.25 }, textSize: { x: 100, y: 50 } })] });
       const calls = paint(frame({ document: between, mode: EViewMode.GAME, selection: ["a"] }), new Set(["a"]));
 
-      expect(fills(calls, "text").map(call => call.args)).toEqual(fills(calls, "select").slice(0, 4).map(call => call.args));
-      expect(fills(calls, "text")[0]?.args).toEqual([122, 102, 200, 1]);
+      expect(sides(calls, "text")).toEqual(fills(calls, "select").slice(0, 4).map(call => call.args));
+      expect(sides(calls, "text")[0]).toEqual([122, 102, 200, 1]);
     });
 
     it("should be nothing when the game view painted everything, or is not the view that shows", () => {
-      expect(fills(paint(frame({ document, mode: EViewMode.GAME }), new Set()), "text")).toEqual([]);
-      expect(fills(paint(frame({ document })), "text")).toEqual([]);
+      expect(sides(paint(frame({ document, mode: EViewMode.GAME }), new Set()), "text")).toEqual([]);
+      expect(sides(paint(frame({ document })), "text")).toEqual([]);
     });
 
     it("should lie under the frames of what is selected, and under the rulers", () => {
