@@ -150,6 +150,29 @@ describe("a card of the tour", () => {
     expect(read()[1]).toBe("Type what you want to do or what you are looking for.");
   });
 
+  it("should have a link to leave a tip in the last step alone, before its buttons and without the focus, which leaves the card where it is", async () => {
+    useDialogStore.getState().goTour(3);
+    render(<Page />);
+
+    expect(screen.queryByRole("link")).toBeNull();
+
+    act(() => useDialogStore.getState().goTour(4));
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Done"));
+
+    const card = screen.getByRole("dialog");
+    const link = screen.getByRole<HTMLAnchorElement>("link", { name: "Leave a tip" });
+
+    expect(card.textContent).toContain("SATD is free and open source.Leave a tip");
+    expect([link.href, link.target]).toEqual(["https://to.ouss.es/tip", "_blank"]);
+    expect(Array.from(card.querySelectorAll("a, button"), stop => stop.textContent)).toEqual(["Leave a tip", "Back", "Done"]);
+
+    // The link itself is kept from opening: a test asks nothing of the web.
+    window.addEventListener("click", event => event.preventDefault(), { once: true });
+    fireEvent.click(link);
+
+    expect(useDialogStore.getState().tour).toBe(4);
+  });
+
   it("should be gone while something lies over the editor, and have the focus after it only where it had it before", async () => {
     render(<Page />);
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Next"));
