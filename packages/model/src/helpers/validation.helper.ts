@@ -1,6 +1,5 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { TIssueCode, TSeverity } from "../enums/index.ts";
 import type { IDocument, IIssue, ITextDraw } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
@@ -8,7 +7,6 @@ import { isDefined, isNil } from "@eoussama/core";
 import {
   MAX_GLOBAL_TEXTDRAWS,
   MAX_KEY_TOKEN_TEXT_LENGTH,
-  MAX_NAME_LENGTH,
   MAX_PLAYER_TEXTDRAWS,
   MAX_SPRITE_LIBRARY_LENGTH,
   MAX_SPRITE_TEXT_LENGTH,
@@ -16,43 +14,12 @@ import {
   MAX_TEXTURES,
   MAX_TILDE_CODE_LENGTH,
 } from "../consts/index.ts";
-import { EIssueCode, EKeyAction, EScope, ESeverity } from "../enums/index.ts";
+import { EIssueCode, EKeyAction, EScope } from "../enums/index.ts";
 import { isPreviewFont, isSpriteFont, isTextFont, isTextSizePlace } from "./font.helper.ts";
-import { isVariableName } from "./name.helper.ts";
+import { toIssue, validateVariableName } from "./issue.helper.ts";
 import { splitSpriteText } from "./sprite.helper.ts";
 
 
-
-/**
- * @description
- * How much each issue matters
- */
-const SEVERITIES: Record<TIssueCode, TSeverity> = {
-  [EIssueCode.TEXT_TOO_LONG]: ESeverity.ERROR,
-  [EIssueCode.UNMATCHED_TILDE]: ESeverity.ERROR,
-  [EIssueCode.TILDE_CODE_TOO_LONG]: ESeverity.ERROR,
-  [EIssueCode.KEY_TOKEN_IN_LONG_TEXT]: ESeverity.ERROR,
-  [EIssueCode.UNKNOWN_KEY_ACTION]: ESeverity.ERROR,
-  [EIssueCode.NEW_LINE_TOKEN_TOO_LONG]: ESeverity.WARNING,
-  [EIssueCode.BUTTON_TOKEN_TOO_LONG]: ESeverity.WARNING,
-  [EIssueCode.EMPTY_TEXT]: ESeverity.ERROR,
-  [EIssueCode.LEADING_ASTERISK]: ESeverity.ERROR,
-  [EIssueCode.EMBEDDED_COLOR]: ESeverity.WARNING,
-  [EIssueCode.SPRITE_WITHOUT_COLON]: ESeverity.ERROR,
-  [EIssueCode.SPRITE_TEXT_TOO_LONG]: ESeverity.ERROR,
-  [EIssueCode.SPRITE_WITH_SLASH]: ESeverity.ERROR,
-  [EIssueCode.SPRITE_LIBRARY_TOO_LONG]: ESeverity.WARNING,
-  [EIssueCode.NOT_CLICKABLE]: ESeverity.WARNING,
-  [EIssueCode.NON_FINITE_NUMBER]: ESeverity.ERROR,
-  [EIssueCode.INVALID_COLOR]: ESeverity.ERROR,
-  [EIssueCode.NUMBER_OUT_OF_RANGE]: ESeverity.WARNING,
-  [EIssueCode.DUPLICATE_ID]: ESeverity.ERROR,
-  [EIssueCode.INVALID_NAME]: ESeverity.ERROR,
-  [EIssueCode.DUPLICATE_NAME]: ESeverity.ERROR,
-  [EIssueCode.TOO_MANY_GLOBAL_TEXTDRAWS]: ESeverity.ERROR,
-  [EIssueCode.TOO_MANY_PLAYER_TEXTDRAWS]: ESeverity.ERROR,
-  [EIssueCode.TOO_MANY_TEXTURES]: ESeverity.WARNING,
-};
 
 /**
  * @description
@@ -108,19 +75,6 @@ type TKeyedCode = readonly [held: string, before: TNullable<number>];
  * A number of a TextDraw, after what a message calls it
  */
 type TNumber = readonly [label: string, value: number];
-
-/**
- * @description
- * Make an issue, which matters as much as its rule does
- *
- * @param textdrawId - The id of the TextDraw the issue is with, or null when it is with the document as a whole
- * @param code - The rule the issue breaks
- * @param message - What is wrong and what comes of it
- * @returns The issue
- */
-function toIssue(textdrawId: TNullable<string>, code: TIssueCode, message: string): IIssue {
-  return { code, severity: SEVERITIES[code], textdrawId, message };
-}
 
 /**
  * @description
@@ -504,20 +458,6 @@ function validateNumbers(textdraw: ITextDraw): Array<IIssue> {
 
 /**
  * @description
- * Check a name against what a Pawn variable can be named, since a TextDraw is exported as the variable its name is
- *
- * @param textdrawId - The id of the TextDraw the name is for
- * @param name - The name to check
- * @returns The issue with the name, none if a Pawn variable can have it
- */
-function validateVariableName(textdrawId: string, name: string): Array<IIssue> {
-  return isVariableName(name)
-    ? []
-    : [toIssue(textdrawId, EIssueCode.INVALID_NAME, `${JSON.stringify(name)} is not a name a Pawn variable can have. A name is made of the letters a to z in either case, digits, underscores and at signs. It starts with a letter or an underscore, is ${MAX_NAME_LENGTH} characters long at most, and is neither an underscore alone nor a name Pawn has a use for already, such as new or true.`)];
-}
-
-/**
- * @description
  * List what the game, the server or the compiler would refuse, drop or distort in a TextDraw, as far as
  * the TextDraw alone tells: its name first, then its text, and then its numbers.
  * A length in bytes is counted in UTF-16 code units, which is the game's count for every character of its own
@@ -609,26 +549,5 @@ export function validateDocument(document: IDocument): Array<IIssue> {
     ...textdraws.flatMap(textdraw => validateTextDraw(textdraw)),
     ...validateDuplicates(textdraws),
     ...validateCounts(textdraws),
-  ];
-}
-
-/**
- * @description
- * List what keeps a TextDraw of a document from taking a name, without checking anything else of the document:
- * the name is not one a Pawn variable can have, or another TextDraw of the document has it already.
- * Any other TextDraw counts, whether it comes before or after, where validateDocument tells of the later one only.
- * The name is taken as it is given: names differ by their case, and by the spaces around them.
- *
- * @param document - The document the TextDraw is in, or is about to be added to
- * @param textdrawId - The id of the TextDraw to name, which is the one TextDraw that may have the name already
- * @param name - The name it would take
- * @returns The issues with the name, none if the TextDraw can take it
- */
-export function validateName(document: IDocument, textdrawId: string, name: string): Array<IIssue> {
-  const isTaken = document.textdraws.some(textdraw => textdraw.id !== textdrawId && textdraw.name === name);
-
-  return [
-    ...validateVariableName(textdrawId, name),
-    ...(isTaken ? [toIssue(textdrawId, EIssueCode.DUPLICATE_NAME, `Another TextDraw is named ${name} too, so the two would be exported as one Pawn variable.`)] : []),
   ];
 }
