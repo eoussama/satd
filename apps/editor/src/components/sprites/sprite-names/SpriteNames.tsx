@@ -106,7 +106,7 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
       <p aria-live="polite" className="sr-only">{t("common.textures", { count })}</p>
 
       <div className="relative flex shrink-0 items-center border-b p-2">
-        <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
+        <Search aria-hidden className="pointer-events-none absolute start-4 size-3.5 text-muted-foreground" />
 
         <Input
           ref={inputRef}
@@ -117,7 +117,7 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
           spellCheck={false}
           autoComplete="off"
           value={typed}
-          className="pl-7"
+          className="ps-7"
           onChange={(event: ChangeEvent<HTMLInputElement>) => setTyped(event.target.value)}
           onKeyDown={onFieldKeyDown}
         />
@@ -145,7 +145,7 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
                   tabIndex={name === stop[0] && texture === stop[1] ? 0 : -1}
                   aria-pressed={selected}
                   aria-label={toSpriteText(name, texture)}
-                  className="flex h-6 shrink-0 touch-pan-y items-center rounded-sm px-2 text-left text-xs transition-colors hover:bg-muted focus-frame aria-pressed:bg-selected"
+                  className="flex h-6 shrink-0 touch-pan-y items-center rounded-sm px-2 text-start text-xs transition-colors hover:bg-muted focus-frame aria-pressed:bg-selected"
                   onPointerDown={event => onHold?.(toSpriteText(name, texture), event.nativeEvent)}
                   onClick={() => onPick(toSpriteText(name, texture))}
                 >

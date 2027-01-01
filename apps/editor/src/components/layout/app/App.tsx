@@ -1,7 +1,9 @@
 import type { JSX } from "react";
 
+import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { TOAST_LIMIT } from "../../../core/consts/toast.const.ts";
 import { toastManager } from "../../../core/toast/toast.helper.ts";
+import { isMirrored } from "../../../core/utils/direction.ts";
 import { useAnnouncements } from "../../../hooks/announcements.hook.ts";
 import { useApp } from "../../../hooks/app.hook.ts";
 import { useClipboard } from "../../../hooks/clipboard.hook.ts";
@@ -89,45 +91,47 @@ function App(): JSX.Element {
   const isAway = useProjectStore(state => state.away !== null);
 
   return (
-    <TooltipProvider delay={500}>
-      <ToastProvider toastManager={toastManager} limit={TOAST_LIMIT}>
-        <div className="relative isolate flex h-full flex-col">
-          <div inert={isAway} className="contents">
-            <TopBar />
-          </div>
-
-          <div className="relative flex min-h-0 flex-1">
-            <ProjectArea />
+    <DirectionProvider direction={isMirrored() ? "rtl" : "ltr"}>
+      <TooltipProvider delay={500}>
+        <ToastProvider toastManager={toastManager} limit={TOAST_LIMIT}>
+          <div className="relative isolate flex h-full flex-col">
             <div inert={isAway} className="contents">
-              <SidePanel />
+              <TopBar />
             </div>
+
+            <div className="relative flex min-h-0 flex-1">
+              <ProjectArea />
+              <div inert={isAway} className="contents">
+                <SidePanel />
+              </div>
+            </div>
+
+            <div inert={isAway} className="contents">
+              <StatusBar />
+            </div>
+
+            <AwayNotice />
           </div>
 
-          <div inert={isAway} className="contents">
-            <StatusBar />
-          </div>
-
-          <AwayNotice />
-        </div>
-
-        <PlayDialog />
-        <SettingsDialog />
-        <CustomDialog />
-        <ImportDialog />
-        <PawnDialog />
-        <PictureDialog />
-        <SetupDialog />
-        <Tour />
-        <CommandMenu />
-        <QuestionDialog />
-        <Toaster />
-        <Announcer />
-        <DropOverlay dragging={dragging} />
-        <ToolGhost />
-        <ColorTool />
-        <RepeatTool />
-      </ToastProvider>
-    </TooltipProvider>
+          <PlayDialog />
+          <SettingsDialog />
+          <CustomDialog />
+          <ImportDialog />
+          <PawnDialog />
+          <PictureDialog />
+          <SetupDialog />
+          <Tour />
+          <CommandMenu />
+          <QuestionDialog />
+          <Toaster />
+          <Announcer />
+          <DropOverlay dragging={dragging} />
+          <ToolGhost />
+          <ColorTool />
+          <RepeatTool />
+        </ToastProvider>
+      </TooltipProvider>
+    </DirectionProvider>
   );
 }
 

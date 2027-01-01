@@ -15,6 +15,7 @@ import { dragTab } from "../../../core/tabs/drag.helper.ts";
 import { goToTab } from "../../../core/tabs/going.helper.ts";
 import { isPrefabTab, readTabMark, toTabId, toTabMark } from "../../../core/tabs/mark.helper.ts";
 import { closeFocused, findTab, renameTab, revealTab } from "../../../core/tabs/strip.helper.ts";
+import { getWay, isMirrored, toReadingKey } from "../../../core/utils/direction.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { isKeyboardWorked } from "../../../core/utils/keyboard.ts";
 import { holdMenu } from "../../../core/utils/menu.ts";
@@ -107,7 +108,7 @@ function TabStrip(): JSX.Element {
       const tab = document.getElementById(toTabId(on));
 
       originRef.current = isKeyboardWorked() ? tab : null;
-      fieldRef.current?.style.setProperty("left", `${tab?.offsetLeft ?? 0}px`);
+      fieldRef.current?.style.setProperty("inset-inline-start", `${tab === null ? 0 : isMirrored() && tab.offsetParent !== null ? tab.offsetParent.clientWidth - tab.offsetLeft - tab.offsetWidth : tab.offsetLeft}px`);
       fieldRef.current?.style.setProperty("width", `${Math.max(TAB_FIELD_WIDTH, tab?.offsetWidth ?? 0)}px`);
     }
   }, [on, renaming]);
@@ -313,7 +314,7 @@ function TabStrip(): JSX.Element {
     const all = Array.from(listRef.current?.querySelectorAll<HTMLElement>("[data-tab]") ?? []);
     const index = all.indexOf(tab);
     const steps: Readonly<Record<string, number>> = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: all.length - 1 };
-    const step = steps[event.key];
+    const step = steps[toReadingKey(event.key)];
 
     if (step !== undefined) {
       all.at(step % all.length)?.focus();
@@ -342,7 +343,7 @@ function TabStrip(): JSX.Element {
    */
   const onWheel = (event: WheelEvent<HTMLDivElement>): void => {
     if (!event.ctrlKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
-      event.currentTarget.scrollLeft += event.deltaY;
+      event.currentTarget.scrollLeft += getWay() * event.deltaY;
     }
   };
 

@@ -62,7 +62,7 @@ function TooltipContent({
         <TooltipPrimitive.Popup
           data-slot="tooltip-content"
           className={cn(
-            "z-50 inline-flex h-6 w-fit max-w-xs items-center gap-2 rounded-md border border-transparent bg-tip px-2 text-xs font-medium whitespace-nowrap text-tip-foreground shadow-md [--muted-foreground:var(--tip-muted)] [--muted:var(--tip-key)] has-data-[slot=kbd]:pr-1",
+            "z-50 inline-flex h-6 w-fit max-w-xs items-center gap-2 rounded-md border border-transparent bg-tip px-2 text-xs font-medium whitespace-nowrap text-tip-foreground shadow-md [--muted-foreground:var(--tip-muted)] [--muted:var(--tip-key)] has-data-[slot=kbd]:pe-1",
             className,
           )}
           {...props}

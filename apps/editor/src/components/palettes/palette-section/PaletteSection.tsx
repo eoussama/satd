@@ -180,7 +180,7 @@ function PaletteSection(): JSX.Element {
             ))}
           </div>
 
-          <PopoverContent aria-label={color?.name ?? t("palettes.colorOfAPalette")} data-steps="" initialFocus={findFirstFocus} finalFocus={findKeys} side="left" align="start" sideOffset={({ positioner, side }) => getBesideOffset(document.getElementById(trigger ?? ""), positioner.width, side)}>
+          <PopoverContent aria-label={color?.name ?? t("palettes.colorOfAPalette")} data-steps="" initialFocus={findFirstFocus} finalFocus={findKeys} side="inline-start" align="start" sideOffset={({ positioner, side }) => getBesideOffset(document.getElementById(trigger ?? ""), positioner.width, side)}>
             {palette !== undefined && color !== undefined && page !== null && (
               <PaletteColor
                 key={trigger}

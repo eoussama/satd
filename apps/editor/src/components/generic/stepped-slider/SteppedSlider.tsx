@@ -124,6 +124,7 @@ function SteppedSlider(props: ISteppedSliderProps): JSX.Element {
         aria-valuemax={last}
         aria-valuenow={stop ?? 0}
         aria-valuetext={name}
+        dir="ltr"
         className="relative h-6 min-w-0 flex-1 cursor-pointer touch-none rounded-md focus-frame aria-disabled:cursor-default"
         {...disabled ? null : { onKeyDown, ...track }}
       >

@@ -2,7 +2,7 @@ import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 
 import type { ITextPropertyProps } from "../../../core/types/props/text-property.props.type.ts";
 
-import { t } from "@satd/language";
+import { inOrder, t } from "@satd/language";
 import { isSpriteFont, MAX_SPRITE_TEXT_LENGTH, MAX_TEXT_LENGTH } from "@satd/model";
 import { useId, useLayoutEffect, useRef } from "react";
 import { TEXT_FIELD } from "../../../core/consts/fields.const.ts";
@@ -152,6 +152,7 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
       <div className="flex gap-1.5">
         <Textarea
           ref={ref}
+          dir="ltr"
           aria-label={edited.title}
           aria-describedby={isUnseen ? unseenId : undefined}
           spellCheck={false}
@@ -177,8 +178,8 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
         {words.colors !== null && <ColorDots className="-ms-1.25 -me-4 -my-1" colors={words.colors} describedBy={words.note === null ? undefined : noteId} onPick={words.pick} onLeave={words.leave} onTravel={words.travel} />}
         {!pickable && words.colors === null && <span>{sprites ? t("properties.textProperty.asLdSpacWhite") : t("properties.enterTypesNANewLine")}</span>}
 
-        <span data-slot="text-length" className={cn("pointer-events-none ml-auto shrink-0 tabular-nums", length !== null && length > limit && "text-destructive")}>
-          <span aria-hidden="true">{length === null ? t("properties.textProperty.mixed") : isTight && length > 999 ? length : `${length} / ${limit}`}</span>
+        <span data-slot="text-length" className={cn("pointer-events-none ms-auto shrink-0 tabular-nums", length !== null && length > limit && "text-destructive")}>
+          <span aria-hidden="true">{length === null ? t("properties.textProperty.mixed") : isTight && length > 999 ? length : inOrder(`${length} / ${limit}`)}</span>
           <span className="sr-only">{length === null ? t(sprites ? "properties.theTexturesDiffer" : "properties.theTextsDiffer") : t("properties.textProperty.lengthOfLimitBytes", { length, limit })}</span>
         </span>
 

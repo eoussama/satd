@@ -110,14 +110,14 @@ function LayerName(props: ILayerNameProps): JSX.Element {
         autoCapitalize="off"
         data-free-name={isGroup ? "" : undefined}
         value={value}
-        className="-ml-1 h-6 w-[calc(100%+0.25rem)] px-1 text-xs font-medium"
+        className="-ms-1 h-6 w-[calc(100%+0.25rem)] px-1 text-xs font-medium"
         onChange={(event: ChangeEvent<HTMLInputElement>) => setValue(event.target.value)}
         onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
         onKeyDown={onKeyDown}
         onBlur={(event: FocusEvent<HTMLInputElement>) => finish(problem === null, isFieldLeft(event))}
       />
 
-      {problem !== null && <FieldProblem id={problemId} message={problem} className="right-auto -left-1 max-w-[calc(100%+3rem)]" />}
+      {problem !== null && <FieldProblem id={problemId} message={problem} className="end-auto -start-1 max-w-[calc(100%+3rem)]" />}
     </div>
   );
 }

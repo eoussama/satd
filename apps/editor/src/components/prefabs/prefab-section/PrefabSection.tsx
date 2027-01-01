@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { listGroupTextDraws } from "@satd/model";
 import { readParts } from "@satd/prefab";
 import { useId, useRef } from "react";
@@ -53,7 +53,7 @@ function PrefabSection(): TNullable<JSX.Element> {
     <section aria-labelledby={id} data-slot="prefab-section" className="flex flex-col gap-1.5 border-b px-3 py-2.5">
       <h3 id={id} className="flex h-5 min-w-0 items-center gap-1.5 text-xs font-semibold">
         <KindIcon kind={EToolKind.PREFAB} className="size-3.5 shrink-0" />
-        <span className="truncate" title={names.join(", ")}>{title}</span>
+        <span className="truncate" title={joinParts(names)}>{title}</span>
       </h3>
 
       {hasLate && (

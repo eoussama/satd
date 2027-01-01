@@ -154,7 +154,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
   return (
     <div data-slot="model-browser" className="@container flex min-h-0 flex-1 flex-col in-data-[slot=tool-picker]:overflow-y-auto">
       <div className="relative flex items-center border-b p-2">
-        <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
+        <Search aria-hidden className="pointer-events-none absolute start-4 size-3.5 text-muted-foreground" />
 
         <Input
           ref={inputRef}
@@ -178,7 +178,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
                   variant="ghost"
                   size="icon-sm"
                   aria-label={t("models.clearTheSearch")}
-                  className="absolute right-2.5"
+                  className="absolute end-2.5"
                   onClick={() => {
                     search("");
                     inputRef.current?.focus();
@@ -207,7 +207,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
       )}
 
       <div className="flex min-h-0 flex-1 in-data-[slot=tool-picker]:min-h-72 @max-[37rem]:flex-col max-sm:in-data-[slot=dialog-content]:h-96 max-sm:in-data-[slot=dialog-content]:flex-none">
-        <div className="flex w-44 shrink-0 flex-col border-r bg-panel @max-[37rem]:h-36 @max-[37rem]:w-full @max-[37rem]:border-r-0 @max-[37rem]:border-b">
+        <div className="flex w-44 shrink-0 flex-col border-e bg-panel @max-[37rem]:h-36 @max-[37rem]:w-full @max-[37rem]:border-e-0 @max-[37rem]:border-b">
           <nav aria-label={t("models.kindsOfModel")} className="flex min-h-0 flex-1 scroll-p-2 flex-col gap-0.5 overflow-y-auto p-2">
             {found.map(shelf => (
               <button
@@ -217,8 +217,8 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
                 tabIndex={0}
                 aria-current={shelf.id === active?.id ? "true" : undefined}
                 className={cn(
-                  "flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs transition-colors hover:bg-muted focus-frame aria-[current]:bg-selected aria-[current]:hover:bg-accent",
-                  shelf.isPart && "pl-5",
+                  "flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-start text-xs transition-colors hover:bg-muted focus-frame aria-[current]:bg-selected aria-[current]:hover:bg-accent",
+                  shelf.isPart && "ps-5",
                 )}
                 onClick={() => (query === "" ? setChosen : setNarrowed)(shelf.id)}
               >

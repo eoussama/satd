@@ -85,7 +85,7 @@ function IssueList(): JSX.Element {
               data-severity={formatSeverity(issue.severity).toLowerCase()}
               disabled={issue.textdrawId === null}
               className={cn(
-                "flex size-full items-start gap-2 px-3 py-2 text-left text-xs not-disabled:hover:bg-muted focus-frame [--frame-offset:-2px] disabled:cursor-default",
+                "flex size-full items-start gap-2 px-3 py-2 text-start text-xs not-disabled:hover:bg-muted focus-frame [--frame-offset:-2px] disabled:cursor-default",
                 index < issues.length - 1 && "border-b",
                 lit && "bg-selected shadow-[inset_2px_0_0_var(--primary)] not-disabled:hover:bg-accent",
               )}
@@ -103,8 +103,8 @@ function IssueList(): JSX.Element {
               </span>
             </button>
 
-            {needsFolder && <FolderButton className="absolute bottom-1.5 left-8.5" />}
-            {lost !== undefined && <GiveButton model={lost} className="absolute bottom-1.5 left-8.5" />}
+            {needsFolder && <FolderButton className="absolute bottom-1.5 start-8.5" />}
+            {lost !== undefined && <GiveButton model={lost} className="absolute bottom-1.5 start-8.5" />}
           </li>
         );
       })}

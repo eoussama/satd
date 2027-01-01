@@ -32,7 +32,7 @@ function HalfResizer(): JSX.Element {
               aria-valuemin={0}
               aria-valuemax={100}
               data-dragging={dragging ? "" : undefined}
-              className="absolute right-0 left-1 -top-1.25 h-2 cursor-row-resize touch-none outline-none after:pointer-events-none after:absolute after:right-0 after:-left-1 after:top-0.75 after:h-0.5 after:transition-colors hover:after:bg-muted-foreground focus-visible:after:bg-ring data-dragging:after:bg-primary"
+              className="absolute end-0 start-1 -top-1.25 h-2 cursor-row-resize touch-none outline-none after:pointer-events-none after:absolute after:end-0 after:-start-1 after:top-0.75 after:h-0.5 after:transition-colors hover:after:bg-muted-foreground focus-visible:after:bg-ring data-dragging:after:bg-primary"
               {...handlers}
             />
           )}

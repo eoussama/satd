@@ -40,7 +40,7 @@ function LayerAction(props: ILayerActionProps): JSX.Element {
         )}
       >
         {children}
-        {partial && <span className="absolute right-0.5 bottom-0.5 rounded-full border-[2.5px] border-current" />}
+        {partial && <span className="absolute end-0.5 bottom-0.5 rounded-full border-[2.5px] border-current" />}
       </TooltipTrigger>
 
       <TooltipContent align="end">

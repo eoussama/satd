@@ -25,7 +25,7 @@ function GuideHead(props: IGuideProps): JSX.Element {
   return (
     <div data-slot="guide-head" className="flex min-w-0 flex-1 items-center">
       <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-      <span className="ml-2 min-w-0 flex-1 truncate text-sm font-semibold">{t(guide.axis === EAxis.X ? "guide.verticalGuide" : "guide.horizontalGuide")}</span>
+      <span className="ms-2 min-w-0 flex-1 truncate text-sm font-semibold">{t(guide.axis === EAxis.X ? "guide.verticalGuide" : "guide.horizontalGuide")}</span>
 
       <CommandButton command={ECommand.DELETE} small align={ESide.RIGHT}>
         <Trash2 />

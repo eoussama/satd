@@ -74,7 +74,7 @@ function SearchDraft(props: ISearchDraftProps): JSX.Element {
 
   return (
     <div data-slot="search-draft" className="relative flex shrink-0 items-center border-b p-2">
-      <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
+      <Search aria-hidden className="pointer-events-none absolute start-4 size-3.5 text-muted-foreground" />
 
       <Input
         ref={ref}

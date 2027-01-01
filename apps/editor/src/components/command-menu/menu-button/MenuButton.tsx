@@ -46,7 +46,7 @@ function MenuButton(): JSX.Element {
           </span>
         </span>
 
-        {shortcut !== null && <Kbd aria-hidden="true" className="ml-auto max-[45rem]:hidden">{shortcut}</Kbd>}
+        {shortcut !== null && <Kbd aria-hidden="true" className="ms-auto max-[45rem]:hidden">{shortcut}</Kbd>}
       </TooltipTrigger>
       <TooltipContent>
         {title}

@@ -14,7 +14,7 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   return (
     <SelectPrimitive.Value
       data-slot="select-value"
-      className={cn("min-w-0 flex-1 truncate text-left", className)}
+      className={cn("min-w-0 flex-1 truncate text-start", className)}
       {...props}
     />
   );
@@ -29,7 +29,7 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        "flex h-6 w-full min-w-0 items-center justify-between gap-1 rounded-md border border-input bg-stage pr-1 pl-2 text-xs whitespace-nowrap text-foreground transition-colors select-none hover:border-muted-foreground focus-frame data-disabled:cursor-default data-disabled:opacity-40 data-placeholder:text-muted-foreground data-popup-open:border-ring [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "flex h-6 w-full min-w-0 items-center justify-between gap-1 rounded-md border border-input bg-stage pe-1 ps-2 text-xs whitespace-nowrap text-foreground transition-colors select-none hover:border-muted-foreground focus-frame data-disabled:cursor-default data-disabled:opacity-40 data-placeholder:text-muted-foreground data-popup-open:border-ring [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
       {...props}
@@ -106,7 +106,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex h-7 w-full cursor-default items-center gap-2 rounded-md pr-8 pl-2 text-sm select-none highlight-frame data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative flex h-7 w-full cursor-default items-center gap-2 rounded-md pe-8 ps-2 text-sm select-none highlight-frame data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
@@ -116,7 +116,7 @@ function SelectItem({
       </SelectPrimitive.ItemText>
       <SelectPrimitive.ItemIndicator
         render={
-          <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />
+          <span className="pointer-events-none absolute end-2 flex size-4 items-center justify-center" />
         }
       >
         <CheckIcon />

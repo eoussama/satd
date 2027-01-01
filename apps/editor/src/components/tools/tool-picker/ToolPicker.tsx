@@ -142,7 +142,7 @@ function ToolPicker(): JSX.Element {
     >
       <PopoverContent
         anchor={findToolBox}
-        side="right"
+        side="inline-end"
         align="start"
         sideOffset={8}
         // Under the bar with the tabs, which begins where the toolbox does, so that each of them can be gone to while it is open.
@@ -154,7 +154,7 @@ function ToolPicker(): JSX.Element {
         // It gets lower with the window for that, down to where too little of what there is to pick would show. In one lower still it lies over the tabs, all of it on the screen.
         className="h-140 max-h-[min(var(--available-height),max(--spacing(72),calc(100dvh-5.75rem)))] w-87 overflow-hidden p-0"
       >
-        <div className="flex h-10 shrink-0 items-center gap-2 border-b pr-2 pl-3">
+        <div className="flex h-10 shrink-0 items-center gap-2 border-b pe-2 ps-3">
           <KindIcon kind={kind} className="size-4" />
           <h2 className="flex-1 truncate font-semibold">{PICKER_TITLES[kind]}</h2>
 

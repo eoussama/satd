@@ -45,7 +45,7 @@ function NamedColors(props: INamedColorsProps): JSX.Element {
           <span className="font-normal text-muted-foreground tabular-nums">{colors.length}</span>
         </h3>
 
-        <label htmlFor={`${id}-switch`} className="ml-auto text-muted-foreground">{t("import.asAPalette")}</label>
+        <label htmlFor={`${id}-switch`} className="ms-auto text-muted-foreground">{t("import.asAPalette")}</label>
 
         <Tooltip>
           <TooltipTrigger render={<Switch id={`${id}-switch`} aria-label={t("import.asAPalette")} aria-describedby={`${id}-hint`} checked={asPalette} onCheckedChange={useImportStore.getState().setAsPalette} />} />

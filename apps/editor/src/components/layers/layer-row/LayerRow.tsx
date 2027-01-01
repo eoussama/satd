@@ -77,13 +77,13 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
       data-hidden={hidden || undefined}
       data-locked={locked || undefined}
       className={cn(
-        "absolute inset-x-0 flex h-7 items-center gap-1.5 pr-1.5 text-xs outline-none",
+        "absolute inset-x-0 flex h-7 items-center gap-1.5 pe-1.5 text-xs outline-none",
         "group-focus-visible/list:data-active:[outline:2px_solid_var(--ring)] group-focus-visible/list:data-active:-outline-offset-2",
         selected ? "bg-selected shadow-[inset_2px_0_0_var(--primary)]" : hovered ? "bg-muted" : within && "bg-selected/50",
         selected && hovered && "bg-accent",
         dragged && "opacity-50",
       )}
-      style={{ top, paddingLeft: getRowIndent(depth) }}
+      style={{ top, paddingInlineStart: getRowIndent(depth) }}
     >
       <KindIcon kind={getTextDrawKind(textdraw)} className="size-3.5 shrink-0" />
 
@@ -91,9 +91,9 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
         ? <span className="flex-1" />
         : (
             <>
-              <span data-layer-name title={name} className={cn("min-w-0 truncate font-medium", hidden && !selected && "text-muted-foreground")}>{name}</span>
+              <span data-layer-name dir="auto" title={name} className={cn("min-w-0 truncate font-medium", hidden && !selected && "text-muted-foreground")}>{name}</span>
               {" "}
-              <span title={preview} className="min-w-0 flex-1 truncate text-muted-foreground">{preview}</span>
+              <span dir="ltr" title={preview} className="min-w-0 flex-1 truncate text-muted-foreground rtl:text-right">{preview}</span>
             </>
           )}
 

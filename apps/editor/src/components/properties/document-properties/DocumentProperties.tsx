@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ISize } from "@satd/viewport";
 import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 
-import { t } from "@satd/language";
+import { inOrder, t } from "@satd/language";
 import { EScope, MAX_TEXTURES } from "@satd/model";
 import { useRef, useState } from "react";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
@@ -234,13 +234,13 @@ function DocumentProperties(): JSX.Element {
 
         {counts.map(([title, count, limit]) => (
           <PropertyRow key={title} label={title}>
-            <span className={cn("text-xs tabular-nums", count > limit && "text-destructive")}>{`${count} / ${limit}`}</span>
+            <span className={cn("text-xs tabular-nums", count > limit && "text-destructive")}>{inOrder(`${count} / ${limit}`)}</span>
           </PropertyRow>
         ))}
 
         <PropertyRow label={t("properties.documentProperties.textureSlots")}>
           <span className={cn("text-xs tabular-nums", slotless.size > 0 && "text-destructive")}>
-            {slotless.size > 0 ? t("properties.slotsMaxtexturesCountLeftOut", { slots, maxTextures: MAX_TEXTURES, count: slotless.size }) : `${slots} / ${MAX_TEXTURES}`}
+            {slotless.size > 0 ? t("properties.slotsMaxtexturesCountLeftOut", { slots, maxTextures: MAX_TEXTURES, count: slotless.size }) : inOrder(`${slots} / ${MAX_TEXTURES}`)}
           </span>
         </PropertyRow>
 

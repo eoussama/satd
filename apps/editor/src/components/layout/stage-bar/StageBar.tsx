@@ -29,7 +29,7 @@ function StageBar(): JSX.Element {
     <div data-area="stage-bar" className={cn("@container/bar flex h-8 shrink-0 bg-panel shadow-[inset_0_-1px_0_var(--border)]", isAway && "relative z-50")}>
       <TabStrip />
 
-      <div inert={isAway} className="ml-auto flex shrink-0 items-center gap-0.5 px-1 inert:opacity-40">
+      <div inert={isAway} className="ms-auto flex shrink-0 items-center gap-0.5 px-1 inert:opacity-40">
         <HudButton />
         <SheetButton />
         <Separator orientation="vertical" className="mx-1 @max-[36rem]/bar:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />

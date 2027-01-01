@@ -57,7 +57,7 @@ function QuestionDialog(): JSX.Element {
           </div>
 
           <AlertDialogFooter>
-            <AlertDialogAction variant="ghost" className="mr-auto -ml-2.5" onClick={() => answer(EAnswer.ALTERNATIVE)}>{shown.alternative}</AlertDialogAction>
+            <AlertDialogAction variant="ghost" className="me-auto -ms-2.5" onClick={() => answer(EAnswer.ALTERNATIVE)}>{shown.alternative}</AlertDialogAction>
             <AlertDialogCancel ref={cancelRef}>{t("layout.questionDialog.cancel")}</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>

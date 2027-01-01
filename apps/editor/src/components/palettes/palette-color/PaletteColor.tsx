@@ -68,7 +68,7 @@ function PaletteColor(props: IPaletteColorProps): JSX.Element {
         {onBack !== undefined && (
           <Tooltip>
             <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("palettes.paletteColor.back")} className="-ms-1" onClick={onBack} />}>
-              <ChevronLeft />
+              <ChevronLeft className="rtl:-scale-x-100" />
             </TooltipTrigger>
 
             <TooltipContent side="top" align="start">{t("palettes.paletteColor.back")}</TooltipContent>

@@ -2,7 +2,7 @@ import type { JSX } from "react";
 
 import type { IGameColorsProps } from "../../../core/types/props/game-colors.props.type.ts";
 
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { formatHexColor } from "@satd/model";
 import { toCssColor } from "../../../core/color/color.helper.ts";
 import { SWATCHES } from "../../../core/consts/color.const.ts";
@@ -30,7 +30,7 @@ function GameColors(props: IGameColorsProps): JSX.Element {
                 <button
                   type="button"
                   tabIndex={0}
-                  aria-label={`${swatch.title}, ${formatHexColor(swatch.color)}`}
+                  aria-label={joinParts([swatch.title, formatHexColor(swatch.color)])}
                   aria-pressed={swatch.color === color}
                   className="relative size-6 overflow-hidden rounded-sm border border-input bg-checker hover:border-muted-foreground focus-frame aria-pressed:border-foreground"
                   onClick={() => onPick(swatch.color)}
@@ -40,7 +40,7 @@ function GameColors(props: IGameColorsProps): JSX.Element {
               <span className="absolute inset-0 inset-ring-popover in-aria-pressed:rounded-[inherit] in-aria-pressed:inset-ring-2" style={{ backgroundColor: toCssColor(swatch.color) }} />
             </TooltipTrigger>
 
-            <TooltipContent>{`${swatch.title}, ${formatHexColor(swatch.color)}`}</TooltipContent>
+            <TooltipContent>{joinParts([swatch.title, formatHexColor(swatch.color)])}</TooltipContent>
           </Tooltip>
         </li>
       ))}

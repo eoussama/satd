@@ -57,7 +57,7 @@ function SelectionHead(props: ITextDrawsProps): JSX.Element {
 
       {group === null && textdraws.length !== 1 && <span className="min-w-0 flex-1 truncate text-sm font-semibold">{t("properties.countSelected", { count: units.length })}</span>}
 
-      <div className="ml-1 flex shrink-0 gap-1.5">
+      <div className="ms-1 flex shrink-0 gap-1.5">
         <CommandButton command={ECommand.DUPLICATE} small align={ESide.RIGHT}>
           <CopyPlus />
         </CommandButton>

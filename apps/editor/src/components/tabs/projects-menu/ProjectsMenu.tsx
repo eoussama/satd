@@ -57,17 +57,17 @@ function ProjectsMenu(): TNullable<JSX.Element> {
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <CommandMenuItem command={ECommand.NEXT_PROJECT}>
-          <ArrowRight />
+          <ArrowRight className="rtl:-scale-x-100" />
         </CommandMenuItem>
         <CommandMenuItem command={ECommand.PREVIOUS_PROJECT}>
-          <ArrowLeft />
+          <ArrowLeft className="rtl:-scale-x-100" />
         </CommandMenuItem>
         <DropdownMenuSeparator />
         <CommandMenuItem command={ECommand.MOVE_TAB_LEFT}>
-          <ArrowLeftToLine />
+          <ArrowLeftToLine className="rtl:-scale-x-100" />
         </CommandMenuItem>
         <CommandMenuItem command={ECommand.MOVE_TAB_RIGHT}>
-          <ArrowRightToLine />
+          <ArrowRightToLine className="rtl:-scale-x-100" />
         </CommandMenuItem>
       </DropdownMenuSubContent>
     </DropdownMenuSub>

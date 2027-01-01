@@ -129,7 +129,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
       <p aria-live="polite" className="sr-only">{!searching && (active === null ? t("sprites.noLibraryAndNoTextureMatches") : `${active.title}: ${count}`)}</p>
 
       <div className="relative flex items-center border-b p-2">
-        <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
+        <Search aria-hidden className="pointer-events-none absolute start-4 size-3.5 text-muted-foreground" />
 
         <Input
           ref={inputRef}
@@ -153,7 +153,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
                   variant="ghost"
                   size="icon-sm"
                   aria-label={t("sprites.clearTheSearch")}
-                  className="absolute right-2.5"
+                  className="absolute end-2.5"
                   onClick={() => {
                     search("");
                     inputRef.current?.focus();
@@ -170,7 +170,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
       </div>
 
       <div className="flex min-h-0 flex-1 in-data-[slot=tool-picker]:min-h-72 @max-[37rem]:flex-col max-sm:in-data-[slot=dialog-content]:h-96 max-sm:in-data-[slot=dialog-content]:flex-none">
-        <nav aria-label={t("sprites.spriteBrowser.libraries")} className="flex w-44 shrink-0 scroll-p-2 flex-col gap-0.5 overflow-y-auto border-r bg-panel p-2 @max-[37rem]:h-28 @max-[37rem]:w-full @max-[37rem]:border-r-0 @max-[37rem]:border-b">
+        <nav aria-label={t("sprites.spriteBrowser.libraries")} className="flex w-44 shrink-0 scroll-p-2 flex-col gap-0.5 overflow-y-auto border-e bg-panel p-2 @max-[37rem]:h-28 @max-[37rem]:w-full @max-[37rem]:border-e-0 @max-[37rem]:border-b">
           {listed.map(([shelf, found]) => (
             <button
               key={shelf.id}
@@ -178,7 +178,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
               type="button"
               tabIndex={0}
               aria-current={shelf === active ? "true" : undefined}
-              className="flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs transition-colors hover:bg-muted focus-frame aria-[current]:bg-selected aria-[current]:hover:bg-accent"
+              className="flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-start text-xs transition-colors hover:bg-muted focus-frame aria-[current]:bg-selected aria-[current]:hover:bg-accent"
               onClick={() => setChosen(shelf.id)}
             >
               <span className="truncate">{shelf.title}</span>

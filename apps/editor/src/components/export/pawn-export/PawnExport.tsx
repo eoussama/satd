@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import type { TReach } from "../../../core/enums/reach.enum.ts";
 import type { IChoice } from "../../../core/types/choice.type.ts";
 
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { Copy, Download } from "lucide-react";
 import { useMemo } from "react";
 import { findLineStarts, formatLines } from "../../../core/code/code.helper.ts";
@@ -60,8 +60,8 @@ function PawnExport(): JSX.Element {
   return (
     <>
       <div className="flex min-h-0 flex-1 max-sm:flex-none max-sm:flex-col">
-        <div className="flex w-82 shrink-0 flex-col overflow-y-auto border-r px-4 py-2 max-sm:w-full max-sm:border-r-0 max-sm:border-b">
-          {count > 0 && <OptionChoice label="TextDraws" value={reach} choices={reaches} onChange={useScriptStore.getState().setReach} />}
+        <div className="flex w-82 shrink-0 flex-col overflow-y-auto border-e px-4 py-2 max-sm:w-full max-sm:border-e-0 max-sm:border-b">
+          {count > 0 && <OptionChoice label={t("common.textdrawsTitle")} value={reach} choices={reaches} onChange={useScriptStore.getState().setReach} />}
 
           <OptionChoice label={t("export.pawnExport.server")} value={target} choices={TARGET_CHOICES} onChange={next => useExportStore.getState().setPawn({ target: next })} />
           <PawnSettings />
@@ -73,8 +73,8 @@ function PawnExport(): JSX.Element {
       </div>
 
       <DialogFooter className="items-center border-t px-4 py-3">
-        <p className="mr-auto min-w-0 sm:truncate text-xs text-muted-foreground tabular-nums">
-          {isEmpty ? "" : `${toFileName(document.name, PAWN_FILE)}, ${formatCount(textdraws.length)}${unseen === 0 ? "" : `, ${t("export.countOfThemHiddenHere", { count: unseen })}`}, ${formatLines(lines)}`}
+        <p className="me-auto min-w-0 sm:truncate text-xs text-muted-foreground tabular-nums">
+          {isEmpty ? "" : joinParts([toFileName(document.name, PAWN_FILE), formatCount(textdraws.length), unseen === 0 ? "" : t("export.countOfThemHiddenHere", { count: unseen }), formatLines(lines)])}
         </p>
 
         <Button variant="outline" disabled={isEmpty} onClick={() => runCommand(ECommand.DOWNLOAD_AS_PAWN)}>

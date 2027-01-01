@@ -49,7 +49,7 @@ function AlignTarget(): JSX.Element {
         }
       }}
     >
-      <SelectTrigger aria-label={t("properties.alignAndSpaceOut")} className="w-auto border-transparent bg-transparent pr-0.5 pl-1.5 hover:border-transparent hover:bg-muted">
+      <SelectTrigger aria-label={t("properties.alignAndSpaceOut")} className="w-auto border-transparent bg-transparent pe-0.5 ps-1.5 hover:border-transparent hover:bg-muted">
         <SelectValue />
       </SelectTrigger>
 

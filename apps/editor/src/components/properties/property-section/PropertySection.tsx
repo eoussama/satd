@@ -35,7 +35,7 @@ function PropertySection(props: IPropertySectionProps): TNullable<JSX.Element> {
       <div className="flex h-5 items-center gap-1">
         <h3 id={id} className="text-xs font-semibold">{title}</h3>
         {ignored !== null && <IgnoredMark subject={title} reason={ignored} />}
-        {action !== undefined && <div className="ml-auto flex flex-row-reverse items-center gap-1.5">{action}</div>}
+        {action !== undefined && <div className="ms-auto flex flex-row-reverse items-center gap-1.5">{action}</div>}
       </div>
 
       {children}

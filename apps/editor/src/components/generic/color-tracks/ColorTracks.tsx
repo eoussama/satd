@@ -166,13 +166,13 @@ function ColorTracks(props: IColorTracksProps): JSX.Element {
   const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 
   return (
-    <div className="flex flex-col gap-2 forced-color-adjust-none" data-slot="color-tracks">
+    <div dir="ltr" className="flex flex-col gap-2 forced-color-adjust-none" data-slot="color-tracks">
       <div
         role="slider"
         tabIndex={0}
         data-first-focus=""
         aria-label={t("generic.saturationAndBrightness")}
-        aria-roledescription="2D slider"
+        aria-roledescription={t("generic.colorTracks.area")}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(hsv.saturation * 100)}

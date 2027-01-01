@@ -34,7 +34,7 @@ function HudItems(): JSX.Element {
       {HUD_GROUPS.map(({ name, offers }) => (
         <Fragment key={name}>
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="pl-8">{name}</DropdownMenuLabel>
+            <DropdownMenuLabel className="ps-8">{name}</DropdownMenuLabel>
             {offers.map(({ command }) => <CommandMenuCheckboxItem key={command} command={command} />)}
           </DropdownMenuGroup>
 
@@ -49,7 +49,7 @@ function HudItems(): JSX.Element {
 
       <DropdownMenuRadioGroup value={client} onValueChange={picked => setHud({ client: picked })}>
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="pl-8">{t("layout.hudItems.client")}</DropdownMenuLabel>
+          <DropdownMenuLabel className="ps-8">{t("layout.hudItems.client")}</DropdownMenuLabel>
           {HUD_CLIENT_OPTIONS.map(({ label, value }) => <DropdownMenuRadioItem key={value} value={value}>{label}</DropdownMenuRadioItem>)}
         </DropdownMenuGroup>
       </DropdownMenuRadioGroup>

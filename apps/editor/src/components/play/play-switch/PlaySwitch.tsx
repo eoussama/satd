@@ -21,7 +21,7 @@ function PlaySwitch(props: IPlaySwitchProps): JSX.Element {
 
   return (
     <div className="flex h-6 items-center whitespace-nowrap">
-      <label htmlFor={`${id}-switch`} className="cursor-pointer pr-2">{label}</label>
+      <label htmlFor={`${id}-switch`} className="cursor-pointer pe-2">{label}</label>
 
       <Tooltip>
         <TooltipTrigger render={<Switch id={`${id}-switch`} aria-label={label} aria-describedby={`${id}-hint`} checked={checked} onCheckedChange={onChange} />} />

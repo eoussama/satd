@@ -39,13 +39,13 @@ function PanelResizer(props: IPanelResizerProps): JSX.Element {
             aria-valuemin={widths.min}
             aria-valuemax={widths.max}
             data-dragging={dragging ? "" : undefined}
-            className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:left-0.5 after:w-0.5 after:transition-colors hover:after:bg-muted-foreground focus-visible:after:bg-ring data-dragging:after:bg-primary"
+            className="absolute inset-y-0 -start-1 z-10 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:start-0.5 after:w-0.5 after:transition-colors hover:after:bg-muted-foreground focus-visible:after:bg-ring data-dragging:after:bg-primary"
             {...handlers}
           />
         )}
       />
 
-      <TooltipContent side="left" className="h-auto flex-col items-start gap-0.5 py-1">
+      <TooltipContent side="inline-start" className="h-auto flex-col items-start gap-0.5 py-1">
         <span>{t("layout.dragToResizeDoubleClickToReset")}</span>
         <span className="text-muted-foreground">{t("layout.arrowKeysResizeItTooAndEnter")}</span>
       </TooltipContent>

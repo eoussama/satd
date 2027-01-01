@@ -2,7 +2,7 @@ import type { JSX } from "react";
 
 import type { ISelectOption } from "../../../core/types/props/select-property.props.type.ts";
 
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { ESeverity } from "@satd/model";
 import { Copy, Download } from "lucide-react";
 import { useId, useMemo } from "react";
@@ -76,7 +76,7 @@ function PictureExport(): JSX.Element {
   return (
     <>
       <div className="flex min-h-0 flex-1 max-sm:flex-none max-sm:flex-col">
-        <div className="flex w-76 shrink-0 flex-col overflow-y-auto border-r px-4 py-2 max-sm:w-full max-sm:border-r-0 max-sm:border-b">
+        <div className="flex w-76 shrink-0 flex-col overflow-y-auto border-e px-4 py-2 max-sm:w-full max-sm:border-e-0 max-sm:border-b">
           <OptionRow
             label={t("export.pictureExport.size")}
             hint={scale === null
@@ -130,8 +130,8 @@ function PictureExport(): JSX.Element {
       </div>
 
       <DialogFooter className="items-center border-t px-4 py-3">
-        <p className="mr-auto min-w-0 sm:truncate text-xs text-muted-foreground tabular-nums">
-          {isReady && `${file}, ${formatScreen(shot.size)}, ${formatBytes(shot.file.size)}`}
+        <p className="me-auto min-w-0 sm:truncate text-xs text-muted-foreground tabular-nums">
+          {isReady && joinParts([file, formatScreen(shot.size), formatBytes(shot.file.size)])}
         </p>
 
         <Button variant="outline" disabled={!isReady} focusableWhenDisabled onClick={() => shot !== null && downloadFile(PNG_FILE, file, shot.file)}>

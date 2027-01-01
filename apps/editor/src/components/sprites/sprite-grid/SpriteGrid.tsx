@@ -5,6 +5,7 @@ import type { ISpriteGridProps } from "../../../core/types/props/sprite-grid.pro
 import { useState } from "react";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { isSpriteText, keySprites, toSpriteText } from "../../../core/sprite/sprite.helper.ts";
+import { toReadingKey } from "../../../core/utils/direction.ts";
 import SpriteTile from "../sprite-tile/SpriteTile.tsx";
 
 
@@ -34,7 +35,7 @@ function SpriteGrid(props: ISpriteGridProps): JSX.Element {
     const below = buttons.findIndex(button => button.offsetTop !== buttons[0]?.offsetTop);
     const columns = below === -1 ? buttons.length : below;
     const steps: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns, Home: -buttons.length, End: buttons.length };
-    const step = steps[event.key];
+    const step = steps[toReadingKey(event.key)];
 
     if (step === undefined) {
       return;
