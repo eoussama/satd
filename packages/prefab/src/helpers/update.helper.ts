@@ -1,14 +1,21 @@
 import type { TNullable } from "@eoussama/core";
 import type { ICopy, IDocument, IGroup, IGroupMember, ITextDraw, TMember } from "@satd/model";
 
-import type { IFollowing, IIdentity, IPrefab, TScaler } from "../types/index.ts";
+import type { IFollowing, IIdentity, IPrefab, ISettling } from "../types/index.ts";
 import type { ICopyParts } from "./copy.helper.ts";
 import type { TAstray } from "./member.helper.ts";
 
-import { bringPalettes, EMemberKind, settleColors, toGroupMember, toMembers, withMembers } from "@satd/model";
+import { bringPalettes, EMemberKind, isHolder, readHolders, settleColors, toGroupMember, toMembers, withMembers } from "@satd/model";
 
 import { isCopy, listCopies, readParts } from "./copy.helper.ts";
+import { isSameValue } from "./field.helper.ts";
+import { giveValues, isSameGiven, toFollowingWithin } from "./given.helper.ts";
+import { dropCopies } from "./hold.helper.ts";
 import { followMember } from "./member.helper.ts";
+import { settlePieces, stretchPieces } from "./piece.helper.ts";
+import { placeParts, scaleNumbers, shiftCopies, shiftPart, stretchCopies, toStretch } from "./place.helper.ts";
+import { claimSettings, settleSettings } from "./setting.helper.ts";
+import { trackCopies } from "./track.helper.ts";
 
 
 
@@ -24,6 +31,9 @@ export type { TAstray, TPlaceField } from "./member.helper.ts";
  * only what comes in is given one.
  * A color of the prefab that follows one of a palette follows it in the copy as well, and is what the palette of that name has in the document.
  * Where the document has no such palette, it comes along.
+ *
+ * What is followed is the prefab as its settings make it with what the copy was given for them, and as large as the copy is. What is ready-made in there is laid out anew
+ * for both, so that its corners are round and its lines even on a larger copy as well.
  */
 
 /**
@@ -101,6 +111,160 @@ function listInside(members: ReadonlyArray<TMember>): Array<IGroup | ITextDraw> 
 
 /**
  * @description
+ * Have the document of a prefab be as a copy of it is to have it: with what the copy was given for its settings, where that stands and as large
+ *
+ * @param prefab - The prefab
+ * @param copy - What the group of the copy says
+ * @param following - What scales the TextDraws and gives names to the parts that come into what is ready-made
+ * @returns The document
+ */
+export function placePrefab(prefab: IPrefab, copy: Pick<ICopy, "named" | "place" | "scale" | "values">, following: Pick<IFollowing, "nameWithin" | "scale" | "toPrefab">): IDocument {
+  const { scale = scaleNumbers, toPrefab } = following;
+  const { origin } = prefab;
+  const { place, scale: { x, y } } = copy;
+  const offset = { x: place.x - origin.x, y: place.y - origin.y };
+  const document = giveValues(prefab.document, copy, following);
+  const textdraws = placeParts({ ...prefab, document }, copy, scale);
+
+  if ((x === 1 && y === 1) || !document.groups.some(isHolder)) {
+    return { ...document, textdraws, groups: shiftCopies(document.groups, offset) };
+  }
+
+  // Where the edges of what is ready-made fall on the pixels has a say in its numbers. It is laid out where the prefab is, so that it is the same wherever the copy is moved to.
+  const there = { place: origin, scale: copy.scale };
+  const [ids, stretch] = [textdraws.map(({ id }) => id), toStretch(prefab, there)];
+  const stretched = stretchPieces(stretchCopies({ ...document, textdraws: placeParts({ ...prefab, document }, there, scale) }, ids, stretch), ids, stretch);
+  const laid = settleHeld(document, stretched, {
+    toFollowing: now => toFollowingWithin(following, now),
+    toPrefab: (inner) => {
+      const known = toPrefab?.(inner.prefab);
+
+      return known?.version === inner.version ? known : null;
+    },
+  });
+  const [holders, plain] = [readHolders(laid.groups), new Map(textdraws.map(textdraw => [textdraw.id, textdraw]))];
+
+  return {
+    ...laid,
+    textdraws: laid.textdraws.map(textdraw => (holders.has(textdraw.group ?? "") ? undefined : plain.get(textdraw.id)) ?? shiftPart(textdraw, offset)),
+    groups: shiftCopies(laid.groups, offset),
+  };
+}
+
+/**
+ * @description
+ * Make what tells the numbers of a copy apart that are others once what its group says of it is other: what it was given for a setting moves something,
+ * or it is larger, and what is ready-made in it is not just larger with it. All others stay as they are, since whoever scaled the copy worked them out already.
+ *
+ * @param prefab - The prefab
+ * @param before - What the group said
+ * @param after - What it says
+ * @param following - What the document has to say to what comes into it
+ * @returns Tells of a part and a field
+ */
+export function createAstray(prefab: IPrefab, before: ICopy, after: ICopy, following: IFollowing): TAstray {
+  const { named: _named, values: _values, ...rest } = after;
+  const { named, values } = before;
+  const plain = placeParts({ ...prefab, document: giveValues(prefab.document, { ...rest, ...values === undefined ? null : { values }, ...named === undefined ? null : { named } }, following) }, after, following.scale ?? scaleNumbers);
+  const placed = placePrefab(prefab, after, following);
+  const [known, meant] = [plain, placed.textdraws].map(textdraws => new Map(textdraws.map(textdraw => [textdraw.id, textdraw])));
+  const isScaled = !isSameValue(before.scale, after.scale);
+  const holders = isScaled ? readHolders(placed.groups) : new Map<string, string>();
+
+  // What was laid out for the size the copy had is stretched from there, and not from what the prefab has.
+  return (part, field) => holders.has(meant?.get(part)?.group ?? "") || !isSameValue(known?.get(part)?.[field], meant?.get(part)?.[field]);
+}
+
+/**
+ * @description
+ * Bring the copies of a document to what they say of themselves, where that is other since the document was changed: what they were given for the settings
+ * of their prefab, and how large they are where something ready-made is in them. One that came in is as it came.
+ *
+ * @param before - The document before
+ * @param after - The document after
+ * @param settling - What tells which prefab a copy follows, and what the document has to say to what comes into it
+ * @returns The document after with that, which is the very one it was where no copy says something else
+ */
+function settleGiven(before: IDocument, after: IDocument, settling: ISettling): IDocument {
+  if (before.groups === after.groups || !after.groups.some(isCopy)) {
+    return after;
+  }
+
+  const olds = new Map(listCopies(before).map(({ copy, id }) => [id, copy]));
+  const meant = new Map<IPrefab, Map<string, ICopy>>();
+
+  /**
+   * @description
+   * Find what a copy said of itself before that goes by another id by now, as one that was given another name does
+   *
+   * @param id - The id of its group
+   * @returns What that said, or undefined for one that was not there
+   */
+  const findRenamed = (id: string): ICopy | undefined => {
+    const [holders, held] = [readHolders(after.groups), readHolders(before.groups)];
+    const known = new Map(before.textdraws.map(textdraw => [textdraw.id, textdraw]));
+    const was = after.textdraws.find(({ group, id: own, part }) => part !== undefined && holders.get(group ?? "") === id && known.get(own)?.part === part);
+
+    return was === undefined ? undefined : olds.get(held.get(known.get(was.id)?.group ?? "") ?? "");
+  };
+
+  for (const { copy, id } of listCopies(after)) {
+    const old = olds.get(id) ?? (copy.values === undefined && isSameValue(copy.scale, { x: 1, y: 1 }) ? undefined : findRenamed(id));
+    const isOther = old !== undefined && old !== copy && old.prefab === copy.prefab && (!isSameGiven(old, copy) || !isSameValue(old.scale, copy.scale));
+    const prefab = isOther ? settling.toPrefab(copy, id) : null;
+
+    if (old !== undefined && prefab !== null && prefab.document.textdraws.length > 0 && (!isSameGiven(old, copy) || prefab.document.groups.some(isHolder))) {
+      meant.set(prefab, (meant.get(prefab) ?? new Map<string, ICopy>()).set(id, old));
+    }
+  }
+
+  return [...meant].reduce((document, [prefab, copies]) => {
+    const following = settling.toFollowing(document);
+    const astray = new Map(listCopies(document, prefab.id).flatMap(({ copy, id }) => {
+      const old = copies.get(id);
+
+      return old === undefined ? [] : [[id, createAstray(prefab, old, copy, following)] as const];
+    }));
+
+    return followPrefab(document, prefab, following, (copy, id) => astray.has(id) ? copy : null, (part, field, id) => astray.get(id)?.(part, field) === true);
+  }, after);
+}
+
+/**
+ * @description
+ * Bring a document to the rules of everything in it that is made after something, once it was changed, whatever changed it: what was changed on a copy of a prefab
+ * is its own from then on, and it has what it was given for the settings of that. What is ready-made is what it is set to, and in a prefab everything that takes a setting
+ * has the value of that.
+ *
+ * @param before - The document before the change
+ * @param after - The document after it
+ * @param settling - What is asked for with that
+ * @returns The document after, which is the very one it was where nothing of it is other
+ */
+export function settleHeld(before: IDocument, after: IDocument, settling: ISettling): IDocument {
+  const { isLocked = () => false, isPart, isStanding = () => true, toFollowing, toPrefab } = settling;
+
+  if (before === after) {
+    return after;
+  }
+
+  const settle = (from: IDocument, to: IDocument): IDocument => settlePieces(from, to, { toNames: () => toFollowing(to), isLocked });
+  const toDocument = (copy: ICopy, id: string): TNullable<IDocument> => {
+    const prefab = toPrefab(copy, id);
+
+    return prefab?.document.settings === undefined ? null : giveValues(prefab.document, copy, toFollowing(after));
+  };
+  const claimed = claimSettings(after);
+  const tracked = claimed.groups.some(isCopy) ? dropCopies(trackCopies(before, claimed, { ...isPart === undefined ? null : { isPart }, toDocument }), copy => !isStanding(copy)) : claimed;
+  const laid = settle(before, settleGiven(before, tracked, settling));
+  const set = settleSettings(before, laid);
+
+  // What gave a setting its value can be one part of something ready-made, and what has it then another.
+  return set === laid ? laid : settle(laid, set);
+}
+
+/**
+ * @description
  * Make what lists the copies of a document that are not as the prefab is now, but for what is their own: those that would change as they are brought to it.
  * A copy of another version need not be one of them. A prefab that is changed and changed back is in a version of its own each time,
  * and the very same prefab can be in another version in another browser. One of the version the prefab is in is as that is.
@@ -109,13 +273,14 @@ function listInside(members: ReadonlyArray<TMember>): Array<IGroup | ITextDraw> 
  * since nothing of a document is ever changed in place.
  *
  * @param prefab - The prefab
- * @param scale - Scales the TextDraws of the prefab to those of a copy that is larger or smaller. The numbers alone are scaled unless it is given.
+ * @param within - What scales the TextDraws of the prefab to those of a copy that is larger or smaller, and what gives names in it.
+ * The numbers alone are scaled unless it is given.
  * @returns Gives the ids of their groups for a document
  */
-export function createUnlikeList(prefab: IPrefab, scale?: TScaler): (document: IDocument) => ReadonlySet<string> {
+export function createUnlikeList(prefab: IPrefab, within: Pick<IFollowing, "nameWithin" | "scale" | "toPrefab"> = {}): (document: IDocument) => ReadonlySet<string> {
   // What comes in makes a copy another one whatever it goes by.
   const give = (name: string): IIdentity => ({ id: name, name });
-  const following: IFollowing = { nameTextDraw: give, nameGroup: give, ...scale === undefined ? null : { scale } };
+  const following: IFollowing = { nameTextDraw: give, nameGroup: give, ...within };
   const found = new WeakMap<IDocument, ReadonlySet<string>>();
   const seen = new WeakMap<IGroup, ISeen>();
 
@@ -138,7 +303,7 @@ export function createUnlikeList(prefab: IPrefab, scale?: TScaler): (document: I
 
     // Where the parts of one of a later version are is looked up, since the prefab does not say when it was changed after it.
     const isAstray = isAhead(copy, prefab);
-    const after = followMember(member, copy, parts, { following, isAstray: () => isAstray, prefab });
+    const after = followMember(member, copy, parts, { following, isAstray: () => isAstray, placed: placePrefab(prefab, copy, following), prefab });
     const isOther = after.group.copy?.without.length !== copy.without.length || !isSameInside(member, after);
 
     seen.set(member.group, { inside, isUnlike: isOther });
@@ -188,10 +353,11 @@ export function createUnlikeList(prefab: IPrefab, scale?: TScaler): (document: I
  * @param prefab - The prefab
  * @param following - What the document has to say to what comes into it
  * @param toFollow - Tells of a copy, and of the id of its group, what it says of itself as it is brought to the prefab, or null for one that is left as it is
- * @param isAstray - Tells of the numbers of a part that are to be looked up in the prefab, though the copy may be as recent as that. None are unless given.
+ * @param isAstray - Tells of the numbers of a part that are to be looked up in the prefab, though the copy may be as recent as that, by the part, the field
+ * and the id of the group of the copy. None are unless given.
  * @returns The document, which is the very one it was when none is brought to it
  */
-export function followPrefab(document: IDocument, prefab: IPrefab, following: IFollowing, toFollow: (copy: ICopy, id: string) => TNullable<ICopy>, isAstray: TAstray = () => false): IDocument {
+export function followPrefab(document: IDocument, prefab: IPrefab, following: IFollowing, toFollow: (copy: ICopy, id: string) => TNullable<ICopy>, isAstray: (...of: [...Parameters<TAstray>, id: string]) => boolean = () => false): IDocument {
   const parts = readParts(document);
   let isFollowed = false;
 
@@ -218,7 +384,7 @@ export function followPrefab(document: IDocument, prefab: IPrefab, following: IF
 
     isFollowed = true;
 
-    return followMember(own, copy, known, { following, isAstray, prefab });
+    return followMember(own, copy, known, { following, isAstray: (part, field) => isAstray(part, field, group.id), placed: placePrefab(prefab, copy, following), prefab });
   });
 
   const members = prefab.document.textdraws.length === 0 ? [] : follow(toMembers(document));
