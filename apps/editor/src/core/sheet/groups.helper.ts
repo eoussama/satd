@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, IGroup, IPiece, ITextDraw } from "@satd/model";
+import type { ICopy, IDocument, IGroup, IPiece, ITextDraw } from "@satd/model";
 
 import type { ISheetCluster, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
 import type { ISheetLink } from "./palettes.helper.ts";
@@ -70,6 +70,25 @@ function holdPiece(said: IPiece | undefined, isUnread: boolean, before: IPiece |
 
 /**
  * @description
+ * Have what a text says of a copy of a prefab keep what it was given before where the line of that cannot be read
+ *
+ * @param said - What the text says
+ * @param isUnread - Whether something of the line cannot be read
+ * @param before - What it was before, or nothing
+ * @returns What it is
+ */
+function holdCopy(said: ICopy, isUnread: boolean, before: ICopy | undefined): ICopy {
+  if (!isUnread || before === undefined) {
+    return said;
+  }
+
+  const { named: _named, values: _values, ...rest } = said;
+
+  return { ...rest, ...before.values === undefined ? null : { values: before.values }, ...before.named === undefined ? null : { named: before.named } };
+}
+
+/**
+ * @description
  * Take the groups of the text that are groups of the document
  *
  * @param reading - What the text says
@@ -78,20 +97,20 @@ function holdPiece(said: IPiece | undefined, isUnread: boolean, before: IPiece |
  * @returns The groups, in the order of the text
  */
 export function toGroups(reading: Pick<ISheetReading, "groups">, before: ReadonlyArray<IGroup> = [], link: TNullable<Pick<ISheetLink, "toDocument">> = null): Array<IGroup> {
-  const known = new Map(before.flatMap(({ id, piece }) => piece === undefined ? [] : [[id, piece] as const]));
+  const known = new Map(before.map(group => [group.id, group]));
 
   return reading.groups.flatMap(({ copy, id, isUnread = false, name, parent, part, piece }) => {
     if (id === null) {
       return [];
     }
 
-    const held = holdPiece(piece === undefined || link === null ? piece : link.toDocument(piece), isUnread, known.get(id));
+    const held = holdPiece(piece === undefined || link === null ? piece : link.toDocument(piece), isUnread, known.get(id)?.piece);
 
     return [{
       id,
       name: name ?? "",
       group: reading.groups[parent ?? -1]?.id ?? null,
-      ...copy === undefined ? null : { copy },
+      ...copy === undefined ? null : { copy: holdCopy(link === null ? copy : link.toDocument(copy), isUnread, known.get(id)?.copy) },
       ...held === undefined ? null : { piece: held },
       ...part === undefined ? null : { part },
     }];

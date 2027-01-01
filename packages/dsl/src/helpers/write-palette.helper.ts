@@ -398,7 +398,8 @@ function rewriteUses({ moved, outline, source }: Pick<IWriting, "moved" | "outli
    * @returns What to replace, nothing where it stays
    */
   const rewrite = (value: TNullable<ISheetValue> | undefined, alpha?: ISheetValue): Array<ISheetChange> => {
-    if (value?.kind !== ESheetValueKind.VARIABLE) {
+    // What takes a setting of a prefab goes by that, whatever color the setting follows.
+    if (value?.kind !== ESheetValueKind.VARIABLE || value.setting !== undefined) {
       return [];
     }
 

@@ -145,6 +145,14 @@ describe("a change of the settings of a prefab in a text", () => {
     expect(gone?.source).toContain("prefab-settings: \"ink\" #F2C14E14;");
   });
 
+  it("should leave the name of one that has an alpha of its own where it is taken, whatever becomes of the color it follows", () => {
+    const source = "@palette Shop {\n  $gold: #F2C14E;\n}\n\n@settings {\n  $half: $gold 128;\n}\n\n@group Bar {\n  piece: bar 1;\n  piece-place: 0 0 100 10;\n  piece-screen: 1920 1080;\n  piece-settings: \"color\" $half \"full\" 50;\n\n  a { part: \"bar_back\"; color: $half; }\n}\n";
+    const [, gone] = editSheet(source, [{ kind: "palettes", palettes: [] }]);
+
+    expect(gone?.reprinted).toBe(false);
+    expect(gone?.source).toBe(source.replace("@palette Shop {\n  $gold: #F2C14E;\n}\n\n", "").replace("$gold 128", "#F2C14E80"));
+  });
+
   it("should have a named value move into a palette that a setting follows with it", () => {
     const source = "$gold: #F2C14E;\n\n@settings {\n  $accent: $gold;\n}\n\na { color: $accent; }\n";
     const { document, outline } = parseSheet(source);
