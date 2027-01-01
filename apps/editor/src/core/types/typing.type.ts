@@ -113,3 +113,100 @@ export interface ITyped extends IDrawnText {
    */
   readonly isActive: boolean;
 }
+
+/**
+ * @description
+ * A line of the text that is typed, as it is on the canvas. Its places are those of the text of the document.
+ */
+export interface IShownLine {
+
+  /**
+   * @description
+   * The place the line starts at
+   */
+  readonly start: number;
+
+  /**
+   * @description
+   * The place it ends at, which is the one the next line starts at where it wrapped, and the one before the new line where that ended it
+   */
+  readonly end: number;
+
+  /**
+   * @description
+   * Whether it wrapped
+   */
+  readonly isWrapped: boolean;
+
+  /**
+   * @description
+   * The top of the line, in world units
+   */
+  readonly top: number;
+
+  /**
+   * @description
+   * Tell how far across a caret stands
+   *
+   * @param place - The place in the text, from the start of the line to its end
+   * @returns Where it stands, in world units
+   */
+  readonly toX: (place: number) => number;
+}
+
+/**
+ * @description
+ * Where a caret stands at every place of the text that is typed
+ */
+export interface IShownText {
+
+  /**
+   * @description
+   * The lines, from the top one down, at least one
+   */
+  readonly lines: ReadonlyArray<IShownLine>;
+
+  /**
+   * @description
+   * How far down the next line is, in world units, which is below zero where the lines go up
+   */
+  readonly pitch: number;
+}
+
+/**
+ * @description
+ * Where a key takes the caret
+ */
+export interface ICaretMove {
+
+  /**
+   * @description
+   * The place in the text
+   */
+  readonly to: number;
+
+  /**
+   * @description
+   * How far across the keys that go from line to line have set out from, in world units, or null for any other key
+   */
+  readonly goal: TNullable<number>;
+}
+
+/**
+ * @description
+ * What a key that deletes takes out, where that is not left to the browser
+ */
+export interface IDeletion {
+
+  /**
+   * @description
+   * The part of the text, which can be empty
+   */
+  readonly range: TTextRange;
+
+  /**
+   * @description
+   * Whether it is a code, which is only selected at first and goes with the next press
+   */
+  readonly isCode: boolean;
+}

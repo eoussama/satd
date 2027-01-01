@@ -43,6 +43,30 @@ const known = new WeakMap<ITextDraw, ITextDraw>();
 
 /**
  * @description
+ * Find where what is written of a text for the server ends: after the last character of it that is no space and that the game has a byte for
+ *
+ * @param text - The text, as it was typed
+ * @returns The place, which is 0 when nothing of it is written
+ */
+export function findSentEnd(text: string): number {
+  let end = text.length;
+
+  // This is asked for every TextDraw on every frame of a drag, so only the end of the text is looked at. A character is one unit of it or two.
+  while (end > 0) {
+    const character = Array.from(text.slice(Math.max(0, end - 2), end)).at(-1) ?? "";
+
+    if (character !== " " && encodeText(character).bytes.length > 0) {
+      break;
+    }
+
+    end -= character.length;
+  }
+
+  return end;
+}
+
+/**
+ * @description
  * Tell what is written of a text for the server. What the game has no byte for stays in it, for whoever tells of what is left out.
  *
  * @param text - The text, as it was typed
@@ -56,25 +80,9 @@ export function toSentText(text: string): string {
     return text;
   }
 
-  let end = text.length;
-  let unsent = "";
+  const end = findSentEnd(text);
 
-  // This is asked for every TextDraw on every frame of a drag, so only the end of the text is looked at. A character is one unit of it or two.
-  while (end > 0) {
-    const character = Array.from(text.slice(Math.max(0, end - 2), end)).at(-1) ?? "";
-
-    if (character !== " ") {
-      if (encodeText(character).bytes.length > 0) {
-        break;
-      }
-
-      unsent = `${character}${unsent}`;
-    }
-
-    end -= character.length;
-  }
-
-  return `${end === 0 ? BLANK : text.slice(0, end)}${unsent}`;
+  return `${end === 0 ? BLANK : text.slice(0, end)}${text.slice(end).replaceAll(" ", "")}`;
 }
 
 /**
