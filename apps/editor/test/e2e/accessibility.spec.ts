@@ -17,6 +17,7 @@ import { followGold } from "./helpers/palette.helper.ts";
 import { pick } from "./helpers/piece.helper.ts";
 import { editOriginal, makePrefab, prefabNotice, prefabPicker, sayText } from "./helpers/prefab.helper.ts";
 import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { givenField, makeCard, settingButton, settingsSection } from "./helpers/setting.helper.ts";
 import { goToStep, NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
 
@@ -253,6 +254,65 @@ test.describe("every screen, for everybody", () => {
     expect(await findSmall(page)).toEqual([]);
     await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
     await expectAccessible(page, "a copy that is behind in a contrast theme");
+  });
+
+  test("holds for the settings of a prefab: on its tab, in what the button beside a color opens, and on a copy that was given some", async ({ page }) => {
+    test.slow();
+    await makeCard(page);
+
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expectAccessible(page, `the settings of a prefab in the ${colorScheme} look`);
+    }
+
+    await settingsSection(page).getByRole("button", { name: "More of Accent" }).click();
+    await expectAccessible(page, "what is done with a setting");
+    await page.getByRole("menuitem", { name: "Rename" }).click();
+    await expect(page.getByRole("textbox", { name: "Name of the setting" })).toBeFocused();
+    await expectAccessible(page, "the name of a setting as it is typed");
+    await page.keyboard.press("Escape");
+    expect(await findSmall(page)).toEqual([]);
+
+    await layer(page, "Price").click();
+    for (const [button, screen] of [["Text", "a text that can be a setting"], ["Accent", "a color that is one"]] as const) {
+      await settingButton(page, button).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+
+      for (const colorScheme of ["dark", "light"] as const) {
+        await page.emulateMedia({ colorScheme });
+        await expectAccessible(page, `${screen} in the ${colorScheme} look`);
+      }
+
+      expect(await findSmall(page)).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden();
+    }
+
+    await waitUntilSaved(page);
+    await tab(page, "Untitled").click();
+    await groupRow(page, "Card").click();
+    await givenField(page, "Name").fill("Rifle");
+
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expectAccessible(page, `a copy with a text of its own in the ${colorScheme} look`);
+    }
+
+    expect(await findSmall(page)).toEqual([]);
+    await page.emulateMedia({ forcedColors: "active" });
+    await expectAccessible(page, "a copy with a text of its own in a contrast theme");
+
+    // Each setting is one stop with the keys, and the button that puts it back is there where there is something to put back.
+    await givenField(page, "Name").focus();
+
+    const stops: Array<string | null> = [];
+
+    for (let stop = 0; stop < 4; stop++) {
+      await page.keyboard.press("Tab");
+      stops.push(await page.evaluate("document.activeElement.getAttribute('aria-label')"));
+    }
+
+    expect(stops).toEqual(["Put back Name", "Pick the accent", "Accent", "Stock"]);
   });
 
   test("holds for what comes ready-made: its picker, what is set on a ring and on a bar, and a part that was changed by hand", async ({ page }) => {
