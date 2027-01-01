@@ -224,7 +224,7 @@ export function writeSheetSettings(source: string, declaration: ISheetDeclaratio
     if (setting === undefined && (value !== initial || named !== undefined)) {
       added.push(` ${formatSheetText(key)} ${written}`);
     }
-    else if (setting !== undefined && (setting.value.value !== value || !isSameNamed(setting.value.named, named))) {
+    else if (setting !== undefined && setting.value.value !== value) {
       changes.push({ start: setting.value.start, end: setting.end, text: written });
     }
   }
