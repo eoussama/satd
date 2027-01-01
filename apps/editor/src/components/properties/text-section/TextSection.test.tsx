@@ -3,10 +3,13 @@ import type { JSX } from "react";
 import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
 
 import { EFont } from "@satd/model";
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { addSettingOn } from "../../../core/prefab/setting.helper.ts";
+import { useProjectStore } from "../../../state/project.state.ts";
 import { readTextDraws, renderSelected } from "../../../test/selection.tsx";
+import { onTextDraw } from "../../../test/settings.ts";
 import TextSection from "./TextSection.tsx";
 
 
@@ -47,6 +50,19 @@ describe("the text section", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Text" }), { target: { value: "Lap" } });
 
     expect(readTextDraws().map(({ text }) => text)).toEqual(["Lap", "Lap"]);
+  });
+
+  it("should have a button in a prefab that lets each copy have its own text, for one text and for several that take the same", () => {
+    const button = (): HTMLElement | null => document.querySelector("[data-slot=setting-button]");
+
+    renderSelected(TextSection, { id: "a", font: EFont.PRICEDOWN, text: "Score" }, { id: "b", font: EFont.PRICEDOWN, text: "Score" });
+    expect(button()).toBeNull();
+
+    act(() => useProjectStore.setState({ prefab: { version: 1, shaped: 1, origin: { x: 0, y: 0 } } }));
+    expect(button()?.getAttribute("aria-label")).toBe("Let each copy have its own text: Text");
+
+    act(() => void addSettingOn([onTextDraw("a", "text"), onTextDraw("b", "text")], "Name"));
+    expect(button()?.getAttribute("aria-label")).toBe("Each copy can have its own text: Name");
   });
 
   it("should have for a box whether its letters are all as wide, and not how large they are, which stands with its place", () => {

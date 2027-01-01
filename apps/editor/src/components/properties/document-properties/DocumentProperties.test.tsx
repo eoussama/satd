@@ -8,6 +8,7 @@ import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { createCustom } from "../../../test/custom.ts";
+import { editPrefabAlone, makeCard } from "../../../test/settings.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import DocumentProperties from "./DocumentProperties.tsx";
 
@@ -49,6 +50,14 @@ describe("the document properties", () => {
     settings();
 
     expect(screen.getAllByRole("region").map(region => within(region).getByRole("heading").textContent)).toEqual(["Screen", "Palettes", "What the game shows", "Canvas", "Document"]);
+  });
+
+  it("should have what each copy can have its own of before everything else, for a prefab", async () => {
+    editPrefabAlone(makeCard());
+    settings();
+    await screen.findByRole("region", { name: "Settings of this prefab" });
+
+    expect(screen.getAllByRole("region").map(region => within(region).getAllByRole("heading")[0]?.textContent)).toEqual(["Settings of this prefab", "Screen", "Palettes", "What the game shows", "Canvas", "Document"]);
   });
 
   describe("the document", () => {

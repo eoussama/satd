@@ -4,8 +4,8 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { selectUnits, toTextDrawUnit } from "../../../core/group/unit.helper.ts";
-import { toPrefabProject } from "../../../core/prefab/library.helper.ts";
 import { readPrefabs } from "../../../core/prefab/known.helper.ts";
+import { toPrefabProject } from "../../../core/prefab/library.helper.ts";
 import { closeDatabase } from "../../../core/storage/database.helper.ts";
 import { writeProject } from "../../../core/storage/projects.helper.ts";
 import { usePrefabStore } from "../../../state/prefab.state.ts";

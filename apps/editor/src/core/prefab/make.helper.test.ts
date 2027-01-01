@@ -117,6 +117,8 @@ describe("making a prefab", () => {
     expect(prefab?.document.name).toBe("Buy");
     expect(prefab?.document.groups.map(({ name, piece }) => [name, piece?.kind, piece?.values.text])).toEqual([["Rounded button", "button", "Buy"]]);
     expect(prefab?.document.textdraws).toHaveLength(7);
+    // What is set on it is what each copy can have its own of, from the start.
+    expect(prefab?.document.settings?.map(({ name, value }) => [name, value])).toEqual([["Text", "Buy"], ["Text color", 0xFFFFFFFF], ["Color", 0x2F7DEBFF], ["Corner", 6]]);
     expect(useDocumentStore.getState().selectedGroups).toEqual(["Buy"]);
     // The copy follows the original, and so is no longer ready-made by itself.
     expect(groups().filter(({ name }) => /Buy|button/.test(name)).map(({ copy, group, name, piece }) => [name, group, copy?.prefab, piece])).toEqual([["Buy", null, prefab?.id, undefined], ["Rounded button", "Buy", undefined, undefined]]);

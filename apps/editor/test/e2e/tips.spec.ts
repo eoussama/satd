@@ -10,12 +10,14 @@ import { buildDictionary, buildGameFiles, buildSprite } from "../../src/test/gam
 import { buildModel, buildModelFiles } from "../../src/test/models.ts";
 import { layer, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
+import { groupRow } from "./helpers/group.helper.ts";
 import { pullGuide } from "./helpers/guide.helper.ts";
 import { openMenu } from "./helpers/menu.helper.ts";
 import { followGold } from "./helpers/palette.helper.ts";
 import { pick } from "./helpers/piece.helper.ts";
 import { prefabSection, sayText } from "./helpers/prefab.helper.ts";
-import { closeSettings, openEditor, openSettings, pickFromMenu, toast } from "./helpers/project.helper.ts";
+import { closeSettings, openEditor, openSettings, pickFromMenu, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { givenField, makeCard, settingButton } from "./helpers/setting.helper.ts";
 import { checkTips } from "./helpers/tip.helper.ts";
 import { goToStep } from "./helpers/visit.helper.ts";
 
@@ -164,6 +166,33 @@ test.describe("every button that shows an icon alone", () => {
     await page.setViewportSize({ width: 400, height: 800 });
     await tips.look("a narrow window");
     expect(tips.list()).toEqual(expect.arrayContaining([expect.stringMatching(/^Search or do anything/), "Preview", "Code", expect.stringMatching(/^Target screen/)]));
+  });
+
+  test("says what it does where each copy of a prefab can have its own of something, and on a copy that has", async ({ page }) => {
+    test.slow();
+    await makeCard(page);
+
+    const tips = await checkTips(page);
+
+    await tips.look("the settings of a prefab on its tab");
+    await layer(page, "Title").click();
+    await expect(settingButton(page, "Name")).toBeVisible();
+    await tips.look("a text of a prefab");
+    await settingButton(page, "Name").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await tips.look("a text each copy can have its own of");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await groupRow(page, "Progress bar").click();
+    await expect(settingButton(page, "Stock")).toBeVisible();
+    await tips.look("a bar in a prefab");
+
+    await waitUntilSaved(page);
+    await tab(page, "Untitled").click();
+    await groupRow(page, "Card").click();
+    await givenField(page, "Name").fill("Rifle");
+    await tips.look("a copy that was given a text of its own");
+    expect(tips.list()).toEqual(expect.arrayContaining(["More of Accent", "Each copy can have its own text: Name", "Let each copy have its own color: Color", "Let go of Name, and keep the text", "Put back Name"]));
   });
 
   test("does so where there are palettes: in their section, in the picker of a color and on the page one of them is changed on", async ({ page }) => {
