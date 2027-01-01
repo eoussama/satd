@@ -359,12 +359,12 @@ describe("a copy that is to follow nothing anymore", () => {
     expect(makeUnique(given, ["Shelf"], { toPrefab: () => endless, following: followIn(given) }).groups.some(({ copy, piece }) => copy !== undefined || piece !== undefined)).toBe(false);
   });
 
-  it("should leave what somebody made a prefab of its own in it a copy of that, which follows nothing else", () => {
+  it("should leave what somebody made a prefab of its own in it a copy of that, which follows nothing else, though it may say still which part it was", () => {
     const sell = createPrefab(SHOP, "button2", { id: "sell", name: "Sell", now: 5 });
-    const held = settle(SHOP, becomeCopy(SHOP, "button2", sell));
+    const made = settle(SHOP, becomeCopy(SHOP, "button2", sell));
+    const held = { ...made, groups: made.groups.map(group => group.id === "button2" ? { ...group, part: "button" } : group) };
     const unique = unfollow(held, "Card2");
 
-    expect(held.groups.find(({ id }) => id === "button2")).toMatchObject({ part: "button", copy: { prefab: "sell" } });
     expect(unique.groups.find(({ id }) => id === "button2")).toEqual({ id: "button2", name: "button2", group: "Card2", copy: copyOf(held, "button2") });
     expect(pieceOf(unique, "bar2").kind).toBe("bar");
     expect(unique.textdraws.filter(({ group }) => group === "button2")).toEqual(held.textdraws.filter(({ group }) => group === "button2"));
@@ -391,6 +391,47 @@ describe("a prefab that is made in a prefab", () => {
     expect(find(after, "button_fill")).toMatchObject({ own: ["color"], settings: { color: "accent" } });
     expect(after.settings?.map(({ id }) => id)).toEqual(["name", "accent", "stock"]);
     expect([find(red, "button_fill").color, find(red, "price").color]).toEqual([7, 7]);
+  });
+});
+
+describe("what is made a prefab of its own in a copy", () => {
+  const sell = createPrefab(SHOP, "button2", { id: "sell", name: "Sell", now: 5 });
+  const made = settle(SHOP, becomeCopy(SHOP, "button2", sell));
+  const inside = (document: IDocument): IDocument["textdraws"] => document.textdraws.filter(({ group }) => group === "button2");
+  const dearer = revise(document => edit(document, "price", { text: "$9" }));
+
+  it("should be no part of that copy anymore, and stay whatever that follows", () => {
+    const followed = follow(made, dearer);
+    const without = follow(made, revise(document => settleGroups({ ...document, textdraws: document.textdraws.filter(({ group }) => group !== "button") })));
+
+    expect(made.groups.find(({ id }) => id === "button2")).not.toHaveProperty("part");
+    expect(find(followed, "price2").text).toBe("$9");
+    expect(inside(made)).toHaveLength(2);
+
+    for (const after of [followed, without]) {
+      expect(inside(after)).toEqual(inside(made));
+      expect(after.groups.find(({ id }) => id === "button2")).toEqual(made.groups.find(({ id }) => id === "button2"));
+    }
+  });
+
+  it("should stay where the copy was arranged as well, and where an earlier version left it a part", () => {
+    for (const isArranged of [false, true]) {
+      const before = { ...made, groups: made.groups.map(group => group.id === "button2" ? { ...group, part: "button" } : group.id === "Card2" ? { ...group, copy: { ...group.copy!, isArranged } } : group) };
+      const followed = follow(before, dearer);
+
+      expect(find(followed, "price2").text).toBe("$9");
+      expect(inside(followed)).toEqual(inside(made));
+      expect(followed.groups.find(({ id }) => id === "button2")).toEqual(made.groups.find(({ id }) => id === "button2"));
+    }
+  });
+
+  it("should stand beside what is put back there from the prefab of the copy", () => {
+    const back = settle(made, putBack(made, "Card2", CARD, followIn(made), listChanges(made, "Card2")));
+
+    expect(listChanges(back, "Card2")).toEqual([]);
+    expect(inside(back)).toEqual(inside(made));
+    expect(back.groups.filter(({ group }) => group === "Card2").map(({ id, part }) => [id, part])).toEqual([["bar2", "bar"], ["button2", undefined], ["button3", "button"]]);
+    expect(back.textdraws.filter(({ group }) => group === "button3").map(({ part }) => part)).toEqual(["button_fill", "button_label"]);
   });
 });
 

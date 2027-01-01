@@ -83,7 +83,7 @@ export function createPrefab(document: Pick<IDocument, "groups" | "palettes" | "
 /**
  * @description
  * Have the group a prefab was made of be the first copy of it. Nothing that is drawn changes.
- * A copy around it that has nothing else of its own prefab is a plain group from then on, as the rules of groups have it.
+ * It is no part of a copy around it anymore, and one that has nothing else of its own prefab is a plain group from then on, as the rules of groups have it.
  * Where the document is that of a prefab itself, each text and each color in there goes on taking the setting of that it took, as its own.
  *
  * @param document - The document, as it was when the prefab was made of the group
@@ -102,7 +102,7 @@ export function becomeCopy(document: IDocument, group: string, prefab: IPrefab):
 
     return settings === undefined ? toTextDrawPart(textdraw) : { ...toTextDrawPart(textdraw), own: Object.values(EOwnField).filter(field => settings[field] !== undefined), settings: settings as TSettingLinks };
   };
-  const toCopy = ({ piece: _piece, ...other }: IGroup): IGroup => ({ ...other, copy: createCopy(prefab) });
+  const toCopy = ({ part: _part, piece: _piece, ...other }: IGroup): IGroup => ({ ...other, copy: createCopy(prefab) });
 
   return settleGroups({
     ...loose,

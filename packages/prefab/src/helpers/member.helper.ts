@@ -85,6 +85,32 @@ function followPart(from: ITextDraw, textdraw: ITextDraw, isLaidOut: (field: TPl
 
 /**
  * @description
+ * Have what is a copy of another prefab in a copy, or something ready-made, be no part of it. What was made a prefab of its own in there was one until then,
+ * and says so still where an earlier version of the editor made it.
+ *
+ * @param members - What stands in the copy
+ * @returns The same with that
+ */
+function freeHolders(members: ReadonlyArray<TMember>): ReadonlyArray<TMember> {
+  return members.map((member) => {
+    if (member.kind === EMemberKind.TEXTDRAW) {
+      return member;
+    }
+
+    const { group, members: inside } = member;
+
+    if (!isHolder(group)) {
+      return toGroupMember(group, freeHolders(inside));
+    }
+
+    const { part: _part, ...own } = group;
+
+    return group.part === undefined ? member : toGroupMember(own, inside);
+  });
+}
+
+/**
+ * @description
  * Name something that stands in a copy: by the part it is, or by its id when it is none
  *
  * @param member - The TextDraw or the group
@@ -289,7 +315,9 @@ export function followMember(member: IGroupMember, copy: ICopy, parts: ICopyPart
   const said = keepGiven({ ...copy, name: prefab.document.name, version: prefab.version, without: copy.without.filter(part => document.textdraws.some(({ id }) => id === part)) }, prefab.document);
   const group: TCopyGroup = { ...member.group, copy: said };
 
-  return toGroupMember(group, copy.isArranged ? bringIn(keep(member.members), document.textdraws.map(({ id }) => id), textdraws, parts) : weave(take(toMembers(document)), member.members));
+  const own = freeHolders(member.members);
+
+  return toGroupMember(group, copy.isArranged ? bringIn(keep(own), document.textdraws.map(({ id }) => id), textdraws, parts) : weave(take(toMembers(document)), own));
 }
 
 /**

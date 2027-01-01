@@ -62,7 +62,7 @@ export function listCopies(document: Pick<IDocument, "groups">, prefab?: string)
 /**
  * @description
  * Find what of each copy of a document is a part of its prefab, and what of everything ready-made is a part of that.
- * What stands in one that is in another one is of the inner one alone.
+ * What stands in one that is in another one is of the inner one alone, and that is no part of the outer one, whatever it says.
  *
  * @param document - The document
  * @returns The parts of each, by the id of its group
@@ -84,7 +84,7 @@ export function readParts(document: Pick<IDocument, "groups" | "textdraws">): Re
   }
 
   for (const group of parts.size === 0 ? [] : document.groups) {
-    if (group.part !== undefined && group.group !== null) {
+    if (group.part !== undefined && group.group !== null && !isHolder(group)) {
       parts.get(holders.get(group.group) ?? "")?.groups.set(group.part, group);
     }
   }
