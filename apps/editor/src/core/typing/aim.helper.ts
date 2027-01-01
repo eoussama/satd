@@ -86,7 +86,8 @@ export function toPieceAim(document: IDocument, group: TPieceGroup, locked: Read
  * @param text - What of the copy says it
  * @returns True if it can, false otherwise
  */
-function isGiven({ meant: { id }, setting, textdraw }: ICopyText): boolean {
+function isGiven(text: ICopyText): boolean {
+  const { meant: { id }, setting, textdraw } = text;
   const { history, locked } = useDocumentStore.getState();
   const { state } = history.present;
   const now = state.textdraws.find(other => other.id === textdraw.id);

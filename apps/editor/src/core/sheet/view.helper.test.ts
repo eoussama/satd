@@ -133,6 +133,7 @@ describe("the field of the text of the document", () => {
 
     expect(shown()).toBe(SOURCE);
     expect(content?.getAttribute("aria-label")).toBe("Text of the document");
+    expect(content?.getAttribute("aria-description")).toContain("Alt and Enter pick the color of a line.");
     expect(content?.hasAttribute("data-settled")).toBe(true);
     expect(parent.querySelector(".text-code-keyword")?.textContent).toBe("$gold");
     expect(parent.querySelectorAll(".cm-swatch")).toHaveLength(1);

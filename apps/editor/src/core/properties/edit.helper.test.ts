@@ -3,7 +3,7 @@ import { createDocument, createTextDraw } from "@satd/model";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
-import { NUMBER_FIELDS } from "../consts/fields.const.ts";
+import { NUMBER_FIELDS } from "../consts/number-fields.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { changeSelection, editTextDraws, toSetEdit, updateSelectionGesture } from "./edit.helper.ts";
 

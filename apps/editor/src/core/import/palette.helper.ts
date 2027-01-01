@@ -1,9 +1,9 @@
 import type { INamedColor, IPalette, ITextDraw } from "@satd/model";
 
 import type { IReadTextDraw } from "../types/export.type.ts";
-import type { IFoundColor, IReading } from "../types/reading.type.ts";
+import type { IFoundColor, IFoundTextDraw, IReading } from "../types/reading.type.ts";
 
-import { EColorField, MAX_PALETTE_COLORS } from "@satd/model";
+import { EColorField, MAX_NAME_LENGTH, MAX_PALETTE_COLORS } from "@satd/model";
 import { listNames } from "@satd/pawn";
 import { findFreeGroupName } from "../group/name.helper.ts";
 import { createPaletteId } from "../utils/id.ts";
@@ -100,14 +100,17 @@ export function toImportedColors(reading: IReading, file: string, known: Readonl
 /**
  * @description
  * Remember of the code a TextDraw was read from which colors of a palette the arguments go by that are written back as they were, as the gold of Fade(COLOR_GOLD, 3) is.
- * Such a color goes out under that very name then, where it would give way to a name the script has for something else.
+ * Such a color goes out under that very name then, where it would give way to a name the script has for something else. So does one whose name is longer
+ * than that of a color can be.
  *
- * @param read - What is remembered of the code
+ * @param found - The TextDraw, with what is remembered of the code
  * @param links - The color each name of the script is
- * @returns The same with those colors, which is the very one it was where the arguments go by none
+ * @returns What is remembered with those colors, which is the very one it was where there are none
  */
-export function withReadColors(read: IReadTextDraw, links: ReadonlyMap<string, INamedColor>): IReadTextDraw {
-  const colors = Object.values(read.arguments).flatMap(({ source }) => listNames(source)).flatMap((name) => {
+export function withReadColors(found: Pick<IFoundTextDraw, "named" | "read">, links: ReadonlyMap<string, INamedColor>): IReadTextDraw {
+  const { named, read } = found;
+  const long = Object.values(named).map(({ define }) => define).filter(define => define.length > MAX_NAME_LENGTH);
+  const colors = [...long, ...Object.values(read.arguments).flatMap(({ source }) => listNames(source))].flatMap((name) => {
     const link = links.get(name);
 
     return link === undefined ? [] : [[name, link] as const];

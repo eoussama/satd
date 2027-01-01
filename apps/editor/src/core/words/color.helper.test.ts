@@ -188,6 +188,13 @@ describe("the colors of the selected words", () => {
       expect(said("one ~g~[two]", EWordColor.OWN)).toBe("The words have the text's own color.");
     });
 
+    it("should tell whether the words had the color of the dot already, which one has of a shade as well", () => {
+      const wasOn = (marked: string, dot: TWordColor): boolean => giveWordColor(...put(marked), dot).wasOn;
+
+      expect([wasOn("one [two]", EWordColor.OWN), wasOn("one ~g~[two]", EWordColor.GREEN), wasOn("one ~g~~h~[two]", EWordColor.GREEN)]).toEqual([true, true, true]);
+      expect([wasOn("one [two]", EWordColor.WHITE), wasOn("one ~g~[two]", EWordColor.OWN), wasOn("[one ~g~two]", EWordColor.GREEN)]).toEqual([false, false, false]);
+    });
+
     it("should not make a text longer than the game takes one, and say how long it would be", () => {
       expect(give(`[one] ${"a".repeat(793)}`, EWordColor.RED)).toBe("That would be 803 characters, and the game takes 799.");
       expect(give(`[one] ~k~~GO_LEFT~${"a".repeat(236)}`, EWordColor.RED)).toBe("That would be 258 characters, and with a key in it the game takes 255.");

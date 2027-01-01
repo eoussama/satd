@@ -301,6 +301,21 @@ export function takeSharedPalettes(ids?: ReadonlyArray<string>): boolean {
 
 /**
  * @description
+ * What ends the drag of a palette that goes on and keeps what it changed, or null while none does
+ */
+let settle: TNullable<() => void> = null;
+
+/**
+ * @description
+ * End the drag of a palette that goes on, if one does, and keep what it changed. It is for before the project is kept in the middle of one:
+ * the project would have another color than the browser for a palette that nobody changed in it alone.
+ */
+export function settlePaletteDrag(): void {
+  settle?.();
+}
+
+/**
+ * @description
  * Begin to change a palette little by little, as with a color of it that is dragged in a picker. What follows it on the canvas goes along with each move, and nothing of it
  * is kept, or comes to another tab, before it ends: it is one step then, made of the palette as it is by that time.
  * The panels stay with the document as it was, as in any drag that can change thousands of TextDraws. Only what shows palettes goes along.
@@ -335,6 +350,7 @@ export function dragPalette(id: string, label: string): TNullable<IPaletteDrag> 
     }
 
     isOver = true;
+    settle = null;
     stop();
     useDocumentStore.getState().cancelGesture();
 
@@ -370,6 +386,8 @@ export function dragPalette(id: string, label: string): TNullable<IPaletteDrag> 
       end(isKept);
     }
   });
+
+  settle = () => end(true);
 
   return {
     move(make): void {

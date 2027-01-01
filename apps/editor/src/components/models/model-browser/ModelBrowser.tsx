@@ -5,7 +5,7 @@ import type { IModelBrowserProps } from "../../../core/types/props/model-browser
 
 import { Boxes, Search, X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
+import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
 import { MODEL_SEARCH } from "../../../core/consts/picker.const.ts";
 import { toCustomModels } from "../../../core/custom/entry.helper.ts";
 import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";

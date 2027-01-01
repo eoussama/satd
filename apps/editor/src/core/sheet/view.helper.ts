@@ -18,6 +18,7 @@ import { SHEET_PAUSE } from "../consts/sheet.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { onceChanged } from "../utils/at-once.ts";
+import { getAltName } from "../utils/key-name.ts";
 import { writeColor } from "./color.helper.ts";
 import { findChanges } from "./diff.helper.ts";
 import { readingField, setFaults, setPicked, setReading } from "./field-state.helper.ts";
@@ -56,7 +57,8 @@ const TYPED = /^(?:input(?:\.type.*|\.complete)?|delete\.(?:backward|forward))$/
 
 /**
  * @description
- * How far from the bottom of the field the line that is typed is kept as the field gets lower, in CSS pixels
+ * How far from the edge of the field what is brought into view is kept, in CSS pixels: from the bottom for the line that is typed as the field gets lower,
+ * and from the top for the first line of another project, which has some room over it
  */
 const KEPT_MARGIN = 24;
 
@@ -272,7 +274,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
           });
         },
       }),
-      createCodeField({ label: "Text of the document", description: "Tab indents a line. Escape and then Tab leaves the text. Alt and Enter pick the color of a line.", isSettled: true }),
+      createCodeField({ label: "Text of the document", description: `Tab indents a line. Escape and then Tab leaves the text. ${getAltName()} and Enter pick the color of a line.`, isSettled: true }),
       EditorView.updateListener.of(onUpdate),
       EditorView.domEventHandlers({
         beforeinput: (event) => {
@@ -404,7 +406,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
         view.dispatch({ selection: was.state.selection, effects: folds, annotations: elsewhere.of(true) });
       }
 
-      view.dispatch({ effects: [setPicked.of(new Set(useDocumentStore.getState().selection)), ...was === null ? [] : [was.scroll]], annotations: elsewhere.of(true) });
+      view.dispatch({ effects: [setPicked.of(new Set(useDocumentStore.getState().selection)), was?.scroll ?? EditorView.scrollIntoView(0, { y: "start", yMargin: KEPT_MARGIN })], annotations: elsewhere.of(true) });
     }
 
     const changes = findChanges(shown, source).map(({ end, start, text }) => ({ from: start, to: end, insert: text }));

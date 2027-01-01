@@ -164,6 +164,27 @@ test.describe("prefabs", () => {
     await expect(groupRow(page, "Card 2").locator("[data-kind=group]")).toBeVisible();
   });
 
+  test("leave what was made one of its own in a copy as it is, whatever is changed in the original around it", async ({ page }) => {
+    await setNest(page, { Card: ["A", { Badge: ["B", "C"] }] });
+    await makePrefab(page, "Card");
+    await page.evaluate("window.__SATD__.document.getState().select([], ['Badge'])");
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("ControlOrMeta+Alt+k");
+    await expect(groupRow(page, "Badge").locator("[data-kind=prefab]")).toBeVisible();
+
+    await groupRow(page, "Card").click();
+    await editOriginal(page, "Card");
+    await sayText(page, "A", "hud:arrow");
+    await waitUntilSaved(page);
+    await tab(page, "Untitled").click();
+    await expect.poll(() => readParts(page)).toEqual(["A: hud:arrow", "B: hud:radardisc", "C: hud:radardisc"]);
+
+    await groupRow(page, "Card").click();
+    await prefabSection(page).getByRole("button", { name: "Make unique" }).click();
+    expect(await readParts(page)).toEqual(["B: hud:radardisc", "C: hud:radardisc"]);
+    await expect(groupRow(page, "Badge").locator("[data-kind=prefab]")).toBeVisible();
+  });
+
   test("are said to be newer in a project that is opened later, which changes nothing before it is asked to", async ({ page }) => {
     await makePrefab(page, "Card");
     await waitUntilSaved(page);

@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 import { codeField, openText, readCode, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { addTextDraw, readTextDraws } from "./helpers/document.helper.ts";
 import { openEditor, openSettings, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { goToStep, NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
 
 
@@ -477,6 +478,7 @@ test.describe("the parts of the editor that show only once they are opened", () 
     // Nor what is pressed while it says so.
     await page.keyboard.press("Enter");
     await expect(field).toBeEditable();
+    test.skip(!await asksAgain(page), "This browser asks for a file once");
     await page.unroute("**/assets/ModelBrowser-*.js");
     await page.unroute(WORKER_FILE);
     await picker.getByRole("button", { name: "Try again" }).click();
@@ -629,7 +631,42 @@ test.describe("the parts of the editor that show only once they are opened", () 
   });
 });
 
+/**
+ * @description
+ * Open the editor while the script it starts with is still on its way, and tell what it needed besides before it showed and did not ask for until then.
+ * Each such file is waited for after the script, where the page could have asked for both at once.
+ *
+ * @param page - The page to open it on
+ * @param shown - What is there once the editor shows
+ * @param part - A file of what shows, without what tells its version
+ * @returns A promise that settles with the files
+ */
+async function listAskedLate(page: Page, shown: string, part: string): Promise<ReadonlyArray<string>> {
+  const arrive = await holdFile(page, "index");
+  const listAhead = async (): Promise<ReadonlyArray<string>> => page.evaluate("[...document.querySelectorAll('script[src], link[rel=modulepreload]')].map(asked => asked.src || asked.href)");
+
+  await page.addInitScript(`new MutationObserver((_, observer) => {
+    if (document.querySelector("${shown}") !== null) {
+      observer.disconnect();
+      window.needed = performance.getEntriesByType("resource").map(({ name }) => name).filter(name => name.endsWith(".js"));
+    }
+  }).observe(document, { childList: true, subtree: true })`);
+  await page.goto("/", { waitUntil: "commit" });
+  await expect.poll(async () => (await listAhead()).some(name => name.includes(`/${part}-`))).toBe(true);
+
+  const ahead = await listAhead();
+
+  arrive();
+  await expect.poll(async () => page.evaluate<number>("window.needed?.length ?? 0")).toBeGreaterThan(0);
+
+  return (await page.evaluate<ReadonlyArray<string>>("window.needed")).filter(name => !ahead.includes(name));
+}
+
 test.describe("the page before the editor shows", () => {
+  test("asks for what the editor waits for along with the editor, and for none of it only once that runs", async ({ page }) => {
+    expect(await listAskedLate(page, "header", "SelectionProperties")).toEqual([]);
+  });
+
   test("shows its mark once that takes a while, and lets the editor take its place", async ({ page }) => {
     const arrive = await holdFile(page, "index");
 
@@ -641,5 +678,58 @@ test.describe("the page before the editor shows", () => {
     arrive();
     await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
     await expect(mark).toHaveCount(0);
+  });
+});
+
+test.describe("the page before the editor shows for the very first time", () => {
+  test.use({ storageState: NEVER_VISITED });
+
+  test("asks for what the setup is made of along with the editor", async ({ page }) => {
+    const late = await listAskedLate(page, "header", "SetupView");
+
+    // The tour comes after the setup, and nothing waits for it.
+    expect(late.filter(name => !name.includes("/TourCard-"))).toEqual([]);
+  });
+
+  test("does not wait for the picker of a color, which a tile of the setup opens with no empty frame on a slow line, and which takes the keys as it arrives", async ({ page }) => {
+    const arrive = await holdFile(page, "ColorPicker");
+    const dialog = await visitFirst(page);
+
+    await goToStep(page, "Game");
+
+    const tile = dialog.getByRole("button", { name: "Color", exact: true });
+    const picker = page.getByRole("dialog", { name: "Background color" });
+
+    // Each frame is looked at in which there is something to be seen of it and nothing in it, or it was closed.
+    await page.evaluate(`(() => {
+      const look = () => {
+        const popup = document.querySelector("[data-slot=popover-content]");
+        const isSeen = popup !== null && popup.offsetWidth > 0 && getComputedStyle(popup).opacity > 0;
+        const line = popup?.querySelector("p");
+
+        window.wrong = (window.wrong ?? 0) + Number(isSeen && (popup.hasAttribute("data-closed") || (line && getComputedStyle(line).opacity === "0")));
+        requestAnimationFrame(look);
+      };
+
+      look();
+    })()`);
+
+    await tile.press("Enter");
+    await expect(picker.getByText("Loading")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(tile).toBeFocused();
+    await expect(picker).toHaveCount(0);
+
+    await tile.click();
+    await expect(picker.getByText("Loading")).toHaveCSS("opacity", "1");
+    await expect(picker).toHaveCSS("opacity", "1");
+    expect(await page.evaluate("window.wrong")).toBe(0);
+    arrive();
+    await expect(picker.getByRole("slider", { name: "Saturation and brightness" })).toBeFocused();
+    await expect(picker.getByText("Loading")).toHaveCount(0);
+
+    await page.keyboard.press("Escape");
+    await expect(tile).toBeFocused();
+    await expect(dialog).toBeVisible();
   });
 });

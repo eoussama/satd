@@ -20,8 +20,8 @@ describe("the colors a script has a name for", () => {
   it("should be a palette called what the file is, which the colors that are given by a name follow", () => {
     const { palettes: [palette], textdraws } = toImportedColors(SCRIPT, "shop", []);
 
-    expect(palette).toEqual({ id: expect.stringMatching(/^[\da-f]{12}$/), name: "shop", colors: [{ id: "gold", name: "gold", color: 0xF2C14EFF }, { id: "PANEL", name: "PANEL", color: 0x10141FFF }] });
-    expect(textdraws[0]).toEqual({ ...SCRIPT.textdraws[0]?.textdraw, named: { color: { palette: palette?.id, color: "gold" }, boxColor: { palette: palette?.id, color: "PANEL", alpha: 0xE0 } } });
+    expect(palette).toEqual({ id: expect.stringMatching(/^[\da-f]{12}$/), name: "shop", colors: [{ id: "COLOR_GOLD", name: "COLOR_GOLD", color: 0xF2C14EFF }, { id: "PANEL", name: "PANEL", color: 0x10141FFF }] });
+    expect(textdraws[0]).toEqual({ ...SCRIPT.textdraws[0]?.textdraw, named: { color: { palette: palette?.id, color: "COLOR_GOLD" }, boxColor: { palette: palette?.id, color: "PANEL", alpha: 0xE0 } } });
     expect(textdraws[1]).toBe(SCRIPT.textdraws[1]?.textdraw);
   });
 
@@ -34,7 +34,7 @@ describe("the colors a script has a name for", () => {
   });
 
   it("should be the palette that is there already where that has the very same, under the ids that has", () => {
-    const first = { ...makePalette("p1", { gold: 0xF2C14EFF, PANEL: 0x10141FFF }, "shop"), colors: [{ id: "x", name: "gold", color: 0xF2C14EFF }, { id: "y", name: "PANEL", color: 0x10141FFF }] };
+    const first = { ...makePalette("p1", { COLOR_GOLD: 0xF2C14EFF, PANEL: 0x10141FFF }, "shop"), colors: [{ id: "x", name: "COLOR_GOLD", color: 0xF2C14EFF }, { id: "y", name: "PANEL", color: 0x10141FFF }] };
     const { palettes, textdraws } = toImportedColors(SCRIPT, "shop", [first]);
 
     expect(palettes[0]).toBe(first);
@@ -51,7 +51,7 @@ describe("the colors a script has a name for", () => {
   it("should be remembered of a TextDraw whose arguments go by them where they are computed, and of no other", () => {
     const { textdraws } = readScript("#define COLOR_GOLD 0xF2C14EFF\n#define COLOR_INK 1\na = TextDrawCreate(1.0, 2.0, \"a\");\nTextDrawColor(a, Fade(COLOR_GOLD, STEPS));\nTextDrawBoxColor(a, COLOR_INK);\nb = TextDrawCreate(X, 2.0, \"b\");");
     const link = { palette: "shop", color: "gold" };
-    const [first, second] = textdraws.map(({ read }) => withReadColors(read, new Map([["COLOR_GOLD", link], ["COLOR_INK", { palette: "shop", color: "ink" }]])));
+    const [first, second] = textdraws.map(found => withReadColors(found, new Map([["COLOR_GOLD", link], ["COLOR_INK", { palette: "shop", color: "ink" }]])));
 
     expect(first).toEqual({ ...textdraws[0]?.read, colors: { COLOR_GOLD: link } });
     expect(second).toBe(textdraws[1]?.read);

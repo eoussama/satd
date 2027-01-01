@@ -37,8 +37,6 @@ function readSlotless(ordered: ReadonlyArray<ITextDraw>): ReadonlySet<ITextDraw>
 /**
  * @description
  * Put the layout of a screen together, with a display list that is made once somebody reads it.
- * It is made here, apart from what laid the TextDraws out, so that it holds on to nothing of the layout before it:
- * each layout would keep the one it was made from, and that one the one before.
  *
  * @param layout - The layout, but for its display list
  * @returns The layout
@@ -81,19 +79,22 @@ export function layoutScreenFrom(last: TNullable<IScreenLayout>, textdraws: Read
   const slotless = readSlotless(ordered);
   const layouts = new Map<string, TNullable<TLayout>>();
   const previews: Array<IPreviewCommand> = [];
+  // The layout before this one is let go of at the end. What makes the display list later keeps all that is within its reach here, once a build writes
+  // toScreenLayout into this very function: each layout would keep the one it was made from, and that one the one before, for as long as the page is open.
+  let before = last;
   let known: TNullable<ReadonlyMap<string, ILaidTextDraw>> = null;
   let buffer: IFontBuffer = EMPTY_FONT_BUFFER;
   let slots = 0;
 
   // An edit rarely changes the order, so a TextDraw is looked for at its place first.
   const findLast = (id: string, index: number): TNullable<ILaidTextDraw> => {
-    const same = last?.textdraws[index];
+    const same = before?.textdraws[index];
 
-    if (isNil(last) || same?.textdraw.id === id) {
+    if (isNil(before) || same?.textdraw.id === id) {
       return same ?? null;
     }
 
-    known ??= new Map(last.textdraws.map(laid => [laid.textdraw.id, laid]));
+    known ??= new Map(before.textdraws.map(laid => [laid.textdraw.id, laid]));
 
     return known.get(id) ?? null;
   };
@@ -116,6 +117,9 @@ export function layoutScreenFrom(last: TNullable<IScreenLayout>, textdraws: Read
 
     return own;
   });
+
+  before = null;
+  known = null;
 
   return toScreenLayout({ data, screen, textdraws: laid, layouts, previews, slots });
 }

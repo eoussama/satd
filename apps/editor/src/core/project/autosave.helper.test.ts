@@ -615,6 +615,20 @@ describe("keeping the project in the browser", () => {
       stop.mockRestore();
     });
 
+    it("should put what is still being typed in a field aside as typed, as the page is hidden, and leave the field to be typed on in", () => {
+      const input = document.createElement("input");
+
+      input.addEventListener("focusout", () => add("typed"), { once: true });
+      document.body.append(input);
+      input.focus();
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      document.dispatchEvent(new Event("visibilitychange"));
+
+      expect(parseAsideProject(JSON.parse(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`) ?? "null"))?.record.count).toBe(2);
+      expect(document.activeElement).toBe(input);
+      input.remove();
+    });
+
     it("should put what is still being typed in a field aside as typed, as the page is left", () => {
       const input = document.createElement("input");
 

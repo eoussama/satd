@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import { findCanvas } from "../utils/focus.ts";
 import { isKeyboardWorked } from "../utils/keyboard.ts";
+import { findDialogStart, isUnderDialog } from "./area.helper.ts";
 import { isReachable, listStops } from "./stops.helper.ts";
 
 
@@ -93,12 +94,13 @@ function findHeir(place: IPlace): TNullable<HTMLElement> {
 
 /**
  * @description
- * Give the focus to what is in the place of something that had it and went away, and to the canvas where nothing is in its part of the editor
+ * Give the focus to what is in the place of something that had it and went away, and to the canvas where nothing is in its part of the editor,
+ * or to the dialog that lies over that, as from a toast that was dismissed beside one
  *
  * @param place - Where it was
  */
 export function fillPlace(place: IPlace): void {
-  (findHeir(place) ?? (place.isInArea ? findCanvas() : null))?.focus({ preventScroll: true });
+  (findHeir(place) ?? (place.isInArea ? findDialogStart() ?? findCanvas() : null))?.focus({ preventScroll: true });
 }
 
 /**
@@ -109,6 +111,8 @@ export function fillPlace(place: IPlace): void {
  *
  * What gives the focus away by itself is left to it, and so is a press of the pointer: whoever clicked is not in the middle of a list of stops,
  * and a letter they press next is a shortcut and not for the field that happens to be there.
+ *
+ * It is kept in a dialog as well, which is gone to where the Tab key went under it from a toast.
  *
  * @returns Stops the keeping
  */
@@ -122,6 +126,12 @@ export function keepFocus(): () => void {
    * @param event - The focus going there
    */
   const onFocus = (event: FocusEvent): void => {
+    if (isKeyboardWorked() && isUnderDialog(event)) {
+      findDialogStart()?.focus();
+
+      return;
+    }
+
     // What a dialog takes from something that just went away in it is not where the focus was.
     if (place !== null && place.dialog === event.target && !isReachable(place.element)) {
       return;

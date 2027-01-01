@@ -12,6 +12,17 @@ export const POPUP = ":is([data-slot=dialog-content], [data-slot=popover-content
 
 /**
  * @description
+ * Leave the focus where it is as something beside a dialog is pressed, with any button. A dialog that stays would have it on nothing otherwise,
+ * and the next key would be a shortcut of the editor behind.
+ *
+ * @param event - The button of the mouse going down
+ */
+export function stayInside(event: Pick<Event, "preventDefault">): void {
+  event.preventDefault();
+}
+
+/**
+ * @description
  * Find what a dialog, or what opens beside a field, gives the focus to as it opens: whatever in it is marked with `data-first-focus`.
  * A button or a field with `autoFocus` takes the focus before the dialog has noted where it was, and the focus would be lost as the dialog closes.
  *

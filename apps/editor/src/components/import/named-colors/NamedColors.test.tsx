@@ -22,14 +22,14 @@ function show(...colors: ReadonlyArray<IFoundColor>): HTMLElement {
   return screen.getByRole("list", { name: "Colors the code has a name for" });
 }
 
-const GOLD: IFoundColor = { define: "COLOR_GOLD", name: "gold", color: 0xF2C14EFF };
+const GOLD: IFoundColor = { define: "TD_COLOR_GOLD", name: "gold", color: 0xF2C14EFF };
 const PANEL: IFoundColor = { define: "PANEL", name: "PANEL", color: 0x10141FE0 };
 
 describe("the colors some code has a name for", () => {
   it("should each show with what they are called in a palette and their value, and how many there are", () => {
     const list = show(GOLD, PANEL);
 
-    expect(within(list).getAllByRole("listitem").map(({ textContent, title }) => [textContent, title])).toEqual([["gold0xF2C14EFF", "COLOR_GOLD"], ["PANEL0x10141FE0", "PANEL"]]);
+    expect(within(list).getAllByRole("listitem").map(({ textContent, title }) => [textContent, title])).toEqual([["gold0xF2C14EFF", "TD_COLOR_GOLD"], ["PANEL0x10141FE0", "PANEL"]]);
     expect(list.querySelectorAll("[data-slot=color-dot]")).toHaveLength(2);
     expect(screen.getByRole("heading").textContent).toBe("Named colors2");
     // What does not scroll takes no press of Tab.

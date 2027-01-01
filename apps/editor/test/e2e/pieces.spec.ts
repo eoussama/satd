@@ -2,13 +2,13 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
-import { openPawn, openText, readPawn } from "./helpers/code.helper.ts";
+import { openPawn, openText, readPawn, readText } from "./helpers/code.helper.ts";
 import { canvasText, canvasToWindow, property, readSteps, readTextDraws, tool } from "./helpers/document.helper.ts";
-import { readNest, readUnits, setNest } from "./helpers/group.helper.ts";
+import { groupRow, readNest, readUnits, setNest } from "./helpers/group.helper.ts";
 import { menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { pick, readFrame, readPieces } from "./helpers/piece.helper.ts";
 import { editOriginal, makePrefab, prefabPicker } from "./helpers/prefab.helper.ts";
-import { openEditor, waitUntilSaved } from "./helpers/project.helper.ts";
+import { openEditor, pickFromMenu, waitUntilSaved } from "./helpers/project.helper.ts";
 import { clickCanvas, dragCanvas, showUnits } from "./helpers/tool.helper.ts";
 
 
@@ -337,5 +337,28 @@ test.describe("what comes ready-made", () => {
     expect(code).toMatch(/\/\/ Progress bar, 60% full\. bar_fill is [\d.]+ wide when it is full\n/);
     expect(code).toContain("// Radial progress, 60% full: 14 of its 24 steps are lit\n");
     expect(code).toMatch(/\/\/ radial_step\[i\] is \S+ while i is below 14, and \S+ from there on\n/);
+  });
+
+  test("has the color and the words a chat gave it, which was sent its text and left the lines about the whole, and keeps them as it is set to something else", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await pick(page, "rounded button");
+    await page.keyboard.press("Enter");
+    await openText(page);
+    await expect.poll(async () => readText(page)).toContain("piece: button 1;");
+
+    const text = await readText(page);
+    const answer = text.replaceAll("    color: #2F7DEBFF;", "    color: #FF0000FF;").replace("    text: \"Button\";", "    text: \"Buy now\";");
+
+    expect(answer).not.toBe(text);
+    await page.getByRole("button", { name: "Code", exact: true }).click();
+    await pickFromMenu(page, /^New project/);
+    await page.evaluate(`navigator.clipboard.writeText(${JSON.stringify(`Here it is:\n\n\`\`\`text\n${answer}\`\`\`\n`)})`);
+    await pressOnCanvas(page, "ControlOrMeta+v");
+    await expect.poll(async () => (await readPieces(page)).map(({ values }) => [values.color, values.text])).toEqual([[0xFF0000FF, "Buy now"]]);
+
+    await groupRow(page, "Rounded button").click();
+    await property(page, "Corner").fill("2");
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await readTextDraws(page)).filter(({ part }) => part === "button_fill" || part === "button_label").map(({ color, text: words }) => [color, words])).toEqual([[0xFF0000FF, "LD_SPAC:white"], [0xFFFFFFFF, "Buy now"]]);
   });
 });

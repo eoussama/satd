@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 
 
 
@@ -11,5 +11,19 @@ import type { KeyboardEvent } from "react";
 export function pressOnce(event: KeyboardEvent): void {
   if (event.repeat && event.key === "Enter") {
     event.preventDefault();
+  }
+}
+
+/**
+ * @description
+ * Keep the second click of a double click from pressing what the first one brought under the pointer, as the next card of the tour, which has a link where the one before had its button.
+ * It is to be heard before what is clicked hears of it.
+ *
+ * @param event - The click
+ */
+export function clickOnce(event: MouseEvent): void {
+  if (event.detail > 1) {
+    event.preventDefault();
+    event.stopPropagation();
   }
 }

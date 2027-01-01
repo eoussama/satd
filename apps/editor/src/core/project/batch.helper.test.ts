@@ -17,7 +17,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { createDrop, FakeFileHandle } from "../../test/file.ts";
+import { FakeFileHandle } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { addTextDraw } from "../document/document.helper.ts";
@@ -31,7 +31,7 @@ import { readTie } from "../storage/ties.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
 import { findWork } from "../tabs/work.helper.ts";
 import { keepProject } from "./autosave.helper.ts";
-import { openDroppedFiles, openFiles, openLaunchedFiles } from "./batch.helper.ts";
+import { openFiles } from "./batch.helper.ts";
 import { serializeFile } from "./content.helper.ts";
 import { createProject } from "./project.helper.ts";
 import { restoreSession } from "./session.helper.ts";
@@ -202,6 +202,41 @@ describe("several files at once", () => {
     expect(said()).toEqual([]);
   });
 
+  it("should not take the user back from the tab they went to while the others were still being opened", async () => {
+    await openFiles([project("Hud")]);
+
+    const leave = useTabsStore.subscribe(({ tabs }) => {
+      if (tabs.some(({ name }) => name === "Map")) {
+        leave();
+        void goToTab("Hud");
+      }
+    });
+
+    await openFiles([project("Radar"), project("Map")]);
+
+    expect(shown()).toBe("Hud");
+    expect(tabs()).toEqual(["Hud", "Radar", "Map"]);
+  });
+
+  it("should not stop a tab from being gone to that is still being read as the file is open", async () => {
+    await openFiles([project("Hud"), project("Menu")]);
+
+    let arrives: Promise<boolean> = Promise.resolve(false);
+
+    // The last the browser writes of it is what it is tied to.
+    fake.onWrite = () => {
+      if (shown() === "Map" && useProjectStore.getState().projects.some(({ name }) => name === "Map")) {
+        fake.onWrite = null;
+        arrives = goToTab("Menu");
+      }
+    };
+
+    await openFiles([project("Map")]);
+
+    expect(await arrives).toBe(true);
+    expect(shown()).toBe("Menu");
+  });
+
   it("should ask which goes on of a project that is not as its file has it, and leave the first on whatever is answered", async () => {
     await openFiles([project("Hud"), project("Menu")]);
 
@@ -309,31 +344,8 @@ describe("several files at once", () => {
 
   it("should do nothing for no file", async () => {
     await openFiles([]);
-    await openLaunchedFiles([]);
 
     expect(shown()).toBe("Untitled");
-    expect(toasts).toEqual([]);
-  });
-
-  it("should open those the editor is launched with, and say which could not be read", async () => {
-    const [hud, menu, gone] = await Promise.all(["Hud", "Menu", "Gone"].map(async name => new FakeFileHandle(`${name}.satd.json`, await project(name).file.text())));
-
-    if (gone !== undefined) {
-      gone.refused = new Error("It is gone.");
-    }
-
-    await openLaunchedFiles([hud, gone, menu].flatMap(file => file === undefined ? [] : [file.asHandle()]));
-
-    expect(shown()).toBe("Hud");
-    expect(useProjectStore.getState().file?.handle).toBe(hud);
-    expect((await readTie("Menu"))[1]?.handle).toBe(menu);
-    expect(said()[0]).toBe("Gone.satd.json could not be read. It is gone.");
-  });
-
-  it("should leave out of a drop what is read elsewhere", async () => {
-    await openDroppedFiles(await createDrop([new File(["x"], "fonts.txd"), project("Hud").file]), name => name.endsWith(".txd"));
-
-    expect(shown()).toBe("Hud");
     expect(toasts).toEqual([]);
   });
 });

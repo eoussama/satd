@@ -3,7 +3,8 @@ import type { JSX } from "react";
 import type { ICanvasSettings } from "../../../core/types/settings.type.ts";
 
 import { EPlatform } from "@satd/keymap";
-import { ALIGN_TARGET_OPTIONS, RULER_UNIT_OPTIONS, SNAP_TARGET_TITLES, WHEEL_ACTION_OPTIONS } from "../../../core/consts/setting-options.const.ts";
+import { ALIGN_TARGET_OPTIONS, RULER_UNIT_OPTIONS, WHEEL_ACTION_OPTIONS } from "../../../core/consts/setting-options.const.ts";
+import { SNAP_TARGET_TITLES } from "../../../core/consts/setting-titles.const.ts";
 import { SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../../../core/consts/settings.const.ts";
 import { GRID_SIZE_MAX, GRID_SIZE_MIN } from "../../../core/consts/view.const.ts";
 import { EViewOption } from "../../../core/enums/view-option.enum.ts";

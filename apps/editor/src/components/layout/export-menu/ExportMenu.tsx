@@ -29,7 +29,7 @@ function ExportMenu(): JSX.Element {
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="min-w-56" finalFocus={() => useDialogStore.getState().dialog === null}>
-        <CommandMenuItem command={ECommand.COPY_AS_PAWN} label="Copy the Pawn code">
+        <CommandMenuItem command={ECommand.COPY_AS_PAWN}>
           <Copy />
         </CommandMenuItem>
 

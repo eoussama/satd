@@ -3,7 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IPawnDefine, IPawnIssue, IPawnNamed, IPawnToken, TPawnConstants } from "../types/index.ts";
 
 import { findFreeColorName, isColorName, toColorName } from "@satd/model";
-import { RESERVED_WORDS } from "../consts/index.ts";
+import { MAX_NAME_LENGTH, RESERVED_WORDS } from "../consts/index.ts";
 import { EPawnIssueCode, EPawnTokenKind, EPawnValue } from "../enums/index.ts";
 import { evaluateExpression } from "./expression.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
@@ -15,8 +15,9 @@ import { findPartners, partnerAt, tokenAt } from "./syntax.helper.ts";
  * How a color is written by its name.
  *
  * A #define puts its value in the place of every word of the script that is called so. One in small letters, such as gold, breaks each script that has
- * a variable of that name, so what is defined here is in capitals and starts with COLOR_. The compiler keeps the whole of such a name, however long it is:
- * the 31 characters of a variable do not go for it. What a script defines is read the other way around, so that it goes out as it came in.
+ * a variable of that name, so what is defined here is in capitals. It starts with TD_COLOR_ and not with COLOR_ alone, since nearly every script has a COLOR_RED
+ * and a COLOR_WHITE of its own, which a later line of the name would give another value all through the script. The compiler keeps the whole of such a name,
+ * however long it is: the 31 characters of a variable do not go for it. What a script defines is read the other way around, so that it goes out as it came in.
  * See "Colors by their names" in docs/scripting.md.
  */
 
@@ -28,15 +29,21 @@ const COLOR_MASK = 0xFFFFFF00 | 0;
 
 /**
  * @description
- * What the name of a #define line starts with, unless the name of the color does already
+ * What tells the name of a #define line that is made here from the ones scripts have for their own colors
  */
-const START = "COLOR_";
+const FRONT = "TD_";
 
 /**
  * @description
- * The name of a color that starts as the ones in scripts do, in either spelling
+ * What such a name says a color by, unless the name of the color does already
  */
-const STARTED = /^colou?r_/i;
+const WORD = "COLOR_";
+
+/**
+ * @description
+ * A name in capitals that says already that it is a color, in either spelling
+ */
+const STARTED = /^(?:TD_)?(COLOU?R_)/;
 
 /**
  * @description
@@ -87,12 +94,12 @@ function isDefineName(name: string): boolean {
 
 /**
  * @description
- * Give the name the #define line of a color has: COLOR_ and the name in capitals. One in capitals already is a script's own and stays as it is,
+ * Give the name the #define line of a color has: TD_COLOR_ and the name in capitals. One in capitals already is a script's own and stays as it is,
  * and one that starts with color_ gets no second one.
  *
  * @param name - What the color is called
  * @param heading - What it belongs to, whose name is then part of it, or nothing for the name alone
- * @returns The name, such as COLOR_GOLD or COLOR_SHOP_GOLD
+ * @returns The name, such as TD_COLOR_GOLD or TD_COLOR_SHOP_GOLD
  */
 export function toDefineName(name: string, heading?: string): string {
   const capitals = toCapitals(name);
@@ -103,9 +110,37 @@ export function toDefineName(name: string, heading?: string): string {
     return /^\d/.test(front) ? `_${front}${name}` : `${front}${name}`;
   }
 
-  const start = STARTED.exec(capitals)?.[0] ?? "";
+  const [start = "", said = WORD] = STARTED.exec(capitals) ?? [];
 
-  return `${start === "" ? START : start}${front}${capitals.slice(start.length)}`;
+  return `${FRONT}${said}${front}${capitals.slice(start.length)}`;
+}
+
+/**
+ * @description
+ * Check if a color has the name it got from the one a script defines it by, where that does not tell it alone: as much of it as the name of a color holds,
+ * with a number where another has the same, or gold for COLOR_GOLD, as names were read once and projects have them
+ *
+ * @param name - What the color is called
+ * @param origin - The name in the script
+ * @returns True if it does, false for any other name, as one it was given since
+ */
+function isNamedAfter(name: string, origin: string): boolean {
+  return isDefineName(name)
+    ? name.length === MAX_NAME_LENGTH && origin.length > MAX_NAME_LENGTH && origin.startsWith(name.replace(/_\d+$/, ""))
+    : toDefineName(name) === `${FRONT}${origin}`;
+}
+
+/**
+ * @description
+ * Tell what the #define line of a color is to be called by the color alone, which is what its script calls it for as long as it has the name it got from there
+ *
+ * @param define - The color
+ * @returns The name
+ */
+function toOwnName(define: IPawnDefine): string {
+  const { name, origin } = define;
+
+  return origin !== undefined && isNamedAfter(name, origin) ? origin : toDefineName(name);
 }
 
 /**
@@ -126,15 +161,16 @@ export function nameDefines(defines: ReadonlyArray<IPawnDefine>, taken: Iterable
   const names = new Map<string, string>();
   const issues: Array<IPawnIssue> = [];
 
-  for (const { heading, name } of defines) {
-    const wished = toDefineName(name);
+  for (const define of defines) {
+    const own = toOwnName(define);
 
-    headings.set(wished, (headings.get(wished) ?? new Set()).add(heading));
+    headings.set(own, (headings.get(own) ?? new Set()).add(define.heading));
   }
 
-  for (const { heading, key, name, origin } of defines) {
-    const isShared = (headings.get(toDefineName(name))?.size ?? 0) > 1;
-    const wished = toDefineName(name, isShared ? heading : undefined);
+  for (const define of defines) {
+    const { heading, key, name, origin } = define;
+    const own = toOwnName(define);
+    const wished = (headings.get(own)?.size ?? 0) > 1 ? toDefineName(name, heading) : own;
     let free = wished;
 
     for (let count = 2; known.has(free) || (foreign.has(free) && free !== origin); count++) {
@@ -159,7 +195,7 @@ export function nameDefines(defines: ReadonlyArray<IPawnDefine>, taken: Iterable
  *
  * @param name - The name the color has in the code
  * @param named - What the argument is written with
- * @returns The argument, such as COLOR_GOLD or (COLOR_GOLD & 0xFFFFFF00) | 0x80
+ * @returns The argument, such as TD_COLOR_GOLD or (TD_COLOR_GOLD & 0xFFFFFF00) | 0x80
  */
 export function writeDefined(name: string, named: IPawnNamed): string {
   const { alpha } = named;
@@ -256,18 +292,18 @@ export function readDefined(tokens: ReadonlyArray<IPawnToken>, source: string, c
  * Take what is before the name of a color off the name a script defines it by, where the name that is left goes out as the one that came in
  *
  * @param define - The name in the script
- * @returns The name of the color, such as gold for COLOR_GOLD, or the name of the script
+ * @returns The name of the color, such as gold for TD_COLOR_GOLD, or the name of the script
  */
 function toShortName(define: string): string {
-  const short = define.slice(START.length).toLowerCase();
+  const short = define.slice(FRONT.length + WORD.length).toLowerCase();
 
-  return define.startsWith(START) && isColorName(short) && toDefineName(short) === define ? short : define;
+  return isColorName(short) && toDefineName(short) === define ? short : define;
 }
 
 /**
  * @description
- * Name colors after the names a script defines them by: COLOR_GOLD is gold, which is written as COLOR_GOLD again. Any other name stays as it is,
- * and so does one that would be called as another of them is. No two are called the same, in capitals or not.
+ * Name colors after the names a script defines them by: TD_COLOR_GOLD is gold, which is written as TD_COLOR_GOLD again. Any other name, COLOR_GOLD too, stays as it is,
+ * and so does one that would be called as another of them is. No two are called the same, in capitals or not: one that goes out under another name anyway gives way.
  *
  * @param defines - The names in the script, no two of them the same
  * @returns What each color is called, in the same order
@@ -275,13 +311,24 @@ function toShortName(define: string): string {
 export function toColorNames(defines: ReadonlyArray<string>): Array<string> {
   const short = defines.map(toShortName);
   const counts = new Map<string, number>();
-  const taken: Array<string> = [];
 
   short.forEach(name => counts.set(name.toLowerCase(), (counts.get(name.toLowerCase()) ?? 0) + 1));
 
-  return defines.map((define, index) => {
-    const wished = short[index] ?? define;
-    const free = findFreeColorName(toColorName((counts.get(wished.toLowerCase()) ?? 0) > 1 ? define : wished), taken);
+  const wishes = defines.map((define, index) => {
+    const name = short[index] ?? define;
+    const wished = (counts.get(name.toLowerCase()) ?? 0) > 1 ? define : name;
+
+    return { wished, isKept: isColorName(wished) && toDefineName(wished) === define };
+  });
+
+  const taken = wishes.filter(({ isKept }) => isKept).map(({ wished }) => wished);
+
+  return wishes.map(({ isKept, wished }) => {
+    if (isKept) {
+      return wished;
+    }
+
+    const free = findFreeColorName(toColorName(wished), taken);
 
     taken.push(free);
 

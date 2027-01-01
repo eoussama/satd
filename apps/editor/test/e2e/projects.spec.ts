@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 
 import { SCENES } from "../../src/core/consts/scene.const.ts";
 import { openPawn } from "./helpers/code.helper.ts";
-import { addTextDraw, layer, readTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, layer, property, readTextDraws } from "./helpers/document.helper.ts";
 import { buildPng } from "./helpers/game.helper.ts";
 import { closeSettings, onTab, openEditor, openRecent, openSettings, pickFromMenu, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera, readScreen } from "./helpers/stores.helper.ts";
@@ -716,6 +716,18 @@ test.describe("two windows", () => {
     await expect(layer(page, "gNeedle")).toBeVisible();
     await expect.poll(async () => page.evaluate("navigator.locks.query().then(({ held }) => held.filter(({ name }) => name.startsWith('satd.project.')).length)")).toBe(1);
     await expect(away(page)).toHaveCount(0);
+  });
+
+  test("have what was still being typed in a field of one that is closed", async ({ page, context }) => {
+    // It is there before the other is closed: some browsers go with their last window.
+    const next = await context.newPage();
+
+    await page.bringToFront();
+    await property(page, "Position X").fill("123");
+    await page.close({ runBeforeUnload: true });
+    await next.goto("/");
+    await expect(onTab(next)).toHaveText("Speedometer");
+    await expect.poll(async () => (await readTextDraws(next)).at(-1)?.position.x).toBe(123);
   });
 
   test("have the same settings, whichever they are changed in", async ({ page }) => {

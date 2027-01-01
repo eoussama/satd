@@ -56,7 +56,7 @@ export const HUD_CLIENT_OPTIONS: ReadonlyArray<ISelectOption<THudClient>> = [
  */
 export const HUD_CLIENT_HINTS: Readonly<Record<THudClient, string>> = {
   [EHudClient.CURRENT]: "0.3.7-R3 to R5. The map keeps its shape on wide screens.",
-  [EHudClient.DL]: "The map keeps its shape on wide screens, and is a little smaller.",
+  [EHudClient.DL]: "The map keeps its shape on wide screens, and is smaller.",
   [EHudClient.STRETCHED]: "The game alone, 0.3.7-R1 and R2, or /hudscalefix off.",
 };
 

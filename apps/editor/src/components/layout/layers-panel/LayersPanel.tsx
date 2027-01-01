@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { TLayersTab } from "../../../core/enums/layers-tab.enum.ts";
 
 import { useId } from "react";
+import { ISSUES_PART } from "../../../core/consts/part.const.ts";
 import { EHalf } from "../../../core/enums/half.enum.ts";
 import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
 import { countIssues } from "../../../core/issues/issue.helper.ts";
@@ -11,7 +12,7 @@ import { useCollapsedHalf } from "../../../hooks/collapsed-half.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
-import IssueList from "../../issues/issue-list/IssueList.tsx";
+import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import LayerList from "../../layers/layer-list/LayerList.tsx";
 import { Tabs, TabsList, TabsTrigger } from "../../ui/tabs.tsx";
 import SideHalf from "../side-half/SideHalf.tsx";
@@ -23,7 +24,7 @@ import SideHalf from "../side-half/SideHalf.tsx";
  * The layers, the lower half of the side panel, with two tabs in its header: the list of layers, and the list of issues,
  * whose tab says how many there are, and at the end of it how many TextDraws there are. The tab shown is the one the layers store says, so that a count clicked
  * in the status bar, or a command that renames, can show the one it needs. Collapsed, the header still says all of that, and a press on a tab opens the half on it.
- * A list that is not shown is only hidden: it stays as it was left, scrolled where it was.
+ * A list that is not shown is only hidden: it stays as it was left, scrolled where it was. That of the issues comes with what looks for them.
  *
  * @returns The rendered layers
  */
@@ -61,7 +62,7 @@ function LayersPanel(): JSX.Element {
       </div>
 
       <div id={`${id}-issues-panel`} role="tabpanel" aria-labelledby={`${id}-issues`} hidden={tab !== ELayersTab.ISSUES} className="min-h-0 flex-1">
-        <IssueList />
+        <LoadedPart part={ISSUES_PART} what="The list of issues" props={{}} />
       </div>
     </SideHalf>
   );

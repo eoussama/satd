@@ -711,6 +711,78 @@ describe("exportPawn", () => {
         expect(rewrite("td[playerid] = CreatePlayerTextDraw(playerid, 1.0, GetY(playerid), \"A\");", functions).written.names).toEqual(["GetY"]);
       });
 
+      describe("where the script has the name of a function for something else", () => {
+        /**
+         * @description
+         * List the names of the functions some code has, and what is told of a name that was changed
+         *
+         * @param written - What was written
+         * @returns The functions, and what is told
+         */
+        const tell = (written: ReturnType<typeof exportPawn>): readonly [names: Array<string>, told: Array<string>] => [
+          Array.from(written.code.matchAll(/^stock (\w+)\(/gm), ([, name = ""]) => name),
+          written.issues.filter(({ code }) => code === EPawnIssueCode.NAME_CHANGED).map(({ message }) => message),
+        ];
+
+        it("should give the function a number, tell of it, and leave the variable of the script as it is", () => {
+          const { written } = rewrite("new Text:CreateGlobalHud;\nCreateGlobalHud = TextDrawCreate(1.0, 2.0, \"A\");", functions);
+
+          expect(tell(written)).toEqual([["CreateGlobalHud_2", "ShowGlobalHud", "HideGlobalHud"], ["The function CreateGlobalHud is written as CreateGlobalHud_2, since the code has that name already."]]);
+          expect(written.code).toContain("new Text:CreateGlobalHud;\n\nstock CreateGlobalHud_2()\n{\n\tCreateGlobalHud = TextDrawCreate(1.0, 2.0, \"A\");\n}");
+          expect(written.names).toEqual([]);
+        });
+
+        it("should take the first number that is free, in 31 characters, for an array, an index and an argument alike", () => {
+          const source = [
+            "new PlayerText:ShowPlayerHud[MAX_PLAYERS][2], PlayerText:ShowPlayerHud_2[MAX_PLAYERS];",
+            "ShowPlayerHud[playerid][0] = CreatePlayerTextDraw(playerid, HidePlayerHud + 1.0, 2.0, \"A\");",
+            "ShowPlayerHud_2[playerid] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\");",
+            "Hud[playerid][CreatePlayerHud] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"C\");",
+          ].join("\n");
+          const long = "CreateGlobalmy_very_long_speedo";
+
+          expect(tell(rewrite(source, functions).written)[0]).toEqual(["CreatePlayerHud_2", "ShowPlayerHud_3", "HidePlayerHud_2"]);
+          expect(tell(rewrite(`new Text:${long};\n${long} = TextDrawCreate(1.0, 2.0, "A");`, { functions: true, functionName: "my very long speedometer name" }).written)[0]?.[0]).toBe("CreateGlobalmy_very_long_spee_2");
+        });
+
+        it("should tell of no function that is not written, nor of any without functions", () => {
+          const source = "new Text:CreatePlayerHud;\nCreatePlayerHud = TextDrawCreate(1.0, 2.0, \"A\");";
+
+          expect(tell(rewrite(source, functions).written)).toEqual([["CreateGlobalHud", "ShowGlobalHud", "HideGlobalHud"], []]);
+          expect(tell(rewrite(source.replaceAll("CreatePlayerHud", "CreateGlobalHud")).written)).toEqual([[], []]);
+        });
+
+        it("should give way to no variable of the script that the code does not have, as where the TextDraws are in an array", () => {
+          const source = "new Text:CreateGlobalHud;\nCreateGlobalHud = TextDrawCreate(1.0, 2.0, \"A\");";
+
+          expect(tell(rewrite(source, { ...functions, variables: EVariableShape.ARRAY }).written)).toEqual([["CreateGlobalHud", "ShowGlobalHud", "HideGlobalHud"], []]);
+        });
+
+        it("should give the functions of a script that was written here the names they have there, since they take their place", () => {
+          const design = [make("logo"), make("CreateGlobalHud"), make("clock", { scope: EScope.PLAYER }), make("HidePlayerHud", { scope: EScope.PLAYER })];
+          const scripts = [
+            ...[EVariableShape.NAMED, EVariableShape.ARRAY].map(variables => exportPawn(design, { ...functions, variables }).code),
+            rewrite("new Text:CreateGlobalHud;\nCreateGlobalHud = TextDrawCreate(ShowGlobalHud + 1.0, 2.0, \"A\");", functions).written.code,
+          ];
+
+          for (const script of scripts) {
+            const { written } = rewrite(script, functions);
+
+            expect(written.code).toBe(script);
+          }
+
+          expect(scripts.slice(0, 2).map(script => tell(rewrite(script, functions).written)[1])).toEqual([[], []]);
+        });
+
+        it("should have a TextDraw that was added give way to the function, as before", () => {
+          const { options, textdraws } = rewrite("new Text:td;\ntd = TextDrawCreate(1.0, 2.0, \"A\");", functions);
+          const written = exportPawn([...textdraws, make("CreateGlobalHud")], options);
+
+          expect(tell(written)).toEqual([["CreateGlobalHud", "ShowGlobalHud", "HideGlobalHud"], []]);
+          expect(written.code).toContain("new Text:CreateGlobalHud_2;");
+        });
+      });
+
       it("should show and hide what a variable holds once, where the script creates two TextDraws in it", () => {
         const { code } = rewrite("new Text:td;\ntd = TextDrawCreate(1.0, 2.0, \"A\");\ntd = TextDrawCreate(1.0, 2.0, \"B\");", functions).written;
 
@@ -901,6 +973,18 @@ describe("exportPawn", () => {
       expect(names).toHaveLength(6);
       expect(names.every(isPawnName)).toBe(true);
       expect(names[0]).toBe("CreateGlobalmy_very_long_speedo");
+    });
+
+    it("should not name a function as what an argument that is written as it was goes by, whatever the variables are", () => {
+      const verbatim = { a: { [EPawnArgument.X]: "CreateGlobalHud + 1.0" } };
+
+      for (const variables of [EVariableShape.NAMED, EVariableShape.ARRAY]) {
+        const { code, issues, names } = exportPawn([make("a")], { functions: true, functionName: "Hud", variables, verbatim });
+
+        expect(code).toContain("stock CreateGlobalHud_2()\n");
+        expect(names).toEqual(["CreateGlobalHud"]);
+        expect(issues.map(({ code: about, message, textdrawId }) => [about, textdrawId, message])).toEqual([[EPawnIssueCode.NAME_CHANGED, null, "The function CreateGlobalHud is written as CreateGlobalHud_2, since the code has that name already."]]);
+      }
     });
 
     it("should not name a function as one of the TextDraw functions is named", () => {
@@ -1368,31 +1452,31 @@ describe("exportPawn", () => {
     it("should have a #define line each above the code, under what they belong to, and be written by it", () => {
       expect(lines(shop, { defines, named })).toEqual([
         "// Los Santos",
-        "#define COLOR_GOLD 0xF2C14EFF",
-        "#define COLOR_INK 0x10141FFF",
+        "#define TD_COLOR_GOLD 0xF2C14EFF",
+        "#define TD_COLOR_INK 0x10141FFF",
         "",
         "new Text:shop_back;",
         "new Text:shop_title;",
         "",
         "shop_back = TextDrawCreate(210.0, 130.0, \"_\");",
         "TextDrawUseBox(shop_back, true);",
-        "TextDrawBoxColour(shop_back, (COLOR_INK & 0xFFFFFF00) | 0xE0);",
+        "TextDrawBoxColour(shop_back, (TD_COLOR_INK & 0xFFFFFF00) | 0xE0);",
         "",
         "shop_title = TextDrawCreate(320.0, 136.0, \"Weapon shop\");",
-        "TextDrawColour(shop_title, COLOR_GOLD);",
+        "TextDrawColour(shop_title, TD_COLOR_GOLD);",
       ]);
     });
 
     it("should be defined only where the code uses them, whatever else has a name", () => {
-      expect(lines([title], { defines, named, design: shop }).filter(line => line.startsWith("#"))).toEqual(["#define COLOR_GOLD 0xF2C14EFF"]);
+      expect(lines([title], { defines, named, design: shop }).filter(line => line.startsWith("#"))).toEqual(["#define TD_COLOR_GOLD 0xF2C14EFF"]);
       expect(exportPawn(shop, { defines }).code).toBe(exportPawn(shop).code);
       expect(exportPawn(shop, { named }).code).toBe(exportPawn(shop).code);
       expect(exportPawn(shop, { defines, named: { shop_title: { [EPawnArgument.COLOR]: { define: "gone" } }, elsewhere: named.shop_back } }).code).toBe(exportPawn(shop).code);
     });
 
     it("should be told by their keys under the names they have in the code, those it does not use left out", () => {
-      expect([...exportPawn(shop, { defines, named }).defined]).toEqual([["a", "COLOR_GOLD"], ["b", "COLOR_INK"]]);
-      expect([...exportPawn([title], { defines, named, taken: ["COLOR_GOLD"] }).defined]).toEqual([["a", "COLOR_GOLD_2"]]);
+      expect([...exportPawn(shop, { defines, named }).defined]).toEqual([["a", "TD_COLOR_GOLD"], ["b", "TD_COLOR_INK"]]);
+      expect([...exportPawn([title], { defines, named, taken: ["TD_COLOR_GOLD"] }).defined]).toEqual([["a", "TD_COLOR_GOLD_2"]]);
       expect(exportPawn(shop, { defines }).defined.size).toBe(0);
     });
 
@@ -1400,9 +1484,9 @@ describe("exportPawn", () => {
       const both = { shop_back: { [EPawnArgument.BOX_COLOR]: { define: "c" } }, shop_title: { [EPawnArgument.COLOR]: { define: "a" }, [EPawnArgument.BACKGROUND_COLOR]: { define: "d" } } };
       const code = lines(shop, { defines, named: both });
 
-      expect(code.slice(0, 7)).toEqual(["// Los Santos", "#define COLOR_LOS_SANTOS_GOLD 0xF2C14EFF", "", "// Bank", "#define COLOR_BANK_GOLD 0xFFD700FF", "#define GREY 0xE1E1E1FF", ""]);
+      expect(code.slice(0, 7)).toEqual(["// Los Santos", "#define TD_COLOR_LOS_SANTOS_GOLD 0xF2C14EFF", "", "// Bank", "#define TD_COLOR_BANK_GOLD 0xFFD700FF", "#define GREY 0xE1E1E1FF", ""]);
       expect(code.at(-1)).toBe("TextDrawBackgroundColour(shop_title, GREY);");
-      expect(lines(shop, { defines, named: both, comments: false }).slice(0, 5)).toEqual(["#define COLOR_LOS_SANTOS_GOLD 0xF2C14EFF", "#define COLOR_BANK_GOLD 0xFFD700FF", "#define GREY 0xE1E1E1FF", "", "new Text:shop_back;"]);
+      expect(lines(shop, { defines, named: both, comments: false }).slice(0, 5)).toEqual(["#define TD_COLOR_LOS_SANTOS_GOLD 0xF2C14EFF", "#define TD_COLOR_BANK_GOLD 0xFFD700FF", "#define GREY 0xE1E1E1FF", "", "new Text:shop_back;"]);
     });
 
     it("should be written also where the color is what a TextDraw has before any setter, and only where the kind reads it", () => {
@@ -1410,20 +1494,20 @@ describe("exportPawn", () => {
       const own = { plain: { [EPawnArgument.COLOR]: { define: "d" }, [EPawnArgument.BOX_COLOR]: { define: "a" } } };
 
       expect(lines([plain], { defines, named: own }).filter(line => /#|Colou?r/.test(line))).toEqual(["#define GREY 0xE1E1E1FF", "TextDrawColour(plain, GREY);"]);
-      expect(lines([plain], { defines, named: own, setters: ESetterPolicy.ALL }).filter(line => line.startsWith("#"))).toEqual(["#define COLOR_GOLD 0xF2C14EFF", "#define GREY 0xE1E1E1FF"]);
+      expect(lines([plain], { defines, named: own, setters: ESetterPolicy.ALL }).filter(line => line.startsWith("#"))).toEqual(["#define TD_COLOR_GOLD 0xF2C14EFF", "#define GREY 0xE1E1E1FF"]);
     });
 
     it("should be written with the name before what is given for the argument, and with that where there is none", () => {
       const verbatim = { shop_title: { [EPawnArgument.COLOR]: "gColor", [EPawnArgument.BOX_COLOR]: "gBox" } };
 
-      expect(lines(shop, { defines, named, verbatim }).slice(-2)).toEqual(["TextDrawColour(shop_title, COLOR_GOLD);", "TextDrawBoxColour(shop_title, gBox);"]);
+      expect(lines(shop, { defines, named, verbatim }).slice(-2)).toEqual(["TextDrawColour(shop_title, TD_COLOR_GOLD);", "TextDrawBoxColour(shop_title, gBox);"]);
     });
 
     it("should have the number in decimal in the #define line, and the alpha in hexadecimal all the same", () => {
       const code = lines(shop, { defines, named, colorStyle: EColorStyle.DECIMAL });
 
-      expect(code.slice(1, 3)).toEqual(["#define COLOR_GOLD -222212353", "#define COLOR_INK 269754367"]);
-      expect(code).toContain("TextDrawBoxColour(shop_back, (COLOR_INK & 0xFFFFFF00) | 0xE0);");
+      expect(code.slice(1, 3)).toEqual(["#define TD_COLOR_GOLD -222212353", "#define TD_COLOR_INK 269754367"]);
+      expect(code).toContain("TextDrawBoxColour(shop_back, (TD_COLOR_INK & 0xFFFFFF00) | 0xE0);");
     });
 
     it("should give way to a TextDraw of the design, an array, a function, a script and whatever else the code has, and tell of it", () => {
@@ -1433,20 +1517,20 @@ describe("exportPawn", () => {
         return [/#define (\w+)/.exec(code)?.[1], ...issues.map(({ message }) => message)];
       };
 
-      const told = "gold of Los Santos is written as COLOR_GOLD_2, since the code has the name COLOR_GOLD already.";
-      const taken = make("a", { name: "COLOR_GOLD" });
-      const home = { handle: "Hud[playerid][COLOR_GOLD]", player: null, setter: null, players: [], declaration: null, turn: 0, isCopy: false, array: null };
+      const told = "gold of Los Santos is written as TD_COLOR_GOLD_2, since the code has the name TD_COLOR_GOLD already.";
+      const taken = make("a", { name: "TD_COLOR_GOLD" });
+      const home = { handle: "Hud[playerid][TD_COLOR_GOLD]", player: null, setter: null, players: [], declaration: null, turn: 0, isCopy: false, array: null };
 
-      expect(define({})).toEqual(["COLOR_GOLD"]);
-      expect(define({}, [title, taken])).toEqual(["COLOR_GOLD_2", told]);
-      expect(define({ design: [taken, title] })).toEqual(["COLOR_GOLD_2", told]);
-      expect(define({ design: [taken, title], variables: EVariableShape.ARRAY })).toEqual(["COLOR_GOLD_2", told]);
-      expect(define({ variables: EVariableShape.ARRAY, globalArray: "COLOR_GOLD" })).toEqual(["COLOR_GOLD_2", told]);
-      expect(define({ verbatim: { shop_title: { [EPawnArgument.X]: "COLOR_GOLD + 1.0" } } })).toEqual(["COLOR_GOLD_2", told]);
-      expect(define({ homes: { elsewhere: home } })).toEqual(["COLOR_GOLD_2", told]);
-      expect(define({ taken: ["COLOR_GOLD", "COLOR_GOLD_2"] })).toEqual(["COLOR_GOLD_3", told.replace("_2", "_3")]);
+      expect(define({})).toEqual(["TD_COLOR_GOLD"]);
+      expect(define({}, [title, taken])).toEqual(["TD_COLOR_GOLD_2", told]);
+      expect(define({ design: [taken, title] })).toEqual(["TD_COLOR_GOLD_2", told]);
+      expect(define({ design: [taken, title], variables: EVariableShape.ARRAY })).toEqual(["TD_COLOR_GOLD_2", told]);
+      expect(define({ variables: EVariableShape.ARRAY, globalArray: "TD_COLOR_GOLD" })).toEqual(["TD_COLOR_GOLD_2", told]);
+      expect(define({ verbatim: { shop_title: { [EPawnArgument.X]: "TD_COLOR_GOLD + 1.0" } } })).toEqual(["TD_COLOR_GOLD_2", told]);
+      expect(define({ homes: { elsewhere: home } })).toEqual(["TD_COLOR_GOLD_2", told]);
+      expect(define({ taken: ["TD_COLOR_GOLD", "TD_COLOR_GOLD_2"] })).toEqual(["TD_COLOR_GOLD_3", told.replace("_2", "_3")]);
       // What the variable is called goes before what the color is.
-      expect(lines([title, taken], { defines, named })).toContain("new Text:COLOR_GOLD;");
+      expect(lines([title, taken], { defines, named })).toContain("new Text:TD_COLOR_GOLD;");
     });
 
     it("should be told among nothing the code takes from its script, what that computes with them included", () => {
@@ -1465,7 +1549,7 @@ describe("exportPawn", () => {
     it("should tell of a number that is no color, once", () => {
       const { code, issues } = exportPawn(shop, { defines: [{ key: "a", name: "gold", value: -1, heading: "" }], named: { shop_title: named.shop_title, shop_back: { [EPawnArgument.COLOR]: { define: "a" } } } });
 
-      expect(code.split("\n")[0]).toBe("#define COLOR_GOLD 0xFFFFFFFF");
+      expect(code.split("\n")[0]).toBe("#define TD_COLOR_GOLD 0xFFFFFFFF");
       expect(issues.map(({ code: about, message }) => [about, message])).toEqual([[EPawnIssueCode.INVALID_NUMBER, "The value of gold is -1, which is not a color. It is written as 0xFFFFFFFF."]]);
     });
 

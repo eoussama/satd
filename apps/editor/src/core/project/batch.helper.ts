@@ -5,10 +5,11 @@ import type { IFiledProject } from "../types/project.type.ts";
 
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { dropPicture, isPictureFile } from "../background/picture.helper.ts";
-import { PREFAB_FILE, PROJECT_FILE } from "../consts/file.const.ts";
+import { PREFAB_FILE } from "../consts/file.const.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { askForFiles, readHandedFile, takeDroppedFiles, takeFile } from "../file/file.helper.ts";
+import { readHandedFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { isScriptFile, openScriptFile } from "../import/source.helper.ts";
 import { takePrefabText } from "../prefab/take.helper.ts";
@@ -99,7 +100,7 @@ async function readProjectOf(handed: IHandedFile): Promise<TNullable<IProjectOfF
 /**
  * @description
  * Open the projects of several files, each on a tab of its own in the order of the files, and leave the first on.
- * One there is something to ask about, or to say, is shown for it.
+ * One there is something to ask about, or to say, is shown for it. A user who goes to another tab meanwhile stays there.
  *
  * @param files - The files with their projects
  * @returns A promise that settles with whether the project of the first shows, which it does not when the user chose otherwise
@@ -108,14 +109,19 @@ async function openProjects(files: ReadonlyArray<IProjectOfFile>): Promise<boole
   const [first, ...rest] = files;
   const isShown = first !== undefined && await showFile(first.file, first.filed);
   const { id } = useProjectStore.getState();
+  let last = id;
 
   for (const { file, filed } of rest) {
     if (!await openBehind(file, filed)) {
       await showFile(file, filed);
+      last = useProjectStore.getState().id;
     }
   }
 
-  await goToTab(id);
+  // Going back is only for one that was shown here: whoever is on another tab by now, or on the way to one, chose that.
+  if (last !== id && last === useProjectStore.getState().id && useTabsStore.getState().going === null) {
+    await goToTab(id);
+  }
 
   if (rest.length > 0) {
     useAnnounceStore.getState().say(`${files.length} projects opened, each on a tab of its own`);
@@ -180,61 +186,4 @@ export async function openFiles(handed: ReadonlyArray<IHandedFile>): Promise<voi
   if (left.length > 0) {
     notify(`${joinNames(left)} ${left.length === 1 ? "was" : "were"} left out. A project takes one picture, and one script is imported at a time: open them one by one.`, { tone: EToastTone.ERROR });
   }
-}
-
-/**
- * @description
- * Ask the user for project files, and open them. Files the browser cannot hand over are said so.
- *
- * @returns A promise that settles once they are opened or refused, or the user gave up
- */
-export async function openProjectFile(): Promise<void> {
-  const [error, files] = await askForFiles(PROJECT_FILE, true);
-
-  if (error === null) {
-    await openFiles(files);
-  }
-  else {
-    notify(`The files could not be opened. ${describeFileError(error)}`, { tone: EToastTone.ERROR });
-  }
-}
-
-/**
- * @description
- * Open the files the installed editor was launched with, as when they are opened with it from the system.
- * They go the way of files that are picked: one that is not a project is refused.
- *
- * @param handles - What the browser gave of each file
- * @returns A promise that settles once they are opened or refused, or the user chose to stay
- */
-export async function openLaunchedFiles(handles: ReadonlyArray<FileSystemHandle>): Promise<void> {
-  const files: Array<IHandedFile> = [];
-
-  for (const handle of handles) {
-    const [error, file] = await takeFile(handle);
-
-    if (error !== null) {
-      notify(`${handle.name} could not be read. ${describeFileError(error)}`, { tone: EToastTone.ERROR });
-    }
-    else if (file !== null) {
-      files.push(file);
-    }
-  }
-
-  await openFiles(files);
-}
-
-/**
- * @description
- * Open the files that were dropped on the window, without those that are the game's, which are read elsewhere.
- * It has to be called while the drop is being told of, which is the only time the browser gives what was dropped.
- *
- * @param transfer - What was dropped, as the drop tells of it
- * @param isTaken - Tells whether a file is one that is read elsewhere, by its name
- * @returns A promise that settles once they are opened or refused, or the user chose to stay
- */
-export async function openDroppedFiles(transfer: DataTransfer, isTaken: (name: string) => boolean): Promise<void> {
-  const files = await takeDroppedFiles(transfer);
-
-  await openFiles(files.filter(({ file }) => !isTaken(file.name)));
 }

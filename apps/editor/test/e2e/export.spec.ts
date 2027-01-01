@@ -115,7 +115,7 @@ test.describe("the export to Pawn", () => {
       return field.inputValue();
     };
 
-    await pickFromMenu(page, /^Copy the Pawn code/, "Export");
+    await pickFromMenu(page, /^Copy as Pawn/, "Export");
     await expect(toast(page, "Copied the code of 1 TextDraw for open.mp")).toBeVisible();
     expect(await paste()).toContain("TextDrawCreate");
 
@@ -155,7 +155,7 @@ test.describe("the export to Pawn", () => {
     await page.reload();
     await setTextDraws(page, [{ name: "Speed", text: "120" }]);
 
-    for (const [item, copied] of [["Copy guide for AI chats", /^# Writing TextDraw screens as text[\s\S]*Speed/], [/^Copy the Pawn code/, /TextDrawCreate/]] as const) {
+    for (const [item, copied] of [["Copy guide for AI chats", /^# Writing TextDraw screens as text[\s\S]*Speed/], [/^Copy as Pawn/, /TextDrawCreate/]] as const) {
       await page.getByRole("banner").getByRole("button", { name: "Export", exact: true }).click();
       await expect(page.getByRole("menu")).toBeVisible();
       await page.waitForLoadState("networkidle");

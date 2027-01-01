@@ -308,6 +308,8 @@ describe("a text that is typed on the canvas, against one that is typed in the p
       const textdraw = draw.pick(read().textdraws.filter(({ settings }) => settings?.text === "name"));
       const aim = draw.below(2) === 0 || button === undefined ? null : toPieceAim(read(), button, new Set());
 
+      // On the canvas that is selected which is typed in, and on the tab of the prefab nothing is.
+      useDocumentStore.getState().select(aim === null ? [textdraw.id] : [], aim === null ? [] : ["button"]);
       compare(aim ?? toTextAim(textdraw), draw, aim === null ? "Name" : "Label", () => useDocumentStore.getState().select([]));
     }
   });

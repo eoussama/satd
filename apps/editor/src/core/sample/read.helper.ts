@@ -19,7 +19,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { getCover } from "../background/scene.helper.ts";
 import { toCssColor } from "../color/color.helper.ts";
 import { HUD_OFFERS } from "../consts/hud.const.ts";
-import { LENS_PIXELS } from "../consts/sample.const.ts";
+import { LENS_PIXELS } from "../consts/lens.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { ESampleKind } from "../enums/sample-kind.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";

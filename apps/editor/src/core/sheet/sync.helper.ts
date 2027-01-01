@@ -10,6 +10,7 @@ import type { ITabWork } from "../types/tab.type.ts";
 import { isDefined, wait } from "@eoussama/core";
 import { applySheetChanges, findLineEnd, findLineStart, isSameSheetNames, parseSheet, printSheetPalette, renameSheetColors } from "@satd/dsl";
 import { ESeverity, isSamePalette } from "@satd/model";
+import { claimPieces } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -23,16 +24,17 @@ import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { carryOpen } from "../layers/fold.helper.ts";
 import { markWritten } from "../palette/settle.helper.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
+import { claimCopies, withNewestVersions, withVersionsOf } from "../prefab/claim.helper.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
 import { findChange, findChanges } from "./diff.helper.ts";
 import { adoptPalettes, isSaid, toDocument } from "./document.helper.ts";
-import { adoptGroups, pairGroups } from "./groups.helper.ts";
+import { adoptGroups, isSameGroups, pairGroups } from "./groups.helper.ts";
 import { describeWritten, OUTDATED_NOTE } from "./note.helper.ts";
 import { loseColors, matchPalettes } from "./palettes.helper.ts";
 import { findPicked, findPickedGroups } from "./place.helper.ts";
 import { followSheet, readSheet, rereadSheet } from "./reading.helper.ts";
-import { isAlike } from "./same.helper.ts";
+import { isAlike, isSameTextDraw } from "./same.helper.ts";
 import { printText } from "./settings.helper.ts";
 import { forgetTyped, noteTyped, shareTyped } from "./sharing.helper.ts";
 import { writeSteps } from "./writing.helper.ts";
@@ -399,12 +401,31 @@ function start(): void {
     return;
   }
 
-  const written = drain(writeSteps(typed, toDocument(typed, document.name, null, document.palettes, { isPrefab: isPrefab() })[0], document, typed));
+  const [said] = toDocument(typed, document.name, null, document.palettes, { isPrefab: isPrefab() });
+  const written = drain(writeSteps(typed, said, document, typed));
 
   // A copy of a project has another name than its text gives it, and nothing is wrong with that.
   const isCopy = isSaid(typed, { ...document, name: typed.name ?? document.name });
 
-  take({ reading: written.reading, document }, written.typed, isCopy ? null : OUTDATED_NOTE);
+  take({ reading: written.reading, document }, written.typed, isCopy || isClaimed(said, document) ? null : OUTDATED_NOTE);
+}
+
+/**
+ * @description
+ * Check if a document is what a text says once what is made after something goes by what its TextDraws say. So it is as the answer of a chat is opened as a file,
+ * which says on them what it changed and leaves the lines about the whole: those are brought to it, and nothing was wrong with the file.
+ *
+ * @param said - The document as the text says it
+ * @param document - The document
+ * @returns True if it is, false otherwise
+ */
+function isClaimed(said: IDocument, document: IDocument): boolean {
+  const claimed = claim(said);
+
+  return claimed !== said
+    && claimed.textdraws.length === document.textdraws.length
+    && isSameGroups(claimed.groups, document.groups)
+    && claimed.textdraws.every((textdraw, index) => isDefined(document.textdraws[index]) && isSameTextDraw(textdraw, document.textdraws[index]));
 }
 
 /**
@@ -873,6 +894,19 @@ function changeAsTyped(document: IDocument, selected: ISelected): void {
 
 /**
  * @description
+ * Have what is made after something in a document that a text says go by what its TextDraws say there, in place of what it was made after: nothing was there before
+ * that tells what was changed on it
+ *
+ * @param document - The document
+ * @param isNew - Tells by the id of its group what came in whole, which is all of it unless it is given
+ * @returns The document, in which every TextDraw is as the text says, but for a ring that said how full it was and has words by now
+ */
+function claim(document: IDocument, isNew?: (group: string) => boolean): IDocument {
+  return claimCopies(claimPieces(document, isNew), isNew);
+}
+
+/**
+ * @description
  * Make the document what the text says, as a step of its history. The TextDraws of the rules the caret is in are selected with it, or the group
  * whose own line it is on, or else what is selected stays so, under the ids it has now. What is new starts shown and unlocked. What goes by another id
  * since its name was typed over keeps what the editor keeps beside it, and so does what comes back as it was when the text lost it.
@@ -911,6 +945,9 @@ function apply(said: ISheetSaid, typed: ISheetReading): void {
   const picked = findSelected(reading, typing);
 
   const groups = new Map([...pairGroups(said.document, document, pairs)].map(([after, before]) => [before, after]));
+  const standing = new Set([...groups].flat());
+  // What something ready-made says that was there is held against what it said before. What came in whole, as the answer of a chat does, has only what it says itself.
+  const isNew = (group: string): boolean => !standing.has(group);
 
   resting = giveUp(resting);
   stopShowing();
@@ -928,7 +965,7 @@ function apply(said: ISheetSaid, typed: ISheetReading): void {
       const settle = (ids: ReadonlyArray<string>): Array<string> => ids.map(id => there.has(id) ? id : back.get(id) ?? id);
 
       take({ reading, document }, reading);
-      changeAsTyped(next, { selection: settle(picked?.selection ?? selection), selectedGroups: settle(picked?.selectedGroups ?? selectedGroups) });
+      changeAsTyped(claim(withVersionsOf(said.document, next, new Map([...groups.keys()].map(id => [id, id]))), isNew), { selection: settle(picked?.selection ?? selection), selectedGroups: settle(picked?.selectedGroups ?? selectedGroups) });
 
       return;
     }
@@ -937,7 +974,7 @@ function apply(said: ISheetSaid, typed: ISheetReading): void {
   // A text can say what no document has, as that two rules are the same part of a copy: it is written then what the document has.
   take({ reading, document: isSaid(reading, document) ? document : { ...document, textdraws: reading.textdraws } }, reading);
 
-  changeAsTyped(document, picked ?? { selection: selection.map(id => renamed.get(id) ?? id), selectedGroups: selectedGroups.flatMap(id => groups.get(id) ?? []) });
+  changeAsTyped(claim(withVersionsOf(said.document, document, groups), isNew), picked ?? { selection: selection.map(id => renamed.get(id) ?? id), selectedGroups: selectedGroups.flatMap(id => groups.get(id) ?? []) });
 }
 
 /**
@@ -1273,18 +1310,27 @@ export function bringText(source: string, document: IDocument): TNullable<string
 
 /**
  * @description
- * Read the text of the document as it is now, with what was typed in it and what was done on the canvas. A document that has none is printed.
+ * Read the text of the document as it is now to hand it out, with what was typed in it and what was done on the canvas. A document that has none is printed.
+ * A copy of a prefab that is as that is now says so in it, whatever version it was left in.
  *
  * @returns The text
  */
 export function readText(): string {
   if (useSheetStore.getState().said === null && useSheetStore.getState().kept === null) {
-    return printText(readPresent());
+    return printText(withNewestVersions(readPresent()));
   }
 
   settleSheet();
 
-  return useSheetStore.getState().said?.reading.source ?? "";
+  const { said, typed } = useSheetStore.getState();
+
+  if (said === null) {
+    return "";
+  }
+
+  const handed = withNewestVersions(said.document);
+
+  return handed === said.document ? said.reading.source : drain(writeSteps(said.reading, said.document, handed, typed)).reading.source;
 }
 
 /**
@@ -1298,7 +1344,7 @@ export function readText(): string {
 export function readDocument(source: string, name: string): TNullable<IDocument> {
   const reading = readSheet(source);
 
-  return reading.rules.length === 0 && reading.faults.some(fault => fault.severity === ESeverity.ERROR) ? null : toDocument(reading, name)[0];
+  return reading.rules.length === 0 && reading.faults.some(fault => fault.severity === ESeverity.ERROR) ? null : claim(toDocument(reading, name)[0]);
 }
 
 /**
@@ -1332,7 +1378,7 @@ export function readCopied(source: string): TNullable<IReadSheet> {
   }
 
   const reading = readSheet(source);
-  const { groups, palettes, textdraws } = toDocument(reading, "")[0];
+  const { groups, palettes, textdraws } = claim(toDocument(reading, "")[0]);
   const isPartial = reading.faults.some(fault => fault.severity === ESeverity.ERROR);
 
   if (textdraws.length > 0) {

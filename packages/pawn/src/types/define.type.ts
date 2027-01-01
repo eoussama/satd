@@ -18,7 +18,7 @@ export interface IPawnDefine {
 
   /**
    * @description
-   * What the color is called, such as gold. Its #define line is named after it: COLOR_GOLD.
+   * What the color is called, such as gold. Its #define line is named after it: TD_COLOR_GOLD.
    */
   readonly name: string;
 

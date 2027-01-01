@@ -169,9 +169,14 @@ export async function checkTips(page: Page): Promise<ITipCheck> {
           continue;
         }
 
-        // The one before is gone first, which would pass for the tooltip of a button that has none.
+        // The one before is gone first, which would pass for the tooltip of a button that has none. One that stays is of what has the focus.
+        // That is left alone otherwise: some buttons, such as the dots that color words, are only there for as long as a field has it.
         await page.mouse.move(0, 0);
-        await page.evaluate("document.querySelector('[data-slot=tooltip-content]') === null || document.activeElement?.blur()");
+
+        if (await tip.first().waitFor({ state: "detached", timeout: 500 }).then(() => false, () => true)) {
+          await page.evaluate("document.activeElement?.blur()");
+        }
+
         await expect(tip).toHaveCount(0);
         await page.locator(`[data-probe="${index}"]`).hover();
 

@@ -10,7 +10,7 @@ import { layer, property, readSelection, readSteps, readTextDraws, setTextDraws 
 import { dropFolder } from "./helpers/game.helper.ts";
 import { groupRow, readNest } from "./helpers/group.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
-import { onTab, openEditor, pickFromMenu, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { onTab, openEditor, pickFromMenu, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { dragCanvas, readTextDraw } from "./helpers/tool.helper.ts";
 
 
@@ -557,6 +557,29 @@ test.describe("the document as text", () => {
 
     await openFile(page, { name: "script.txt", mimeType: "text/plain", buffer: Buffer.from("new Text:a;\na = TextDrawCreate(1.0, 2.0, \"hi\");") });
     await expect(page.getByRole("dialog", { name: "Import from Pawn" })).toContainText("script.txt");
+  });
+
+  test("starts at the first line of a file that is opened, wherever the text before was scrolled to, and is where it was in that one again", async ({ page }) => {
+    const write = (name: string): Buffer => Buffer.from(Array.from({ length: 60 }, (_, index) => `${name}_${index} {\n  text: "${name} ${index}";\n}\n`).join("\n"));
+    const scroller = panel(page).locator(".cm-scroller");
+    const readTop = async (): Promise<number> => scroller.evaluate(element => element.scrollTop);
+
+    await openFile(page, { name: "first.tds", mimeType: "text/plain", buffer: write("first") });
+    await expect(onTab(page)).toHaveText("first");
+    await panel(page).getByRole("textbox", { name: TEXT_FIELD }).click();
+    await page.keyboard.press("ControlOrMeta+End");
+    await expect(line(page, "first_59 {")).toBeInViewport();
+
+    const rested = await readTop();
+
+    await openFile(page, { name: "second.tds", mimeType: "text/plain", buffer: write("second") });
+    await expect(onTab(page)).toHaveText("second");
+    await expect(line(page, "second_0 {")).toBeInViewport();
+    expect(await readTop()).toBe(0);
+
+    await tab(page, "first").click();
+    await expect(line(page, "first_59 {")).toBeInViewport();
+    expect(Math.abs(await readTop() - rested)).toBeLessThan(2);
   });
 
   test("has the accents of a file an older editor saved, which are not written as they are today", async ({ page }) => {

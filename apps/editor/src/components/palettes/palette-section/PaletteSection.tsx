@@ -11,9 +11,11 @@ import { findEntryAfter, findPaletteAfter, toEntryId } from "../../../core/palet
 import { removePalette } from "../../../core/palette/section.helper.ts";
 import { getBesideOffset } from "../../../core/panel/beside.helper.ts";
 import { takeColorTool } from "../../../core/sample/tool.helper.ts";
+import { cn } from "../../../core/utils/cn.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { useListedPalettes } from "../../../hooks/listed-palettes.hook.ts";
 import { usePaletteListStore } from "../../../state/palette-list.state.ts";
+import { usePaletteStore } from "../../../state/palette.state.ts";
 import { usePropertiesStore } from "../../../state/properties.state.ts";
 import { Popover, PopoverContent } from "../../ui/popover.tsx";
 import PaletteColor from "../palette-color/PaletteColor.tsx";
@@ -26,6 +28,7 @@ import PaletteRow from "../palette-row/PaletteRow.tsx";
  * @description
  * The section of the properties with the palettes, while nothing is selected: those of the project first, then the others of the browser.
  * With none it is its heading and the way to make one, and nothing else.
+ * That the browser does not keep them is said under the heading. A screen reader hears of it as it comes while the section shows, and not each time that shows again.
  *
  * A color opens the page it is changed on, beside the panel. What was pressed goes away with some of what is done here, and the keys are at what is in its place then.
  *
@@ -33,6 +36,7 @@ import PaletteRow from "../palette-row/PaletteRow.tsx";
  */
 function PaletteSection(): JSX.Element {
   const listed = useListedPalettes();
+  const isKept = usePaletteStore(state => state.isKept);
   const { opened, page, rename, renaming, show } = usePaletteListStore();
   const headingId = useId();
   const sectionRef = useRef<HTMLElement>(null);
@@ -147,6 +151,10 @@ function PaletteSection(): JSX.Element {
         <h3 id={headingId} className="text-xs font-semibold">Palettes</h3>
         <PaletteNew />
       </div>
+
+      <p aria-live="polite" data-slot="palettes-unkept" className={cn("text-[0.6875rem] leading-4 text-pretty text-warning", !isKept && "mt-1")}>
+        {!isKept && "This browser does not keep changes to palettes. A project keeps those it uses."}
+      </p>
 
       {listed.length > 0 && (
         <Popover

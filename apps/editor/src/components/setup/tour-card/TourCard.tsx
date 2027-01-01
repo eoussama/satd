@@ -1,13 +1,14 @@
 import type { TNullable } from "@eoussama/core";
-import type { JSX } from "react";
+import type { FocusEvent, JSX } from "react";
 
 import { Coffee } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { TOUR_KEYS, TOUR_STEPS } from "../../../core/consts/tour.const.ts";
 import { isCovered } from "../../../core/dialog/dialog.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { isReachable, listStops } from "../../../core/focus/stops.helper.ts";
 import { endTour } from "../../../core/setup/end.helper.ts";
-import { pressOnce } from "../../../core/setup/press.helper.ts";
+import { clickOnce, pressOnce } from "../../../core/setup/press.helper.ts";
 import { useCommand } from "../../../hooks/command.hook.ts";
 import { useTourPlace } from "../../../hooks/tour-place.hook.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
@@ -20,11 +21,24 @@ import { Popover, PopoverContent } from "../../ui/popover.tsx";
 
 /**
  * @description
+ * Go on at the top of the page as the Tab key leaves the card at its end. What a popover has there hands the focus to what comes after its button,
+ * and this one has none: it is the last thing on the page, and the focus would stay on something nobody sees.
+ *
+ * @param event - The focus going to something in the card or to one of its ends
+ */
+function goOn(event: FocusEvent): void {
+  if (event.target === document.activeElement && event.target.matches("[data-base-ui-focus-guard]")) {
+    listStops(document.body).find(isReachable)?.focus();
+  }
+}
+
+/**
+ * @description
  * A step of the tour: a frame around a part of the editor, and beside it a card that says what that is for, with the ways on, back and out.
  * It only points. Nothing is dimmed and nothing is kept from being used: whoever wants to try at once what a card says does so, and the card stays.
  *
  * - What goes on has the focus as the tour begins and keeps it, so Enter goes through all of it. A screen reader is told each title and text.
- * - Escape ends the tour while the focus is in the card. On the canvas it does what it always does there.
+ * - Escape ends the tour while the focus is in the card. On the canvas it does what it always does there. The Tab key goes from the card to the top of the page.
  * - While something lies over the editor, as the preview does, the card is gone. It is there again after that, and has the focus only where it had it before.
  * - A step whose part of the editor is not in view points at what brings it, and says so.
  * - The last one has a link to leave a tip over its buttons. It has the focus only for whoever goes to it, and the card stays as it is followed.
@@ -79,7 +93,7 @@ function TourCard(): TNullable<JSX.Element> {
   const { frame: { x, y, width, height }, pointer } = place;
 
   return (
-    <>
+    <div className="contents" onFocus={goOn}>
       <div aria-hidden="true" data-slot="tour-frame" className="pointer-events-none fixed z-50 rounded-lg border-2 border-primary forced-color-adjust-none forced-colors:border-ring" style={{ left: x, top: y, width, height }} />
 
       <Popover
@@ -106,6 +120,7 @@ function TourCard(): TNullable<JSX.Element> {
           finalFocus={false}
           className="w-76 gap-3 px-4 py-3.5"
           onKeyDownCapture={pressOnce}
+          onClickCapture={clickOnce}
         >
           <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-1">
             <h2 id={`${id}-title`} className="font-semibold">{step.title}</h2>
@@ -143,7 +158,7 @@ function TourCard(): TNullable<JSX.Element> {
           </div>
         </PopoverContent>
       </Popover>
-    </>
+    </div>
   );
 }
 

@@ -166,7 +166,7 @@ function createFollowers(): { readonly hold: () => void; readonly follow: () => 
 /**
  * @description
  * Type a text right on the canvas, in a field that stands there already and has the focus. It goes on until the field loses the focus to something else in the page,
- * and ends with a key, and as the TextDraw is gone, hidden or no text anymore, what is typed goes nowhere, or its project is not the one on the screen.
+ * and ends with a key, and as the TextDraw is gone, hidden, no text or not selected anymore, what is typed goes nowhere, or its project is not the one on the screen.
  * Everything typed is in the document at once, and all of a stay is one step there. Where the text is what it was there is none.
  *
  * @param aim - The text
@@ -295,13 +295,15 @@ export function beginTyping(aim: ITypingAim, element: HTMLTextAreaElement, stay:
    * Follow what else becomes of the text, and have the field stand at the caret wherever that is now
    */
   const follow = onceChanged((): void => {
+    const { hidden, selection } = useDocumentStore.getState();
     const textdraw = findTextDraw(id);
 
     if (isOver) {
       return;
     }
 
-    if (textdraw === null || useProjectStore.getState().id !== project || useDocumentStore.getState().hidden.has(id) || !isTextFont(textdraw.font) || holdsLineEnd(textdraw.text) || !isOpen()) {
+    // An undo of the document selects what was selected then. What is typed goes to what is selected, and to nothing else.
+    if (textdraw === null || useProjectStore.getState().id !== project || hidden.has(id) || !selection.includes(id) || !isTextFont(textdraw.font) || holdsLineEnd(textdraw.text) || !isOpen()) {
       leave();
     }
     else if (textdraw.text !== field.readText()) {
@@ -329,7 +331,7 @@ export function beginTyping(aim: ITypingAim, element: HTMLTextAreaElement, stay:
     press.dispose,
     () => unfollow(taker),
     field.dispose,
-    useDocumentStore.subscribe(({ hidden, history }, before) => (history.present !== before.history.present || hidden !== before.hidden) && follow()),
+    useDocumentStore.subscribe(({ hidden, history, selection }, before) => (history.present !== before.history.present || hidden !== before.hidden || selection !== before.selection) && follow()),
     useProjectStore.subscribe(({ id: open }, before) => open !== before.id && follow()),
     useGameStore.subscribe(({ data }, before) => data !== before.data && follow()),
     // The copies follow one that is changed a moment after it is known.

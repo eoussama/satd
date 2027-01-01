@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
+import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
@@ -215,6 +216,22 @@ describe("the code that follows the document", () => {
     expect(useDocumentStore.getState().history.present.state.groups.some(({ piece }) => piece !== undefined)).toBe(false);
   });
 
+  it("should say it once the prefab of a copy is known, which it is a moment after a project was opened, and no more once that is gone", () => {
+    const said = "// bar, 80% full. bar_fill is 72.667 wide when it is full";
+
+    usePrefabStore.setState({ prefabs: [] });
+    editCopies(nest("other"), makeCard(), 0);
+    hold();
+    expect(shown()).not.toContain(said);
+
+    knowPrefabs(makeCard());
+    vi.advanceTimersByTime(FRAME);
+    expect(shown()).toContain(said);
+
+    usePrefabStore.getState().forget("card");
+    expect(readScript().code).not.toContain(said);
+  });
+
   it("should say it of a bar in a copy that is in a prefab as well, in the copies of that", () => {
     const inside = editCopies(nest("other"), makeCard(), 0);
     const shelf = { ...makeCard(), id: "shelf", document: { ...inside, name: "Shelf" } };
@@ -232,17 +249,17 @@ describe("the code that follows the document", () => {
     useExportStore.getState().setPawn({ paletteColors: EPaletteColors.NAMES });
     hold();
 
-    expect(shown()).toContain("// Los Santos\n#define COLOR_GOLD 0xF2C14EFF\n\nnew Text:a;");
+    expect(shown()).toContain("// Los Santos\n#define TD_COLOR_GOLD 0xF2C14EFF\n\nnew Text:a;");
 
     changePalette("shop", palette => ({ ...palette, name: "Bank", colors: palette.colors.map(color => color.id === "gold" ? { ...color, name: "amber" } : color) }));
     vi.advanceTimersByTime(FRAME * 2);
 
-    expect(shown()).toContain("// Bank\n#define COLOR_AMBER 0xF2C14EFF\n");
+    expect(shown()).toContain("// Bank\n#define TD_COLOR_AMBER 0xF2C14EFF\n");
 
     changePalette("shop", () => regild(5));
     vi.advanceTimersByTime(FRAME * 2);
 
-    expect(shown()).toContain("#define COLOR_GOLD 0x00000005\n");
+    expect(shown()).toContain("#define TD_COLOR_GOLD 0x00000005\n");
 
     useExportStore.getState().setPawn({ paletteColors: EPaletteColors.VALUES });
     vi.advanceTimersByTime(FRAME * 2);

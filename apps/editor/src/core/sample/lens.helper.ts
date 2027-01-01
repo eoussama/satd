@@ -16,7 +16,7 @@ import { useSampleStore } from "../../state/sample.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { ANNOUNCE_REST } from "../consts/announce.const.ts";
-import { KEPT_MESSAGE, LENS_OFFSETS, SAMPLE_MARGIN, SAMPLE_MARK, SAMPLE_STEPS, SAMPLE_WORDS } from "../consts/sample.const.ts";
+import { KEPT_MESSAGE, LENS_OFFSETS, SAMPLE_MARGIN, SAMPLE_MARK, SAMPLE_STEPS, SAMPLE_WORDS } from "../consts/lens.const.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { readStageTheme } from "../stage/theme.helper.ts";
 import { notify } from "../toast/toast.helper.ts";

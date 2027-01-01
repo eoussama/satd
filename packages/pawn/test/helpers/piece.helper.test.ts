@@ -192,9 +192,9 @@ describe("a ring in the code", () => {
     const init = { defines, named, pieces: { Fuel: { color: { define: "g" }, background: { define: "i", alpha: 128 } } } };
     const code = write(ring, init);
 
-    expect(code).toContain("#define COLOR_GOLD 0xF2C14EFF\n#define COLOR_INK 0x10141FFF\n\nnew Text:");
-    expect(comments(code)).toEqual(["// Los Santos", "// Fuel, 100% full: 8 of its 8 steps are lit", "// radial_step[i] is COLOR_GOLD while i is below 8, and (COLOR_INK & 0xFFFFFF00) | 0x80 from there on"]);
-    expect(code.match(/TextDrawColour\(radial_step\[\d\], COLOR_GOLD\);/g)).toHaveLength(8);
+    expect(code).toContain("#define TD_COLOR_GOLD 0xF2C14EFF\n#define TD_COLOR_INK 0x10141FFF\n\nnew Text:");
+    expect(comments(code)).toEqual(["// Los Santos", "// Fuel, 100% full: 8 of its 8 steps are lit", "// radial_step[i] is TD_COLOR_GOLD while i is below 8, and (TD_COLOR_INK & 0xFFFFFF00) | 0x80 from there on"]);
+    expect(code.match(/TextDrawColour\(radial_step\[\d\], TD_COLOR_GOLD\);/g)).toHaveLength(8);
 
     expect(write(ring, { ...init, comments: false })).not.toContain("COLOR_INK");
     expect(write({ ...ring, textdraws: ring.textdraws.filter(({ part }) => part === "radial_middle") }, init)).not.toContain("COLOR_");

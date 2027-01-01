@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { isField } from "../core/commands/shortcut.helper.ts";
 import { takeGameDrop } from "../core/game/game.helper.ts";
 import { isGameDrop, isGameFile } from "../core/game/listing.helper.ts";
-import { openDroppedFiles } from "../core/project/batch.helper.ts";
+import { openDroppedFiles } from "../core/project/handed.helper.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 
 

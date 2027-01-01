@@ -3,6 +3,7 @@ export * from "./document.helper.ts";
 export * from "./float.helper.ts";
 export * from "./font.helper.ts";
 export * from "./group.helper.ts";
+export * from "./name-issue.helper.ts";
 export * from "./name.helper.ts";
 export * from "./order.helper.ts";
 export * from "./palette.helper.ts";

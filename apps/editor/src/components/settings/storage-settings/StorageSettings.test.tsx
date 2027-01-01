@@ -3,8 +3,8 @@ import type { IStorageSurvey } from "../../../core/types/cleaning.type.ts";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { letModelsGo, letUnusedGo } from "../../../core/cleaning/clean.helper.ts";
 import { surveyStorage } from "../../../core/cleaning/survey.helper.ts";
+import { letModelsGo, letUnusedGo } from "../../../core/cleaning/sweep.helper.ts";
 import { EPersistence } from "../../../core/enums/persistence.enum.ts";
 import { ESaveStatus } from "../../../core/enums/save-status.enum.ts";
 import { EStorageFailure } from "../../../core/enums/storage-failure.enum.ts";
@@ -16,7 +16,7 @@ import StorageSettings from "./StorageSettings.tsx";
 
 
 vi.mock("../../../core/cleaning/survey.helper.ts", () => ({ surveyStorage: vi.fn() }));
-vi.mock("../../../core/cleaning/clean.helper.ts", () => ({ letUnusedGo: vi.fn(async () => {}), letModelsGo: vi.fn(async () => {}) }));
+vi.mock("../../../core/cleaning/sweep.helper.ts", () => ({ letUnusedGo: vi.fn(async () => {}), letModelsGo: vi.fn(async () => {}) }));
 vi.mock("../../../core/storage/persistence.helper.ts", () => ({ askPersistence: vi.fn(async () => false) }));
 
 const NONE = { count: 0, bytes: 0 };

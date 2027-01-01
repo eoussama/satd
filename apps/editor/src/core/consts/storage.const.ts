@@ -122,12 +122,6 @@ export const PENDING_STORAGE_PREFIX = `${PENDING_STORAGE_KEY}.`;
 
 /**
  * @description
- * What every key starts with that the editor keeps something under. A browser that has none was never used with it.
- */
-export const STORAGE_PREFIX = "satd.";
-
-/**
- * @description
  * The key it is kept under in a window that the editor asks there how it is to start, from when it was found to be used for the first time
  * until that is answered, so that a reload in the middle asks again
  */

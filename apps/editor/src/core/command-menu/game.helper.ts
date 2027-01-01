@@ -7,7 +7,7 @@ import { useAppStore } from "../../state/app.state.ts";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
-import { letModelsGo, letUnusedGo } from "../cleaning/clean.helper.ts";
+import { letModelsGo, letUnusedGo } from "../cleaning/sweep.helper.ts";
 import { removeCustom } from "../custom/custom.helper.ts";
 import { getCustomName } from "../custom/entry.helper.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";

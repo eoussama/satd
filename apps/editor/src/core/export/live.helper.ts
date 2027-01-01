@@ -1,10 +1,15 @@
 import type { TNullable } from "@eoussama/core";
+import type { IDocument, ITextDraw } from "@satd/model";
 
+import type { IExportSettings } from "../types/export.type.ts";
+import type { IKnownPrefab } from "../types/prefab.type.ts";
 import type { ILiveScript, IScript, IScriptSource } from "../types/script.type.ts";
 
 import { createDocument } from "@satd/model";
+import { isCopy } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
+import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { readSettledDocument, subscribeToSettledDocument } from "../../state/stores.helper.ts";
@@ -32,6 +37,18 @@ import { toScriptContent, writeScript } from "./script.helper.ts";
  *   as a drag rests: it is slow only where the computer was for a moment, and goes along again from there.
  * - The code of a project goes with its tab, and is there at once as the project is gone back to.
  */
+
+/**
+ * @description
+ * What of a document its code is written from
+ */
+export type TWrittenDocument = Pick<IDocument, "groups" | "palettes" | "textdraws">;
+
+/**
+ * @description
+ * No prefabs, for a document whose code goes by none
+ */
+const NO_PREFABS: ReadonlyArray<IKnownPrefab> = [];
 
 /**
  * @description
@@ -95,6 +112,17 @@ function isSlow(time: number, count: number): boolean {
 
 /**
  * @description
+ * Read the prefabs the code of a document goes by: what is ready-made in a copy is told by them. They are known a moment after the editor opened.
+ *
+ * @param groups - The groups of the document
+ * @returns All of this browser where there is a copy, which are the very same for as long as none of them is other, or none
+ */
+export function readCodePrefabs(groups: TWrittenDocument["groups"]): ReadonlyArray<IKnownPrefab> {
+  return groups.some(isCopy) ? usePrefabStore.getState().prefabs : NO_PREFABS;
+}
+
+/**
+ * @description
  * Read what the code is to be written from now. The TextDraws are as a drag that goes on has them, and what is selected is what was as it began,
  * as in the panels: what a rectangle is drawn around on the canvas is selected once it is drawn.
  *
@@ -106,11 +134,12 @@ function readSource(): IScriptSource {
   const { settings } = useExportStore.getState();
   const { id: project } = useProjectStore.getState();
   const { groups, palettes, textdraws: design } = history.present.state;
+  const prefabs = readCodePrefabs(groups);
   const selected = useScriptStore.getState().reach === EReach.SELECTED ? getSelectedTextDraws({ history, selection }) : [];
 
   return selected.length === 0
-    ? { textdraws: design, design, groups, palettes, settings, project, picked: null }
-    : { textdraws: selected, design, groups, palettes, settings, project, picked: selection };
+    ? { textdraws: design, design, groups, palettes, prefabs, settings, project, picked: null }
+    : { textdraws: selected, design, groups, palettes, prefabs, settings, project, picked: selection };
 }
 
 /**
@@ -127,6 +156,7 @@ function isCurrent(script: TNullable<ILiveScript>, source: IScriptSource): scrip
     && script.textdraws === source.textdraws
     && script.groups === source.groups
     && script.palettes === source.palettes
+    && script.prefabs === source.prefabs
     && script.project === source.project
     && script.settings.pawn === source.settings.pawn
     && script.settings.read === source.settings.read;
@@ -160,17 +190,32 @@ function giveUp(): void {
 
 /**
  * @description
+ * Write the code of a document, or of some of its TextDraws. What is ready-made in a copy of a prefab is written as what is ready-made anywhere else.
+ *
+ * @param document - The document
+ * @param settings - How the project is exported
+ * @param textdraws - The TextDraws to write, all of them unless given
+ * @returns The code, with what there is to say of it
+ */
+export function writeDocument(document: TWrittenDocument, settings: IExportSettings, textdraws: ReadonlyArray<ITextDraw> = document.textdraws): IScript {
+  const { palettes, textdraws: design } = document;
+  const { groups, textdraws: whole } = revealPieces(createDocument({ name: "", textdraws: [...design], groups: [...document.groups], palettes: [...palettes] }));
+  const ids = new Set(textdraws.map(({ id }) => id));
+
+  return writeScript(textdraws.length === design.length ? whole : whole.filter(({ id }) => ids.has(id)), settings, whole, groups, palettes);
+}
+
+/**
+ * @description
  * Write some code
  *
  * @param source - What it is written from
  * @returns The code, with what there is to say of it
  */
 function writeSource(source: IScriptSource): IScript {
-  const { design, palettes, settings } = source;
-  const { groups, textdraws: whole } = revealPieces(createDocument({ name: "", textdraws: [...design], groups: [...source.groups], palettes: [...palettes] }));
-  const ids = new Set(source.textdraws.map(({ id }) => id));
+  const { design, groups, palettes, settings, textdraws } = source;
 
-  return writeScript(source.textdraws.length === design.length ? whole : whole.filter(({ id }) => ids.has(id)), settings, whole, groups, palettes);
+  return writeDocument({ groups, palettes, textdraws: design }, settings, textdraws);
 }
 
 /**
@@ -263,6 +308,7 @@ export function holdScript(): () => void {
       useDocumentStore.subscribe((state, previous) => state.history !== previous.history && told()),
       subscribeToSettledDocument(writeSoon),
       useExportStore.subscribe(told),
+      usePrefabStore.subscribe(told),
       useScriptStore.subscribe((state, previous) => state.reach !== previous.reach && writeSoon()),
       keepWithTab("script", {
         read: () => ({ script: useScriptStore.getState().script, notes: useScriptStore.getState().notes }),

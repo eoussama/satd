@@ -5,13 +5,17 @@ import { holdKey } from "../core/ahead/ahead.helper.ts";
 import { addNewTextDraw } from "../core/commands/create.helper.ts";
 import { EAway } from "../core/enums/away.enum.ts";
 import { ECommand } from "../core/enums/command.enum.ts";
+import { EDialog } from "../core/enums/dialog.enum.ts";
+import { ESheetTab } from "../core/enums/sheet-tab.enum.ts";
 import { EStageTool } from "../core/enums/stage-tool.enum.ts";
 import { ETextDrawKind } from "../core/enums/textdraw-kind.enum.ts";
+import { isSheetShown } from "../core/panel/sheet.helper.ts";
 import { zoomAt } from "../core/tool/zoom-drag.helper.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useProjectStore } from "../state/project.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
+import { useSheetStore } from "../state/sheet.state.ts";
 import { useTabsStore } from "../state/tabs.state.ts";
 import { useToolStore } from "../state/tool.state.ts";
 import { useViewStore } from "../state/view.state.ts";
@@ -159,6 +163,37 @@ describe("useShortcuts", () => {
 
     expect(fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true })).toBe(false);
     expect(count()).toBe(1);
+  });
+
+  it("should do nothing to what lies under a dialog, whatever beside it has the focus, and go on with what runs while typing", () => {
+    renderHook(() => useShortcuts());
+    addNewTextDraw(ETextDrawKind.TEXT);
+    useDialogStore.getState().openSettings();
+    fireEvent.keyDown(document.body, { key: "Delete", code: "Delete" });
+    fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true });
+    fireEvent.keyDown(document.body, { key: "b", code: "KeyB" });
+
+    expect([count(), useToolStore.getState().tool]).toEqual([1, null]);
+
+    fireEvent.keyDown(document.body, { key: "k", code: "KeyK", ctrlKey: true });
+    expect(useDialogStore.getState().menu).toBe(true);
+
+    useDialogStore.setState({ menu: false, settings: false });
+    fireEvent.keyDown(document.body, { key: "Delete", code: "Delete" });
+    expect(count()).toBe(0);
+  });
+
+  it("should open the text under a dialog without giving it the keys, which are the dialog's", () => {
+    renderHook(() => useShortcuts());
+    useDialogStore.getState().openDialog(EDialog.EXPORT_PAWN);
+    fireEvent.keyDown(document.body, { key: "j", code: "KeyJ", ctrlKey: true });
+
+    expect([isSheetShown(useSettingsStore.getState().settings, ESheetTab.TEXT), useSheetStore.getState().asked]).toEqual([true, null]);
+
+    useDialogStore.getState().closeDialog();
+    fireEvent.keyDown(document.body, { key: "j", code: "KeyJ", ctrlKey: true });
+    fireEvent.keyDown(document.body, { key: "j", code: "KeyJ", ctrlKey: true });
+    expect(useSheetStore.getState().asked).toBe("");
   });
 
   it("should run no command while another window has the project", () => {

@@ -4,6 +4,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { stayInside } from "@/core/dialog/focus.helper";
 import { cn } from "@/core/utils/cn";
 import { usePopupFocus } from "@/hooks/popup-focus.hook";
 
@@ -36,6 +37,7 @@ function DialogOverlay({
         "fixed inset-0 isolate z-50 bg-veil transition-opacity duration-100 in-data-command-menu-open:opacity-0 data-ending-style:opacity-0 data-starting-style:opacity-0",
         className,
       )}
+      onMouseDown={stayInside}
       {...props}
     />
   );
@@ -45,21 +47,19 @@ function DialogContent({
   className,
   children,
   overlayClassName,
-  overlayProps,
   showCloseButton = true,
   initialFocus,
   finalFocus,
   ...props
 }: Omit<DialogPrimitive.Popup.Props, "ref"> & {
   overlayClassName?: string;
-  overlayProps?: DialogPrimitive.Backdrop.Props;
   showCloseButton?: boolean;
 }) {
   const focus = usePopupFocus(initialFocus, finalFocus);
 
   return (
     <DialogPortal>
-      <DialogOverlay className={overlayClassName} {...overlayProps} />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(

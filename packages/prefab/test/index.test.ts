@@ -24,6 +24,7 @@ describe("the package", () => {
       "becomeCopy",
       "canHold",
       "changeSetting",
+      "claimPieces",
       "claimSettings",
       "countTaken",
       "countVersion",

@@ -58,9 +58,9 @@ describe("the words of the preview", () => {
 
     expect(said()).toContain("SelectTextDraw(playerid, 0xF2C14EFF);");
     act(() => useExportStore.getState().setPawn({ paletteColors: EPaletteColors.NAMES }));
-    expect(said()).toContain("SelectTextDraw(playerid, COLOR_GOLD);");
+    expect(said()).toContain("SelectTextDraw(playerid, TD_COLOR_GOLD);");
     act(() => useDocumentStore.getState().change("Rename gold", document => ({ ...document, palettes: [{ ...SHOP, colors: SHOP.colors.map(color => color.id === "gold" ? { ...color, name: "amber" } : color) }] })));
-    expect(said()).toContain("SelectTextDraw(playerid, COLOR_AMBER);");
+    expect(said()).toContain("SelectTextDraw(playerid, TD_COLOR_AMBER);");
   });
 
   it("should have the callback of the last click beside it, and come in anew for each", () => {

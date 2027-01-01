@@ -140,6 +140,27 @@ test.describe("palettes", () => {
     expect(await readColors(page)).toEqual([RED]);
   });
 
+  test("are in the browser as the project has them when the page is left while a color of one is dragged", async ({ page }) => {
+    await page.keyboard.press("Escape");
+    await section(page).getByRole("button", { name: /^Los Santos, / }).click();
+    await section(page).getByText("gold", { exact: true }).click();
+
+    const hue = (await page.getByRole("dialog", { name: "gold" }).getByRole("slider", { name: "Hue" }).boundingBox())!;
+
+    await page.mouse.move(hue.x + 20, hue.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(hue.x + hue.width / 2, hue.y + 8, { steps: 4 });
+    await expect.poll(async () => readColors(page)).not.toEqual([GOLD]);
+
+    const colors = await readColors(page);
+
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    expect(await readColors(page)).toEqual(colors);
+    expect(await readPalettes(page)).toEqual([expect.stringContaining(`gold ${colors[0]?.split(" ")[0]}`)]);
+    await expect(page.getByText("This browser has other colors for Los Santos.")).toHaveCount(0);
+  });
+
   test("leave a project alone that was closed as a color was changed", async ({ page }) => {
     await openBeside(page, "Bank");
     await tab(page, "Shop").click();
@@ -314,8 +335,8 @@ test.describe("palettes", () => {
     await command(page, "mint", /^mint/);
     await page.keyboard.type("FF0000");
     await page.keyboard.press("Enter");
-    await expect.poll(async () => readPawn(page)).toContain("// Shop\n#define COLOR_MINT 0xFF0000FF\n");
-    expect(await readPawn(page)).toContain("TextDrawColour(price, (COLOR_MINT & 0xFFFFFF00) | 0x80);");
+    await expect.poll(async () => readPawn(page)).toContain("// Shop\n#define TD_COLOR_MINT 0xFF0000FF\n");
+    expect(await readPawn(page)).toContain("TextDrawColour(price, (TD_COLOR_MINT & 0xFFFFFF00) | 0x80);");
 
     // What is pasted in another project follows there, and brings the palette into its text.
     await canvas.focus();
@@ -382,7 +403,7 @@ test.describe("palettes", () => {
   test("are in the code by their names once that is asked for, the same beside the canvas, in the dialog and on the clipboard", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 
-    const named = "// Los Santos\n#define COLOR_GOLD 0xF2C14EFF\n\nnew Text:TextDraw1;\n";
+    const named = "// Los Santos\n#define TD_COLOR_GOLD 0xF2C14EFF\n\nnew Text:TextDraw1;\n";
     const readClipboard = async (): Promise<string> => page.evaluate<string>("navigator.clipboard.readText()");
 
     await openPawn(page);
@@ -391,7 +412,7 @@ test.describe("palettes", () => {
     await page.getByRole("button", { name: "Options of the code" }).click();
     await page.getByRole("group", { name: "Palette colors" }).getByRole("button", { name: "Names" }).click();
     await expect.poll(async () => readPawn(page)).toContain(named);
-    await expect(codeField(page, SCRIPT_FIELD)).toContainText("TextDrawColour(TextDraw1, COLOR_GOLD);");
+    await expect(codeField(page, SCRIPT_FIELD)).toContainText("TextDrawColour(TextDraw1, TD_COLOR_GOLD);");
     await page.keyboard.press("Escape");
 
     const code = await readPawn(page);
@@ -408,7 +429,7 @@ test.describe("palettes", () => {
     const dialog = page.getByRole("dialog", { name: "Export to Pawn" });
 
     await expect(dialog.getByRole("button", { name: "Names" })).toHaveAttribute("aria-pressed", "true");
-    await expect(codeField(dialog, SCRIPT_FIELD)).toContainText("#define COLOR_GOLD 0xFF0000FF");
+    await expect(codeField(dialog, SCRIPT_FIELD)).toContainText("#define TD_COLOR_GOLD 0xFF0000FF");
     await dialog.getByRole("button", { name: "Copy", exact: true }).click();
     await expect.poll(readClipboard).toBe(code.replace("0xF2C14EFF", "0xFF0000FF"));
 
@@ -417,7 +438,7 @@ test.describe("palettes", () => {
     await waitUntilSaved(page);
     await page.reload();
     await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
-    await expect.poll(async () => readPawn(page)).toContain("COLOR_GOLD");
+    await expect.poll(async () => readPawn(page)).toContain("TD_COLOR_GOLD");
     await command(page, "palette colors", /^Palette colors/);
     await page.keyboard.type("values");
     await page.keyboard.press("Enter");
@@ -431,13 +452,13 @@ test.describe("palettes", () => {
 
     const colors = page.getByRole("region", { name: "Named colors" });
 
-    await expect(colors.getByRole("listitem")).toHaveText(["gold0x00FF00FF", "C_INK0x10141FFF"]);
+    await expect(colors.getByRole("listitem")).toHaveText(["COLOR_GOLD0x00FF00FF", "C_INK0x10141FFF"]);
     await expect(colors.getByRole("switch", { name: "As a palette" })).toBeChecked();
     await page.getByRole("button", { name: "Add to the document" }).click();
-    await expect.poll(async () => readColors(page)).toEqual(["00ff00ff gold"]);
+    await expect.poll(async () => readColors(page)).toEqual(["00ff00ff COLOR_GOLD"]);
 
     await openText(page);
-    await expect.poll(async () => readText(page)).toContain("@palette Script {\n  $gold: #00FF00FF;\n  $C_INK: #10141FFF;\n}\n");
+    await expect.poll(async () => readText(page)).toContain("@palette Script {\n  $COLOR_GOLD: #00FF00FF;\n  $C_INK: #10141FFF;\n}\n");
     expect(await readText(page)).toContain("  background-color: $C_INK 128;");
 
     await openPawn(page);
@@ -579,7 +600,7 @@ test.describe("the color of a palette", () => {
     await expect(picker(page).getByRole("button", { name: /^ink/ })).toBeFocused();
 
     // The first closes the tooltip that says which color has the keys, as everywhere.
-    await expect(page.locator("[data-slot=tooltip-content]")).toHaveText("ink, 0x10141FFF");
+    await expect(page.locator("[data-slot=tooltip-content][data-open]")).toHaveText("ink, 0x10141FFF");
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(swatch(page)).toBeFocused();
@@ -847,6 +868,40 @@ test.describe("the section of the palettes", () => {
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(section(page).getByRole("button")).toHaveCount(1);
     expect((await readTextDraws(page)).every(({ named }) => named === undefined)).toBe(true);
+  });
+
+  test("says so once the browser has no room left for them, where a project keeps those it uses and the others are as they were the next time", async ({ page }) => {
+    await addTextDraw(page);
+    await followGold(page);
+    await page.keyboard.press("Escape");
+
+    const unkept = section(page).getByText("This browser does not keep changes to palettes. A project keeps those it uses.");
+
+    await expect(section(page).getByRole("button", { name: "Los Santos, 2 colors" })).toBeVisible();
+    await expect(unkept).toHaveCount(0);
+    await page.evaluate(`(() => {
+      for (let size = 2 ** 22; size >= 1; size /= 2) {
+        try {
+          while (true) localStorage.setItem("full-" + localStorage.length, "x".repeat(size));
+        }
+        catch {}
+      }
+    })()`);
+
+    await section(page).getByRole("button", { name: "New palette" }).click();
+    await page.getByRole("menuitem", { name: "Empty palette" }).click();
+    await page.keyboard.type("Fire department");
+    await page.keyboard.press("Enter");
+    await changeGold(page, 0xFF0000FF);
+    await expect(section(page).getByRole("button", { name: /^Fire department/ })).toBeVisible();
+    await expect(unkept).toBeVisible();
+    await waitUntilSaved(page);
+
+    await page.reload();
+    await expect(section(page).getByRole("button", { name: "Los Santos, 2 colors" })).toBeVisible();
+    await expect(section(page).getByRole("button", { name: /^Fire department/ })).toHaveCount(0);
+    expect(await readColors(page)).toEqual([RED]);
+    expect(await readPalettes(page)).toEqual(["Los Santos: gold f2c14eff, ink 10141fff"]);
   });
 
   test("lists them closed, and a color of one opens its page beside the panel, level with its row", async ({ page }) => {
@@ -1230,7 +1285,7 @@ test.describe("the hover color of a project", () => {
   test("goes by its name in the line the preview copies where the code has it by that, and by its value everywhere else", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await openEditor(page);
-    await setTextDraws(page, [{ name: "COLOR_GOLD", text: "Buy", selectable: true, textSize: { x: 200, y: 60 } }]);
+    await setTextDraws(page, [{ name: "TD_COLOR_GOLD", text: "Buy", selectable: true, textSize: { x: 200, y: 60 } }]);
     await followGold(page);
     await command(page, "hover color ink", /^Hover color: ink/);
     await command(page, "palette colors names", /^Palette colors: Names/);
@@ -1243,13 +1298,13 @@ test.describe("the hover color of a project", () => {
     await preview.getByRole("textbox", { name: "Hover color" }).fill("$gold 128");
     await page.keyboard.press("Enter");
     await expect(preview.getByRole("textbox", { name: "Hover color" })).toHaveValue("gold 50%");
-    await expect(preview.getByText("SelectTextDraw(playerid, (COLOR_GOLD_2 & 0xFFFFFF00) | 0x80);")).toBeVisible();
+    await expect(preview.getByText("SelectTextDraw(playerid, (TD_COLOR_GOLD_2 & 0xFFFFFF00) | 0x80);")).toBeVisible();
     await preview.getByRole("button", { name: "Copy the line that starts the selection" }).click();
-    await expect.poll(async () => page.evaluate("navigator.clipboard.readText()")).toBe("SelectTextDraw(playerid, (COLOR_GOLD_2 & 0xFFFFFF00) | 0x80);");
+    await expect.poll(async () => page.evaluate("navigator.clipboard.readText()")).toBe("SelectTextDraw(playerid, (TD_COLOR_GOLD_2 & 0xFFFFFF00) | 0x80);");
     await page.keyboard.press("Escape");
 
     // It is the very name the code has.
     await openPawn(page);
-    await expect.poll(async () => readPawn(page)).toContain("#define COLOR_GOLD_2 0xF2C14EFF");
+    await expect.poll(async () => readPawn(page)).toContain("#define TD_COLOR_GOLD_2 0xF2C14EFF");
   });
 });

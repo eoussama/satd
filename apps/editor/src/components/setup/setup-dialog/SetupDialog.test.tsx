@@ -76,6 +76,18 @@ describe("the dialog of the setup", () => {
     expect(findLastFocus()).toBe(true);
   });
 
+  it("should have what opens in its place give the canvas the focus in turn", async () => {
+    render(<Page />);
+    act(() => useDialogStore.getState().openDialog(EDialog.SETUP));
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Next"));
+    act(() => useDialogStore.getState().openSettings());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement?.getAttribute("data-slot")).not.toBe("canvas");
+
+    act(() => useDialogStore.getState().closeSettings());
+    expect((findLastFocus() as HTMLElement).dataset.slot).toBe("canvas");
+  });
+
   it("should leave the focus to the tour where that comes next", async () => {
     render(<Page />);
     act(() => useDialogStore.getState().openDialog(EDialog.SETUP));

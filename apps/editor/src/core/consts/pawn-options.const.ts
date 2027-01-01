@@ -19,11 +19,11 @@ export const SETTER_CHOICES: ReadonlyArray<IChoice<TSetterPolicy>> = [
 
 /**
  * @description
- * What the TextDraws can be kept in
+ * What the TextDraws can be kept in, in words that are true of a ring as well, whose steps have an array of their own whichever it is
  */
 export const VARIABLE_CHOICES: ReadonlyArray<IChoice<TVariableShape>> = [
-  { value: EVariableShape.NAMED, label: "Named", hint: "A variable for each TextDraw, under the name it has here." },
-  { value: EVariableShape.ARRAY, label: "Arrays", hint: "One array for the global TextDraws and one for the per-player ones." },
+  { value: EVariableShape.NAMED, label: "Named", hint: "Variables named after the TextDraws here." },
+  { value: EVariableShape.ARRAY, label: "Arrays", hint: "In arrays, the global TextDraws apart from the per-player ones." },
   { value: EVariableShape.SCRIPT, label: "As in the script", hint: "What the script has for each, declared as it is there. What was added since gets a free place of its arrays, or a name of its own." },
 ];
 
@@ -52,7 +52,7 @@ export const COLOR_CHOICES: ReadonlyArray<IChoice<TColorStyle>> = [
  */
 export const PALETTE_COLOR_CHOICES: ReadonlyArray<IChoice<TPaletteColors>> = [
   { value: EPaletteColors.VALUES, label: "Values", hint: "0xF2C14EFF, written where it is used." },
-  { value: EPaletteColors.NAMES, label: "Names", hint: "COLOR_GOLD, from a #define line above the code." },
+  { value: EPaletteColors.NAMES, label: "Names", hint: "TD_COLOR_GOLD, from a #define line above the code." },
 ];
 
 /**

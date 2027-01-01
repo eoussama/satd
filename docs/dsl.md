@@ -379,7 +379,7 @@ card_price {
 - `@settings` has no name: a prefab has them once. A second block is read as more of the first.
 - A line is `$name: value;`. The value is a color, a text or a number, and that is what the setting is. A color can be one of a [palette](#palettes), and follows it, with an alpha of its own behind it if it has one.
 - The name is the id of the setting: letters, digits and `_`, and 31 characters at most. Everything that takes the setting goes by it, and the copies in every project as well.
-- What people call the setting comes of the id, as `$text_color` is Text color. Where it is called otherwise, that stands behind the value as a text: `$c2: #FFFFFFFF "Colour of the lid";`.
+- What people call the setting comes of the id, as `$text_color` is Text color. Where it is called otherwise, that stands behind the value as a text: `$c2: #FFFFFFFF "Color of the lid";`.
 - A number has the least and the most it can be behind it. They are what everything that takes it allows, and the editor writes them.
 - A setting can take its value from a name that stands above it, and is a setting of its own all the same.
 - `text`, `color`, `box-color` and `background-color` take one, and so does what something [ready-made](#what-comes-ready-made) is set to: `piece-settings: "full" $stock "color" $accent;`. Anywhere else, and in a sum, the name is the value and nothing more. So is it in a `text` that is the name of a sprite. With an alpha of its own behind it a color takes no setting, and follows the color of the palette alone.
@@ -597,7 +597,7 @@ What the group says:
 
 Each rule says with `part` which part it is, and with `own` what of it was changed by hand, as in a [copy of a prefab](#copies-of-a-prefab). What a rule does not say there is worked out from what the group says, and nothing else is.
 
-- This package reads and writes these lines, and lays nothing out. What a sheet says of a group and what its rules say are each read as they are written, whether or not they go together. The editor brings them together once either is changed.
+- This package reads and writes these lines, and lays nothing out. What a sheet says of a group and what its rules say are each read as they are written, whether or not they go together. The editor brings them together once either is changed. Of what comes in with a text, as with the answer of an AI chat, it takes the rules at their word.
 - A setting that the kind does not have is read and says nothing. One that nothing has is reported, and so is a value the setting does not take. Neither sets anything.
 - The text of a setting is written as a text, a color as a color, and one of a few words as a text, such as `"direction" "up"`. The word alone is read too.
 - A color can be one of a [palette](#palettes), and follows it, as anywhere else: `"color" $gold "corner" 6`, or `"color" $gold 128 "corner" 6` with an alpha of its own. The parts that have the color say so by themselves.

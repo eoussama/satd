@@ -1,12 +1,12 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, IGroup, IGroupMember, IPiece, IPieceShape, ITextDraw, IVector2, TMember, TOwnField, TPieceSetting, TScope } from "@satd/model";
+import type { IDocument, IGroup, IGroupMember, IPalette, IPiece, IPieceShape, ITextDraw, IVector2, TMember, TOwnField, TPieceSetting, TScope } from "@satd/model";
 import type { TPieceLetters } from "@satd/piece";
 
 import type { IFollowing, IStretch, TCopyChanged, THandChange } from "../types/index.ts";
 import type { TPair } from "./compare.helper.ts";
 import type { TPrefabContent } from "./make.helper.ts";
 
-import { EMemberKind, EOwnField, isSameNamed, isTextFont, readHolders, toGroupMember, toMembers, withMembers, withNamedSetting } from "@satd/model";
+import { CANVAS_HEIGHT, CANVAS_WIDTH, EMemberKind, EOwnField, EPieceSetting, isSameNamed, isTextFont, moveTextDraw, readHolders, toGroupMember, toMembers, withMembers, withNamedSetting } from "@satd/model";
 import { countParts, fitPiece, layPiece, readPartSettings, withPieceValue } from "@satd/piece";
 import { ECopyChange } from "../enums/index.ts";
 import { createArrangement, findChanged } from "./compare.helper.ts";
@@ -556,6 +556,28 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
 
 /**
  * @description
+ * Have what is ready-made in a document say what became of it, and lay nothing out: every TextDraw stays where it is and as it is
+ *
+ * @param document - The document
+ * @param changes - What the group of each is to say, and its parts with what is by hand on each, by the id of the group
+ * @returns The document with that
+ */
+function withNoted(document: IDocument, changes: ReadonlyMap<string, IStanding>): IDocument {
+  const noted = new Map([...changes.values()].flatMap(({ parts }) => [...parts.values()].map(textdraw => [textdraw.id, textdraw] as const)));
+
+  return {
+    ...document,
+    textdraws: document.textdraws.map(textdraw => noted.get(textdraw.id) ?? textdraw),
+    groups: document.groups.map((group) => {
+      const change = changes.get(group.id);
+
+      return change === undefined ? group : { ...group, piece: change.piece };
+    }),
+  };
+}
+
+/**
+ * @description
  * Have everything ready-made in a document say what was changed on it since the document was changed, and lay nothing out: every TextDraw stays where it is and as it is.
  * It is for what comes to be ready-made right where it stands, which is laid out by where that is on the pixels of the screen once it is changed again, as what is moved is.
  *
@@ -566,30 +588,101 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
 export function notePieces(before: IDocument, after: IDocument): IDocument {
   const changes = isUntouched(before, after) ? new Map<string, IChanged>() : readChanges(before, after, undefined);
 
-  if (changes.size === 0) {
-    return after;
+  return changes.size === 0
+    ? after
+    : withNoted(after, new Map(Array.from(changes, ([id, { parts, piece }]) => {
+        const laid = new Map(layPiece(fitPiece(piece), readLetters(piece, parts)).map(textdraw => [textdraw.id, textdraw]));
+
+        // A ring that said how full it was has other letters for a text of its own, so those it has are by hand once such a one was typed over in it.
+        return [id, { piece, parts: new Map(Array.from(parts, ([part, textdraw]) => {
+          const own = laid.get(part);
+
+          return [part, own === undefined ? textdraw : withOwn(textdraw, LETTERS.filter(field => !isSameField(textdraw, own, field)))];
+        })) }];
+      })));
+}
+
+/**
+ * @description
+ * Tell what something ready-made would be if its TextDraws went by what its group says alone. A place and a size that are less than a pixel of its screen off are those it has:
+ * what was moved stands where its edges fall on the pixels otherwise.
+ *
+ * @param id - The id of its group
+ * @param standing - What its group says and its parts
+ * @param palettes - The palettes of the document
+ * @returns Its TextDraws, each the very one it is where it is so, and those it lacks under ids no document has. What it was moved by as a whole they were not.
+ */
+function toLaid(id: string, standing: IStanding, palettes: ReadonlyArray<IPalette>): Array<ITextDraw> {
+  const { parts, piece } = standing;
+  const pixel = { x: CANVAS_WIDTH / piece.screen.width, y: CANVAS_HEIGHT / piece.screen.height };
+  const isNear = (first: IVector2, second: IVector2): boolean => Math.abs(first.x - second.x) < pixel.x && Math.abs(first.y - second.y) < pixel.y;
+  const measure = (from: IVector2, to: IVector2): IVector2 => ({ x: to.x - from.x, y: to.y - from.y });
+  const recipe = layPiece(fitPiece(piece), readLetters(piece, parts));
+
+  const offsets = recipe.flatMap((textdraw) => {
+    const part = parts.get(textdraw.id);
+
+    return part === undefined || part.own?.includes(EOwnField.POSITION) === true ? [] : [measure(textdraw.position, part.position)];
+  });
+
+  const [first = ORIGIN] = offsets;
+  const offset = offsets.every(other => isNear(other, first)) && !isNear(first, ORIGIN) ? first : ORIGIN;
+
+  return recipe.filter(textdraw => !piece.without.includes(textdraw.id)).map((textdraw): ITextDraw => {
+    const part = parts.get(textdraw.id);
+
+    if (part === undefined) {
+      return { ...textdraw, id: JSON.stringify([id, textdraw.id]), group: id, part: textdraw.id };
+    }
+
+    const { group, name, own, scope } = part;
+    const moved = moveTextDraw(textdraw, offset);
+    const back = moveTextDraw(part, measure(offset, ORIGIN));
+
+    const was: ITextDraw = {
+      ...textdraw,
+      ...own === undefined ? null : { own },
+      id: part.id,
+      name,
+      group,
+      scope,
+      part: textdraw.id,
+      position: isNear(moved.position, part.position) ? back.position : textdraw.position,
+      textSize: isNear(moved.textSize, part.textSize) ? back.textSize : textdraw.textSize,
+    };
+
+    return findChanged([was, part], false, palettes).every(field => own?.includes(field)) ? part : was;
+  });
+}
+
+/**
+ * @description
+ * Have what is ready-made in a document that somebody wrote go by what its TextDraws say. One who writes a screen as text, or has a chat do it, gives a button another color
+ * where each of its TextDraws says its own, and leaves the line that says what all of it is set to. What they say otherwise than that line is taken as changed on them:
+ * it is what the thing is set to where all of a setting say so, and by hand where one does. Every TextDraw stays as it is written, but for a ring that said how full it was
+ * and has words by now: those have other letters, and it is laid out as where they are typed over in it.
+ *
+ * @param document - The document
+ * @param isMeant - Tells by the id of its group what is looked at, which is everything ready-made unless it is given
+ * @returns The document, which is the very one it was where all of it goes together
+ */
+export function claimPieces(document: IDocument, isMeant: (id: string) => boolean = () => true): IDocument {
+  const standing = readStanding(document, readHolders(document.groups), isMeant);
+  const laid = new Map(Array.from(standing, ([id, known]) => known.parts.size === 0 ? [] : toLaid(id, known, document.palettes)).flat().map(textdraw => [textdraw.id, textdraw]));
+
+  if (laid.size === 0) {
+    return document;
   }
 
-  const noted = new Map([...changes.values()].flatMap(({ parts, piece }) => {
-    const laid = new Map(layPiece(fitPiece(piece), readLetters(piece, parts)).map(textdraw => [textdraw.id, textdraw]));
+  const ids = new Set(document.textdraws.map(({ id }) => id));
+  const lacking = Array.from(laid.values()).filter(({ id }) => !ids.has(id));
 
-    // A ring that said how full it was has other letters for a text of its own, so those it has are by hand once such a one was typed over in it.
-    return [...parts].map(([part, textdraw]) => {
-      const own = laid.get(part);
+  const before = { ...document, textdraws: [...document.textdraws.map(textdraw => laid.get(textdraw.id) ?? textdraw), ...lacking] };
+  const changes = readChanges(before, document, undefined);
+  const worded = [...changes].flatMap(([id, { piece }]) => piece.values[EPieceSetting.TEXT_KIND] === standing.get(id)?.piece.values[EPieceSetting.TEXT_KIND] ? [] : [id]);
 
-      return [textdraw.id, own === undefined ? textdraw : withOwn(textdraw, LETTERS.filter(field => !isSameField(textdraw, own, field)))] as const;
-    });
-  }));
-
-  return {
-    ...after,
-    textdraws: after.textdraws.map(textdraw => noted.get(textdraw.id) ?? textdraw),
-    groups: after.groups.map((group) => {
-      const change = changes.get(group.id);
-
-      return change === undefined ? group : { ...group, piece: change.piece };
-    }),
-  };
+  // Nothing comes in with that, and nothing needs a name: what is not written is noted to be taken out.
+  return changes.size === 0 ? document : layPieces(withNoted(document, changes), worded, { toNames: () => ({ nameTextDraw: name => ({ id: name, name }) }) });
 }
 
 /**

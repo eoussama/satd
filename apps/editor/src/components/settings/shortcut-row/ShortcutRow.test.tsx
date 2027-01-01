@@ -125,6 +125,19 @@ describe("a row of the list of shortcuts", () => {
     expect(document.querySelector("[data-slot=shortcut-conflict]")?.textContent).toContain("Ctrl+D is also a shortcut of Duplicate. It runs Undo.");
   });
 
+  it("should tell a screen reader of it from the row that is gone to, and not from that of the other command", () => {
+    const live = (): string | null | undefined => screen.getByRole("listitem").querySelector("[aria-live]")?.getAttribute("aria-live");
+
+    mount(ECommand.REDO);
+    expect(live()).toBe("off");
+
+    fireEvent.focus(screen.getByRole("button", { name: /^Add a shortcut to/ }));
+    expect(live()).toBe("polite");
+
+    fireEvent.blur(screen.getByRole("button", { name: /^Add a shortcut to/ }));
+    expect(live()).toBe("off");
+  });
+
   it("should take the shortcut over from the other command, which settles the conflict", () => {
     useSettingsStore.getState().setShortcuts({ [ECommand.DUPLICATE]: [MOD_D, { mod: true, alt: false, shift: false, key: "z" }] });
     mount(ECommand.DUPLICATE);

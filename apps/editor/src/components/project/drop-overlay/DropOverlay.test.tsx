@@ -15,8 +15,8 @@ describe("the drop overlay", () => {
   it("should say what can be dropped, and what dropping each does", () => {
     render(<DropOverlay dragging />);
 
-    expect(screen.getByRole("status").textContent).toContain("Drop project files, a script, a picture or your game folder");
-    expect(screen.getByRole("status").textContent).toContain("opens on a tab of its own, beside what is open.");
+    expect(screen.getByRole("status").textContent).toContain("Drop project files, prefabs, a script, a picture or your game folder");
+    expect(screen.getByRole("status").textContent).toContain("opens on a tab of its own, beside what is open. Prefabs are added to yours.");
     expect(screen.getByRole("status").textContent).toContain("A game folder is read here, and nothing of it leaves this computer.");
   });
 

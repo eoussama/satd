@@ -1,3 +1,5 @@
+import type { TPieceValue } from "@satd/model";
+
 import { redoLabel, undoLabel } from "@satd/history";
 import { EPieceKind } from "@satd/model";
 import { describe, expect, it } from "vitest";
@@ -127,10 +129,9 @@ describe("what is set on something ready-made", () => {
 
   it("should add up without noise, and stop at what a number is kept within", () => {
     const { setting } = field(EPieceKind.BAR, "full");
+    const step = (from: number, delta: number): TPieceValue | null => setting.kind === "number" ? toStepped(setting, delta)(from) : null;
 
-    if (setting.kind === "number") {
-      expect([toStepped(setting, 0.1)(0.2), toStepped(setting, 10)(95), toStepped(setting, -10)(5)]).toEqual([0.3, 100, 0]);
-    }
+    expect([step(0.2, 0.1), step(95, 10), step(5, -10)]).toEqual([0.3, 100, 0]);
   });
 
   it("should have one color it is painted with, and a word for each of a few values", () => {

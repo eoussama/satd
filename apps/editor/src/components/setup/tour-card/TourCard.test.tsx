@@ -68,7 +68,7 @@ describe("a card of the tour", () => {
     expect(seen).toEqual([
       ["Put something on the screen", "Pick a tool and draw with it on the game's screen, or drag it there.", "1 of 5", "Skip, Next"],
       ["Change what is selected", "Its text, its place and its colors are in this panel. The layers are under them.", "2 of 5", "Skip, Back, Next"],
-      ["See what goes with it", "HUD shows the map, the chat and the rest a player has on the screen. Code shows the Pawn code, which changes as you work.", "3 of 5", "Skip, Back, Next"],
+      ["See what goes with it", "HUD shows the map, the chat and the rest a player has on the screen. Code shows the screen as text and as Pawn code, and both change as you work.", "3 of 5", "Skip, Back, Next"],
       ["Try it, then take it along", "Preview shows the screen as a player sees it. Export copies the Pawn code for your server.", "4 of 5", "Skip, Back, Next"],
       ["Find anything", "Type what you want to do or what you are looking for. Ctrl+K opens it from anywhere.", "5 of 5", "Back, Done"],
     ]);
@@ -130,6 +130,22 @@ describe("a card of the tour", () => {
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
 
     expect(useDialogStore.getState().tour).toBeNull();
+  });
+
+  it("should hand the focus on to the top of the page at its end, where nothing that shows would have it", async () => {
+    render(
+      <>
+        <button type="button" tabIndex={0}>File</button>
+        <Page />
+      </>,
+    );
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Next"));
+
+    const ends = document.querySelectorAll<HTMLElement>("[data-base-ui-focus-guard][data-type=outside]");
+
+    expect(ends).toHaveLength(2);
+    act(() => ends[1]?.focus());
+    expect(document.activeElement?.textContent).toBe("File");
   });
 
   it("should point at the button that shows the side panel while that is closed, and say so", () => {

@@ -39,6 +39,7 @@ function pieces(name: string): Array<string | null> {
 
 describe("the colors of the text", () => {
   afterEach(() => {
+    vi.restoreAllMocks();
     view.destroy();
   });
 
@@ -99,6 +100,18 @@ describe("the colors of the text", () => {
     const start = SOURCE.indexOf("#112233") + 12;
 
     expect(onPick).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ color: 0x112233FF, start, end: start + 7 }));
+  });
+
+  it("should tell of the key that picks a color by the name it has on the keyboard", () => {
+    const tip = (): string | undefined => view.dom.querySelector<HTMLElement>(".cm-swatch")?.title;
+
+    show();
+    expect(tip()).toBe("Pick this color, or press Alt+Enter on its line");
+
+    view.destroy();
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    show();
+    expect(tip()).toBe("Pick this color, or press Option+Enter on its line");
   });
 
   it("should mark every line of the rules that are picked, until others are", () => {

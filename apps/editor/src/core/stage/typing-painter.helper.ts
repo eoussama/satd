@@ -11,7 +11,7 @@ import { readWritten } from "../typing/beside.helper.ts";
 import { traceTyped } from "../typing/caret.helper.ts";
 import { standAt } from "../typing/place.helper.ts";
 import { getRulerInsets } from "../view/camera.helper.ts";
-import { grow, strokeFrame } from "./frame-painter.helper.ts";
+import { grow } from "./frame-painter.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 
 
@@ -144,7 +144,8 @@ function listStretches(view: ITypingView, range: TTextRange): Array<readonly [li
 
 /**
  * @description
- * Draw a frame around words that were given a color just now. A tint over them would change it.
+ * Draw one frame around all the words that were given a color just now, whatever lines they are on. A tint over them would change the color,
+ * and a line between two of theirs would go through the letters that hang down there.
  *
  * @param view - What is drawn with
  */
@@ -152,15 +153,28 @@ function paintColored(view: ITypingView): void {
   const { context, frame, theme, toSpan, typed } = view;
   const line = getLineWidth(frame.ratio);
 
-  for (const [index, start, end] of listStretches(view, [typed.start, typed.end])) {
+  const rects = listStretches(view, [typed.start, typed.end]).map(([index, start, end]) => {
     const [top, bottom] = toSpan(index);
-    const rect = { x: start, y: top, width: end - start, height: bottom - top };
 
-    context.fillStyle = theme.casing;
-    strokeFrame(context, grow(rect, line * 2), line);
-    context.fillStyle = theme.select;
-    strokeFrame(context, grow(rect, line), line);
+    return { x: start, y: top, width: end - start, height: bottom - top };
+  });
+
+  context.save();
+
+  // Everything but the words is drawn on, which leaves the edge of them all.
+  for (const { height, width, x, y } of rects) {
+    context.beginPath();
+    context.rect(0, 0, frame.pixels.width, frame.pixels.height);
+    context.rect(x, y, width, height);
+    context.clip("evenodd");
   }
+
+  for (const [color, by] of [[theme.casing, line * 2], [theme.select, line]] as const) {
+    context.fillStyle = color;
+    rects.map(rect => grow(rect, by)).forEach(({ height, width, x, y }) => context.fillRect(x, y, width, height));
+  }
+
+  context.restore();
 }
 
 /**

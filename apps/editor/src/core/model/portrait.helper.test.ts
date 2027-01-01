@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useGameStore } from "../../state/game.state.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { TEST_SERVICE } from "../../test/service.ts";
-import { PORTRAIT_SIZE } from "../consts/shelf.const.ts";
+import { PORTRAIT_SIZE } from "../consts/portrait.const.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { forgetPortrait, toPortraitCommand, watchPortrait } from "./portrait.helper.ts";
 

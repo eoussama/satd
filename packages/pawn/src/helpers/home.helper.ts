@@ -316,7 +316,8 @@ function findDeclarations(code: ICode, variables: ReadonlySet<string>): Map<stri
   const blocks = findBlocks(code);
 
   tokens.forEach((token, index) => {
-    if (token.kind !== EPawnTokenKind.IDENTIFIER || !variables.has(token.text) || directives[index] === true) {
+    // The tag of a variable can be called what a variable is, as in new Text:Text.
+    if (token.kind !== EPawnTokenKind.IDENTIFIER || !variables.has(token.text) || directives[index] === true || tokenAt(tokens, index + 1).text === ":") {
       return;
     }
 

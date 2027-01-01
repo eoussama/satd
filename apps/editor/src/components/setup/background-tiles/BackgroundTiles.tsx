@@ -12,15 +12,17 @@ import { chooseNewPicture } from "../../../core/background/new-picture.helper.ts
 import { readBackgroundOption, withBackgroundOption } from "../../../core/background/option.helper.ts";
 import { getSceneThumbnail, withPicture } from "../../../core/background/scene.helper.ts";
 import { toCssColor } from "../../../core/color/color.helper.ts";
+import { COLORS_PART } from "../../../core/consts/part.const.ts";
 import { SCENES } from "../../../core/consts/scene.const.ts";
 import { SETUP_TILE } from "../../../core/consts/setup.const.ts";
+import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { EBackground } from "../../../core/enums/background.enum.ts";
 import { isLightColor } from "../../../core/model/vehicle-color.helper.ts";
 import { setNewProjects } from "../../../core/setup/choice.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { useNewPicture } from "../../../hooks/new-picture.hook.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
-import ColorPicker from "../../generic/color-picker/ColorPicker.tsx";
+import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
@@ -31,6 +33,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * What a tile of a background looks like, and what fills it, whatever colors the system has
  */
 const [TILE, FILL] = [cn(SETUP_TILE, "h-14 items-center justify-center"), "absolute inset-0 forced-color-adjust-none"];
+
+/**
+ * @description
+ * What has nothing of the picker be seen for as long as nothing is in it: that it is on its way is said after a moment, and one that was closed before it arrived goes at once
+ */
+const PICKER = "has-[.animate-late]:animate-late data-closed:has-[.animate-late]:hidden";
 
 /**
  * @description
@@ -48,6 +56,7 @@ const PLAIN: ReadonlyArray<readonly [option: string, title: string, fill: string
  * the pictures of San Andreas, where the editor comes with them. The tooltip of one is its name. What is picked lies behind the project in the setup at once.
  *
  * - The one for a color has that color, and opens the picker, which the properties have for the background of a project. A color is always solid.
+ *   The picker is loaded as any other is, and the setup does not wait for it.
  * - The one for a picture of the user's own shows it once there is one, and asks for another when it is on already. Where the browser has none
  *   new projects are over black, whatever the settings say, and black is the one that is on.
  *
@@ -120,16 +129,20 @@ function BackgroundTiles(): JSX.Element {
           <TooltipContent>Color</TooltipContent>
         </Tooltip>
 
-        <PopoverContent aria-label="Background color" align="center" sideOffset={8}>
-          <ColorPicker
-            color={solid}
-            isSolid
-            onStart={() => {
-              originRef.current = background;
+        <PopoverContent aria-label="Background color" initialFocus={findFirstFocus} align="center" sideOffset={8} className={PICKER}>
+          <LoadedPart
+            part={COLORS_PART}
+            what="The colors"
+            props={{
+              color: solid,
+              isSolid: true,
+              onStart: () => {
+                originRef.current = background;
+              },
+              onChange: fill,
+              onEnd: keep => !keep && set(originRef.current),
+              onPick: fill,
             }}
-            onChange={fill}
-            onEnd={keep => !keep && set(originRef.current)}
-            onPick={fill}
           />
         </PopoverContent>
       </Popover>

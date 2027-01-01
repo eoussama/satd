@@ -3,7 +3,7 @@ import type { JSX } from "react";
 
 import type { IIgnorableProps } from "../../../core/types/props/ignorable.props.type.ts";
 
-import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
+import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
 import { nameField } from "../../../core/properties/meaning.helper.ts";
 import NumberProperty from "../number-property/NumberProperty.tsx";
 import PropertyRow from "../property-row/PropertyRow.tsx";

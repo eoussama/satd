@@ -126,7 +126,7 @@ describe("the options of the export to Pawn", () => {
     cleanup();
     mount({ paletteColors: EPaletteColors.NAMES }, false, false, true);
 
-    expect(screen.getByText("COLOR_GOLD, from a #define line above the code.")).toBeDefined();
+    expect(screen.getByText("TD_COLOR_GOLD, from a #define line above the code.")).toBeDefined();
   });
 
   it("should show the ones that are put away from the start when one of them was changed", () => {

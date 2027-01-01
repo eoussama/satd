@@ -116,6 +116,12 @@ describe("what the code keeps a TextDraw in", () => {
       expect(read(source).map(home => home.declaration)).toEqual(["static stock Text:a", "static stock Text:b[2]", "static stock c"]);
     });
 
+    it("should have the tag of a variable that is called what its tag is", () => {
+      expect(first("new Text:Text;\nText = TextDrawCreate(1.0, 2.0, \"a\");")?.declaration).toBe("new Text:Text");
+      expect(first("new a, Text:Text[2] = { Text:INVALID_TEXT_DRAW, ... };\nText[1] = TextDrawCreate(1.0, 2.0, \"a\");")?.declaration).toBe("new Text:Text[2] = { Text:INVALID_TEXT_DRAW, ... }");
+      expect(first("new PlayerText:PlayerText[MAX_PLAYERS];\nPlayerText[playerid] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"a\");")?.declaration).toBe("new PlayerText:PlayerText[MAX_PLAYERS]");
+    });
+
     it("should have what a variable of the whole code is given, on the lines the code has it on", () => {
       const given = (source: string): string | null | undefined => first(`${source}\nMake() { a[0] = TextDrawCreate(1.0, 2.0, "A"); }`)?.declaration;
 

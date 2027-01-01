@@ -88,6 +88,21 @@ describe("the focus of what goes away", () => {
     })).toBe("close");
   });
 
+  it("should go to the dialog that is open, and not under it, from a toast beside it that is dismissed or left with the Tab key", async () => {
+    document.body.insertAdjacentHTML("beforeend", `<div data-area="toasts"><div id="toast" tabindex="0"><button id="dismiss"></button></div></div><div data-slot="dialog-content" data-open><button id="start"></button><button id="end"></button></div>`);
+
+    expect(await lose("dismiss", () => document.getElementById("toast")?.remove())).toBe("start");
+
+    document.querySelector("[data-area=toasts]")!.innerHTML = "<button id=\"undo\"></button>";
+    expect(await lose("undo", () => document.getElementById("add")?.focus())).toBe("start");
+    // From within it the dialog sees to it by itself, and once it closes the focus is free.
+    expect(await lose("end", () => document.getElementById("undo")?.focus())).toBe("undo");
+
+    document.querySelector("[data-slot=dialog-content]")?.removeAttribute("data-open");
+    expect(await lose("undo", () => document.getElementById("add")?.focus())).toBe("add");
+    expect(await lose("undo", element => element.remove())).toBe("canvas");
+  });
+
   it("should not be given to anything after a press of the pointer", async () => {
     window.dispatchEvent(new PointerEvent("pointerdown"));
 

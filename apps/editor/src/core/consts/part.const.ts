@@ -278,9 +278,25 @@ export const TOUR_PART = createPart(async () => import("../../components/setup/t
 
 /**
  * @description
- * What looks for issues with the document. What it finds shows from the start, so it is there before the editor shows, or a moment after.
+ * What looks for issues with the document, and the list of them. What it finds shows from the start, so it is there before the editor shows, or a moment after.
  */
-export const ISSUES_PART = createPart(async () => import("../issues/validation.helper.ts"));
+export const ISSUES_PART = createPart(async () => {
+  const [component, validation] = await Promise.all([import("../../components/issues/issue-list/IssueList.tsx"), import("../issues/validation.helper.ts")]);
+
+  return { ...component, ...validation };
+});
+
+/**
+ * @description
+ * What opens the files somebody hands over, each for what it is: one that is picked, dropped on the window or opened with the editor from the system
+ */
+export const OPENING_PART = createPart(async () => import("../project/batch.helper.ts"));
+
+/**
+ * @description
+ * What takes out of the browser what nothing uses anymore, a while after something was let go of. The settings let go of it at once, and say how much there is.
+ */
+export const CLEANING_PART = createPart(async () => import("../cleaning/sweep.helper.ts"));
 
 /**
  * @description
@@ -309,6 +325,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   ISSUES_PART,
   ANNOUNCE_PART,
   SELECTION_PART,
+  OPENING_PART,
   CATALOG_PART,
   PALETTES_PART,
   PALETTE_SECTION_PART,
@@ -343,4 +360,5 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   SETUP_PART,
   TOUR_PART,
   REMINDER_PART,
+  CLEANING_PART,
 ];

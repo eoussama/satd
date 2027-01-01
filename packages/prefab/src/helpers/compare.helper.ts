@@ -1,7 +1,7 @@
 import type { IDocument, IGroup, IPalette, ITextDraw, TOwnField } from "@satd/model";
 
 import { EOwnField, isHolder, moveTextDraw } from "@satd/model";
-import { isReleased, isSameField } from "./field.helper.ts";
+import { isReleased, isSameField, listGrounds } from "./field.helper.ts";
 
 
 
@@ -70,7 +70,7 @@ export function findChanged(pair: TPair, isWhole: boolean, palettes: ReadonlyArr
   const moved = before.position === after.position ? before : moveTextDraw(before, { x: after.position.x - before.position.x, y: after.position.y - before.position.y });
 
   return Object.values(EOwnField).filter((field) => {
-    const isGiven = before.own?.includes(field) === true && after.own?.includes(field) !== true;
+    const isGiven = listGrounds(field).some(own => before.own?.includes(own) === true && after.own?.includes(own) !== true);
 
     return !isGiven && !(isWhole && NUMBERS.has(field)) && !isSameField(field === EOwnField.TEXT_SIZE ? moved : before, after, field) && !isReleased(before, after, field, palettes);
   });

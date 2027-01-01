@@ -4,7 +4,7 @@ import { undoLabel } from "@satd/history";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { FRAME_FIELDS } from "../../../core/consts/group.const.ts";
+import { FRAME_FIELDS } from "../../../core/consts/frame-fields.const.ts";
 import { selectUnits, toGroupUnit } from "../../../core/group/unit.helper.ts";
 import { shiftTextDraws } from "../../../core/move/move.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";

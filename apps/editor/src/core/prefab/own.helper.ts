@@ -76,7 +76,7 @@ export function toSettling(document: IDocument, locked: ReadonlySet<string> = ne
  * @param before - The document before the change
  * @returns What tells of the prefabs its copies follow, and what it has to say to what comes into it
  */
-function toHeldSettling(before: IDocument): ISettling {
+export function toHeldSettling(before: IDocument): ISettling {
   return {
     toFollowing: document => followIn(document, createScaler(useGameStore.getState().data, useViewStore.getState().screen)),
     // One of another version can have the same in it all the same, and one of an older one waits for somebody to bring it up to date.

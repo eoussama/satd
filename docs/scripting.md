@@ -414,7 +414,7 @@ A bar and a ring that come ready-made with the editor are what a script goes on 
 bar_back = TextDrawCreate(200.0, 140.0, "LD_SPAC:white");
 
 // Fuel, 60% full: 14 of its 24 steps are lit
-// radial_step[i] is COLOR_GOLD while i is below 14, and COLOR_INK from there on
+// radial_step[i] is TD_COLOR_GOLD while i is below 14, and TD_COLOR_INK from there on
 radial_step[23] = TextDrawCreate(217.085, 141.9072, "LD_BEAT:chit");
 ```
 
@@ -434,6 +434,7 @@ Code that goes back into the script it was read from has to name the TextDraws a
 | A variable that starts with a value                         | The value with it: `new Text:gLogo = Text:INVALID_TEXT_DRAW;`. The script goes by it until the TextDraw is made. A variable of a function that is given its TextDraw has none        |
 | Two variables of one name, each of a function of its own    | One of them. A TextDraw whose handle does not name a place of that one gets a variable of its own                                                                                    |
 | A variable the code that was read does not declare          | The usual declaration, `new Text:name[8];` where the handles go up to 7. Where an index is a name, nothing tells how many places there are, and the declaration is left to the script |
+| A variable called as a function of the exporter             | The variable as it is, and the function with a number: `CreateGlobalTextDraws_2`. The exporter says so                                                                               |
 | A TextDraw that was added                                   | The place after the last one the script names in the array the TextDraw before it is in, or a gap where there is none after it. Every place the script names counts as taken         |
 | One more than the array has places for                      | A variable of its own. The declaration stays as it is, because loops and other arrays of the script may count on its size                                                            |
 | A TextDraw whose scope was changed                          | As one that was added: a handle of a per-player TextDraw cannot hold a global one                                                                                                    |
@@ -551,18 +552,18 @@ A script that uses a color more than once gives it a name, with a `#define` line
 
 ```pawn
 // Los Santos
-#define COLOR_GOLD 0xF2C14EFF
-#define COLOR_INK 0x10141FFF
+#define TD_COLOR_GOLD 0xF2C14EFF
+#define TD_COLOR_INK 0x10141FFF
 
 new Text:shop_back;
 new Text:shop_title;
 
 shop_back = TextDrawCreate(210.0, 130.0, "_");
 TextDrawUseBox(shop_back, true);
-TextDrawBoxColour(shop_back, (COLOR_INK & 0xFFFFFF00) | 0xE0);
+TextDrawBoxColour(shop_back, (TD_COLOR_INK & 0xFFFFFF00) | 0xE0);
 
 shop_title = TextDrawCreate(320.0, 136.0, "Weapon shop");
-TextDrawColour(shop_title, COLOR_GOLD);
+TextDrawColour(shop_title, TD_COLOR_GOLD);
 ```
 
 A `#define` is no variable. The compiler puts the value in the place of the name wherever the name stands below that line, before it reads the code. What that means was tried with version 3.10.11 of the community compiler, after `a_samp` and after `open.mp`:
@@ -579,14 +580,14 @@ A `#define` is no variable. The compiler puts the value in the place of the name
 
 So the exporter writes these names:
 
-- `COLOR_` and the name in capitals, `COLOR_GOLD` for gold. A name in small letters would break every script that has a variable called so.
-- A name that is in capitals already is one a script made, and is written as it is: `C_GOLD`. One that starts with `color_` gets no second one: `COLOR_1` for `color_1`.
-- Two colors of one name, from two palettes, both have the name of theirs in it: `COLOR_SHOP_GOLD` and `COLOR_BANK_GOLD`. No such name is cut.
-- A name that anything else in the code has gets a number, `COLOR_GOLD_2`, and the exporter says so. Anything else is a TextDraw of the design, whether it is written or not, an array, a function, what the script the design was read from calls its own, what the includes have and what the language has. A color that was read from that script under the very name is no such thing: beside `Fade(COLOR_GOLD, random(3))`, which is written back as it was, its gold is `COLOR_GOLD` again.
+- `TD_COLOR_` and the name in capitals, `TD_COLOR_GOLD` for gold. Nearly every script defines a `COLOR_RED` and a `COLOR_WHITE` with values of its own, and the same names here would change the colors of its chat messages. A name in small letters would break every script that has a variable called so.
+- A name that is in capitals already is one a script made, and is written as it is: `C_GOLD`. One that starts with `color_` gets no second one: `TD_COLOR_1` for `color_1`.
+- Two colors of one name, from two palettes, both have the name of theirs in it: `TD_COLOR_SHOP_GOLD` and `TD_COLOR_BANK_GOLD`. No such name is cut.
+- A name that anything else in the code has gets a number, `TD_COLOR_GOLD_2`, and the exporter says so. Anything else is a TextDraw of the design, whether it is written or not, an array, a function, what the script the design was read from calls its own, what the includes have and what the language has. A color that was read from that script under the very name is no such thing: beside `Fade(COLOR_GOLD, random(3))`, which is written back as it was, its gold is `COLOR_GOLD` again.
 
 Only the colors the code uses have a line, and the two that are [said over a ring](#what-is-ready-made). An alpha of its own is put in where the color is passed, so that the script can still change the color in one place. The setter of such a color is written also where the color is the default of the engine, since it would not follow the line otherwise.
 
-Read back, a color that is given by a name is told with that name, and so is one that is given with an alpha put into it, `(COLOR_INK & 0xFFFFFF00) | 0xE0`, in whichever order and with whatever spaces. The name is a `#define`, a `const` or a member of an enum of the code that is read. One the code does not define is computed, as any other is, and so is one it gives two meanings. `COLOR_GOLD` becomes gold, since that goes out as `COLOR_GOLD` again, and every other name stays as it is.
+Read back, a color that is given by a name is told with that name, and so is one that is given with an alpha put into it, `(TD_COLOR_INK & 0xFFFFFF00) | 0xE0`, in whichever order and with whatever spaces. The name is a `#define`, a `const` or a member of an enum of the code that is read. One the code does not define is computed, as any other is, and so is one it gives two meanings. `TD_COLOR_GOLD` becomes gold, since that goes out as `TD_COLOR_GOLD` again, and every other name stays as it is, `COLOR_GOLD` too. One in capitals of more than 31 characters is cut in the palette, and goes out whole.
 
 ### Switches, fonts and alignments
 

@@ -75,6 +75,18 @@ export function readField(textdraw: ITextDraw, field: TOwnField): unknown {
 
 /**
  * @description
+ * List what a field of a TextDraw goes by: itself, and for how large it is what tells what that number means as well. It is the place its lines end at for some texts,
+ * and a width for all else, so it is another number once the font or the alignment is another.
+ *
+ * @param field - The field
+ * @returns The fields
+ */
+export function listGrounds(field: TOwnField): ReadonlyArray<TOwnField> {
+  return field === EOwnField.TEXT_SIZE ? [field, EOwnField.FONT, EOwnField.ALIGNMENT] : [field];
+}
+
+/**
+ * @description
  * Check if two TextDraws have the same in a field. A color that follows one of a palette is told by that and not by its number,
  * since the same palette can have other colors in another project. One that follows one and one that does not are not the same.
  *

@@ -8,12 +8,12 @@ import { SCENES } from "../../src/core/consts/scene.const.ts";
 
 import { readEdges, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openText, readText } from "./helpers/code.helper.ts";
-import { addTextDraw, canvasText, layer, property, putInMiddle, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, canvasText, layer, property, putInMiddle, readSelection, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { menuField } from "./helpers/menu.helper.ts";
 import { keepShop } from "./helpers/palette.helper.ts";
 import { prefabPicker, prefabSection, readParts } from "./helpers/prefab.helper.ts";
-import { onTab, openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, withoutFilePickers } from "./helpers/project.helper.ts";
+import { closeSettings, onTab, openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
 import { NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
@@ -256,6 +256,43 @@ test.describe("the editor without a mouse", () => {
     expect((await readStop(page))?.name).not.toContain("Settings reset");
   });
 
+  test("leaves what lies under a dialog alone from a toast beside it, whether the keys or a click went there", async ({ page }) => {
+    await addTextDraw(page);
+
+    const settings = await openSettings(page);
+
+    await settings.getByRole("button", { name: "Reset settings" }).press("Enter");
+    await page.getByRole("alertdialog").getByRole("button", { name: /^Reset/ }).press("Enter");
+    await toast(page, "Settings reset").getByText("Settings reset").click();
+    await press(page, "Delete", "t", "Control+z");
+    await press(page, "F6", "F6", "Backspace", "b");
+
+    expect(await readSelection(page)).toEqual(["TextDraw1"]);
+    await expect(settings).toBeVisible();
+
+    // The Tab key goes from the toast to the dialog either way, and so does the focus once the toast is dismissed.
+    while (await toast(page, "Settings reset").locator(":focus").or(page.locator("[data-slot=toast]:focus")).count() === 0) {
+      await press(page, "F6");
+    }
+
+    await press(page, "Shift+Tab");
+    await expect(settings.locator(":focus")).toHaveCount(1);
+    await press(page, "F6");
+    await toast(page, "Settings reset").getByRole("button", { name: "Dismiss" }).press("Enter");
+    await expect(toast(page, "Settings reset")).toHaveCount(0);
+    await expect(settings.locator(":focus")).toHaveCount(1);
+
+    await closeSettings(page);
+    await expect(tool(page, "Select")).toHaveAttribute("aria-pressed", "true");
+
+    // The text is opened under a dialog as well, and the keys stay in that.
+    await press(page, "Control+e");
+    await expect(page.getByRole("dialog", { name: "Export to Pawn" })).toBeVisible();
+    await press(page, "Control+j");
+    await expect(page.locator(".cm-content[aria-label='Text of the document']")).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Export to Pawn" }).locator(":focus")).toHaveCount(1);
+  });
+
   test("goes through the tabs of the open projects, to one, closes it and renames it, with the arrow keys, Enter, Delete and F2", async ({ page }) => {
     await addTextDraw(page);
     await renameDocument(page, "First");
@@ -453,6 +490,28 @@ test.describe("the editor without a mouse", () => {
     await expect(nudge).toHaveValue("1");
     await press(page, "Escape");
     await expect(dialog).toBeHidden();
+  });
+
+  test("keeps the keys in a dialog as something beside it is pressed that does not close it, and from the editor behind", async ({ page }) => {
+    await setTextDraws(page, ICONS);
+
+    const dialog = page.getByRole("dialog");
+    const hasFocus = async (): Promise<boolean> => page.evaluate("document.activeElement.closest('[role=dialog]') !== null");
+
+    for (const keys of ["ControlOrMeta+,", "ControlOrMeta+k", "ControlOrMeta+e"]) {
+      await layer(page, "A").click();
+      await press(page, keys);
+      await expect.poll(hasFocus).toBe(true);
+      // The right button does the same, and brings a menu of the browser that has the keys.
+      await page.mouse.click(20, 700, { button: "middle" });
+      expect(await hasFocus()).toBe(true);
+      await press(page, "Delete", "t");
+      await expect(dialog).toBeVisible();
+      await press(page, "Escape");
+      await expect(dialog).toBeHidden();
+      await expect(page.getByRole("toolbar", { name: "Tools" }).getByRole("button", { name: "Select", exact: true })).toHaveAttribute("aria-pressed", "true");
+      expect(await readTextDraws(page)).toHaveLength(3);
+    }
   });
 
   test("runs what works while typing from every field a name is typed in, with that name", async ({ page }) => {
@@ -785,6 +844,10 @@ test.describe("the first use without a mouse", () => {
     await expect(card).toContainText("2 of 5");
     await press(page, "Shift+Tab");
     await expect(card.getByRole("button", { name: "Back" })).toBeFocused();
+
+    // From the end of the card the Tab key goes to the top of the page.
+    await press(page, "Tab", "Tab");
+    await expect(page.getByRole("button", { name: "File", exact: true })).toBeFocused();
 
     await page.getByRole("application", { name: "Canvas" }).focus();
     await press(page, "t", "Enter");

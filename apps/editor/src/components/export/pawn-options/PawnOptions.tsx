@@ -56,8 +56,8 @@ function PawnOptions(props: IPawnOptionsProps): JSX.Element {
       <OptionChoice label="Setters" value={settings.setters} choices={SETTER_CHOICES} onChange={setters => onChange({ setters })} />
       <OptionChoice label="Variables" value={toUsedVariables(settings.variables, scripted)} choices={listVariableChoices(scripted)} onChange={variables => onChange({ variables })} />
 
-      {isArray && <OptionName label="Global array" hint="Holds the global TextDraws, by number." value={settings.globalArray} onChange={globalArray => onChange({ globalArray })} />}
-      {isArray && <OptionName label="Player array" hint="Holds the per-player ones, by player and by number." value={settings.playerArray} onChange={playerArray => onChange({ playerArray })} />}
+      {isArray && <OptionName label="Global array" hint="Holds global TextDraws, by number." value={settings.globalArray} onChange={globalArray => onChange({ globalArray })} />}
+      {isArray && <OptionName label="Player array" hint="Holds per-player ones, by player and by number." value={settings.playerArray} onChange={playerArray => onChange({ playerArray })} />}
 
       <OptionSwitch
         label="Functions"

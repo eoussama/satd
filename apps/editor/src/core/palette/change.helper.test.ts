@@ -12,9 +12,10 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { follow, GILDED, keepPalettes, makePalette, regild, SHOP } from "../../test/palettes.ts";
 import { leaveFor } from "../../test/tabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
+import { PALETTES_PART } from "../consts/part.const.ts";
 import { PALETTES_STORAGE_KEY } from "../consts/storage.const.ts";
 import { EAway } from "../enums/away.enum.ts";
-import { hasUnkeptChanges } from "../project/autosave.helper.ts";
+import { hasUnkeptChanges, watchProject } from "../project/autosave.helper.ts";
 import { readProjectMark } from "../project/mark.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
 import { changeKeeping, findWork } from "../tabs/work.helper.ts";
@@ -608,6 +609,33 @@ describe("a palette of the browser", () => {
       expect(read("one")).toEqual([GOLD, "gold", null]);
       expect(canRedo(useDocumentStore.getState().history)).toBe(false);
       expect(readKeptPalettes()).toEqual([SHOP]);
+    });
+
+    it("should be kept as the window is hidden or left in the middle of it, by the browser as by the projects that have the palette", async () => {
+      await PALETTES_PART.load();
+
+      const stopKeeping = watchProject();
+      const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+
+      for (const [color, leave] of [[1, () => document.dispatchEvent(new Event("visibilitychange"))], [RED, () => window.dispatchEvent(new Event("pagehide"))]] as const) {
+        const drag = dragPalette("shop", "Change gold")!;
+
+        drag.move(gild(color));
+        leave();
+
+        expect(readKeptPalettes()).toEqual([regild(color)]);
+        expect(read("one")).toEqual([color, "gold", "Change gold"]);
+        expect(read("two")[0]).toBe(color);
+
+        // What the pointer does after that is nothing of it.
+        drag.move(gild(5));
+        drag.end(false);
+
+        expect(read("one")[0]).toBe(color);
+      }
+
+      visibility.mockRestore();
+      stopKeeping();
     });
 
     it("should be as another window made it meanwhile once it is given up", async () => {

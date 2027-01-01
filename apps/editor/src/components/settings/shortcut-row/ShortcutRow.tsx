@@ -6,7 +6,7 @@ import type { IShortcutKey } from "../../../core/types/shortcut.type.ts";
 
 import { bindShortcut, rebindShortcut, resetCommand, unbindShortcut } from "@satd/keymap";
 import { RotateCcw, TriangleAlert, X } from "lucide-react";
-import { memo } from "react";
+import { memo, useState } from "react";
 import { COMMAND_DEFAULTS } from "../../../core/consts/keymap.const.ts";
 import { takeOverShortcut } from "../../../core/shortcuts/edit.helper.ts";
 import { isSameShortcutRow } from "../../../core/shortcuts/rows.helper.ts";
@@ -31,13 +31,14 @@ const NAMES = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
  * The name keeps its room however many shortcuts the command has: they go on to another line under the first.
  * Under the command is said of each of its shortcuts what is wrong with it, if anything:
  * that another command has it too, with which of them it runs and a button that takes it over for this one,
- * or that the browser keeps it for itself.
+ * or that the browser keeps it for itself. A screen reader is told that by the row that has the focus alone: the other command says the same of it from its own.
  *
  * @param props - The shortcut row props
  * @returns The rendered row
  */
 function ShortcutRow(props: IShortcutRowProps): JSX.Element {
   const { command, title, keys, changed } = props.row;
+  const [isGoneTo, setIsGoneTo] = useState(false);
 
   /**
    * @description
@@ -65,7 +66,7 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
   };
 
   return (
-    <li data-command={command} className="flex flex-col rounded-md px-2 py-0.5 focus-within:bg-muted/60 hover:bg-muted/60">
+    <li data-command={command} className="flex flex-col rounded-md px-2 py-0.5 focus-within:bg-muted/60 hover:bg-muted/60" onFocus={() => setIsGoneTo(true)} onBlur={() => setIsGoneTo(false)}>
       <div className="flex min-h-7 items-start gap-3">
         <span className="min-w-36 flex-1 truncate leading-7">{title}</span>
 
@@ -116,7 +117,7 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
         </div>
       </div>
 
-      <div aria-live="polite">
+      <div aria-live={isGoneTo ? "polite" : "off"}>
         {keys.map(key => key.conflict !== null && (
           <p key={`conflict ${key.id}`} data-slot="shortcut-conflict" className="flex min-h-7 items-center gap-1.5 text-xs text-muted-foreground">
             <TriangleAlert className="size-3.5 shrink-0 text-warning" />

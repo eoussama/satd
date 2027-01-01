@@ -5,7 +5,8 @@ import type { TProperty } from "../../../core/enums/property.enum.ts";
 import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
 
 import { isSpriteFont, isTextFont } from "@satd/model";
-import { KIND_COLOR_FIELDS, NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
+import { KIND_COLOR_FIELDS } from "../../../core/consts/fields.const.ts";
+import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
 import { EProperty } from "../../../core/enums/property.enum.ts";
 import { getSectionReason, getSharedIgnoredReason } from "../../../core/properties/ignored.helper.ts";
 import { describeEdge } from "../../../core/properties/meaning.helper.ts";

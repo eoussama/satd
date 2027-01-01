@@ -126,6 +126,22 @@ describe("what asks for the numbers of a grid", () => {
     expect(count()).toBe(1);
   });
 
+  it("should keep the grid with its button as that had nothing to do until the number that is still being typed", () => {
+    const button = screen.getByRole("button", { name: "Repeat" });
+
+    enter("Columns", "1");
+    enter("Rows", "1");
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+
+    act(() => field("Rows").focus());
+    fireEvent.change(field("Rows"), { target: { value: "4" } });
+    fireEvent.pointerDown(button, { button: 0, isPrimary: true });
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(count()).toBe(4);
+  });
+
   it("should say what a server holds, and have nothing to press until the numbers fit, or make more than one", () => {
     enter("Columns", "2000");
     expect(screen.getByRole("status").textContent).toBe("That makes 6000 global TextDraws. A server holds 2048.");
