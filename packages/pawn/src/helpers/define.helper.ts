@@ -303,7 +303,7 @@ function toShortName(define: string): string {
 /**
  * @description
  * Name colors after the names a script defines them by: TD_COLOR_GOLD is gold, which is written as TD_COLOR_GOLD again. Any other name, COLOR_GOLD too, stays as it is,
- * and so does one that would be called as another of them is. No two are called the same, in capitals or not.
+ * and so does one that would be called as another of them is. No two are called the same, in capitals or not: one that goes out under another name anyway gives way.
  *
  * @param defines - The names in the script, no two of them the same
  * @returns What each color is called, in the same order
@@ -311,13 +311,24 @@ function toShortName(define: string): string {
 export function toColorNames(defines: ReadonlyArray<string>): Array<string> {
   const short = defines.map(toShortName);
   const counts = new Map<string, number>();
-  const taken: Array<string> = [];
 
   short.forEach(name => counts.set(name.toLowerCase(), (counts.get(name.toLowerCase()) ?? 0) + 1));
 
-  return defines.map((define, index) => {
-    const wished = short[index] ?? define;
-    const free = findFreeColorName(toColorName((counts.get(wished.toLowerCase()) ?? 0) > 1 ? define : wished), taken);
+  const wishes = defines.map((define, index) => {
+    const name = short[index] ?? define;
+    const wished = (counts.get(name.toLowerCase()) ?? 0) > 1 ? define : name;
+
+    return { wished, isKept: isColorName(wished) && toDefineName(wished) === define };
+  });
+
+  const taken = wishes.filter(({ isKept }) => isKept).map(({ wished }) => wished);
+
+  return wishes.map(({ isKept, wished }) => {
+    if (isKept) {
+      return wished;
+    }
+
+    const free = findFreeColorName(toColorName(wished), taken);
 
     taken.push(free);
 

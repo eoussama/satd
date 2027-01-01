@@ -202,7 +202,13 @@ describe("toColorNames", () => {
   });
 
   it("should have all of them be names a color can have, no two the same", () => {
-    expect(toColorNames(["@gold", "Red", "RED", "COLOR_OF_THE_VERY_LARGE_PANEL_BEHIND_ALL", "COLOR_OF_THE_VERY_LARGE_PANEL_BEHIND_IT"])).toEqual(["_gold", "Red", "RED_2", "COLOR_OF_THE_VERY_LARGE_PANEL_B", "COLOR_OF_THE_VERY_LARGE_PANEL_2"]);
+    expect(toColorNames(["@gold", "Red", "RED", "COLOR_OF_THE_VERY_LARGE_PANEL_BEHIND_ALL", "COLOR_OF_THE_VERY_LARGE_PANEL_BEHIND_IT"])).toEqual(["_gold", "Red_2", "RED", "COLOR_OF_THE_VERY_LARGE_PANEL_B", "COLOR_OF_THE_VERY_LARGE_PANEL_2"]);
+  });
+
+  it("should have a name that goes out as it came in be that of its color, whichever comes first, and the other give way", () => {
+    expect(toColorNames(["COLOR_LightBlue", "COLOR_LIGHTBLUE"])).toEqual(["COLOR_LightBlue_2", "COLOR_LIGHTBLUE"]);
+    expect(toColorNames(["gold", "GOLD", "TD_COLOR_GOLD_2"])).toEqual(["gold_3", "GOLD", "gold_2"]);
+    expect(toColorNames(["COLOR_BACKGROUND_OF_THE_MAIN_PANEL", "COLOR_BACKGROUND_OF_THE_MAIN_PA"])).toEqual(["COLOR_BACKGROUND_OF_THE_MAIN__2", "COLOR_BACKGROUND_OF_THE_MAIN_PA"]);
   });
 
   it("should give names in capitals that go out as they came in", () => {
