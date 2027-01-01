@@ -271,6 +271,7 @@ function toShape(outline: Pick<IOutline, "color" | "shape" | "size">, rect: IRec
  * - The box of a text, as a rectangle.
  * - Each line of a text the game draws something of, as a quiet rectangle around its glyphs with what the line says
  *   set inside it in the interface font, as wide as the game makes the line: its letters are stretched or squeezed to that.
+ *   Of a line that goes past an edge of the screen it is what the game draws of it: each letter that starts on the screen, and no other.
  *   Tokens are left out, as they take no room, and the place of a button is left free.
  * - A sprite or a model preview, as its rectangle with its two diagonals and, where there is room, what it is a picture of.
  * - The plain rectangles and the discs of a group, as one line around those that have one color, with nothing written in it or over it:
