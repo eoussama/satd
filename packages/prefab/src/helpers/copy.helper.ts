@@ -31,6 +31,13 @@ export interface ICopyParts {
 
 /**
  * @description
+ * What was found last, by the document it was found in: whoever asks for one copy after another asks for the same document each time.
+ * No more than the last one is kept, since a history has hundreds. A document is never changed in place.
+ */
+let found = new WeakMap<object, ReadonlyMap<string, ICopyParts>>();
+
+/**
+ * @description
  * Check if a group is a copy of a prefab
  *
  * @param group - The group
@@ -61,6 +68,12 @@ export function listCopies(document: Pick<IDocument, "groups">, prefab?: string)
  * @returns The parts of each, by the id of its group
  */
 export function readParts(document: Pick<IDocument, "groups" | "textdraws">): ReadonlyMap<string, ICopyParts> {
+  const known = found.get(document);
+
+  if (known !== undefined) {
+    return known;
+  }
+
   const holders = readHolders(document.groups);
   const parts = new Map(document.groups.filter(isHolder).map(({ id }) => [id, { textdraws: new Map<string, ITextDraw>(), groups: new Map<string, IGroup>() }]));
 
@@ -75,6 +88,8 @@ export function readParts(document: Pick<IDocument, "groups" | "textdraws">): Re
       parts.get(holders.get(group.group) ?? "")?.groups.set(group.part, group);
     }
   }
+
+  found = new WeakMap([[document, parts]]);
 
   return parts;
 }
