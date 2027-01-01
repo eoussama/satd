@@ -5,6 +5,7 @@ import { isPiece } from "@satd/prefab";
 
 import { describe, expect, it } from "vitest";
 import { putPiece } from "../../test/pieces.ts";
+import { makeCard } from "../../test/settings.ts";
 import { createLaid, listOwnColors, listSetColors } from "./laid.helper.ts";
 
 
@@ -50,5 +51,14 @@ describe("what something ready-made is set to, and what its parts have of their 
 
     expect(listOwnColors(document)).toEqual([0x112233FF, 0x445566FF, 0x778899FF, 0xFF0000FF, 0x0000FFFF]);
     expect(listOwnColors(painted)).toEqual([0x112233FF, 0x445566FF, 0x778899FF, 0xFF0000FF, 0x0000FFFF, 0x00FF00FF]);
+  });
+
+  it("should be one color where a prefab has a setting of it, and not one for everything that takes that", () => {
+    const { document } = makeCard();
+    const isLaid = createLaid(document);
+
+    expect(document.textdraws.filter(textdraw => isLaid(textdraw, "color")).map(({ id }) => id)).toContain("price");
+    expect(document.groups.filter(isPiece).flatMap(listSetColors).map(([{ key }]) => key)).toEqual(["background", "text-color"]);
+    expect(listOwnColors(document).filter(color => color === 0xF2C14EFF)).toHaveLength(1);
   });
 });

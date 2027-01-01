@@ -7,7 +7,7 @@ import { DEFAULT_TEXTDRAW, findFreeColorName, toChannels, toNamedColor, withAlph
 import { isPiece } from "@satd/prefab";
 import { COLOR_FIELDS } from "../consts/fields.const.ts";
 import { KINDS } from "../consts/kind.const.ts";
-import { createLaid, listSetColors } from "../piece/laid.helper.ts";
+import { createLaid, listColorSettings, listSetColors } from "../piece/laid.helper.ts";
 import { getIgnoredReason } from "../properties/ignored.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { createPaletteId } from "../utils/id.ts";
@@ -17,7 +17,8 @@ import { nameColor, readTextNames } from "./look.helper.ts";
 
 /*
  * A palette made of the colors a project has already. The picture does not change with it: whatever has one of them follows it from then on,
- * with an alpha of its own where that is another. What is ready-made has the colors it is set to, and its parts have none of their own.
+ * with an alpha of its own where that is another. What is ready-made has the colors it is set to, and its parts have none of their own,
+ * and a setting of a prefab is one color, whatever takes it.
  */
 
 /**
@@ -79,7 +80,7 @@ function toSolid(color: TColor): TColor {
 /**
  * @description
  * List the colors somebody gave to something in a document that show: those of its TextDraws that the game reads, and what is ready-made is set to,
- * where that is not what it starts as
+ * where that is not what it starts as, and the settings of a prefab
  *
  * @param document - The document
  * @returns The colors, each as often as it was given
@@ -88,6 +89,7 @@ function listGiven(document: IDocument): ReadonlyArray<TColor> {
   const isLaid = createLaid(document);
 
   return [
+    ...listColorSettings(document).filter(({ named }) => named === undefined).map(({ value }) => value),
     ...document.textdraws.flatMap(textdraw => FIELDS.filter(field => isGiven(textdraw, field) && !isLaid(textdraw, field.key) && getIgnoredReason(field.property, textdraw) === null).map(field => field.read(textdraw))),
     ...document.groups.filter(isPiece).flatMap(group => listSetColors(group).filter(([{ initial, key }, color]) => color !== initial && group.piece.named?.[key] === undefined).map(([, color]) => color)),
   ];
@@ -155,7 +157,7 @@ export function collectPalette(document: IDocument, name: string): IPalette {
 /**
  * @description
  * Have whatever has one of the colors of a palette follow it, with an alpha of its own where that is another. A color the game does not read does as well,
- * and one that is still what a new TextDraw has does not. What is ready-made is set to follow it, and has its parts do so.
+ * and one that is still what a new TextDraw has does not. What is ready-made is set to follow it, and has its parts do so, and so has a setting what takes it.
  *
  * @param document - The document
  * @param palette - The palette
@@ -195,7 +197,13 @@ export function followColors(document: IDocument, palette: IPalette): IDocument 
     return piece === group.piece ? group : { ...group, ...piece === undefined ? null : { piece } };
   });
 
-  return [...textdraws.map((textdraw, index) => textdraw === document.textdraws[index]), ...groups.map((group, index) => group === document.groups[index])].every(Boolean)
+  const named = new Map(listColorSettings(document).flatMap(({ id, named, value }) => {
+    const found = named === undefined ? find(value) : undefined;
+
+    return found === undefined ? [] : [[id, found] as const];
+  }));
+
+  return named.size === 0 && [...textdraws.map((textdraw, index) => textdraw === document.textdraws[index]), ...groups.map((group, index) => group === document.groups[index])].every(Boolean)
     ? document
-    : { ...document, textdraws, groups };
+    : { ...document, textdraws, groups, ...named.size === 0 ? null : { settings: document.settings?.map(setting => named.has(setting.id) ? { ...setting, named: named.get(setting.id) } : setting) } };
 }
