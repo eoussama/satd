@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
+import { listCodes } from "@satd/layout";
 import { insertVerbatim } from "../character/typing.helper.ts";
 import { runCommand } from "../commands/command.helper.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -54,7 +55,7 @@ function actIn(field: HTMLTextAreaElement, act: () => void): void {
 /**
  * @description
  * Have a field hold something else, as one change that its undo takes back, with the same words selected. What is changed is typed over together with the words,
- * for them to be selected again after that undo.
+ * for them to be selected again after that undo. A code goes whole: what is typed after the undo would be within it otherwise.
  *
  * @param field - The field
  * @param value - What it is to hold
@@ -72,6 +73,11 @@ export function retype(field: HTMLTextAreaElement, value: string, start: number,
 
   while (after < before.length - selectionEnd && before.at(-1 - after) === value.at(-1 - after)) {
     after++;
+  }
+
+  for (const { end: last, start: first } of listCodes(before)) {
+    from = first < from && from < last ? first : from;
+    after = first < before.length - after && before.length - after < last ? before.length - last : after;
   }
 
   actIn(field, () => {

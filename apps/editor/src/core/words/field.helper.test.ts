@@ -47,6 +47,25 @@ describe("the field the words are selected in", () => {
     expect([field.selectionStart, field.selectionEnd]).toEqual([7, 10]);
   });
 
+  it("should type over a code whole, for none to be selected by half after an undo", () => {
+    const typed: Array<string> = [];
+
+    Object.assign(document, {
+      execCommand: (_: string, __: boolean, text: string) => {
+        typed.push(`${field.value.slice(field.selectionStart, field.selectionEnd)} > ${text}`);
+        field.setRangeText(text, field.selectionStart, field.selectionEnd, "end");
+
+        return true;
+      },
+    });
+
+    field.value = "one ~y~~h~two ~w~three";
+    field.setSelectionRange(10, 13);
+    retype(field, "one ~g~two ~b~three", 7, 10);
+    expect(typed).toEqual(["~y~~h~two ~w~ > ~g~two ~b~"]);
+    expect(field.value).toBe("one ~g~two ~b~three");
+  });
+
   it("should be told of by the field as if it were typed", () => {
     const heard = vi.fn();
 
