@@ -18,6 +18,7 @@ import { SHEET_PAUSE } from "../consts/sheet.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { onceChanged } from "../utils/at-once.ts";
+import { getAltName } from "../utils/key-name.ts";
 import { writeColor } from "./color.helper.ts";
 import { findChanges } from "./diff.helper.ts";
 import { readingField, setFaults, setPicked, setReading } from "./field-state.helper.ts";
@@ -272,7 +273,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
           });
         },
       }),
-      createCodeField({ label: "Text of the document", description: "Tab indents a line. Escape and then Tab leaves the text. Alt and Enter pick the color of a line.", isSettled: true }),
+      createCodeField({ label: "Text of the document", description: `Tab indents a line. Escape and then Tab leaves the text. ${getAltName()} and Enter pick the color of a line.`, isSettled: true }),
       EditorView.updateListener.of(onUpdate),
       EditorView.domEventHandlers({
         beforeinput: (event) => {

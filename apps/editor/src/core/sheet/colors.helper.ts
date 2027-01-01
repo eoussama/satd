@@ -9,6 +9,7 @@ import { Decoration, EditorView, keymap, ViewPlugin, WidgetType } from "@codemir
 import { toCssColor } from "../color/color.helper.ts";
 import { CODE_COLORS } from "../consts/code.const.ts";
 import { ECodeTone } from "../enums/code-tone.enum.ts";
+import { getAltName } from "../utils/key-name.ts";
 import { commentsField, pickedField, readingField } from "./field-state.helper.ts";
 import { highlightSheet } from "./highlight.helper.ts";
 import { findFrom } from "./reading.helper.ts";
@@ -70,7 +71,7 @@ class Swatch extends WidgetType {
     swatch.type = "button";
     swatch.tabIndex = -1;
     swatch.className = "cm-swatch bg-checker";
-    swatch.title = "Pick this color, or press Alt+Enter on its line";
+    swatch.title = `Pick this color, or press ${getAltName()}+Enter on its line`;
     swatch.setAttribute("aria-label", "Pick this color");
     fill.style.backgroundColor = toCssColor(this.color);
     swatch.append(fill);
