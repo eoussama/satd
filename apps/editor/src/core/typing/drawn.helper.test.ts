@@ -107,6 +107,8 @@ describe("what is drawn of a text while it is typed", () => {
     expect(draw(`~K~${long}~r~|`).drawn).toBe(`${long}~r~`);
     expect(draw(`~k~${"a".repeat(252)}   |`).drawn).toBeNull();
     expect(draw(`~r~${long}${long}|`).drawn).toBeNull();
+    // A tilde alone before a k is no key, and is left out once.
+    expect(draw(`~k ${long}${long}|`)).toMatchObject({ drawn: `k ${long}${long}`, cuts: [[0, 1]] });
   });
 
   it("should end where the game takes no more, and never within a code", () => {
