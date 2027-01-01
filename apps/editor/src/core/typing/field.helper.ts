@@ -386,7 +386,11 @@ export function createTypingField(init: ITypingFieldInit): ITypingField {
   on("copy", onCopy);
   on("cut", onCopy);
   on("blur", onBlur);
-  on("focus", refresh);
+  on("focus", () => {
+    refresh();
+    // Safari selects what was selected before only once it is done telling of this.
+    queueMicrotask(() => !listening.signal.aborted && refresh());
+  });
   // The menu of the canvas is not for what is typed.
   on("contextmenu", event => event.stopPropagation());
   // A browser tells of a caret that moved on the field or on the page.
