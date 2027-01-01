@@ -1,8 +1,9 @@
 import type { JSX } from "react";
 
 import { Coffee, ExternalLink, Heart } from "lucide-react";
-import { BACKGROUNDS_URL, LICENSE_NAME, LICENSE_URL, NOTICES_FILE, REFERENCE_LINKS, REPOSITORY_URL, SPONSOR_URL, TIP_URL } from "../../../core/consts/about.const.ts";
+import { BACKGROUNDS_URL, LICENSE_NAME, LICENSE_URL, NOTICES_FILE, REFERENCE_LINKS, REPOSITORY_URL, SPONSOR_URL } from "../../../core/consts/about.const.ts";
 import { SCENES } from "../../../core/consts/scene.const.ts";
+import TipLink from "../../generic/tip-link/TipLink.tsx";
 import WebLink from "../../generic/web-link/WebLink.tsx";
 import AppStatus from "../app-status/AppStatus.tsx";
 import SettingGroup from "../setting-group/SettingGroup.tsx";
@@ -105,10 +106,10 @@ function AboutSettings(): JSX.Element {
           SATD is free, and its code is open. If it is of use to you, you can support the work on it.
         </p>
         <div className="flex flex-wrap gap-2 py-1">
-          <WebLink className={SUPPORT_CLASS} href={TIP_URL}>
+          <TipLink className={SUPPORT_CLASS}>
             <Coffee />
             Leave a tip
-          </WebLink>
+          </TipLink>
           <WebLink className={SUPPORT_CLASS} href={SPONSOR_URL}>
             <Heart />
             Sponsor on GitHub
