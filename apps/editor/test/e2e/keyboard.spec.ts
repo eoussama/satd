@@ -768,10 +768,10 @@ test.describe("the first use without a mouse", () => {
     const stops = await walk(page);
 
     // The steps on top have their numbers, which those behind have a check mark in place of.
-    expect(stops.map(stop => stop.name)).toEqual(["button 1Editor", "button 2Game", "button 3Assets", "button Auto", "button Pans", "switch Rulers", "switch Grid", "switch Snapping", "button Skip", "button Next"]);
+    expect(stops.map(stop => stop.name)).toEqual(["button 1Editor", "button 2Game", "button 3Assets", "combobox Language", "button Auto", "button Pans", "switch Rulers", "switch Grid", "switch Snapping", "button Skip", "button Next"]);
     expect(stops.filter(stop => !stop.isFramed || !stop.isInView)).toEqual([]);
 
-    await press(page, "Tab", "Tab", "Tab", "ArrowRight", "ArrowRight", "Space");
+    await press(page, "Tab", "Tab", "Tab", "Tab", "ArrowRight", "ArrowRight", "Space");
     await expect(page.locator("html")).toHaveAttribute("data-look", "light");
     await press(page, "Tab", "ArrowRight", "Enter");
     await expect(dialog.getByRole("button", { name: "Zooms" })).toHaveAttribute("aria-pressed", "true");

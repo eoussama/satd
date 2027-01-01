@@ -11,6 +11,17 @@ import type { ICamera, IPoint, IRect, ISize } from "@satd/viewport";
 
 /**
  * @description
+ * Wait for the hook, which is there once the editor runs: a little after the page is, as its texts are loaded first
+ *
+ * @param page - The page the editor is opened on
+ * @returns A promise that settles once the stores can be read
+ */
+export async function waitForStores(page: Page): Promise<void> {
+  await page.waitForFunction("window.__SATD__ !== undefined");
+}
+
+/**
+ * @description
  * Read the camera the document is looked at from
  *
  * @param page - The page the editor is on

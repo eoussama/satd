@@ -14,6 +14,7 @@ import { openPawn } from "./helpers/code.helper.ts";
 import { addTextDraw, setTextDraws } from "./helpers/document.helper.ts";
 import { dropFolder, giveDirectoryPicker, playGame, removeFolder, viewStatus, writeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { paste } from "./helpers/keyboard.helper.ts";
+import { readText } from "./helpers/language.helper.ts";
 import { command, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { onTab, openEditor, openSettings, pickFromMenu, readTabs, toast } from "./helpers/project.helper.ts";
 import { goToStep, NEVER_VISITED, setupDialog, visitFirst } from "./helpers/visit.helper.ts";
@@ -265,31 +266,36 @@ test.describe("the setup", () => {
       await expect(page.locator("[data-slot=tooltip-content]").filter({ visible: true })).toHaveCount(0);
     });
 
-    test("is laid out from right to left as well, with the knob of each switch in it", async ({ page }) => {
-      await page.addInitScript("document.addEventListener('DOMContentLoaded', () => { document.documentElement.dir = 'rtl'; });");
+    test.describe("in Arabic", () => {
+      test.use({ locale: "ar" });
 
-      const dialog = await visitFirst(page);
-      const readX = async (name: string): Promise<number> => (await dialog.getByRole("button", { name, exact: true }).boundingBox())?.x ?? 0;
+      test("is laid out from right to left as well, with the knob of each switch in it", async ({ page }) => {
+        await page.goto("/");
 
-      expect(await readX("Editor")).toBeGreaterThan(await readX("Game"));
-      expect(await readX("Skip")).toBeGreaterThan(await readX("Next"));
+        const dialog = page.getByRole("dialog");
+        const readX = async (key: string): Promise<number> => (await dialog.getByRole("button", { name: await readText("ar", key) }).boundingBox())?.x ?? 0;
 
-      for (const name of ["Rulers", "Grid", "Snapping"]) {
-        const track = dialog.getByRole("switch", { name });
-        const readBoxes = async (): Promise<ReadonlyArray<number>> => track.evaluate((element) => {
-          const outer = element.getBoundingClientRect();
-          const inner = element.firstElementChild?.getBoundingClientRect() ?? outer;
+        await expect(dialog).toBeVisible();
+        expect(await readX("common.editor")).toBeGreaterThan(await readX("common.game"));
+        expect(await readX("setup.skip")).toBeGreaterThan(await readX("setup.next"));
 
-          return [inner.left - outer.left, outer.right - inner.right];
-        });
+        for (const key of ["common.rulers", "common.grid", "common.snapping"]) {
+          const track = dialog.getByRole("switch", { name: await readText("ar", key) });
+          const readBoxes = async (): Promise<ReadonlyArray<number>> => track.evaluate((element) => {
+            const outer = element.getBoundingClientRect();
+            const inner = element.firstElementChild?.getBoundingClientRect() ?? outer;
 
-        // It is at the end that is left where it is on, and slides there.
-        const [near, far] = await track.isChecked() ? [0, 1] : [1, 0];
+            return [inner.left - outer.left, outer.right - inner.right];
+          });
 
-        await expect.poll(async () => (await readBoxes())[near]).toBeLessThan(3);
-        expect((await readBoxes())[near]).toBeGreaterThan(0);
-        expect((await readBoxes())[far]).toBeGreaterThan(10);
-      }
+          // It is at the end that is left where it is on, and slides there.
+          const [near, far] = await track.isChecked() ? [0, 1] : [1, 0];
+
+          await expect.poll(async () => (await readBoxes())[near]).toBeLessThan(3);
+          expect((await readBoxes())[near]).toBeGreaterThan(0);
+          expect((await readBoxes())[far]).toBeGreaterThan(10);
+        }
+      });
     });
 
     test("opens the picker of a color under its tile, which Escape closes alone, and lays the project over it as it is dragged", async ({ page }) => {

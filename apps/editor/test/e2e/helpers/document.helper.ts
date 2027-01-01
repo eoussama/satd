@@ -4,7 +4,7 @@ import type { IPoint } from "@satd/viewport";
 
 import { expect } from "@playwright/test";
 import { createTextDraw } from "@satd/model";
-import { readScreen, toWindow } from "./stores.helper.ts";
+import { readScreen, toWindow, waitForStores } from "./stores.helper.ts";
 
 
 
@@ -104,6 +104,7 @@ export async function addTextDraw(page: Page, kind: TKindName = "Text"): Promise
 export async function setTextDraws(page: Page, values: ReadonlyArray<Partial<ITextDraw> & { readonly name: string }>): Promise<void> {
   const textdraws = values.map(value => createTextDraw({ id: value.name, ...value }));
 
+  await waitForStores(page);
   await page.evaluate(`(() => {
     window.__SATD__.view.getState().setScreen({ width: 640, height: 448 });
     window.__SATD__.document.getState().change("Fill", document => ({ ...document, textdraws: ${JSON.stringify(textdraws)} }));
