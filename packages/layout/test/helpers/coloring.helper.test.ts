@@ -113,6 +113,12 @@ describe("colorText", () => {
     expect(color("one [two]~n~", ETextColor.RED)).toBe("one ~r~[two]~n~");
   });
 
+  it("should leave a color at the end of a text where that would end in a space without it, for which the game loses its last line", () => {
+    expect(color("[one two] ~b~", ETextColor.RED)).toBe("~r~[one two] ~b~");
+    expect(color("one [two ~b~]", ETextColor.RED)).toBe("one ~r~[two ~b~]");
+    expect(color("[one two]~b~", ETextColor.RED)).toBe("~r~[one two]");
+  });
+
   it("should write nothing more where what comes after starts with a color of its own", () => {
     expect(color("one [two] ~g~three", ETextColor.RED)).toBe("one ~r~[two] ~g~three");
     expect(color("one [two]~n~~g~three", ETextColor.RED, 0, { color: GOLD })).toBe("one ~r~[two]~n~~g~three");
