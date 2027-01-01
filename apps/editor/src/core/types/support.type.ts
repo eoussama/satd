@@ -44,3 +44,24 @@ export interface ITipRecord {
    */
   readonly isOff: boolean;
 }
+
+/**
+ * @description
+ * What watches for how long nobody did anything in the window
+ */
+export interface IRest {
+
+  /**
+   * @description
+   * Tell for how long nobody did, which is not at all while something is held down
+   *
+   * @returns How long, in milliseconds
+   */
+  readonly read: () => number;
+
+  /**
+   * @description
+   * Stop the watching
+   */
+  readonly stop: () => void;
+}
