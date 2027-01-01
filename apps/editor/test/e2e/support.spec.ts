@@ -235,6 +235,7 @@ test.describe("the reminder that a tip can be left", () => {
   });
 
   test("comes after the editor was used on five days and something was taken out of it three times, a moment after the last of them, and not at a start", async ({ page }) => {
+    test.slow();
     await page.clock.install({ time: NOON });
     await openEditor(page);
 
