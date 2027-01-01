@@ -1,6 +1,7 @@
 import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { worldToScreenRect } from "@satd/viewport";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
@@ -102,6 +103,6 @@ function createStep(id: TCommand, title: string, shortcut: string, step: 1 | -1)
  * The commands that choose a TextDraw or a group with the keyboard, on the canvas as in the list of layers: the one after the selected one, and the one before
  */
 export const SELECT_STEP_COMMANDS: ReadonlyArray<ICommand> = [
-  createStep(ECommand.SELECT_NEXT, "Select the next TextDraw", "n", 1),
-  createStep(ECommand.SELECT_PREVIOUS, "Select the previous TextDraw", "shift+n", -1),
+  createStep(ECommand.SELECT_NEXT, t("commands.selectTheNextTextdraw"), "n", 1),
+  createStep(ECommand.SELECT_PREVIOUS, t("commands.selectThePreviousTextdraw"), "shift+n", -1),
 ];

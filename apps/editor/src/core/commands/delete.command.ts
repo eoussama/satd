@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { removeTextDraws } from "../document/document.helper.ts";
 import { readUnlocked } from "../document/locked.helper.ts";
@@ -15,8 +16,8 @@ import { deleteGuide, readSelectedGuide } from "../guide/change.helper.ts";
  */
 export const deleteCommand: ICommand = {
   id: ECommand.DELETE,
-  title: "Delete",
-  words: "remove, erase, trash",
+  title: t("common.delete"),
+  words: t("commands.removeEraseTrash"),
   group: ECommandGroup.EDIT,
   shortcuts: ["delete", "backspace"],
   whileTyping: false,
@@ -32,6 +33,6 @@ export const deleteCommand: ICommand = {
       return;
     }
 
-    useDocumentStore.getState().change("Delete", document => removeTextDraws(document, ids));
+    useDocumentStore.getState().change(t("common.delete"), document => removeTextDraws(document, ids));
   },
 };

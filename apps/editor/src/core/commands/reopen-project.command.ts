@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -15,8 +16,8 @@ import { reopenTab } from "../tabs/closing.helper.ts";
  */
 export const reopenProjectCommand: ICommand = {
   id: ECommand.REOPEN_PROJECT,
-  title: "Reopen closed project",
-  words: "reopen closed tab, undo close, restore, bring back",
+  title: t("commands.reopenClosedProject"),
+  words: t("commands.reopenClosedTabUndoCloseRestoreBring"),
   group: ECommandGroup.FILE,
   shortcuts: ["alt+shift+z"],
   whileTyping: false,

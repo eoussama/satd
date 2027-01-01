@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { raiseToTop } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { readUnlocked, readUnlockedPicked } from "../document/locked.helper.ts";
@@ -14,8 +15,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const bringToFrontCommand: ICommand = {
   id: ECommand.BRING_TO_FRONT,
-  title: "Bring to front",
-  words: "top, over, above, z order, layer",
+  title: t("commands.bringToFront"),
+  words: t("commands.topOverAboveZOrderLayer"),
   group: ECommandGroup.ARRANGE,
   shortcuts: ["]"],
   whileTyping: false,
@@ -24,6 +25,6 @@ export const bringToFrontCommand: ICommand = {
   run: () => {
     const picked = readUnlockedPicked();
 
-    useDocumentStore.getState().change("Bring to front", document => raiseToTop(document, picked));
+    useDocumentStore.getState().change(t("commands.bringToFront"), document => raiseToTop(document, picked));
   },
 };

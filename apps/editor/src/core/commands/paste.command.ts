@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { pasteFromClipboard } from "../clipboard/clipboard.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -14,8 +15,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const pasteCommand: ICommand = {
   id: ECommand.PASTE,
-  title: "Paste",
-  words: "clipboard, insert",
+  title: t("commands.paste.paste"),
+  words: t("commands.paste.clipboardInsert"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+v"],
   native: "mod+v",

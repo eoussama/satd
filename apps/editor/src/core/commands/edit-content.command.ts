@@ -4,6 +4,7 @@ import type { TPieceGroup } from "@satd/prefab";
 import type { ICommand } from "../types/command.type.ts";
 import type { ITypingAim } from "../types/typing.type.ts";
 
+import { t } from "@satd/language";
 import { EPieceSetting, listGroupTextDraws } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
@@ -129,8 +130,8 @@ export function getPieceTextLabel(): TNullable<string> {
  */
 export const editContentCommand: ICommand = {
   id: ECommand.EDIT_CONTENT,
-  title: "Edit content",
-  words: "change the text, type on the canvas, change the sprite, texture, model",
+  title: t("commands.editContent.editContent"),
+  words: t("commands.changeTheTextTypeOnTheCanvas"),
   group: ECommandGroup.EDIT,
   shortcuts: ["enter"],
   whileTyping: false,

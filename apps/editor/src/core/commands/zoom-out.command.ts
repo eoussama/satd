@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ZOOM_MIN } from "@satd/viewport";
 import { useViewStore } from "../../state/view.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
@@ -14,8 +15,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const zoomOutCommand: ICommand = {
   id: ECommand.ZOOM_OUT,
-  title: "Zoom out",
-  words: "further, smaller",
+  title: t("commands.zoomOut.zoomOut"),
+  words: t("commands.zoomOut.furtherSmaller"),
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+-"],
   whileTyping: true,

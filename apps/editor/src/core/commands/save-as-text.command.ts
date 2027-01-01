@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { takeTyped } from "../command-menu/field.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -13,8 +14,8 @@ import { saveAsText } from "../sheet/file.helper.ts";
  */
 export const saveAsTextCommand: ICommand = {
   id: ECommand.SAVE_AS_TEXT,
-  title: "Save as text",
-  words: "source, tds, download",
+  title: t("commands.saveAsText"),
+  words: t("commands.sourceTdsDownload"),
   group: ECommandGroup.FILE,
   shortcuts: [],
   whileTyping: true,

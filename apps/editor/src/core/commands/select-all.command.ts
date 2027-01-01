@@ -2,6 +2,7 @@ import type { IDocument, IMemberKey } from "@satd/model";
 
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { readSelectable, readSelectableUnits } from "../document/locked.helper.ts";
 import { repairSelection } from "../document/selection.helper.ts";
@@ -82,8 +83,8 @@ function readAll(): ReadonlyArray<IMemberKey> {
  */
 export const selectAllCommand: ICommand = {
   id: ECommand.SELECT_ALL,
-  title: "Select all",
-  words: "everything, pick, all in the group, siblings",
+  title: t("commands.selectAll.selectAll"),
+  words: t("commands.everythingPickAllInTheGroupSiblings"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+a"],
   whileTyping: false,

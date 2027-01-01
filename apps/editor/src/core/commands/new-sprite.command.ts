@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
@@ -13,8 +14,8 @@ import { beginTextDraw } from "./create.helper.ts";
  */
 export const newSpriteCommand: ICommand = {
   id: ECommand.NEW_SPRITE,
-  title: "New sprite",
-  words: "add, create, draw, image, picture, icon, texture, txd",
+  title: t("commands.newSprite.newSprite"),
+  words: t("commands.addCreateDrawImagePictureIconTexture"),
   group: ECommandGroup.DOCUMENT,
   shortcuts: ["s"],
   whileTyping: false,

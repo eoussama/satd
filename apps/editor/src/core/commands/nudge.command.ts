@@ -4,6 +4,7 @@ import type { TCommand } from "../enums/command.enum.ts";
 import type { TNudge } from "../enums/nudge.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { EDirection } from "@satd/snap";
 import { readUnlocked } from "../document/locked.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
@@ -30,7 +31,7 @@ function createNudge(id: TCommand, title: string, shortcut: string, direction: T
   return {
     id,
     title,
-    words: "move, shift, arrow key",
+    words: t("commands.moveShiftArrowKey"),
     group: ECommandGroup.ARRANGE,
     shortcuts: [shortcut],
     whileTyping: false,
@@ -53,16 +54,16 @@ function createNudge(id: TCommand, title: string, shortcut: string, direction: T
  * by the big nudge with Shift, and by a pixel of the target screen with Alt
  */
 export const NUDGE_COMMANDS: ReadonlyArray<ICommand> = [
-  createNudge(ECommand.NUDGE_LEFT, "Nudge left", "arrowleft", EDirection.LEFT, ENudge.SMALL),
-  createNudge(ECommand.NUDGE_RIGHT, "Nudge right", "arrowright", EDirection.RIGHT, ENudge.SMALL),
-  createNudge(ECommand.NUDGE_UP, "Nudge up", "arrowup", EDirection.UP, ENudge.SMALL),
-  createNudge(ECommand.NUDGE_DOWN, "Nudge down", "arrowdown", EDirection.DOWN, ENudge.SMALL),
-  createNudge(ECommand.BIG_NUDGE_LEFT, "Big nudge left", "shift+arrowleft", EDirection.LEFT, ENudge.BIG),
-  createNudge(ECommand.BIG_NUDGE_RIGHT, "Big nudge right", "shift+arrowright", EDirection.RIGHT, ENudge.BIG),
-  createNudge(ECommand.BIG_NUDGE_UP, "Big nudge up", "shift+arrowup", EDirection.UP, ENudge.BIG),
-  createNudge(ECommand.BIG_NUDGE_DOWN, "Big nudge down", "shift+arrowdown", EDirection.DOWN, ENudge.BIG),
-  createNudge(ECommand.PIXEL_NUDGE_LEFT, "Nudge left by a pixel", "alt+arrowleft", EDirection.LEFT, ENudge.PIXEL),
-  createNudge(ECommand.PIXEL_NUDGE_RIGHT, "Nudge right by a pixel", "alt+arrowright", EDirection.RIGHT, ENudge.PIXEL),
-  createNudge(ECommand.PIXEL_NUDGE_UP, "Nudge up by a pixel", "alt+arrowup", EDirection.UP, ENudge.PIXEL),
-  createNudge(ECommand.PIXEL_NUDGE_DOWN, "Nudge down by a pixel", "alt+arrowdown", EDirection.DOWN, ENudge.PIXEL),
+  createNudge(ECommand.NUDGE_LEFT, t("commands.nudge.nudgeLeft"), "arrowleft", EDirection.LEFT, ENudge.SMALL),
+  createNudge(ECommand.NUDGE_RIGHT, t("commands.nudge.nudgeRight"), "arrowright", EDirection.RIGHT, ENudge.SMALL),
+  createNudge(ECommand.NUDGE_UP, t("commands.nudge.nudgeUp"), "arrowup", EDirection.UP, ENudge.SMALL),
+  createNudge(ECommand.NUDGE_DOWN, t("commands.nudge.nudgeDown"), "arrowdown", EDirection.DOWN, ENudge.SMALL),
+  createNudge(ECommand.BIG_NUDGE_LEFT, t("commands.bigNudgeLeft"), "shift+arrowleft", EDirection.LEFT, ENudge.BIG),
+  createNudge(ECommand.BIG_NUDGE_RIGHT, t("commands.bigNudgeRight"), "shift+arrowright", EDirection.RIGHT, ENudge.BIG),
+  createNudge(ECommand.BIG_NUDGE_UP, t("commands.bigNudgeUp"), "shift+arrowup", EDirection.UP, ENudge.BIG),
+  createNudge(ECommand.BIG_NUDGE_DOWN, t("commands.bigNudgeDown"), "shift+arrowdown", EDirection.DOWN, ENudge.BIG),
+  createNudge(ECommand.PIXEL_NUDGE_LEFT, t("commands.nudgeLeftByAPixel"), "alt+arrowleft", EDirection.LEFT, ENudge.PIXEL),
+  createNudge(ECommand.PIXEL_NUDGE_RIGHT, t("commands.nudgeRightByAPixel"), "alt+arrowright", EDirection.RIGHT, ENudge.PIXEL),
+  createNudge(ECommand.PIXEL_NUDGE_UP, t("commands.nudgeUpByAPixel"), "alt+arrowup", EDirection.UP, ENudge.PIXEL),
+  createNudge(ECommand.PIXEL_NUDGE_DOWN, t("commands.nudgeDownByAPixel"), "alt+arrowdown", EDirection.DOWN, ENudge.PIXEL),
 ];

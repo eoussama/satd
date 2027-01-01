@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useWordsStore } from "../../state/words.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -14,8 +15,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const colorWordsCommand: ICommand = {
   id: ECommand.COLOR_WORDS,
-  title: "Color the selected words",
-  words: "highlight, text color, part of a text, red, green, blue, yellow, purple, white, black, lighter, code",
+  title: t("commands.colorTheSelectedWords"),
+  words: t("commands.highlightTextColorPartOfAText"),
   group: ECommandGroup.EDIT,
   shortcuts: [],
   whileTyping: true,

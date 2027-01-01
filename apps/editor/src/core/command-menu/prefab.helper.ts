@@ -1,6 +1,7 @@
 import type { IMenuItem, IMenuText } from "../types/menu.type.ts";
 import type { IKnownPrefab, IMeantCopy } from "../types/prefab.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -33,9 +34,9 @@ import { remember } from "./library.helper.ts";
 export const PREFAB_IMPORT_ITEM: IMenuItem = {
   id: "prefab:import",
   group: EMenuGroup.COMMANDS,
-  title: "Import prefabs",
-  place: "Prefabs",
-  words: "open, load, tdp, component, shared, file",
+  title: t("commandMenu.prefab.importPrefabs"),
+  place: t("commandMenu.prefab.prefabs"),
+  words: t("commandMenu.openLoadTdpComponentSharedFile"),
   run: () => void importPrefabFiles(),
 };
 
@@ -52,11 +53,11 @@ function toNameControl(prefab: IKnownPrefab): IMenuText {
   return {
     id: `prefab:rename:${id}`,
     group: EMenuGroup.PREFABS,
-    title: `Rename ${name}`,
+    title: t("common.renameName", { name }),
     kind: EMenuControl.TEXT,
     isFreeName: true,
     read: () => name,
-    check: typed => typed.trim() === "" ? "A prefab needs a name" : null,
+    check: typed => typed.trim() === "" ? t("commandMenu.aPrefabNeedsAName") : null,
     write: typed => void renamePrefab(id, typed),
   };
 }
@@ -70,15 +71,15 @@ function toNameControl(prefab: IKnownPrefab): IMenuText {
  */
 function toActions(prefab: IKnownPrefab): ReadonlyArray<IMenuItem> {
   const { document: { name }, id } = prefab;
-  const base = { group: EMenuGroup.PREFABS, rare: true, words: "prefab" };
+  const base = { group: EMenuGroup.PREFABS, rare: true, words: t("commandMenu.prefab.prefab") };
   const control = toNameControl(prefab);
 
   return [
-    { ...base, id: `prefab:edit:${id}`, title: `Edit the original of ${name}`, words: `prefab, open, edit ${name}`, problem: id === useProjectStore.getState().id ? "It is open" : null, run: () => void editPrefab(id) },
+    { ...base, id: `prefab:edit:${id}`, title: t("commandMenu.editTheOriginalOfName", { name }), words: t("commandMenu.prefabOpenEditName", { name }), problem: id === useProjectStore.getState().id ? t("commandMenu.itIsOpen") : null, run: () => void editPrefab(id) },
     { ...base, id: control.id, title: control.title, value: name, open: () => toControlPage(control) },
-    { ...base, id: `prefab:save:${id}`, title: `Save ${name} to a file`, words: "prefab, share, export, tdp", run: () => void savePrefab(prefab) },
-    { ...base, id: `prefab:copy:${id}`, title: `Copy ${name} as text`, words: "prefab, share, export, clipboard", run: () => void copyPrefab(prefab) },
-    { ...base, id: `prefab:delete:${id}`, title: `Delete the prefab ${name}`, words: "prefab, remove, erase", run: () => void removePrefab(id) },
+    { ...base, id: `prefab:save:${id}`, title: t("commandMenu.saveNameToAFile", { name }), words: t("commandMenu.prefabShareExportTdp"), run: () => void savePrefab(prefab) },
+    { ...base, id: `prefab:copy:${id}`, title: t("commandMenu.copyNameAsText", { name }), words: t("commandMenu.prefabShareExportClipboard"), run: () => void copyPrefab(prefab) },
+    { ...base, id: `prefab:delete:${id}`, title: t("commandMenu.deleteThePrefabName", { name }), words: t("commandMenu.prefabRemoveErase"), run: () => void removePrefab(id) },
   ];
 }
 
@@ -96,12 +97,12 @@ export const listPrefabItems: () => ReadonlyArray<IMenuItem> = remember(
         id: `piece:${kind}`,
         title: PIECE_TITLES[kind],
         group: EMenuGroup.PREFABS,
-        words: `prefab, add, put, insert, component, ready-made, ${PIECE_WORDS[kind]}`,
+        words: t("commandMenu.prefabAddPutInsertComponentReadyMade", { pieceWords: PIECE_WORDS[kind] }),
         value: getGroupPreview(readUsualPieces().get(kind)?.textdraws.length ?? 0),
         mark: { kind: EMenuMark.KIND, textdraw: EToolKind.PREFAB },
         noted: "list:prefabs",
         run: () => addPiece(kind),
-        said: () => `Added ${PIECE_TITLES[kind].toLowerCase()}`,
+        said: () => t("commandMenu.addedKind", { kind: PIECE_TITLES[kind] }),
       })),
       ...prefabs.map((prefab): IMenuItem => {
         const { document: { name, textdraws }, id } = prefab;
@@ -110,13 +111,13 @@ export const listPrefabItems: () => ReadonlyArray<IMenuItem> = remember(
           id: `prefab:${id}`,
           title: name,
           group: EMenuGroup.PREFABS,
-          words: "prefab, add, put, insert, component",
+          words: t("commandMenu.prefabAddPutInsertComponent"),
           value: getGroupPreview(textdraws.length),
           mark: { kind: EMenuMark.KIND, textdraw: EToolKind.PREFAB },
           noted: "list:prefabs",
           problem: explainUnplaceable(id),
           run: () => addPrefab(prefab),
-          said: () => `Added ${name}`,
+          said: () => t("commandMenu.addedName", { name }),
         };
       }),
       ...prefabs.flatMap(toActions),
@@ -140,19 +141,19 @@ export const listChangeItems: () => ReadonlyArray<IMenuItem> = remember(
     }
 
     const { state } = useDocumentStore.getState().history.present;
-    const base = { group: EMenuGroup.PREFABS, words: "prefab, reset, override, change", rare: true };
+    const base = { group: EMenuGroup.PREFABS, words: t("commandMenu.prefabResetOverrideChange"), rare: true };
 
     return [
       ...listCopyTargets(state, copies).filter(({ isGiven }) => isGiven).map(({ setting: { id, name } }): IMenuItem => ({
         ...base,
         id: `change:setting:${id}`,
-        title: `Put back ${name}`,
+        title: t("commandMenu.prefab.putBackName", { name }),
         run: () => takeBackGiven(copies, id),
       })),
       ...describeChanges(state, meant).map(({ change, key, subject, what }): IMenuItem => ({
         ...base,
         id: `change:${key}`,
-        title: subject === "" ? `Put back the ${what.toLowerCase()}` : `Put back ${what.toLowerCase()} of ${subject}`,
+        title: subject === "" ? t("commandMenu.putBackWhat", { what }) : t("commandMenu.putBackWhatOfSubject", { what, subject }),
         run: () => putBackOn([[meant, [change]]]),
       })),
     ];

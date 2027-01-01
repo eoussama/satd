@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -16,8 +17,8 @@ import { isSheetShown, showSheet, toggleSheet } from "../panel/sheet.helper.ts";
  */
 export const togglePawnCommand: ICommand = {
   id: ECommand.TOGGLE_PAWN,
-  title: "Toggle Pawn code",
-  words: "show, hide, close, open, script, source, live",
+  title: t("commands.togglePawnCode"),
+  words: t("commands.showHideCloseOpenScriptSourceLive"),
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+."],
   whileTyping: true,

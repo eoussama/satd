@@ -4,7 +4,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { countSteps, fillDocument, readTextDraw } from "../../test/menu.ts";
-import { SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
+import { SETTINGS_STORAGE_KEY } from "../consts/storage-prefix.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ETheme } from "../enums/theme.enum.ts";

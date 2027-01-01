@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { getSelectionBounds } from "../document/selection.helper.ts";
@@ -16,8 +17,8 @@ import { readScreenLayout } from "../layout/screen.helper.ts";
  */
 export const zoomSelectionCommand: ICommand = {
   id: ECommand.ZOOM_SELECTION,
-  title: "Zoom to selection",
-  words: "focus, frame, find, go to",
+  title: t("commands.zoomToSelection"),
+  words: t("commands.focusFrameFindGoTo"),
   group: ECommandGroup.VIEW,
   shortcuts: ["shift+2"],
   whileTyping: false,

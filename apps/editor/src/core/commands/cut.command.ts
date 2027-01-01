@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { cutSelection } from "../clipboard/clipboard.helper.ts";
 import { readUnlocked } from "../document/locked.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
@@ -13,8 +14,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const cutCommand: ICommand = {
   id: ECommand.CUT,
-  title: "Cut",
-  words: "clipboard, take out",
+  title: t("commands.cut.cut"),
+  words: t("commands.clipboardTakeOut"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+x"],
   whileTyping: false,

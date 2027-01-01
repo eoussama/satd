@@ -7,6 +7,7 @@ import type { ISearch } from "./match.helper.ts";
 import type { IScoredItem } from "./search.helper.ts";
 
 import { isDefined } from "@eoussama/core";
+import { formatWhole, t } from "@satd/language";
 import { isPreviewFont, isSpriteFont } from "@satd/model";
 
 import { useAppStore } from "../../state/app.state.ts";
@@ -192,8 +193,8 @@ const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () 
  * The two lists of the layers in the side panel, each to go to
  */
 const TAB_ITEMS: ReadonlyArray<IMenuItem> = [
-  { id: "tab:layers", group: EMenuGroup.VIEW, title: "Show the layers", place: "Side panel", words: "list, tab, go to", run: () => showLayersTab(ELayersTab.LAYERS) },
-  { id: "tab:issues", group: EMenuGroup.VIEW, title: "Show the issues", place: "Side panel", words: "problems, errors, warnings, tab, go to", run: () => showLayersTab(ELayersTab.ISSUES) },
+  { id: "tab:layers", group: EMenuGroup.VIEW, title: t("commandMenu.showTheLayers"), place: t("commandMenu.root.sidePanel"), words: t("commandMenu.listTabGoTo"), run: () => showLayersTab(ELayersTab.LAYERS) },
+  { id: "tab:issues", group: EMenuGroup.VIEW, title: t("commandMenu.showTheIssues"), place: t("commandMenu.root.sidePanel"), words: t("commandMenu.problemsErrorsWarningsTabGoTo"), run: () => showLayersTab(ELayersTab.ISSUES) },
 ];
 
 /**
@@ -207,10 +208,10 @@ function listSectionItems(): ReadonlyArray<IMenuItem> {
     id: `section:${section}`,
     group: EMenuGroup.SETTINGS,
     title,
-    place: "Settings",
-    words: `${title} settings, ${hint.replaceAll(",", " ")}`,
+    place: t("commandMenu.root.settings"),
+    words: `${t("commandMenu.titleSettings", { title })}, ${hint.replaceAll(",", " ")}`,
     run: () => useDialogStore.getState().openSettings(section),
-    said: () => `Opened the settings on ${title}`,
+    said: () => t("commandMenu.openedTheSettingsOnTitle", { title }),
   }));
 }
 
@@ -306,22 +307,22 @@ function whole(read: () => ReadonlyArray<IMenuItem>): () => ReadonlyArray<IMenuS
  * The lists everything in the menu is found in
  */
 const LISTS: ReadonlyArray<IMenuList> = [
-  { id: "list:commands", group: EMenuGroup.COMMANDS, title: "Commands", words: "all commands, actions, everything", placeholder: "Search the commands", read: () => sectionByPlace([...listCommandItems(), toControlItem(toProjectNameControl()), ...listProjectActions()]) },
-  { id: "list:properties", group: EMenuGroup.PROPERTIES, title: "Properties", words: "selection, inspector", placeholder: "Search the properties", read: whole(() => omitRare(listControlItems(EMenuGroup.PROPERTIES))), empty: "Nothing is selected. The properties are those of the selected TextDraws." },
-  { id: "list:textdraws", group: EMenuGroup.TEXTDRAWS, title: "TextDraws", words: "go to, find, select, layers", placeholder: "Search by name or text", read: whole(listTextDrawItems), count: () => listTextDrawItems().length, empty: "The document has no TextDraw yet." },
-  { id: "list:groups", group: EMenuGroup.GROUPS, title: "Groups", words: "go to, find, select, layers, folders", placeholder: "Search by name", read: whole(listGroupItems), count: () => listGroupItems().length, empty: "The document has no group yet." },
-  { id: "list:issues", group: EMenuGroup.ISSUES, title: "Issues", words: "problems, errors, warnings, go to", placeholder: "Search the issues", read: whole(listIssueItems), count: () => useIssuesStore.getState().issues.length, empty: "No issues. The game takes the document as it is." },
-  { id: "list:projects", group: EMenuGroup.PROJECTS, title: "Projects", words: "open recent, open project, switch, tabs", placeholder: "Search the projects", read: whole(listProjectItems), count: () => listProjectItems().length, empty: "No other project" },
-  { id: "list:prefabs", group: EMenuGroup.PREFABS, title: "Prefabs", words: "components, symbols, assets, library, add a prefab", placeholder: "Search the prefabs", read: whole(() => omitRare(listPrefabItems())), count: () => PIECE_KINDS.length + usePrefabStore.getState().prefabs.length },
-  { id: "list:palettes", group: EMenuGroup.PALETTES, title: "Colors of the palettes", words: "swatches, styles, variables, named colors, theme", placeholder: "Search by name", read: () => sectionByPlace(listPaletteItems()), count: () => listPaletteItems().length, isRare: true },
-  { id: "list:models", group: EMenuGroup.MODELS, title: "Models", words: "vehicles, cars, skins, weapons, objects, add a model preview", placeholder: "Search by name or number", read: whole(listModelItems), count: () => listModelItems().length },
-  { id: "list:sprites", group: EMenuGroup.SPRITES, title: "Sprites", words: "textures, images, icons, add a sprite", placeholder: "Search libraries and textures", read: whole(listSpriteItems), count: () => listSpriteItems().length },
-  { id: "list:view", group: EMenuGroup.VIEW, title: "View", words: "screen, zoom, background, panels", placeholder: "Search the options of the view", read: () => sectionByPlace(omitRare([...listControlItems(EMenuGroup.VIEW), ...listGuideItems(), toPictureItem(), toSelectItem(), ...TAB_ITEMS])) },
-  { id: "list:settings", group: EMenuGroup.SETTINGS, title: "All settings", words: "preferences, options, configuration", placeholder: "Search the settings", read: () => sectionByPlace([...listControlItems(EMenuGroup.SETTINGS), ...listSectionItems(), ...listSettingsActions()]) },
-  { id: "list:shortcuts", group: EMenuGroup.SHORTCUTS, title: "Change a shortcut", words: "shortcuts, keys, hotkeys, bindings, keyboard", placeholder: "Search by command", read: () => sectionByPlace(listShortcutItems()) },
-  { id: "list:export", group: EMenuGroup.EXPORT, title: "Export options", words: "pawn code options, picture options", placeholder: "Search the options", read: () => sectionByPlace(omitRare([...listControlItems(EMenuGroup.EXPORT), toResetOptionsItem()])) },
-  { id: "list:game", group: EMenuGroup.GAME, title: "Game files and storage", words: "gta, folder, disk, custom models", placeholder: "Search", read: () => sectionByPlace(omitRare([...listGameItems(), ...listStorageItems(), ...listCustomItems()])) },
-  { id: "list:help", group: EMenuGroup.HELP, title: "Help", words: "about, links, support, documentation, docs", placeholder: "Search", read: whole(() => omitRare(listHelpItems())) },
+  { id: "list:commands", group: EMenuGroup.COMMANDS, title: t("commandMenu.root.commands"), words: t("commandMenu.allCommandsActionsEverything"), placeholder: t("commandMenu.searchTheCommands"), read: () => sectionByPlace([...listCommandItems(), toControlItem(toProjectNameControl()), ...listProjectActions()]) },
+  { id: "list:properties", group: EMenuGroup.PROPERTIES, title: t("commandMenu.root.properties"), words: t("commandMenu.root.selectionInspector"), placeholder: t("commandMenu.searchTheProperties"), read: whole(() => omitRare(listControlItems(EMenuGroup.PROPERTIES))), empty: t("commandMenu.nothingIsSelectedThePropertiesAreThose") },
+  { id: "list:textdraws", group: EMenuGroup.TEXTDRAWS, title: "TextDraws", words: t("commandMenu.goToFindSelectLayers"), placeholder: t("commandMenu.searchByNameOrText"), read: whole(listTextDrawItems), count: () => listTextDrawItems().length, empty: t("commandMenu.theDocumentHasNoTextdrawYet") },
+  { id: "list:groups", group: EMenuGroup.GROUPS, title: t("commandMenu.root.groups"), words: t("commandMenu.goToFindSelectLayersFolders"), placeholder: t("commandMenu.searchByName"), read: whole(listGroupItems), count: () => listGroupItems().length, empty: t("commandMenu.theDocumentHasNoGroupYet") },
+  { id: "list:issues", group: EMenuGroup.ISSUES, title: t("commandMenu.root.issues"), words: t("commandMenu.problemsErrorsWarningsGoTo"), placeholder: t("commandMenu.searchTheIssues"), read: whole(listIssueItems), count: () => useIssuesStore.getState().issues.length, empty: t("commandMenu.noIssuesTheGameTakesTheDocument") },
+  { id: "list:projects", group: EMenuGroup.PROJECTS, title: t("commandMenu.root.projects"), words: t("commandMenu.openRecentOpenProjectSwitchTabs"), placeholder: t("commandMenu.searchTheProjects"), read: whole(listProjectItems), count: () => listProjectItems().length, empty: t("commandMenu.noOtherProject") },
+  { id: "list:prefabs", group: EMenuGroup.PREFABS, title: t("commandMenu.root.prefabs"), words: t("commandMenu.componentsSymbolsAssetsLibraryAddAPrefab"), placeholder: t("commandMenu.searchThePrefabs"), read: whole(() => omitRare(listPrefabItems())), count: () => PIECE_KINDS.length + usePrefabStore.getState().prefabs.length },
+  { id: "list:palettes", group: EMenuGroup.PALETTES, title: t("commandMenu.colorsOfThePalettes"), words: t("commandMenu.swatchesStylesVariablesNamedColorsTheme"), placeholder: t("commandMenu.searchByName"), read: () => sectionByPlace(listPaletteItems()), count: () => listPaletteItems().length, isRare: true },
+  { id: "list:models", group: EMenuGroup.MODELS, title: t("commandMenu.root.models"), words: t("commandMenu.vehiclesCarsSkinsWeaponsObjectsAddA"), placeholder: t("commandMenu.searchByNameOrNumber"), read: whole(listModelItems), count: () => listModelItems().length },
+  { id: "list:sprites", group: EMenuGroup.SPRITES, title: t("commandMenu.root.sprites"), words: t("commandMenu.texturesImagesIconsAddASprite"), placeholder: t("commandMenu.searchLibrariesAndTextures"), read: whole(listSpriteItems), count: () => listSpriteItems().length },
+  { id: "list:view", group: EMenuGroup.VIEW, title: t("commandMenu.root.view"), words: t("commandMenu.screenZoomBackgroundPanels"), placeholder: t("commandMenu.searchTheOptionsOfTheView"), read: () => sectionByPlace(omitRare([...listControlItems(EMenuGroup.VIEW), ...listGuideItems(), toPictureItem(), toSelectItem(), ...TAB_ITEMS])) },
+  { id: "list:settings", group: EMenuGroup.SETTINGS, title: t("commandMenu.root.allSettings"), words: t("commandMenu.preferencesOptionsConfiguration"), placeholder: t("commandMenu.searchTheSettings"), read: () => sectionByPlace([...listControlItems(EMenuGroup.SETTINGS), ...listSectionItems(), ...listSettingsActions()]) },
+  { id: "list:shortcuts", group: EMenuGroup.SHORTCUTS, title: t("commandMenu.changeAShortcut"), words: t("commandMenu.shortcutsKeysHotkeysBindingsKeyboard"), placeholder: t("commandMenu.searchByCommand"), read: () => sectionByPlace(listShortcutItems()) },
+  { id: "list:export", group: EMenuGroup.EXPORT, title: t("commandMenu.root.exportOptions"), words: t("commandMenu.pawnCodeOptionsPictureOptions"), placeholder: t("commandMenu.searchTheOptions"), read: () => sectionByPlace(omitRare([...listControlItems(EMenuGroup.EXPORT), toResetOptionsItem()])) },
+  { id: "list:game", group: EMenuGroup.GAME, title: t("commandMenu.gameFilesAndStorage"), words: t("commandMenu.gtaFolderDiskCustomModels"), placeholder: t("commandMenu.root.search"), read: () => sectionByPlace(omitRare([...listGameItems(), ...listStorageItems(), ...listCustomItems()])) },
+  { id: "list:help", group: EMenuGroup.HELP, title: t("commandMenu.root.help"), words: t("commandMenu.aboutLinksSupportDocumentationDocs"), placeholder: t("commandMenu.root.search"), read: whole(() => omitRare(listHelpItems())) },
 ];
 
 /**
@@ -359,7 +360,7 @@ function toListPage(list: IMenuList, start?: string): IMenuPage {
 function toListItem(list: IMenuList): IMenuItem {
   const { id, title, words } = list;
 
-  return { id, title, group: EMenuGroup.LISTS, words, value: list.count?.().toLocaleString("en-US"), open: () => toListPage(list) };
+  return { id, title, group: EMenuGroup.LISTS, words, value: list.count === undefined ? undefined : formatWhole(list.count()), open: () => toListPage(list) };
 }
 
 /**
@@ -514,8 +515,8 @@ function omitTwins(found: ReadonlyArray<IScoredItem>): ReadonlyArray<IScoredItem
  * which TextDraws those are, the property that is set, and what it is called over the rows
  */
 const CHANGES: Readonly<Partial<Record<TMenuGroup, { readonly isOf: (font: TFont) => boolean; readonly control: string; readonly title: string }>>> = {
-  [EMenuGroup.MODELS]: { isOf: isPreviewFont, control: "property:model", title: "Change the model" },
-  [EMenuGroup.SPRITES]: { isOf: isSpriteFont, control: "property:texture", title: "Change the sprite" },
+  [EMenuGroup.MODELS]: { isOf: isPreviewFont, control: "property:model", title: t("commandMenu.changeTheModel") },
+  [EMenuGroup.SPRITES]: { isOf: isSpriteFont, control: "property:texture", title: t("commandMenu.changeTheSprite") },
 };
 
 /**
@@ -548,9 +549,9 @@ function listChanges(group: TMenuGroup, items: ReadonlyArray<IMenuItem>, limit: 
   const page = toControlItem(control).open;
   const more: ReadonlyArray<IMenuItem> = !isCut || page === undefined
     ? []
-    : [{ id: `more:${control.id}`, title: `Show all ${items.length.toLocaleString("en-US")}`, group: control.group, noted: control.id, open: () => ({ ...page(), start: text }) }];
+    : [{ id: `more:${control.id}`, title: t("commandMenu.showAllCount", { count: formatWhole(items.length) }), group: control.group, noted: control.id, open: () => ({ ...page(), start: text }) }];
 
-  return rows.length === 0 ? [] : [{ title: `${change.title} of ${textdraws.length === 1 ? first.name : `${textdraws.length} TextDraws`}`, rows: [...rows, ...more] }];
+  return rows.length === 0 ? [] : [{ title: t("commandMenu.titleOfSubject", { title: change.title, subject: textdraws.length === 1 ? first.name : t("common.textdraws", { count: textdraws.length }) }), rows: [...rows, ...more] }];
 }
 
 /**
@@ -598,7 +599,7 @@ function listFound(text: string): IMenuListing {
       const limit = changes?.group === group ? MENU_GROUP_LIMITS.other : readRoom(items);
       const isCut = items.length > limit + 1 && list !== undefined;
       const more: IMenuItem | null = isCut
-        ? { id: `more:${group}`, title: `Show all ${items.length.toLocaleString("en-US")}`, group, noted: list.id, open: () => toListPage(list, text) }
+        ? { id: `more:${group}`, title: t("commandMenu.showAllCount", { count: formatWhole(items.length) }), group, noted: list.id, open: () => toListPage(list, text) }
         : null;
 
       return [...group === lead ? changes?.sections ?? [] : [], { title: MENU_GROUP_TITLES[group], rows: more === null ? items : [...items.slice(0, limit), more] }];
@@ -617,13 +618,13 @@ function readSuggested(): readonly [title: string, ids: ReadonlyArray<string>] {
   const [first] = textdraws;
 
   if (first === undefined) {
-    return ["To start with", SUGGESTED.nothing ?? []];
+    return [t("commandMenu.toStartWith"), SUGGESTED.nothing ?? []];
   }
 
   const kind = getShared(textdraws, getTextDrawKind);
   const properties = isMixed(kind) ? [EProperty.POSITION, EProperty.COLOR, EProperty.TEXT_SIZE].map(property => `property:${property}`) : SUGGESTED[kind] ?? [];
 
-  return textdraws.length === 1 ? [first.name, properties] : [`${textdraws.length} TextDraws`, [...SUGGESTED.several ?? [], ...properties.slice(0, 3)]];
+  return textdraws.length === 1 ? [first.name, properties] : [t("common.textdraws", { count: textdraws.length }), [...SUGGESTED.several ?? [], ...properties.slice(0, 3)]];
 }
 
 /**
@@ -646,7 +647,7 @@ function listOffered(): IMenuListing {
   return {
     note: null,
     sections: [
-      { title: "Open projects", rows: listOpenItems().slice(0, MENU_OPEN_SHOWN) },
+      { title: t("commandMenu.root.openProjects"), rows: listOpenItems().slice(0, MENU_OPEN_SHOWN) },
       { title: MENU_GROUP_TITLES[EMenuGroup.RECENT], rows: used },
       { title, rows: suggested },
       { title: MENU_GROUP_TITLES[EMenuGroup.LISTS], rows: listListItems().filter(item => isLeft(item.id)) },
@@ -660,8 +661,8 @@ function listOffered(): IMenuListing {
  */
 export const ROOT_PAGE: IMenuPage = {
   id: "root",
-  title: "Command menu",
-  placeholder: "Search or type a command, a setting or a value",
+  title: t("commandMenu.root.commandMenu"),
+  placeholder: t("commandMenu.searchOrTypeACommandASetting"),
   list: text => text.trim() === "" ? listOffered() : listFound(text),
 };
 

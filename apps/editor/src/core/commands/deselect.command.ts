@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
@@ -14,8 +15,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const deselectCommand: ICommand = {
   id: ECommand.DESELECT,
-  title: "Deselect all",
-  words: "select none, clear the selection, unselect",
+  title: t("commands.deselect.deselectAll"),
+  words: t("commands.selectNoneClearTheSelectionUnselect"),
   group: ECommandGroup.EDIT,
   shortcuts: ["escape"],
   whileTyping: false,

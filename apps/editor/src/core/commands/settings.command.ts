@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -13,8 +14,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const settingsCommand: ICommand = {
   id: ECommand.SETTINGS,
-  title: "Settings",
-  words: "preferences, options, configuration",
+  title: t("commands.settings.settings"),
+  words: t("commands.preferencesOptionsConfiguration"),
   group: ECommandGroup.FILE,
   shortcuts: ["mod+,"],
   whileTyping: true,

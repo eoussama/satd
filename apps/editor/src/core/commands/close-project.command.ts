@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useProjectStore } from "../../state/project.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -17,9 +18,9 @@ import { canCloseTab, closeTab } from "../tabs/closing.helper.ts";
  */
 export const closeProjectCommand: ICommand = {
   id: ECommand.CLOSE_PROJECT,
-  title: "Close project",
-  toTitle: () => `Close ${toProjectWord(useProjectStore.getState())}`,
-  words: "close tab, close file",
+  title: t("commands.closeProject.closeProject"),
+  toTitle: () => t(toProjectWord(useProjectStore.getState()) === "prefab" ? "project.closePrefab" : "project.closeProject"),
+  words: t("commands.closeTabCloseFile"),
   group: ECommandGroup.FILE,
   shortcuts: ["alt+shift+w"],
   whileTyping: false,

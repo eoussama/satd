@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
@@ -13,8 +14,8 @@ import { beginTextDraw } from "./create.helper.ts";
  */
 export const newPreviewCommand: ICommand = {
   id: ECommand.NEW_PREVIEW,
-  title: "New model preview",
-  words: "add, create, draw, vehicle, car, skin, weapon, object, 3d",
+  title: t("commands.newModelPreview"),
+  words: t("commands.addCreateDrawVehicleCarSkinWeapon"),
   group: ECommandGroup.DOCUMENT,
   shortcuts: ["m"],
   whileTyping: false,

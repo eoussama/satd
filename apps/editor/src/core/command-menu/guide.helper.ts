@@ -2,6 +2,7 @@ import type { TAxis } from "@satd/snap";
 
 import type { IMenuItem, IMenuNumbers } from "../types/menu.type.ts";
 
+import { t } from "@satd/language";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
@@ -13,7 +14,7 @@ import { GUIDE_LEVELS, GUIDE_LIMIT } from "../consts/guide.const.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { addGuide, readGuideList, selectGuide } from "../guide/change.helper.ts";
-import { describeGuide, getGuideWay } from "../guide/guide.helper.ts";
+import { describeGuide } from "../guide/guide.helper.ts";
 import { getViewCenter } from "../view/camera.helper.ts";
 import { revealRect } from "../view/reveal.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
@@ -25,7 +26,7 @@ import { remember } from "./library.helper.ts";
  * @description
  * What everything about the guides stands under in the menu
  */
-const PLACE = "Guides";
+const PLACE = t("commandMenu.guide.guides");
 
 /**
  * @description
@@ -41,17 +42,17 @@ function toNewGuide(axis: TAxis, words: string, edges: readonly [start: string, 
   return {
     id: GUIDE_LEVELS[axis],
     group: EMenuGroup.VIEW,
-    title: `New ${getGuideWay(axis).toLowerCase()} guide`,
+    title: t(axis === EAxis.X ? "commandMenu.newVerticalGuide" : "commandMenu.newHorizontalGuide"),
     place: PLACE,
     words,
     twin: GUIDE_LEVELS[axis],
     kind: EMenuControl.NUMBERS,
     parts: [{ label: axis, limits: { min: -GUIDE_LIMIT, max: GUIDE_LIMIT } }],
     example: "120",
-    placeholder: `${axis.toUpperCase()} in canvas units`,
-    phrase: written => `Put it at ${written}`,
+    placeholder: t("commandMenu.uppercaseInCanvasUnits", { upperCase: axis.toUpperCase() }),
+    phrase: written => t("commandMenu.putItAtWritten", { written }),
     offers: [
-      { values: [size / 2], hint: "Middle of the screen" },
+      { values: [size / 2], hint: t("commandMenu.middleOfTheScreen") },
       { values: [0], hint: edges[0] },
       { values: [size], hint: edges[1] },
     ],
@@ -67,8 +68,8 @@ function toNewGuide(axis: TAxis, words: string, edges: readonly [start: string, 
  * What makes a guide at a place that is typed: a level one and an upright one, each under the title of its command
  */
 export const GUIDE_CONTROLS: ReadonlyArray<IMenuNumbers> = [
-  toNewGuide(EAxis.Y, "add a guide, guide line, level line", ["Top edge", "Bottom edge"], CANVAS_HEIGHT),
-  toNewGuide(EAxis.X, "add a guide, guide line, upright line", ["Left edge", "Right edge"], CANVAS_WIDTH),
+  toNewGuide(EAxis.Y, t("commandMenu.addAGuideGuideLineLevelLine"), [t("commandMenu.guide.topEdge"), t("commandMenu.guide.bottomEdge")], CANVAS_HEIGHT),
+  toNewGuide(EAxis.X, t("commandMenu.addAGuideGuideLineUprightLine"), [t("commandMenu.guide.leftEdge"), t("commandMenu.guide.rightEdge")], CANVAS_WIDTH),
 ];
 
 /**
@@ -105,9 +106,9 @@ export const listGuideItems: () => ReadonlyArray<IMenuItem> = remember(
     title: describeGuide(guide),
     group: EMenuGroup.VIEW,
     place: PLACE,
-    words: "select a guide, go to, guide line",
+    words: t("commandMenu.selectAGuideGoToGuideLine"),
     noted: "list:view",
     run: () => goToGuide(guide.id),
-    said: () => `Selected ${describeGuide(guide).toLowerCase()}`,
+    said: () => t("commandMenu.selectedGuide", { guide: describeGuide(guide) }),
   })),
 );

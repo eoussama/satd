@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TGameReading } from "../enums/game-reading.enum.ts";
 import type { IMenuItem } from "../types/menu.type.ts";
 
+import { t } from "@satd/language";
 import { useAppStore } from "../../state/app.state.ts";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
@@ -28,13 +29,13 @@ import { notify } from "../toast/toast.helper.ts";
  * @description
  * What everything about the user's own game has in the menu
  */
-const GAME = { group: EMenuGroup.GAME, place: "Settings, Game files" } as const;
+const GAME = { group: EMenuGroup.GAME, place: t("commandMenu.settingsGameFiles") } as const;
 
 /**
  * @description
  * What everything about the custom models of the project has in the menu
  */
-const CUSTOMS = { group: EMenuGroup.GAME, place: "Custom models" } as const;
+const CUSTOMS = { group: EMenuGroup.GAME, place: t("commandMenu.game.customModels") } as const;
 
 /**
  * @description
@@ -76,8 +77,8 @@ function askInSettings(reading: TGameReading): void {
  */
 async function keepForGood(): Promise<void> {
   notify(await askPersistence()
-    ? "This browser keeps your projects and everything else until you clear it"
-    : "This browser did not agree to keep it. Some agree once SATD is installed as an app, or was used for a while. Until then, save what matters to files.");
+    ? t("commandMenu.thisBrowserKeepsYourProjectsAndEverything")
+    : t("commandMenu.thisBrowserDidNotAgreeToKeep"));
 }
 
 /**
@@ -98,33 +99,33 @@ export function listGameItems(): ReadonlyArray<IMenuItem> {
    * @param otherwise - The reason, when no folder is being read
    * @returns The reason, or null when it can be done
    */
-  const explain = (otherwise: TNullable<string>): TNullable<string> => reading === null ? otherwise : "Your game's files are being read";
-  const known = explain(game === null ? "There are no game files yet" : null);
+  const explain = (otherwise: TNullable<string>): TNullable<string> => reading === null ? otherwise : t("commandMenu.yourGamesFilesAreBeingRead");
+  const known = explain(game === null ? t("commandMenu.thereAreNoGameFilesYet") : null);
 
   return [
     ...game === null && hasDirectoryPicker()
-      ? [{ ...GAME, id: "game:pick", title: "Pick the game folder", words: "gta, san andreas, fonts, textures, load the game", problem: explain(null), run: () => void pickGameFolder(EGameReading.REPLACE) }]
+      ? [{ ...GAME, id: "game:pick", title: t("commandMenu.pickTheGameFolder"), words: t("commandMenu.gtaSanAndreasFontsTexturesLoadThe"), problem: explain(null), run: () => void pickGameFolder(EGameReading.REPLACE) }]
       : [],
     ...game === null && hasFolderInput()
-      ? [{ ...GAME, id: "game:choose-folder", title: "Choose the game folder", words: "gta, san andreas, fonts, textures, load the game, upload", problem: explain(null), run: () => void askForGame(true) }]
+      ? [{ ...GAME, id: "game:choose-folder", title: t("commandMenu.chooseTheGameFolder"), words: t("commandMenu.gtaSanAndreasFontsTexturesLoadThe2"), problem: explain(null), run: () => void askForGame(true) }]
       : [],
     ...game === null
-      ? [{ ...GAME, id: "game:choose-files", title: "Choose game files", words: "fonts.txd, fonts.dat, gta, san andreas, textures", problem: explain(null), run: () => void askForGame(false) }]
+      ? [{ ...GAME, id: "game:choose-files", title: t("commandMenu.chooseGameFiles"), words: t("commandMenu.fontsTxdFontsDatGtaSanAndreas"), problem: explain(null), run: () => void askForGame(false) }]
       : [],
     {
       ...GAME,
       id: "game:again",
-      title: "Read the game folder again",
-      words: "refresh, reload, update",
+      title: t("commandMenu.readTheGameFolderAgain"),
+      words: t("commandMenu.refreshReloadUpdate"),
       problem: known,
       run: () => {
         useDialogStore.getState().openSettings(ESettingsSection.GAME);
         void readGameAgain();
       },
     },
-    { ...GAME, id: "game:replace", title: "Use another game folder", words: "change, replace, other game", problem: known, run: () => askInSettings(EGameReading.REPLACE) },
-    { ...GAME, id: "game:back", title: "Bring the game folder back", words: "archives, out of reach, models, weapon icons", problem: known ?? (isAway ? null : "It is within reach"), run: () => void bringFolderBack() },
-    { ...GAME, id: "game:forget", title: "Forget the game files", words: "remove, delete, clear", problem: known, run: () => void forgetGame() },
+    { ...GAME, id: "game:replace", title: t("commandMenu.useAnotherGameFolder"), words: t("commandMenu.changeReplaceOtherGame"), problem: known, run: () => askInSettings(EGameReading.REPLACE) },
+    { ...GAME, id: "game:back", title: t("commandMenu.bringTheGameFolderBack"), words: t("commandMenu.archivesOutOfReachModelsWeaponIcons"), problem: known ?? (isAway ? null : t("commandMenu.itIsWithinReach")), run: () => void bringFolderBack() },
+    { ...GAME, id: "game:forget", title: t("commandMenu.forgetTheGameFiles"), words: t("commandMenu.removeDeleteClear"), problem: known, run: () => void forgetGame() },
   ];
 }
 
@@ -136,13 +137,13 @@ export function listGameItems(): ReadonlyArray<IMenuItem> {
  */
 export function listStorageItems(): ReadonlyArray<IMenuItem> {
   const { persistence } = useAppStore.getState();
-  const kept = persistence === EPersistence.KEPT ? "This browser keeps it already" : "This browser does not say how long it keeps it";
+  const kept = persistence === EPersistence.KEPT ? t("commandMenu.thisBrowserKeepsItAlready") : t("commandMenu.thisBrowserDoesNotSayHowLong");
 
   return [
-    { ...GAME, id: "storage:show", title: "What this browser keeps", words: "storage, disk, space, size", run: () => useDialogStore.getState().openSettings(ESettingsSection.GAME) },
-    { ...GAME, id: "storage:unused", title: "Let go of what no project uses", words: "storage, clean, free up space, unused", run: () => void letUnusedGo() },
-    { ...GAME, id: "storage:models", title: "Let go of the models", words: "storage, clean, free up space", run: () => void letModelsGo() },
-    { ...GAME, id: "storage:persist", title: "Ask the browser to keep it for good", words: "storage, persistent, permanent", problem: persistence === EPersistence.LOOSE ? null : kept, run: () => void keepForGood() },
+    { ...GAME, id: "storage:show", title: t("commandMenu.whatThisBrowserKeeps"), words: t("commandMenu.storageDiskSpaceSize"), run: () => useDialogStore.getState().openSettings(ESettingsSection.GAME) },
+    { ...GAME, id: "storage:unused", title: t("commandMenu.letGoOfWhatNoProjectUses"), words: t("commandMenu.storageCleanFreeUpSpaceUnused"), run: () => void letUnusedGo() },
+    { ...GAME, id: "storage:models", title: t("commandMenu.letGoOfTheModels"), words: t("commandMenu.storageCleanFreeUpSpace"), run: () => void letModelsGo() },
+    { ...GAME, id: "storage:persist", title: t("commandMenu.askTheBrowserToKeepItFor"), words: t("commandMenu.storagePersistentPermanent"), problem: persistence === EPersistence.LOOSE ? null : kept, run: () => void keepForGood() },
   ];
 }
 
@@ -159,10 +160,10 @@ export function listCustomItems(): ReadonlyArray<IMenuItem> {
     {
       ...CUSTOMS,
       id: "customs:open",
-      title: "Manage custom models",
-      place: "Document",
-      words: "add a custom model, dff, txd, AddCharModel, AddSimpleModel, server models",
-      value: `${customs.length} custom`,
+      title: t("commandMenu.manageCustomModels"),
+      place: t("commandMenu.game.document"),
+      words: t("commandMenu.addACustomModelDffTxdAddcharmodel"),
+      value: t("commandMenu.countCustom", { count: customs.length }),
       run: () => useDialogStore.getState().openCustoms(),
     },
     ...customs.flatMap((custom): ReadonlyArray<IMenuItem> => {
@@ -170,8 +171,8 @@ export function listCustomItems(): ReadonlyArray<IMenuItem> {
       const mark = { kind: EMenuMark.MODEL, model: custom.model };
 
       return [
-        { ...CUSTOMS, id: `customs:give:${custom.model}`, title: `Give ${name} other files`, words: String(custom.model), mark, rare: true, run: () => useDialogStore.getState().openCustoms(custom.model) },
-        { ...CUSTOMS, id: `customs:remove:${custom.model}`, title: `Remove ${name}`, words: String(custom.model), mark, rare: true, run: () => removeCustom(custom) },
+        { ...CUSTOMS, id: `customs:give:${custom.model}`, title: t("commandMenu.giveNameOtherFiles", { name }), words: String(custom.model), mark, rare: true, run: () => useDialogStore.getState().openCustoms(custom.model) },
+        { ...CUSTOMS, id: `customs:remove:${custom.model}`, title: t("common.removeName", { name }), words: String(custom.model), mark, rare: true, run: () => removeCustom(custom) },
       ];
     }),
   ];

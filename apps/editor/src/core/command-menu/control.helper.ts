@@ -5,6 +5,7 @@ import type { IMenuChoice, IMenuColor, IMenuFollowing, IMenuItem, IMenuListing, 
 
 import { isDefined } from "@eoussama/core";
 import { COLOR_NAMES } from "@satd/dsl";
+import { listWords, t } from "@satd/language";
 import { findPaletteColor, formatHexColor, getNamedColor, toNamedColor } from "@satd/model";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -25,7 +26,7 @@ import { readMenuColor, readNumbers, readSwitch } from "./value.helper.ts";
  * @description
  * What is said in the place of a value that differs among the TextDraws it is set for
  */
-const MIXED = "Mixed";
+const MIXED = t("commandMenu.control.mixed");
 
 /**
  * @description
@@ -100,7 +101,7 @@ export function describeControl(control: TMenuControl): string {
     case EMenuControl.SWITCH: {
       const isOn = control.read();
 
-      return isOn === null ? MIXED : isOn ? "On" : "Off";
+      return isOn === null ? MIXED : isOn ? t("commandMenu.control.on") : t("commandMenu.control.off");
     }
 
     case EMenuControl.CHOICE:
@@ -220,7 +221,7 @@ function toNumbersItem(control: IMenuNumbers, text: string, isWhole: boolean): T
   const values = typed.map((value, index) => clampNumber(value, control.parts[index]?.limits ?? {}));
   const written = formatNumbers(control, values);
 
-  return toValueItem(control, TYPED, isWhole ? `${control.title}: ${written}` : control.phrase?.(written) ?? `Set it to ${written}`, written, {
+  return toValueItem(control, TYPED, isWhole ? `${control.title}: ${written}` : control.phrase?.(written) ?? t("commandMenu.setItToWritten", { written }), written, {
     problem: control.problem?.() ?? null,
     run: () => control.write(values),
     show: () => (control.show ?? control.write)(values),
@@ -390,7 +391,7 @@ function readNamedItem(control: IMenuColor, text: string, isWhole: boolean): TNu
 function toTextItem(control: IMenuText, text: string, isWhole: boolean): IMenuItem {
   const problem = control.problem?.() ?? control.check?.(text) ?? null;
 
-  return toValueItem(control, TYPED, isWhole ? `${control.title}: ${text}` : `Set it to “${text}”`, text, {
+  return toValueItem(control, TYPED, isWhole ? `${control.title}: ${text}` : t("commandMenu.setItToText", { text }), text, {
     problem,
     run: () => control.write(text),
     show: problem === null ? () => (control.show ?? control.write)(text) : undefined,
@@ -412,7 +413,7 @@ export function readTypedValue(control: TMenuControl, text: string): ReadonlyArr
 
       return isOn === null
         ? []
-        : [toValueItem(control, isOn ? "on" : "off", `${control.title}: ${isOn ? "On" : "Off"}`, isOn ? "On" : "Off", { problem: control.problem?.() ?? null, run: () => control.write(isOn) })];
+        : [toValueItem(control, isOn ? "on" : "off", t("common.titleIsState", { title: control.title, state: isOn ? t("common.on") : t("common.off") }), isOn ? t("commandMenu.control.on") : t("commandMenu.control.off"), { problem: control.problem?.() ?? null, run: () => control.write(isOn) })];
     }
 
     case EMenuControl.CHOICE: {
@@ -497,11 +498,11 @@ function listNumbers(control: IMenuNumbers, text: string): IMenuListing {
 
   const rows = (text.trim() === "" ? control.offers ?? [] : findOffers(control, text)).map(offer => toOfferItem(control, offer));
   const labels = control.parts.map(part => part.label);
-  const asked = labels.length === 1 ? "a number" : `${labels.slice(0, -1).join(", ")} and ${labels.at(-1) ?? ""}`;
+  const asked = labels.length === 1 ? t("commandMenu.aNumber") : listWords(labels);
 
   const isNamed = text.trim() !== "" && rows.length > 0;
 
-  return { sections: rows.length === 0 ? [] : [{ title: null, rows }], note: isNamed ? null : `Type ${asked}, as in ${control.example}` };
+  return { sections: rows.length === 0 ? [] : [{ title: null, rows }], note: isNamed ? null : t("commandMenu.typeAskedAsInExample", { asked, example: control.example }) };
 }
 
 /**
@@ -524,7 +525,7 @@ function listDocumentColors(): ReadonlyArray<number> {
  * @description
  * What is said on the level of a color of what can be typed there
  */
-const COLOR_NOTE = "Type a color, as in #F2C14E or 0xF2C14EFF";
+const COLOR_NOTE = t("commandMenu.typeAColorAsInF2c14eOr");
 
 /**
  * @description
@@ -547,7 +548,7 @@ function listColors(control: IMenuColor, text: string): IMenuListing {
   if (typed !== null || meant !== null) {
     const found = filterSections(palettes, text);
     const others = found.isNear === true ? [] : found.sections.flatMap(({ rows }) => rows).filter(({ id }) => id !== meant?.id);
-    const rows = [meant, typed === null ? null : toColorItem(control, TYPED, `Set it to ${formatHexColor(typed)}`, typed), ...others].filter(isDefined);
+    const rows = [meant, typed === null ? null : toColorItem(control, TYPED, t("commandMenu.setItToTyped", { typed: formatHexColor(typed) }), typed), ...others].filter(isDefined);
 
     return { sections: [{ title: null, rows }], note: null };
   }
@@ -558,11 +559,11 @@ function listColors(control: IMenuColor, text: string): IMenuListing {
 
   const listing = filterSections([
     ...palettes,
-    { title: "In the document", rows: known.map(color => toColorItem(control, formatHexColor(color), formatHexColor(color), color)) },
-    { title: "By name", rows: NAMED.map(([name, color]) => toColorItem(control, name, `${name.charAt(0).toUpperCase()}${name.slice(1)}`, color)) },
+    { title: t("commandMenu.inTheDocument"), rows: known.map(color => toColorItem(control, formatHexColor(color), formatHexColor(color), color)) },
+    { title: t("commandMenu.control.byName"), rows: NAMED.map(([name, color]) => toColorItem(control, name, `${name.charAt(0).toUpperCase()}${name.slice(1)}`, color)) },
   ], text);
 
-  return text.trim() === "" ? { ...listing, note: `${COLOR_NOTE}, or pick one` } : listing;
+  return text.trim() === "" ? { ...listing, note: t("commandMenu.colornoteOrPickOne", { colorNote: COLOR_NOTE }) } : listing;
 }
 
 /**
@@ -574,7 +575,7 @@ function listColors(control: IMenuColor, text: string): IMenuListing {
  */
 function toPlaceholder(control: TMenuControl): string {
   if (control.kind === EMenuControl.CHOICE) {
-    return control.placeholder ?? "Search the values";
+    return control.placeholder ?? t("commandMenu.searchTheValues");
   }
 
   return (control.kind === EMenuControl.NUMBERS ? control.placeholder : undefined) ?? describeControl(control);

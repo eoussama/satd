@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useViewStore } from "../../state/view.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -13,8 +14,8 @@ import { EViewOption } from "../enums/view-option.enum.ts";
  */
 export const toggleRulersCommand: ICommand = {
   id: ECommand.TOGGLE_RULERS,
-  title: "Rulers",
-  words: "show, hide, measure, units",
+  title: t("commands.toggleRulers.rulers"),
+  words: t("commands.showHideMeasureUnits"),
   group: ECommandGroup.VIEW,
   shortcuts: ["shift+r"],
   whileTyping: false,

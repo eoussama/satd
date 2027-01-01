@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useViewStore } from "../../state/view.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -19,8 +20,8 @@ import { readOutlineReason, readViewMode } from "../view/mode.helper.ts";
  */
 export const toggleOutlineCommand: ICommand = {
   id: ECommand.TOGGLE_OUTLINE,
-  title: "Outline view",
-  words: "wireframe, game view, real",
+  title: t("commands.toggleOutline.outlineView"),
+  words: t("commands.wireframeGameViewReal"),
   group: ECommandGroup.VIEW,
   shortcuts: ["shift+o"],
   whileTyping: false,

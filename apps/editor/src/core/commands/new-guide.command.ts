@@ -3,6 +3,7 @@ import type { TAxis } from "@satd/snap";
 import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { EAxis } from "@satd/snap";
 import { openMenuOn } from "../command-menu/toggle.helper.ts";
 import { GUIDE_LEVELS } from "../consts/guide.const.ts";
@@ -40,6 +41,6 @@ function createNewGuide(id: TCommand, title: string, words: string, axis: TAxis)
  * The commands that make a guide at a place that is typed, for whoever drags none out of a ruler: a level one and an upright one
  */
 export const NEW_GUIDE_COMMANDS: ReadonlyArray<ICommand> = [
-  createNewGuide(ECommand.NEW_HORIZONTAL_GUIDE, "New horizontal guide", "add a guide, guide line, level line, ruler", EAxis.Y),
-  createNewGuide(ECommand.NEW_VERTICAL_GUIDE, "New vertical guide", "add a guide, guide line, upright line, ruler", EAxis.X),
+  createNewGuide(ECommand.NEW_HORIZONTAL_GUIDE, t("commands.newHorizontalGuide"), t("commands.addAGuideGuideLineLevelLine"), EAxis.Y),
+  createNewGuide(ECommand.NEW_VERTICAL_GUIDE, t("commands.newVerticalGuide"), t("commands.addAGuideGuideLineUprightLine"), EAxis.X),
 ];

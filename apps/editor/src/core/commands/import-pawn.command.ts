@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { isDialogOpen, toggleDialog } from "../dialog/dialog.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -14,8 +15,8 @@ import { EDialog } from "../enums/dialog.enum.ts";
  */
 export const importPawnCommand: ICommand = {
   id: ECommand.IMPORT_PAWN,
-  title: "Import from Pawn",
-  words: "paste code, script, pwn, read, load",
+  title: t("commands.importFromPawn"),
+  words: t("commands.pasteCodeScriptPwnReadLoad"),
   group: ECommandGroup.FILE,
   shortcuts: ["mod+i"],
   whileTyping: true,

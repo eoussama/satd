@@ -4,6 +4,7 @@ import type { IPalette, IPaletteColor } from "@satd/model";
 import type { IMenuColor, IMenuItem } from "../types/menu.type.ts";
 import type { IPaletteDrag } from "../types/palette.type.ts";
 
+import { t } from "@satd/language";
 import { formatHexColor } from "@satd/model";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -39,7 +40,7 @@ function toValueControl(palette: IPalette, color: IPaletteColor): IMenuColor {
     write: value => void readPalettesPart().changePalette(palette.id, toValueChange(color.id, value)),
     show: value => drag?.move(toValueChange(color.id, value)),
     trial: () => {
-      drag = readPalettesPart().dragPalette(palette.id, `Change ${color.name}`);
+      drag = readPalettesPart().dragPalette(palette.id, t("common.changeName", { name: color.name }));
 
       return () => {
         drag?.end(false);
@@ -63,7 +64,7 @@ export const listPaletteItems: () => ReadonlyArray<IMenuItem> = remember(
       group: control.group,
       title: color.name,
       place: palette.name,
-      words: `change ${color.name}, palette ${palette.name}`,
+      words: t("commandMenu.changeNamePaletteName2", { name: color.name, name2: palette.name }),
       value: formatHexColor(color.color),
       mark: { kind: EMenuMark.COLOR, color: color.color, isNamed: true },
       open: () => toControlPage(control),

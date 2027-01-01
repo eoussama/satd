@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { openProjectFile } from "../project/handed.helper.ts";
@@ -13,8 +14,8 @@ import { openProjectFile } from "../project/handed.helper.ts";
  */
 export const openFileCommand: ICommand = {
   id: ECommand.OPEN_FILE,
-  title: "Open file",
-  words: "load, browse, open project",
+  title: t("commands.openFile.openFile"),
+  words: t("commands.loadBrowseOpenProject"),
   group: ECommandGroup.FILE,
   shortcuts: ["mod+o"],
   whileTyping: true,

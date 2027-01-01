@@ -4,6 +4,7 @@ import type { INamedColor, ISettingValue } from "@satd/model";
 import type { IMenuColor, IMenuNumbers, IMenuText, TMenuControl } from "../types/menu.type.ts";
 import type { ISettingTarget } from "../types/setting-target.type.ts";
 
+import { t } from "@satd/language";
 import { EPieceValue } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -75,7 +76,7 @@ function toControl(base: TSettingBase, target: ISettingTarget): TMenuControl {
         ...base,
         kind: EMenuControl.NUMBERS,
         example: String(setting.value),
-        parts: [{ label: "the number", limits: number }],
+        parts: [{ label: t("commandMenu.given.theNumber"), limits: number }],
         read: () => [shared === null ? null : Number(shared)],
         write: values => changeTarget(target, toTyped(values)),
         show: values => updateTarget(target, toTyped(values)),
@@ -100,7 +101,7 @@ function toControls(prefab: string, place: string, targets: ReadonlyArray<ISetti
     group: EMenuGroup.PROPERTIES,
     place,
     title: target.setting.name,
-    words: "setting, prefab, parameter, variable",
+    words: t("commandMenu.settingPrefabParameterVariable"),
     problem: () => problem,
     trial: toDocumentTrial(toSettingLabel(target.setting)),
   }, target));
@@ -120,7 +121,7 @@ export function listSettingControls(): ReadonlyArray<TMenuControl> {
   const [first] = copies;
 
   return [
-    ...hasSettings() ? toControls(useProjectStore.getState().id, "Settings of this prefab", listOwnTargets(state), null) : [],
-    ...first === undefined ? [] : toControls(first.prefab.id, `Copy of ${first.prefab.document.name}`, listCopyTargets(state, copies), explainUngiven(state, locked, copies)),
+    ...hasSettings() ? toControls(useProjectStore.getState().id, t("commandMenu.settingsOfThisPrefab"), listOwnTargets(state), null) : [],
+    ...first === undefined ? [] : toControls(first.prefab.id, t("commandMenu.given.copyOfName", { name: first.prefab.document.name }), listCopyTargets(state, copies), explainUngiven(state, locked, copies)),
   ];
 }

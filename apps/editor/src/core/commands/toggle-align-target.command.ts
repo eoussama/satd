@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
@@ -15,8 +16,8 @@ import { readAlignTarget } from "./arrange.helper.ts";
  */
 export const toggleAlignTargetCommand: ICommand = {
   id: ECommand.TOGGLE_ALIGN_TARGET,
-  title: "Align to the screen",
-  words: "arrange, align to the selection, to each other",
+  title: t("commands.alignToTheScreen"),
+  words: t("commands.arrangeAlignToTheSelectionToEach"),
   group: ECommandGroup.ARRANGE,
   shortcuts: [],
   whileTyping: false,

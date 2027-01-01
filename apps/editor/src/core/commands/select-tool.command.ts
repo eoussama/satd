@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
@@ -14,8 +15,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const selectToolCommand: ICommand = {
   id: ECommand.SELECT_TOOL,
-  title: "Select tool",
-  words: "move tool, pointer, arrow, cursor, stop drawing",
+  title: t("commands.selectTool.selectTool"),
+  words: t("commands.moveToolPointerArrowCursorStopDrawing"),
   group: ECommandGroup.TOOL,
   shortcuts: ["v"],
   whileTyping: false,

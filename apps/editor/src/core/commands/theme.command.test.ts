@@ -4,7 +4,7 @@ import type { TTheme } from "../enums/theme.enum.ts";
 import { describe, expect, it } from "vitest";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
-import { SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
+import { SETTINGS_STORAGE_KEY } from "../consts/storage-prefix.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ETheme } from "../enums/theme.enum.ts";
 import { findCommand, runCommand } from "./command.helper.ts";

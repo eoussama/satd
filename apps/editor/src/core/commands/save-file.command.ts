@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { takeTyped } from "../command-menu/field.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -15,8 +16,8 @@ import { saveProjectFile } from "../project/file.helper.ts";
  */
 export const saveFileCommand: ICommand = {
   id: ECommand.SAVE_FILE,
-  title: "Save file",
-  words: "store, write, keep",
+  title: t("commands.saveFile.saveFile"),
+  words: t("commands.storeWriteKeep"),
   group: ECommandGroup.FILE,
   shortcuts: ["mod+s"],
   whileTyping: true,

@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { toggleColorTool } from "../sample/tool.helper.ts";
@@ -13,8 +14,8 @@ import { toggleColorTool } from "../sample/tool.helper.ts";
  */
 export const colorToolCommand: ICommand = {
   id: ECommand.COLOR_TOOL,
-  title: "Color picker",
-  words: "eyedropper, dropper, pipette, sample, take a color, pick a color from the canvas",
+  title: t("commands.colorTool.colorPicker"),
+  words: t("commands.eyedropperDropperPipetteSampleTakeAColor"),
   group: ECommandGroup.TOOL,
   shortcuts: ["i"],
   whileTyping: false,

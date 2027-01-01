@@ -3,6 +3,7 @@ import type { TRectAlignment } from "@satd/snap";
 import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { ERectAlignment } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { alignTextDraws } from "../arrange/arrange.helper.ts";
@@ -28,7 +29,7 @@ function createAlign(id: TCommand, title: string, shortcut: string, alignment: T
   return {
     id,
     title,
-    words: `arrange, line up, place${words}`,
+    words: `${t("commands.arrangeLineUpPlace")}${words === "" ? "" : `, ${words}`}`,
     group: ECommandGroup.ARRANGE,
     shortcuts: [shortcut],
     whileTyping: false,
@@ -44,10 +45,10 @@ function createAlign(id: TCommand, title: string, shortcut: string, alignment: T
  * around them all or to the game's screen, whichever was chosen, and one alone is aligned to the screen.
  */
 export const ALIGN_COMMANDS: ReadonlyArray<ICommand> = [
-  createAlign(ECommand.ALIGN_LEFT, "Align left", "alt+a", ERectAlignment.LEFT),
-  createAlign(ECommand.ALIGN_CENTER, "Align center", "alt+h", ERectAlignment.CENTER, ", center horizontally, horizontal center"),
-  createAlign(ECommand.ALIGN_RIGHT, "Align right", "alt+d", ERectAlignment.RIGHT),
-  createAlign(ECommand.ALIGN_TOP, "Align top", "alt+w", ERectAlignment.TOP),
-  createAlign(ECommand.ALIGN_MIDDLE, "Align middle", "alt+v", ERectAlignment.MIDDLE, ", center vertically, vertical center"),
-  createAlign(ECommand.ALIGN_BOTTOM, "Align bottom", "alt+s", ERectAlignment.BOTTOM),
+  createAlign(ECommand.ALIGN_LEFT, t("commands.align.alignLeft"), "alt+a", ERectAlignment.LEFT),
+  createAlign(ECommand.ALIGN_CENTER, t("commands.align.alignCenter"), "alt+h", ERectAlignment.CENTER, t("commands.centerHorizontallyHorizontalCenter")),
+  createAlign(ECommand.ALIGN_RIGHT, t("commands.align.alignRight"), "alt+d", ERectAlignment.RIGHT),
+  createAlign(ECommand.ALIGN_TOP, t("commands.align.alignTop"), "alt+w", ERectAlignment.TOP),
+  createAlign(ECommand.ALIGN_MIDDLE, t("commands.align.alignMiddle"), "alt+v", ERectAlignment.MIDDLE, t("commands.centerVerticallyVerticalCenter")),
+  createAlign(ECommand.ALIGN_BOTTOM, t("commands.align.alignBottom"), "alt+s", ERectAlignment.BOTTOM),
 ];

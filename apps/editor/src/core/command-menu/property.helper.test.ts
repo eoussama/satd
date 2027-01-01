@@ -260,7 +260,7 @@ describe("the properties in the command menu", () => {
       toRows(page.list("my_txd:logo"))[0]?.run?.();
 
       expect(readTextDraw().text).toBe("my_txd:logo");
-      expect(toControlItem(control("letter-size")).problem).toBe("A sprite does not read the letter size");
+      expect(toControlItem(control("letter-size")).problem).toBe("A sprite does not read this");
     });
   });
 

@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { takeTyped } from "../command-menu/field.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -13,8 +14,8 @@ import { copyScript, hasScript } from "../export/file.helper.ts";
  */
 export const copyAsPawnCommand: ICommand = {
   id: ECommand.COPY_AS_PAWN,
-  title: "Copy as Pawn",
-  words: "code, script, pwn, clipboard",
+  title: t("commands.copyAsPawn"),
+  words: t("commands.codeScriptPwnClipboard"),
   group: ECommandGroup.FILE,
   shortcuts: [],
   whileTyping: true,

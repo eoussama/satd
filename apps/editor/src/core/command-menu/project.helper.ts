@@ -1,5 +1,6 @@
 import type { IMenuItem, IMenuText } from "../types/menu.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -38,13 +39,13 @@ export function toProjectNameControl(): IMenuText {
   return {
     id: "project:name",
     group: EMenuGroup.COMMANDS,
-    title: `Rename the ${word}`,
-    place: "File menu",
-    words: "project name, document name, title",
+    title: t(word === "prefab" ? "project.renameThePrefab" : "project.renameTheProject"),
+    place: t("commandMenu.project.fileMenu"),
+    words: t("commandMenu.projectNameDocumentNameTitle"),
     kind: EMenuControl.TEXT,
     isFreeName: true,
     read: () => useDocumentStore.getState().history.present.state.name,
-    check: name => name.trim() === "" ? `A ${word} needs a name` : null,
+    check: name => name.trim() === "" ? t(word === "prefab" ? "commandMenu.aPrefabNeedsAName" : "commandMenu.aProjectNeedsAName") : null,
     write: renameProject,
   };
 }
@@ -73,9 +74,9 @@ export function listProjectActions(): ReadonlyArray<IMenuItem> {
   const word = toProjectWord(useProjectStore.getState());
 
   return [
-    { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: `Duplicate the ${word}`, place: "File menu", words: "copy, clone, project", run: () => void duplicateProject() },
-    { id: "project:delete", group: EMenuGroup.COMMANDS, title: `Delete the ${word}`, place: "File menu", words: "remove, erase, trash, project", run: () => void removeProject() },
-    { id: "project:script", group: EMenuGroup.COMMANDS, title: "Import a script file…", place: "Import from Pawn", words: "open script, pwn, inc, read code", run: () => void importScript() },
+    { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.duplicateThePrefab" : "project.duplicateTheProject"), place: t("commandMenu.project.fileMenu"), words: t("commandMenu.copyCloneProject"), run: () => void duplicateProject() },
+    { id: "project:delete", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.deleteThePrefab" : "project.deleteTheProject"), place: t("commandMenu.project.fileMenu"), words: t("commandMenu.removeEraseTrashProject"), run: () => void removeProject() },
+    { id: "project:script", group: EMenuGroup.COMMANDS, title: t("commandMenu.importAScriptFile"), place: t("commandMenu.importFromPawn"), words: t("commandMenu.openScriptPwnIncReadCode"), run: () => void importScript() },
   ];
 }
 
@@ -94,14 +95,14 @@ function toProjectItem(id: string, title: string, value: string, isOpen: boolean
     id: `project:open:${id}`,
     title,
     group: EMenuGroup.PROJECTS,
-    words: isOpen ? "go to project, switch, tab, open" : "open project, recent",
+    words: isOpen ? t("commandMenu.goToProjectSwitchTabOpen") : t("commandMenu.openProjectRecent"),
     value,
     // One that is open is what is looked for sooner than one that is not.
     weight: isOpen ? OPEN_WEIGHT : undefined,
     noted: "list:projects",
     run: () => void switchProject(id),
     // Going to one that is open is told by what shows then.
-    said: isOpen ? undefined : () => `Opening ${title}`,
+    said: isOpen ? undefined : () => t("commandMenu.openingTitle", { title }),
   };
 }
 
@@ -118,7 +119,7 @@ export const listOpenItems: () => ReadonlyArray<IMenuItem> = remember(
     return useTabsStore.getState().tabs.filter(tab => tab.id !== id).map((tab) => {
       const count = tab.work?.document.history.present.state.textdraws.length ?? counts.get(tab.id) ?? 0;
 
-      return toProjectItem(tab.id, tab.name, `Open, ${formatCount(count)}`, true);
+      return toProjectItem(tab.id, tab.name, t("commandMenu.project.openCount", { count: formatCount(count) }), true);
     });
   },
 );
@@ -148,14 +149,14 @@ export const listProjectItems: () => ReadonlyArray<IMenuItem> = remember(
  */
 export function listSettingsActions(): ReadonlyArray<IMenuItem> {
   const isChanged = Object.keys(useSettingsStore.getState().settings.shortcuts).length > 0;
-  const base = { group: EMenuGroup.SETTINGS, place: "Settings" };
+  const base = { group: EMenuGroup.SETTINGS, place: t("commandMenu.project.settings") };
 
   return [
-    { ...base, id: "settings:import", title: "Import settings", words: "load, read, restore, file", run: () => void importSettings() },
-    { ...base, id: "settings:export", title: "Export settings", words: "save, back up, file", run: () => void exportSettings() },
-    { ...base, id: "settings:reset", title: "Reset settings", words: "defaults, restore", run: () => void resetSettings() },
-    { ...base, id: "settings:reset-shortcuts", title: "Reset all shortcuts", place: "Settings, Shortcuts", words: "defaults, restore, keys", problem: isChanged ? null : "No shortcut was changed", run: () => void resetShortcuts() },
-    { ...base, id: "settings:new-picture", title: "Choose a picture for new projects…", place: "Settings, Editor, New projects", words: "your own picture, image, screenshot", run: () => void chooseNewPicture(background => useSettingsStore.getState().setEditor({ background })) },
-    ...FIRST_STEPS.map(({ id, start, title, words }): IMenuItem => ({ ...base, id: `settings:${id}`, title, place: "Settings, Editor", words, run: () => void start() })),
+    { ...base, id: "settings:import", title: t("commandMenu.project.importSettings"), words: t("commandMenu.loadReadRestoreFile"), run: () => void importSettings() },
+    { ...base, id: "settings:export", title: t("commandMenu.project.exportSettings"), words: t("commandMenu.saveBackUpFile"), run: () => void exportSettings() },
+    { ...base, id: "settings:reset", title: t("commandMenu.project.resetSettings"), words: t("commandMenu.project.defaultsRestore"), run: () => void resetSettings() },
+    { ...base, id: "settings:reset-shortcuts", title: t("commandMenu.resetAllShortcuts"), place: t("commandMenu.project.settingsShortcuts"), words: t("commandMenu.defaultsRestoreKeys"), problem: isChanged ? null : t("commandMenu.noShortcutWasChanged"), run: () => void resetShortcuts() },
+    { ...base, id: "settings:new-picture", title: t("commandMenu.chooseAPictureForNewProjects"), place: t("commandMenu.settingsEditorNewProjects"), words: t("commandMenu.yourOwnPictureImageScreenshot"), run: () => void chooseNewPicture(background => useSettingsStore.getState().setEditor({ background })) },
+    ...FIRST_STEPS.map(({ id, start, title, words }): IMenuItem => ({ ...base, id: `settings:${id}`, title, place: t("commandMenu.project.settingsEditor"), words, run: () => void start() })),
   ];
 }

@@ -1,6 +1,7 @@
 import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -42,6 +43,6 @@ function createStep(id: TCommand, title: string, words: string, shortcut: string
  * The commands that go to the next tab and to the one before
  */
 export const STEP_PROJECT_COMMANDS: ReadonlyArray<ICommand> = [
-  createStep(ECommand.NEXT_PROJECT, "Next project", "next tab, switch project", "alt+shift+arrowright", 1),
-  createStep(ECommand.PREVIOUS_PROJECT, "Previous project", "previous tab, switch project", "alt+shift+arrowleft", -1),
+  createStep(ECommand.NEXT_PROJECT, t("commands.stepProject.nextProject"), t("commands.nextTabSwitchProject"), "alt+shift+arrowright", 1),
+  createStep(ECommand.PREVIOUS_PROJECT, t("commands.stepProject.previousProject"), t("commands.previousTabSwitchProject"), "alt+shift+arrowleft", -1),
 ];

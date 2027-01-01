@@ -4,6 +4,7 @@ import type { TDirection, THandle } from "@satd/snap";
 import type { TNudge } from "../enums/nudge.enum.ts";
 import type { IHandled } from "../types/handled.type.ts";
 
+import { t } from "@satd/language";
 import { EDirection, EHandle, HANDLE_SIDES } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -100,5 +101,5 @@ export function resizeSelection(direction: TDirection, amount: TNudge): void {
   // A drag is a step of its own. This one is taken back, and what it made is one more part of the run.
   drag.cancel();
   run = { selection, time: now, count: selection === run.selection && now - run.time < NUDGE_PAUSE ? run.count : run.count + 1 };
-  useDocumentStore.getState().change("Resize", () => resized, `resize-${run.count}`);
+  useDocumentStore.getState().change(t("commands.resize.resize"), () => resized, `resize-${run.count}`);
 }

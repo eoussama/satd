@@ -4,6 +4,7 @@ import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 import type { ITab } from "../types/tab.type.ts";
 
+import { t } from "@satd/language";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { PLACE_COMMANDS } from "../consts/tab.const.ts";
@@ -58,13 +59,13 @@ function createGoTo(id: TCommand, title: string, words: string, digit: number, f
  * @description
  * How each place of the strip is called in words, from the first
  */
-const ORDINALS: ReadonlyArray<string> = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"];
+const ORDINALS: ReadonlyArray<string> = [t("commands.goToProject.first"), t("commands.goToProject.second"), t("commands.goToProject.third"), t("commands.goToProject.fourth"), t("commands.goToProject.fifth"), t("commands.goToProject.sixth"), t("commands.goToProject.seventh"), t("commands.goToProject.eighth")];
 
 /**
  * @description
  * The commands that go to a tab by its place: each of the first eight, and the last one however many there are
  */
 export const GO_TO_PROJECT_COMMANDS: ReadonlyArray<ICommand> = [
-  ...PLACE_COMMANDS.map((id, index) => createGoTo(id, `Go to project ${index + 1}`, `${ORDINALS[index]} tab, tab ${index + 1}`, index + 1, tabs => tabs[index])),
-  createGoTo(ECommand.LAST_PROJECT, "Go to the last project", "last tab", 9, tabs => tabs.at(-1)),
+  ...PLACE_COMMANDS.map((id, index) => createGoTo(id, t("commands.goToProjectNumber", { number: index + 1 }), t("commands.ordinalTab", { ordinal: ORDINALS[index]!, number: index + 1 }), index + 1, tabs => tabs[index])),
+  createGoTo(ECommand.LAST_PROJECT, t("commands.goToTheLastProject"), t("commands.goToProject.lastTab"), 9, tabs => tabs.at(-1)),
 ];

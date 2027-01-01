@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useProjectStore } from "../../state/project.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -13,8 +14,8 @@ import { isPinned, pinTab } from "../tabs/pin.helper.ts";
  */
 export const pinTabCommand: ICommand = {
   id: ECommand.PIN_TAB,
-  title: "Pin tab",
-  words: "unpin, lock tab, unlock, keep open, always first",
+  title: t("commands.pinTab.pinTab"),
+  words: t("commands.unpinLockTabUnlockKeepOpenAlways"),
   group: ECommandGroup.VIEW,
   shortcuts: [],
   whileTyping: false,

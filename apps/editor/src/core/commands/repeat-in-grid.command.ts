@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { REPEAT_TITLE } from "../consts/repeat.const.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
@@ -16,7 +17,7 @@ import { askForGrid } from "../repeat/tool.helper.ts";
 export const repeatInGridCommand: ICommand = {
   id: ECommand.REPEAT_IN_GRID,
   title: REPEAT_TITLE,
-  words: "array, tile, rows, columns, slots, inventory, shop, table, step and repeat, duplicate many",
+  words: t("commands.arrayTileRowsColumnsSlotsInventoryShop"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+shift+d"],
   whileTyping: false,

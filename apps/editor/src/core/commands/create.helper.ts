@@ -5,6 +5,7 @@ import type { TToolKind } from "../enums/tool-kind.enum.ts";
 import type { TTextDrawEdit } from "../properties/edit.helper.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 
+import { t } from "@satd/language";
 import { moveTextDraw } from "@satd/model";
 import { screenToWorld } from "@satd/viewport";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -69,7 +70,7 @@ export function addNewTextDraw(kind: TTextDrawKind, dress: TTextDrawEdit = dress
 
   take(null);
   forgetTraces([textdraw.id]);
-  change(`Add ${KINDS[kind].title.toLowerCase()}`, document => addTextDraw(document, moveTextDraw(textdraw, offset), group), null, [textdraw.id]);
+  change(t("common.addKind", { kind: KINDS[kind].title }), document => addTextDraw(document, moveTextDraw(textdraw, offset), group), null, [textdraw.id]);
 }
 
 /**

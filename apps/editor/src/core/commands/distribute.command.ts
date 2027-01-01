@@ -3,6 +3,7 @@ import type { TAxis } from "@satd/snap";
 import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { EAxis } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { distributeTextDraws } from "../arrange/arrange.helper.ts";
@@ -29,7 +30,7 @@ function createDistribute(id: TCommand, title: string, shortcut: string, axis: T
   return {
     id,
     title,
-    words: "distribute, spread, gaps, evenly, spacing",
+    words: t("commands.distributeSpreadGapsEvenlySpacing"),
     group: ECommandGroup.ARRANGE,
     shortcuts: [shortcut],
     whileTyping: false,
@@ -44,6 +45,6 @@ function createDistribute(id: TCommand, title: string, shortcut: string, axis: T
  * The commands that spread the selected TextDraws, by what the game draws of each: from left to right, and from top to bottom
  */
 export const DISTRIBUTE_COMMANDS: ReadonlyArray<ICommand> = [
-  createDistribute(ECommand.DISTRIBUTE_HORIZONTALLY, "Space out horizontally", "alt+shift+h", EAxis.X),
-  createDistribute(ECommand.DISTRIBUTE_VERTICALLY, "Space out vertically", "alt+shift+v", EAxis.Y),
+  createDistribute(ECommand.DISTRIBUTE_HORIZONTALLY, t("commands.spaceOutHorizontally"), "alt+shift+h", EAxis.X),
+  createDistribute(ECommand.DISTRIBUTE_VERTICALLY, t("commands.spaceOutVertically"), "alt+shift+v", EAxis.Y),
 ];
