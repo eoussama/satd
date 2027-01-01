@@ -359,6 +359,18 @@ describe("a copy that is to follow nothing anymore", () => {
     expect(makeUnique(given, ["Shelf"], { toPrefab: () => endless, following: followIn(given) }).groups.some(({ copy, piece }) => copy !== undefined || piece !== undefined)).toBe(false);
   });
 
+  it("should leave what somebody made a prefab of its own in it a copy of that, which follows nothing else", () => {
+    const sell = createPrefab(SHOP, "button2", { id: "sell", name: "Sell", now: 5 });
+    const held = settle(SHOP, becomeCopy(SHOP, "button2", sell));
+    const unique = unfollow(held, "Card2");
+
+    expect(held.groups.find(({ id }) => id === "button2")).toMatchObject({ part: "button", copy: { prefab: "sell" } });
+    expect(unique.groups.find(({ id }) => id === "button2")).toEqual({ id: "button2", name: "button2", group: "Card2", copy: copyOf(held, "button2") });
+    expect(pieceOf(unique, "bar2").kind).toBe("bar");
+    expect(unique.textdraws.filter(({ group }) => group === "button2")).toEqual(held.textdraws.filter(({ group }) => group === "button2"));
+    expect(makeUnique(held, ["Card2", "button2"], { toPrefab: ({ prefab }) => prefab === "sell" ? sell : CARD, following: followIn(held) }).groups.find(({ id }) => id === "button2")).toEqual({ id: "button2", name: "button2", group: "Card2" });
+  });
+
   it("should be a plain group where nobody knows its prefab, and where something would look other with that", () => {
     const changed = { ...SHOP, textdraws: SHOP.textdraws.map(textdraw => textdraw.id === "bar_back2" ? { ...textdraw, shadow: 3, own: [EOwnField.SHADOW] } : textdraw) };
 

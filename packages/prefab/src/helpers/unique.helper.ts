@@ -134,7 +134,8 @@ function findMade(document: IDocument, groups: ReadonlySet<string>, unfollowing:
     for (const { id: part, piece } of placed.groups) {
       const group = own.groups.get(part);
 
-      if (piece !== undefined && group !== undefined) {
+      // What somebody made a prefab of its own in the copy follows that since, and has nothing of this one in it.
+      if (piece !== undefined && group !== undefined && !isCopy(group)) {
         const { settings: _settings, ...said } = piece;
         const inside = placed.textdraws.filter(textdraw => textdraw.part !== undefined && holders.get(textdraw.group ?? "") === part);
         const laid = new Map(inside.some(textdraw => textdraw.settings !== undefined) ? layPiece(piece).map(textdraw => [textdraw.id, textdraw]) : []);
