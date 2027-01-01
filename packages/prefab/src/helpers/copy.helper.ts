@@ -1,6 +1,6 @@
 import type { IDocument, IGroup, ITextDraw } from "@satd/model";
 
-import { readHolders } from "@satd/model";
+import { isHolder, readHolders } from "@satd/model";
 
 
 
@@ -12,7 +12,7 @@ export type TCopyGroup = IGroup & Required<Pick<IGroup, "copy">>;
 
 /**
  * @description
- * What of a copy is a part of its prefab
+ * What of a copy is a part of its prefab, or of something ready-made a part of that
  */
 export interface ICopyParts {
 
@@ -54,14 +54,15 @@ export function listCopies(document: Pick<IDocument, "groups">, prefab?: string)
 
 /**
  * @description
- * Find what of each copy of a document is a part of its prefab. What stands in a copy that is in another one is of the inner one alone.
+ * Find what of each copy of a document is a part of its prefab, and what of everything ready-made is a part of that.
+ * What stands in one that is in another one is of the inner one alone.
  *
  * @param document - The document
- * @returns The parts of each copy, by the id of its group
+ * @returns The parts of each, by the id of its group
  */
 export function readParts(document: Pick<IDocument, "groups" | "textdraws">): ReadonlyMap<string, ICopyParts> {
   const holders = readHolders(document.groups);
-  const parts = new Map(document.groups.filter(isCopy).map(({ id }) => [id, { textdraws: new Map<string, ITextDraw>(), groups: new Map<string, IGroup>() }]));
+  const parts = new Map(document.groups.filter(isHolder).map(({ id }) => [id, { textdraws: new Map<string, ITextDraw>(), groups: new Map<string, IGroup>() }]));
 
   for (const textdraw of parts.size === 0 ? [] : document.textdraws) {
     if (textdraw.part !== undefined && textdraw.group !== null) {

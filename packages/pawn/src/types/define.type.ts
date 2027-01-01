@@ -1,3 +1,5 @@
+import type { TPieceSetting } from "@satd/model";
+
 import type { TPawnArgument } from "../enums/index.ts";
 
 
@@ -64,3 +66,9 @@ export interface IPawnNamed {
  * What the arguments of one TextDraw are written with
  */
 export type TPawnNamed = Readonly<Partial<Record<TPawnArgument, IPawnNamed>>>;
+
+/**
+ * @description
+ * What the colors something ready-made is set to are written with, by the settings
+ */
+export type TPawnSetColors = Readonly<Partial<Record<TPieceSetting, IPawnNamed>>>;

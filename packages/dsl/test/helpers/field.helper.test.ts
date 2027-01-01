@@ -71,6 +71,12 @@ describe("getSheetFields", () => {
       "prefab-scale": [],
       "prefab-without": [],
       "prefab-arranged": [],
+      "piece": [],
+      "piece-place": [],
+      "piece-screen": [],
+      "piece-settings": [],
+      "piece-without": [],
+      "piece-arranged": [],
     });
     expect(getSheetFields({ ...CUSTOM, part: "label", own: ["model", "text"] })).toMatchObject({ part: ["label"], own: ["text, preview-model"] });
   });

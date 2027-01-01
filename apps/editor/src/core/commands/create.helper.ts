@@ -18,7 +18,8 @@ import { forgetTraces } from "../document/trace.helper.ts";
 import { EToolKind } from "../enums/tool-kind.enum.ts";
 import { readEntered } from "../group/entered.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
-import { readPickedPrefab } from "../prefab/pick.helper.ts";
+import { addPiece } from "../piece/place.helper.ts";
+import { readPut } from "../prefab/pick.helper.ts";
 import { addPrefab } from "../prefab/place.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { createNewTextDraw } from "../textdraw/textdraw.helper.ts";
@@ -74,7 +75,7 @@ export function addNewTextDraw(kind: TTextDrawKind, dress: TTextDrawEdit = dress
 /**
  * @description
  * Put what a tool draws in the middle of what the camera shows, or where the menu of the canvas was opened: a TextDraw of its kind,
- * or the prefab that was picked last. Where there is no prefab yet nothing is put there.
+ * or what was picked last: something ready-made, or a prefab. Where nothing was picked and there is no prefab nothing is put there.
  *
  * @param kind - What the tool draws or puts on the canvas
  */
@@ -85,22 +86,25 @@ export function addDrawn(kind: TToolKind): void {
     return;
   }
 
-  const prefab = readPickedPrefab();
+  const put = readPut();
 
-  if (prefab !== null) {
-    addPrefab(prefab);
+  if (typeof put === "string") {
+    addPiece(put);
+  }
+  else if (put !== null) {
+    addPrefab(put);
   }
 }
 
 /**
  * @description
  * Take up a tool that draws or puts something on the canvas, in place of the hand: a drag that pans draws nothing.
- * The one for prefabs is not taken up while there is none, and what its picker says of that is all there is to it.
+ * The one for prefabs has its picker opened in place of that while nothing was picked and there is no prefab: it has nothing to put there yet.
  *
  * @param kind - What the tool draws or puts there
  */
 export function takeTool(kind: TToolKind): void {
-  if (kind === EToolKind.PREFAB && readPickedPrefab() === null) {
+  if (kind === EToolKind.PREFAB && readPut() === null) {
     useToolStore.getState().take(null);
     useToolStore.getState().openPicker(kind);
 

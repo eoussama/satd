@@ -17,6 +17,7 @@ A sheet describes a document of `@satd/model`: TextDraws in draw order, each fie
 - [Arithmetic](#arithmetic)
 - [Groups](#groups)
 - [Copies of a prefab](#copies-of-a-prefab)
+- [What comes ready-made](#what-comes-ready-made)
 - [Ids](#ids)
 - [Problems](#problems)
 - [The canonical form](#the-canonical-form)
@@ -214,6 +215,8 @@ Each property takes values of one of these kinds. They are the value kinds of [t
 | font       | A number that is 0, 1, 2, 3, 4 or 5 | The font                                                                                                                     |
 | properties | A text                              | The [names of properties](#copies-of-a-prefab) in it, parted by commas or blanks                                             |
 | parts      | A text                              | The ids of parts in it, parted by commas. A comma or a backslash in an id has a backslash before it, and an empty id is `\0` |
+| kind       | A word and a number                 | [What a group is](#what-comes-ready-made) of what comes ready-made, and the version of the recipe it is made with            |
+| settings   | A text and a value, any count       | What that is set to: the name of each setting, and what it is set to after it                                                |
 
 - Every zero is held without a sign, as the model holds it.
 - A number that is not finite, or that is too large for the float32 its field holds, is reported and sets nothing.
@@ -246,7 +249,7 @@ A property's name is its field in the model, in lower case with hyphens. Twenty 
 | `preview-zoom`           | One float     | `preview.zoom`                   | `1`             |
 | `preview-vehicle-colors` | Two numbers   | `preview.vehicleColors`          | `-1 -1`         |
 
-The defaults are read from `DEFAULT_TEXTDRAW`, not copied. The order of the table is the order of `ITextDraw`, which is the order the printer writes in. What a rule says as a part of a [copy of a prefab](#copies-of-a-prefab) has two properties more.
+The defaults are read from `DEFAULT_TEXTDRAW`, not copied. The order of the table is the order of `ITextDraw`, which is the order the printer writes in. What a rule says as a part of a [copy of a prefab](#copies-of-a-prefab) has two properties more, and so has what it says as a part of something [ready-made](#what-comes-ready-made).
 
 A group has one property of its own, and an [`id`](#ids) like a rule, which tells it from the other groups.
 
@@ -254,7 +257,7 @@ A group has one property of its own, and an [`id`](#ids) like a rule, which tell
 | -------- | ---------------------------------------- | ----------------------------------------------------------------- | -------- |
 | `origin` | Two numbers, each one a float32 can hold | Says where the group's `0 0` is, counted from the group around it | `0 0`    |
 
-Every property of a rule except `position` can be written in a group too. The rules of the group share all of them but the `id`, and what the group says of itself as a copy of a prefab.
+Every property of a rule except `position` can be written in a group too. The rules of the group share all of them but the `id`, and what the group says of itself as a copy of a prefab or as something ready-made.
 
 ### What each means, where a reader of CSS would guess wrong
 
@@ -504,6 +507,56 @@ What the rules and the groups in it say:
 - When a rule is changed on the canvas, what was changed is added to its `own` in the same step.
 - A version only says which of two is the later one. The same prefab can be in another version in another browser, or after it was changed and changed back, so the editor says that a prefab was changed since only where the copy would change with it.
 
+## What comes ready-made
+
+An editor can come with things that take several TextDraws to draw, such as a rectangle with round corners. One of them is a group too, and is written whole: its TextDraws are all there, and all the game needs. A few lines at the top say what they are laid out from, for the editor to lay them out anew when one of those changes. The editor writes them, and nobody has to.
+
+```text
+@group "Buy button" {
+  piece: button 1;
+  piece-place: 200 140 80 24;
+  piece-screen: 1920 1080;
+  piece-settings: "text" "Buy" "text-color" #FFFFFFFF "color" #2F7DEBFF "corner" 0;
+
+  button_fill {
+    part: "button_fill";
+    text: "LD_SPAC:white";
+    position: 200 140;
+    text-size: 80 24;
+    color: #2F7DEBFF;
+    font: 4;
+  }
+
+  button_label {
+    part: "button_label";
+    own: "outline";
+    text: "Buy";
+    position: 240 145.875;
+    outline: 1;
+  }
+}
+```
+
+What the group says:
+
+| Property         | Takes       | Is                                                                                                                              | Left out                  |
+| ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `piece`          | A kind      | What it is, `panel`, `button`, `frame`, `gradient`, `bar`, `radial` or `window`, and the version of the recipe that lays it out | The group is a plain one  |
+| `piece-place`    | Four floats | Where its frame starts, and how wide and high it is                                                                             | The group is a plain one  |
+| `piece-screen`   | Two numbers | The screen it is made for, in pixels: its corners are round there                                                               | The group is a plain one  |
+| `piece-settings` | Settings    | What it is set to. The names and what each takes are those of `PIECE_SETTINGS` of the model                                     | Each is what it starts as |
+| `piece-without`  | Parts       | The parts that were taken out of it                                                                                             | None                      |
+| `piece-arranged` | One switch  | Whether what is in it was put in another order than it comes in, or into other groups                                           | `false`                   |
+
+Each rule says with `part` which part it is, and with `own` what of it was changed by hand, as in a [copy of a prefab](#copies-of-a-prefab). What a rule does not say there is worked out from what the group says, and nothing else is.
+
+- This package reads and writes these lines, and lays nothing out. What a sheet says of a group and what its rules say are each read as they are written, whether or not they go together. The editor brings them together once either is changed.
+- A setting that the kind does not have is read and says nothing. One that nothing has is reported, and so is a value the setting does not take. Neither sets anything.
+- The text of a setting is written as a text, a color as a color, and one of a few words as a text, such as `"direction" "up"`. The word alone is read too.
+- A color can be one of a [palette](#palettes), and follows it, as anywhere else: `"color" $gold "corner" 6`, or `"color" $gold 128 "corner" 6` with an alpha of its own. The parts that have the color say so by themselves.
+- A group that says it is a copy of a prefab is that, whatever else it says.
+- A group that says what it is and has no part in it is a plain group of the document.
+
 ## Ids
 
 The model tells TextDraws apart by an id the game never sees, and groups by one of their own. What is said of a rule here holds for a group as well, among the groups: a group named `card` below another one has the id `card#2`, and a group can have the id of a TextDraw.
@@ -701,7 +754,7 @@ The document has four TextDraws. The three rows are at 320 150, with a letter si
 4. The name is written as it is when it is a word, and as a text otherwise. So is that of a palette.
 5. A declaration is indented by two spaces and written `property: value;`, with one space between values and no comma.
 6. Only what differs from `DEFAULT_TEXTDRAW` is written, in the order of [the properties](#properties). A property with two or three numbers is written whole when any of them differs.
-7. `id` is written only when it is not the id [the name gives](#ids), and is the first line of its block. What a [copy of a prefab](#copies-of-a-prefab) says comes next, a `part` before an `own`, and the version and the place of a copy always. A blank line follows what a group says of itself.
+7. `id` is written only when it is not the id [the name gives](#ids), and is the first line of its block. What a [copy of a prefab](#copies-of-a-prefab) says comes next, a `part` before an `own`, and the version and the place of a copy always. What is [ready-made](#what-comes-ready-made) says what it is, its place, its screen and all of its settings always. A blank line follows what a group says of itself.
 8. A float is written by `formatFloat32` of the model: the shortest decimal that reads back as the same float32, with no exponent.
 9. A number is written as the shortest decimal that reads back as the same number, in full, with no exponent. Every zero is written `0`.
 10. A color is `#` and eight hexadecimal digits in upper case. One that follows a color of a palette is the name of that, with the word of its palette where another has the name too, and the alpha of its own behind it, if it has one. It is written also where it is the default. A switch is `true` or `false`, an alignment `left`, `center` or `right`, a scope `global` or `player`, and a font its digit.
@@ -810,13 +863,13 @@ One thing stays behind in a rule on one line: the semicolon its last declaration
 
 What is grouped, taken apart or put into another group on the canvas is written into the text with as little of it changed as that takes.
 
-| Edit                           | What is done to the text                                                                                                                                                         |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Group                          | `@group name {` is written above the first of the rules, with the comment lines right above that one, and `}` under the last. What is between the two goes one step to the right |
-| Ungroup                        | The `@group`, its name, its declarations and its braces go, and what is in it goes one step to the left. A comment on one of those lines stays, on a line of its own             |
-| Rename a group                 | The name is replaced. When the id came from the old name, an `id` line is added so that the id stays, and that is listed as `adjusted`                                           |
-| Move a group                   | The whole block is cut with the comment lines right above it and put between its new neighbors                                                                                   |
-| Make, follow or leave a prefab | The lines a [copy](#copies-of-a-prefab) says that in are written first in their blocks, brought to what they are to say, or taken out, whoever wrote them                        |
+| Edit                                                      | What is done to the text                                                                                                                                                                                  |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Group                                                     | `@group name {` is written above the first of the rules, with the comment lines right above that one, and `}` under the last. What is between the two goes one step to the right                          |
+| Ungroup                                                   | The `@group`, its name, its declarations and its braces go, and what is in it goes one step to the left. A comment on one of those lines stays, on a line of its own                                      |
+| Rename a group                                            | The name is replaced. When the id came from the old name, an `id` line is added so that the id stays, and that is listed as `adjusted`                                                                    |
+| Move a group                                              | The whole block is cut with the comment lines right above it and put between its new neighbors                                                                                                            |
+| Make, follow or leave a prefab, or set what is ready-made | The lines a [copy](#copies-of-a-prefab) or what is [ready-made](#what-comes-ready-made) says that in are written first in their blocks, brought to what they are to say, or taken out, whoever wrote them |
 
 - Rules that stand apart are first moved together, right where the topmost of them stands, as a `move` does it. Everything else keeps its place, and so does every comment that stands between them.
 - The new group has no origin and shares nothing, so no rule in it changes for its sake.
@@ -824,6 +877,7 @@ What is grouped, taken apart or put into another group on the canvas is written 
 - A rule that leaves a group, or whose group is taken apart, says from then on what the group gave it: its place counted from what is around it now, and a line for each thing the group shared. Those lines are listed as `adjusted`.
 - A named value, and `@name`, stand outside every block. One that stands among the rules that are grouped goes above the group.
 - So does what stands among them outside every block and cannot be read, as it was typed: in the group a `}` too many would close it, and a line that was left behind such a `}` would be one the group shares.
+- Of what is ready-made only the settings that are others are written, each where it stands, and one that was not there behind the last. The line is written whole only where something in it cannot be read.
 - A rule that shares its line with something else gets a line of its own as it is grouped.
 
 `title` and `debt` of the [sheet below](#shown-on-a-sheet), grouped as `Texts`:
@@ -851,7 +905,7 @@ The palettes are given as they are to be, those there are under the ids the text
 1. A value or a name that changed is replaced where it stands. A color that is new is a line behind the one before it, and one that is gone goes with its line and the comment behind it. Colors in another order trade lines.
 2. A palette that is new is written behind the one before it, or else under `@name`, or above everything where the document has no name there. One that is gone goes with its block.
 3. A named value of the text moves into a palette, as it is written and with the comment behind it, when a color that is new there has its name and its value and everything that is written with it follows that color. Otherwise it stays, and the color is written with the word of its palette. So a line of the user's own never begins to follow something by itself.
-4. What is written with a name that would mean something else then, or nothing, is written otherwise: `$gold` as `$amber` once it is called so, as `$Shop.gold` once another has a gold too, and as `#F2C14EFF` once it is gone. That goes for what a group shares as well. A color of a palette that takes its value from such a name goes by the new one, and is written as its value where the name comes to another color or stands under it.
+4. What is written with a name that would mean something else then, or nothing, is written otherwise: `$gold` as `$amber` once it is called so, as `$Shop.gold` once another has a gold too, and as `#F2C14EFF` once it is gone. That goes for what a group shares as well, and for what is [ready-made](#what-comes-ready-made). A color of a palette that takes its value from such a name goes by the new one, and is written as its value where the name comes to another color or stands under it.
 5. Then the rules are looked at, as for any edit. One that says already what it is to say is left as it is.
 
 The palettes that stay keep their places in the text, whatever order they are given in. In the [sheet with a palette](#palettes) above, gold is called amber, and given another value:
@@ -957,7 +1011,7 @@ close {
 
 The smaller pieces these are made of are exported too: the helpers that write a value, a name or a text, and the ones that read the statements of a sheet.
 
-`writeSheetCopies` has the groups of a text say which prefab each is a copy of, as those of a document do. Which part a rule is, and what of it is its own, are fields of a TextDraw, and `editSheet` sets them as it sets any other.
+`writeSheetCopies` has the groups of a text say which prefab each is a copy of, and what each is that is ready-made, as those of a document do. What the colors of that follow goes by the ids the text gives, as `nameSheetPalettes` has them. Which part a rule is, and what of it is its own, are fields of a TextDraw, and `editSheet` sets them as it sets any other.
 
 `writeSheetPalettes` brings the palettes of a text, and what goes by their names, to those of a document. Where a name was typed over by hand, `renameSheetColors` has what was written with the old one follow it. `insertSheetPalette` puts one more palette into a text, and `listSheetColors` lists the colors of one that stands in it.
 
@@ -965,13 +1019,13 @@ The smaller pieces these are made of are exported too: the helpers that write a 
 
 The outline is what maps between the text and the TextDraws.
 
-| In the outline | For each                    | Holds                                                                                                                                                                                                                                |
-| -------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `rules`        | TextDraw, in document order | Its id and name, where its rule, its name and its braces are, the group it stands in, its offset, and its declarations                                                                                                               |
-| `groups`       | Group, in text order        | Its id, its name, where it is, the group around it, its origin, what it says of the prefab it is a copy of, its declarations, and which TextDraws stand in it at any depth. The id is nothing for a group the document does not have |
-| `definitions`  | Named value of no palette   | Its name, where it and its value are, and what it holds                                                                                                                                                                              |
-| `palettes`     | Palette, in text order      | Its id, its name and its word, where it is, and its definitions, each as those above. The id is nothing for one too many                                                                                                             |
-| `name`         | The sheet                   | Where `@name` and its text are, when the sheet has one                                                                                                                                                                               |
+| In the outline | For each                    | Holds                                                                                                                                                                                                                                                                    |
+| -------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `rules`        | TextDraw, in document order | Its id and name, where its rule, its name and its braces are, the group it stands in, its offset, and its declarations                                                                                                                                                   |
+| `groups`       | Group, in text order        | Its id, its name, where it is, the group around it, its origin, what it says of the prefab it is a copy of or of what it is that is ready-made, its declarations, and which TextDraws stand in it at any depth. The id is nothing for a group the document does not have |
+| `definitions`  | Named value of no palette   | Its name, where it and its value are, and what it holds                                                                                                                                                                                                                  |
+| `palettes`     | Palette, in text order      | Its id, its name and its word, where it is, and its definitions, each as those above. The id is nothing for one too many                                                                                                                                                 |
+| `name`         | The sheet                   | Where `@name` and its text are, when the sheet has one                                                                                                                                                                                                                   |
 
 A declaration holds its property, where it and its name are, and its values. A value holds where it is, how it is written (a number, a color, a text, a word, a variable, arithmetic, or something that is none of them), what it set, which is nothing for a value that could not be read, and which color of a palette it follows, if it does. So a caret finds its TextDraw and its property, a field finds its token, and a hover can say which line of which group a value comes from.
 

@@ -4,11 +4,14 @@ import type { IKnownPrefab, IMeantCopy } from "../types/prefab.type.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { PIECE_KINDS, PIECE_TITLES, PIECE_WORDS } from "../consts/piece.const.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { EMenuMark } from "../enums/menu-mark.enum.ts";
 import { EToolKind } from "../enums/tool-kind.enum.ts";
 import { getGroupPreview } from "../layers/preview.helper.ts";
+import { addPiece } from "../piece/place.helper.ts";
+import { readUsualPieces } from "../piece/usual.helper.ts";
 import { editPrefab, listMeantOwn, putBackOn, readCopies } from "../prefab/copies.helper.ts";
 import { describeChanges } from "../prefab/describe.helper.ts";
 import { copyPrefab, savePrefab } from "../prefab/file.helper.ts";
@@ -80,7 +83,7 @@ function toActions(prefab: IKnownPrefab): ReadonlyArray<IMenuItem> {
 
 /**
  * @description
- * List the prefabs of this browser by their names, each to put on the canvas, and after them what else is done with each
+ * List what comes ready-made and the prefabs of this browser by their names, each to put on the canvas, and after them what else is done with each prefab
  */
 export const listPrefabItems: () => ReadonlyArray<IMenuItem> = remember(
   () => [usePrefabStore.getState().prefabs, useProjectStore.getState().id, useProjectStore.getState().prefab],
@@ -88,6 +91,17 @@ export const listPrefabItems: () => ReadonlyArray<IMenuItem> = remember(
     const prefabs = listPrefabs();
 
     return [
+      ...PIECE_KINDS.map((kind): IMenuItem => ({
+        id: `piece:${kind}`,
+        title: PIECE_TITLES[kind],
+        group: EMenuGroup.PREFABS,
+        words: `prefab, add, put, insert, component, ready-made, ${PIECE_WORDS[kind]}`,
+        value: getGroupPreview(readUsualPieces().get(kind)?.textdraws.length ?? 0),
+        mark: { kind: EMenuMark.KIND, textdraw: EToolKind.PREFAB },
+        noted: "list:prefabs",
+        run: () => addPiece(kind),
+        said: () => `Added ${PIECE_TITLES[kind].toLowerCase()}`,
+      })),
       ...prefabs.map((prefab): IMenuItem => {
         const { document: { name, textdraws }, id } = prefab;
 

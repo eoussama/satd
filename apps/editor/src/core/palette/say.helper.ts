@@ -1,8 +1,9 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument, IPalette } from "@satd/model";
 
-import { isSamePalette, listNamed } from "@satd/model";
+import { isSamePalette } from "@satd/model";
 import { listPalettes } from "./list.helper.ts";
+import { listUses } from "./use.helper.ts";
 
 
 
@@ -44,7 +45,7 @@ function describeColors(before: IPalette, after: IPalette, document: IDocument):
   const isKnown = (palette: IPalette, id: string): boolean => palette.colors.some(color => color.id === id);
   const changed = after.colors.flatMap(({ color, id, name }) => {
     const known = before.colors.find(other => other.id === id);
-    const count = known === undefined || known.color === color ? 0 : listNamed(document).filter(({ named }) => named.palette === after.id && named.color === id).length;
+    const count = known === undefined || known.color === color ? 0 : listUses(document).filter(({ named }) => named.palette === after.id && named.color === id).length;
 
     return known === undefined
       ? [`${name} added to ${after.name}`]

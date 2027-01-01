@@ -11,6 +11,7 @@ import { ungroupMembers } from "../../src/helpers/group.helper.ts";
 import { createTextDraw } from "../../src/helpers/textdraw.helper.ts";
 import { findPickedMembers, getGroupDepth, getMemberDepth, readHolders, settleGroups, toMembers, withMembers } from "../../src/helpers/tree.helper.ts";
 import { createBelow, drawDocument, findBroken, toDocument, toLine } from "../fixtures/grouped.fixture.ts";
+import { toButton, toButtonDocument } from "../fixtures/piece.fixture.ts";
 
 
 
@@ -226,5 +227,39 @@ describe("what is picked, and how deep it goes", () => {
     expect(getGroupDepth(document, null)).toBe(0);
     expect(getGroupDepth(document, "y")).toBe(2);
     expect(getGroupDepth(document, "z")).toBeNull();
+  });
+});
+
+describe("the parts of what is ready-made", () => {
+  it("should be of the nearest group around them that is a copy of a prefab or ready-made", () => {
+    const copy: ICopy = { prefab: "p", name: "P", version: 1, place: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, without: [], isArranged: false };
+    const groups = [
+      { id: "card", name: "", group: null, copy },
+      { id: "in", name: "", group: "card" },
+      { id: "buy", name: "", group: "in", piece: toButton() },
+      { id: "row", name: "", group: "buy" },
+      { id: "alone", name: "", group: null },
+    ];
+
+    expect([...readHolders(groups)]).toEqual([["card", "card"], ["in", "card"], ["buy", "buy"], ["row", "buy"]]);
+  });
+
+  it("should be parts of nothing once they are out of it, and leave a plain group behind the last of them", () => {
+    const document = toButtonDocument();
+    const [first, ...others] = document.textdraws;
+    const without = settleGroups({ ...document, textdraws: [{ ...first!, group: null }, ...others] });
+    const none = settleGroups({ ...document, textdraws: [...[first!, others[0]!].map(textdraw => ({ ...textdraw, group: null })), others[1]!] });
+
+    expect(without.textdraws[0]).not.toHaveProperty("part");
+    expect(without.groups[0]).toHaveProperty("piece");
+    expect(none.groups).toEqual([{ id: "buy", name: "Buy", group: null }]);
+    expect(ungroupMembers(document, ["buy"]).textdraws.every(textdraw => !("part" in textdraw) && !("own" in textdraw))).toBe(true);
+  });
+
+  it("should each be there once", () => {
+    const document = toButtonDocument();
+    const [first] = document.textdraws;
+
+    expect(settleGroups({ ...document, textdraws: [...document.textdraws, { ...first!, id: "again" }] }).textdraws.map(({ part }) => part)).toEqual(["button_fill", "button_label", undefined, undefined]);
   });
 });

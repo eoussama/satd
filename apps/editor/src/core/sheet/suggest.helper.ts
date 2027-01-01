@@ -17,6 +17,7 @@ import {
   findLineEnd,
   findLineStart,
   findSheetProperty,
+  isColorSetting,
   listSheetColors,
   SHEET_COPY_PROPERTIES,
   SHEET_KEYWORDS,
@@ -45,6 +46,8 @@ const HELD_KINDS: Readonly<Record<TSheetPropertyKind, TSheetValueKind>> = {
   [ESheetPropertyKind.SWITCH]: ESheetValueKind.WORD,
   [ESheetPropertyKind.SCOPE]: ESheetValueKind.WORD,
   [ESheetPropertyKind.ALIGNMENT]: ESheetValueKind.WORD,
+  [ESheetPropertyKind.PIECE]: ESheetValueKind.WORD,
+  [ESheetPropertyKind.SETTINGS]: ESheetValueKind.TEXT,
 };
 
 /**
@@ -138,7 +141,7 @@ function listValues(reading: ISheetReading, spec: ISheetPropertySpec, knowledge:
 
 /**
  * @description
- * List the properties that can be written in a block, those it does not have yet. What a copy says of its prefab is for the editor to write.
+ * List the properties that can be written in a block, those it does not have yet. What a copy says of its prefab, and what is ready-made of itself, is for the editor to write.
  *
  * @param reading - What the text says
  * @param rule - The place of the rule among the rules, or -1 for a group
@@ -224,6 +227,13 @@ export function suggest(reading: ISheetReading, source: string, offset: number, 
       const names = [...reading.variables.keys()].filter(label => label !== name).map(label => ({ label }));
 
       return typed === "" && !isAsked ? null : { from, options: [...NAMED_COLORS, ...names, ...isInPalette ? [] : listColors(reading)] };
+    }
+
+    // What is ready-made is set to a color behind the name of one, and to nothing else that goes by a name.
+    if (spec?.kind === ESheetPropertyKind.SETTINGS) {
+      const name = tokens.findLast(token => line + token.end <= from);
+
+      return name?.kind === ESheetTokenKind.TEXT && isColorSetting(String(name.value)) ? { from, options: listValues(reading, { ...spec, kind: ESheetPropertyKind.COLOR }, knowledge) } : null;
     }
 
     const count = tokens.slice(opening + 3).filter(token => line + token.end <= from).length;

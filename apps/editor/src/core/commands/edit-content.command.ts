@@ -1,6 +1,7 @@
 import type { ITextDraw } from "@satd/model";
 import type { ICommand } from "../types/command.type.ts";
 
+import { EPieceValue } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
@@ -12,6 +13,8 @@ import { ECommand } from "../enums/command.enum.ts";
 import { EHalf } from "../enums/half.enum.ts";
 import { readSelectedGuide } from "../guide/change.helper.ts";
 import { showHalf } from "../panel/half.helper.ts";
+import { readPieces } from "../piece/read.helper.ts";
+import { listPieceFields } from "../piece/value.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { isDrawTool } from "../tool/kind.helper.ts";
 import { addDrawn } from "./create.helper.ts";
@@ -33,12 +36,30 @@ function readEdited(): ITextDraw | undefined {
 
 /**
  * @description
+ * Put the caret in the field of the text of what is ready-made and selected alone, if it has one of its own: the words of a button, or the title of a window
+ *
+ * @returns Whether it has one
+ */
+export function askPieceText(): boolean {
+  const [piece, ...others] = readPieces();
+  const hasText = piece !== undefined && others.length === 0 && listPieceFields([piece]).some(({ setting }) => setting.kind === EPieceValue.TEXT);
+
+  if (hasText) {
+    showHalf(EHalf.PROPERTIES);
+    usePropertiesStore.getState().ask(EAsk.TEXT);
+  }
+
+  return hasText;
+}
+
+/**
+ * @description
  * Change what the selected TextDraw shows, in the properties, which are opened for it: put the caret in the field of a text,
  * open what picks the texture of a sprite or the model of a preview, or what picks the color of a box.
  * Where nothing is known of the user's game there are no textures to pick from, and the caret goes in the field that names one.
  * With a guide selected the caret goes in the field of where the guide is.
  * While a tool is taken up that draws, one of its kind is put in the middle of what is looked at first, and it is that one that is changed.
- * A prefab that is put there is left as it is.
+ * A prefab that is put there is left as it is. What is ready-made has its text changed, where it has one.
  */
 export const editContentCommand: ICommand = {
   id: ECommand.EDIT_CONTENT,
@@ -54,6 +75,10 @@ export const editContentCommand: ICommand = {
 
     if (isDrawTool(tool)) {
       addDrawn(tool);
+
+      if (askPieceText()) {
+        return;
+      }
     }
 
     const textdraw = readEdited();

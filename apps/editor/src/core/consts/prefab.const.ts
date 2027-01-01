@@ -26,9 +26,9 @@ export const PREFAB_REACH = 1_000_000;
 
 /**
  * @description
- * How large the small picture of a prefab is, in CSS pixels
+ * How large the small picture is of a prefab and of what comes ready-made, in CSS pixels
  */
-export const PREFAB_PICTURE_SIZE = { width: 148, height: 84 } as const;
+export const PREFAB_PICTURE_SIZE = { width: 96, height: 54 } as const;
 
 /**
  * @description

@@ -5,12 +5,14 @@ import type { IDuplication } from "../types/duplication.type.ts";
 
 import { toDerivedId } from "@satd/dsl";
 import { changeInside, EMemberKind, listMemberTextDraws, settleGroups, toMembers, withMembers } from "@satd/model";
-import { readParts, shiftCopies } from "@satd/prefab";
+import { layPieces, readParts, shiftCopies } from "@satd/prefab";
 import { DEFAULT_DOCUMENT_NAME, DUPLICATE_OFFSET } from "../consts/document.const.ts";
 import { findFreeCopyName } from "../group/name.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
 import { settlePalettes } from "../palette/settle.helper.ts";
+import { listAsNamed } from "../piece/order.helper.ts";
+import { toSettling } from "../prefab/own.helper.ts";
 import { findFreeName, nameCopies } from "../textdraw/name.helper.ts";
 import { listIds } from "./id.helper.ts";
 
@@ -119,7 +121,7 @@ function listGroupNames(document: IDocument): IGroupNames {
 
 /**
  * @description
- * Name some groups as they come into a document that has others, each with the id its name gives there. What makes one a copy of a prefab, or a part of one, comes along.
+ * Name some groups as they come into a document that has others, each with the id its name gives there. What makes one a copy of a prefab, a part of one or something ready-made comes along.
  *
  * @param taken - What the groups are called that are there, to which these are added
  * @param groups - The groups, one before those in it
@@ -163,16 +165,18 @@ export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<IT
   const ids = listIds(document);
   const skips = new Map<string, number>();
   const named = nameGroups(listGroupNames(document), groups, (taken, group) => taken.has(group.name) ? findFreeCopyName(taken, group) : group.name);
-  const added = textdraws.map((textdraw) => {
+  const called = new Map(listAsNamed(textdraws, groups).map((textdraw) => {
     const name = names.has(textdraw.name) ? findFreeName(names, textdraw.name, skips) : textdraw.name;
     const id = toDerivedId(name, ids);
 
     names.add(name);
     ids.add(id);
 
-    return { ...textdraw, id, name, group: textdraw.group === null ? null : named.get(textdraw.group)?.id ?? null };
-  });
-  const next = settlePalettes(document, putOnTop(document, into, { textdraws: added, groups: [...named.values()] }), palettes);
+    return [textdraw, { id, name }] as const;
+  }));
+  const added = textdraws.map((textdraw): ITextDraw => ({ ...textdraw, ...called.get(textdraw), group: textdraw.group === null ? null : named.get(textdraw.group)?.id ?? null }));
+  const put = settlePalettes(document, putOnTop(document, into, { textdraws: added, groups: [...named.values()] }), palettes);
+  const next = layPieces(put, Array.from(named.values(), ({ id }) => id), toSettling(put));
 
   return [next, added.map(textdraw => textdraw.id), [...named.values()].filter(group => group.group === null).map(group => group.id)];
 }
@@ -212,9 +216,10 @@ export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<strin
   const whole = new Set(groups);
   const taken = listIds(document);
   const originals = document.textdraws.filter(textdraw => duplicated.has(textdraw.id));
-  const names = nameCopies(new Set(document.textdraws.map(textdraw => textdraw.name)), originals.map(textdraw => textdraw.name), offsets.length);
+  const listed = listAsNamed(originals, document.groups);
+  const names = nameCopies(new Set(document.textdraws.map(textdraw => textdraw.name)), listed.map(textdraw => textdraw.name), offsets.length);
 
-  const places = offsets.map((offset, place) => new Map(originals.map((textdraw, index) => {
+  const places = offsets.map((offset, place) => new Map(listed.map((textdraw, index) => {
     const name = names[place]?.[index] ?? textdraw.name;
     // Which group it is in is said by where it is put. A group that is copied as one has it as the part of a prefab it is.
     const copy = { ...shiftTextDraw(textdraw, offset), id: toDerivedId(name, taken), name, group: null };
@@ -263,10 +268,16 @@ export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<strin
 
   const parts = readParts(document);
   const held = found.map((group) => {
-    // What stays behind of a copy of a prefab, as what is hidden, was taken out of the copy that is made of it.
+    // What stays behind of a copy of a prefab or of something ready-made, as what is hidden, was taken out of the copy that is made of it.
     const missing = Array.from(parts.get(group.id)?.textdraws ?? []).filter(([, { id }]) => !duplicated.has(id)).map(([part]) => part);
 
-    return missing.length === 0 || group.copy === undefined ? group : { ...group, copy: { ...group.copy, without: [...group.copy.without, ...missing] } };
+    if (missing.length === 0) {
+      return group;
+    }
+
+    const leave = <T extends { readonly without: ReadonlyArray<string> }>(said: T): T => ({ ...said, without: [...said.without, ...missing] });
+
+    return { ...group, ...group.copy === undefined ? null : { copy: leave(group.copy) }, ...group.piece === undefined ? null : { piece: leave(group.piece) } };
   });
   const called = listGroupNames(document);
   const last = new Map<string, string>();
@@ -313,7 +324,8 @@ export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<strin
     return kept.toSpliced(inside.findLastIndex(member => copied.has(member)) + 1, 0, ...offsets.flatMap((_, place) => copy([...copied], place)));
   };
 
-  const next = originals.length === 0 || offsets.length === 0 ? document : withMembers(document, put(members));
+  const copied = originals.length === 0 || offsets.length === 0 ? document : withMembers(document, put(members));
+  const next = layPieces(copied, named.flatMap(copies => Array.from(copies.values(), ({ id }) => id)), toSettling(copied));
   const sources = new Map(places.flatMap(copies => Array.from(copies, ([source, { id }]) => [id, source])));
   const made = next.textdraws.filter(textdraw => sources.has(textdraw.id)).map(textdraw => textdraw.id);
 

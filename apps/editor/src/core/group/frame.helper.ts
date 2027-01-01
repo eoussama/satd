@@ -1,21 +1,22 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, ITextDraw } from "@satd/model";
+import type { IDocument, IGroup, ITextDraw } from "@satd/model";
 import type { IRect } from "@satd/viewport";
 
 import type { TFrameKey } from "../types/frame-field.type.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
-import { EHandle, getBounds, roundToStep } from "@satd/snap";
+import { EHandle, roundToStep } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { placeParts } from "../arrange/arrange.helper.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { tidyRect } from "../move/snapping.helper.ts";
+import { areRings } from "../piece/read.helper.ts";
 import { noteScaled } from "../prefab/scale.helper.ts";
 import { editTextDraws } from "../properties/edit.helper.ts";
 import { readScaled, scaleTextDraw, settleGroup, toScale } from "../resize/scale.helper.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { getJointBounds, listFraming } from "../textdraw/joint.helper.ts";
 import { getUnitSize, worldToCanvasRect } from "../view/units.helper.ts";
 
 
@@ -62,7 +63,7 @@ export interface IFrameHeld {
  * @description
  * The frame that was read last, with what it was read of. Each of its numbers asks for it, at every move of a drag.
  */
-let known: TNullable<{ readonly selected: ReadonlyArray<ITextDraw>; readonly hidden: ReadonlySet<string>; readonly locked: ReadonlySet<string>; readonly layout: IScreenLayout; readonly held: TNullable<IFrameHeld> }> = null;
+let known: TNullable<{ readonly selected: ReadonlyArray<ITextDraw>; readonly hidden: ReadonlySet<string>; readonly locked: ReadonlySet<string>; readonly groups: ReadonlyArray<IGroup>; readonly layout: IScreenLayout; readonly held: TNullable<IFrameHeld> }> = null;
 
 /**
  * @description
@@ -73,11 +74,12 @@ let known: TNullable<{ readonly selected: ReadonlyArray<ITextDraw>; readonly hid
  */
 export function readFrame(state: Pick<IDocumentState, "hidden" | "history" | "locked" | "selection"> = useDocumentStore.getState()): TNullable<IFrameHeld> {
   const { hidden, locked } = state;
+  const { groups } = state.history.present.state;
   const selected = getSelectedTextDraws(state);
   const layout = readScreenLayout();
 
-  if (known === null || known.selected !== selected || known.hidden !== hidden || known.locked !== locked || known.layout !== layout) {
-    known = { selected, hidden, locked, layout, held: measureFrame(selected, hidden, locked, layout) };
+  if (known === null || known.groups !== groups || known.selected !== selected || known.hidden !== hidden || known.locked !== locked || known.layout !== layout) {
+    known = { selected, hidden, locked, groups, layout, held: measureFrame(selected, hidden, locked, groups, layout) };
   }
 
   return known.held;
@@ -90,14 +92,15 @@ export function readFrame(state: Pick<IDocumentState, "hidden" | "history" | "lo
  * @param selected - The TextDraws
  * @param hidden - The ids of the ones that are hidden in the editor
  * @param locked - The ids of the ones that are locked there
+ * @param groups - The groups of the document
  * @param layout - The layout of the document on the target screen
  * @returns The frame, or null when there are none
  */
-function measureFrame(selected: ReadonlyArray<ITextDraw>, hidden: ReadonlySet<string>, locked: ReadonlySet<string>, layout: IScreenLayout): TNullable<IFrameHeld> {
+function measureFrame(selected: ReadonlyArray<ITextDraw>, hidden: ReadonlySet<string>, locked: ReadonlySet<string>, groups: ReadonlyArray<IGroup>, layout: IScreenLayout): TNullable<IFrameHeld> {
   const free = locked.size === 0 ? selected : selected.filter(({ id }) => !locked.has(id));
   const textdraws = free.length === 0 ? selected : free;
   const shown = hidden.size === 0 ? textdraws : textdraws.filter(({ id }) => !hidden.has(id));
-  const bounds = getBounds((shown.length === 0 ? textdraws : shown).map(textdraw => getTextDrawBounds(textdraw, layout)));
+  const bounds = getJointBounds(shown.length === 0 ? textdraws : shown, layout, groups);
 
   return bounds === null ? null : { textdraws, layout, rect: tidyRect(bounds) };
 }
@@ -143,10 +146,14 @@ export function setFrame(document: IDocument, held: IFrameHeld, numbers: Partial
     return document;
   }
 
+  // A ring is as wide as it is high whichever of the two is set.
+  const isWidth = next.width !== rect.width;
+  const ratio = areRings(document, textdraws) ? isWidth ? next.width / rect.width : next.height / rect.height : null;
+  const wanted = ratio === null ? next : { ...next, width: rect.width * ratio, height: rect.height * ratio };
   const context = { data, screen, step: null };
   const scaled = new Map(textdraws.map(textdraw => [textdraw.id, readScaled(textdraw, layout)]));
-  const change = { handle: EHandle.BOTTOM_RIGHT, rect: next, keepRatio: false, fromCenter: false, caught: { x: false, y: false } };
-  const scale = toScale([...scaled.values()], rect, settleGroup(rect, change, { x: 0, y: 0 }, context));
+  const change = { handle: EHandle.BOTTOM_RIGHT, rect: wanted, keepRatio: false, fromCenter: false, caught: { x: false, y: false } };
+  const scale = toScale(listFraming(textdraws, document.groups).flatMap(({ id }) => scaled.get(id) ?? []), rect, settleGroup(rect, change, { x: 0, y: 0 }, context));
 
   const ids = [...scaled.keys()];
 

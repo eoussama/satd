@@ -1,16 +1,18 @@
 import type { ITextDraw } from "@satd/model";
 
 import { undoLabel } from "@satd/history";
-import { createTextDraw, EFont } from "@satd/model";
+import { createTextDraw, EFont, EPieceKind, groupMembers } from "@satd/model";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSampleStore } from "../../state/sample.state.ts";
 import { editNest } from "../../test/groups.ts";
 import { follow, keepPalettes, SHOP } from "../../test/palettes.ts";
+import { editPiece, putPiece, readSaid } from "../../test/pieces.ts";
 import { COLOR_FIELDS, KIND_COLOR_FIELDS } from "../consts/fields.const.ts";
+import { PIECE_FIELDS } from "../consts/piece-fields.const.ts";
 import { selectUnits, toGroupUnit } from "../group/unit.helper.ts";
-import { describeColorGoal, giveColor, toFieldGoal, toGivenColor } from "./give.helper.ts";
+import { describeColorGoal, giveColor, toFieldGoal, toGivenColor, toPieceGoal } from "./give.helper.ts";
 
 
 
@@ -83,6 +85,51 @@ describe("what a taken color is given to", () => {
 
     expect([read("text").color, read("box").boxColor, read("sprite").color, read("car").color]).toEqual([0x4C8373FF, 0x4C837380, 0x4C837340, 0x4C8373FF]);
     expect(toGivenColor({ color: 0x4C837300, isGiven: true }, 0xFFFFFFFF)).toBe(0x4C837300);
+  });
+
+  it("should be the color something ready-made is painted with, by itself and in a group, and not that of what is written on it", () => {
+    editPiece(EPieceKind.BUTTON);
+    giveColor(GOLD);
+    expect([readSaid().values.color, read("button_fill").color, read("button_label").color, readStep()]).toEqual([0xF2C14E80, 0xF2C14E80, 0xFFFFFFFF, ["Change color", 1]]);
+    expect(describeColorGoal()).toBe("Click to take a color for button");
+
+    const { state } = useDocumentStore.getState().history.present;
+
+    useDocumentStore.getState().open(groupMembers(putPiece(state, EPieceKind.GRADIENT), { textdraws: [], groups: ["button", "gradient"] }, { id: "Card", name: "Card" }));
+    selectUnits([toGroupUnit("Card")]);
+    giveColor(WALL);
+    expect([readSaid("button").values.color, readSaid("gradient").values.from, read("button_label").color, read("gradient_12").color]).toEqual([0x4C837380, 0x4C8373FF, 0xFFFFFFFF, 0x121A26FF]);
+
+    // The words of a button that are selected by themselves take it.
+    useDocumentStore.getState().select(["button_label"]);
+    giveColor(GOLD);
+    expect([readSaid("button").values["text-color"], readSaid("button").values.color]).toEqual([0xF2C14E80, 0x4C837380]);
+  });
+
+  it("should be taken for one color of what is ready-made", () => {
+    editPiece(EPieceKind.WINDOW);
+
+    const goal = toPieceGoal(PIECE_FIELDS.window.find(({ setting }) => setting.key === "bar-color")!, null);
+
+    expect(goal.hint).toBe("Click to take a color for window");
+    goal.give(WALL);
+    expect([readSaid().values["bar-color"], readStep()]).toEqual([0x4C8373FF, ["Change bar color", 1]]);
+  });
+
+  it("should bring what it follows to what is ready-made too, as its main color and as the one it was taken for", () => {
+    const taken = { color: 0xF2C14E80, isGiven: true, named: follow("gold", 0x80) };
+
+    keepPalettes(SHOP);
+    editPiece(EPieceKind.WINDOW);
+    giveColor(taken);
+    expect([readSaid().named, read("window_body").named, read("window_bar").named, readStep()]).toEqual([{ color: taken.named }, { color: taken.named }, undefined, ["Change color", 1]]);
+
+    toPieceGoal(PIECE_FIELDS.window.find(({ setting }) => setting.key === "bar-color")!, null).give({ ...taken, color: 0xF2C14EFF, named: follow("gold") });
+    expect([readSaid().named, read("window_bar").named]).toEqual([{ "color": taken.named, "bar-color": follow("gold") }, { color: follow("gold") }]);
+
+    // One that follows none is a color like any other.
+    toPieceGoal(PIECE_FIELDS.window.find(({ setting }) => setting.key === "bar-color")!, null).give(WALL);
+    expect([readSaid().named, readSaid().values["bar-color"]]).toEqual([{ color: taken.named }, 0x4C8373FF]);
   });
 
   it("should be all of a group, and no step where nothing changes", () => {

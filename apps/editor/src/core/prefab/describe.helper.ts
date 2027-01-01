@@ -1,11 +1,10 @@
 import type { IDocument } from "@satd/model";
-import type { TCopyChanged } from "@satd/prefab";
 
 import type { ICopyDifference, IMeantCopy } from "../types/prefab.type.ts";
 
 import { ECopyChange, readParts } from "@satd/prefab";
-import { OWN_FIELD_TITLES } from "../consts/prefab.const.ts";
 import { getGroupTitle } from "../group/name.helper.ts";
+import { sayChange } from "./change-words.helper.ts";
 import { listMeantChanges } from "./copies.helper.ts";
 
 
@@ -35,28 +34,6 @@ export function describeChanges(document: IDocument, meant: IMeantCopy): Readonl
     return group === undefined ? prefab.document.textdraws.find(textdraw => textdraw.id === part)?.name ?? "Something" : getGroupTitle(group);
   };
 
-  /**
-   * @description
-   * Say one change in words
-   *
-   * @param change - The change
-   * @returns What it was changed on, and what about it
-   */
-  const say = (change: TCopyChanged): Pick<ICopyDifference, "subject" | "what"> => {
-    switch (change.kind) {
-      case ECopyChange.FIELD:
-        return { subject: parts?.get(change.part)?.name ?? readName(change.part), what: OWN_FIELD_TITLES[change.field] };
-
-      case ECopyChange.WITHOUT:
-        return { subject: readName(change.part), what: "Taken out" };
-
-      case ECopyChange.ORDER:
-        return { subject: "", what: "Order of what is in it" };
-
-      case ECopyChange.SIZE:
-        return { subject: "", what: "Size" };
-    }
-  };
-
-  return listMeantChanges(document, meant).map(change => ({ ...say(change), change, key: JSON.stringify(change) }));
+  // One that is there goes by the name it has here, and one that was taken out by that of the original.
+  return listMeantChanges(document, meant).map(change => sayChange(change, part => (change.kind === ECopyChange.FIELD ? parts?.get(part)?.name : undefined) ?? readName(part)));
 }

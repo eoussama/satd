@@ -82,7 +82,9 @@ export function highlightSheet(source: string, start: number, end: number, comme
     let tone: TNullable<TCodeTone> = TONES[token.kind] ?? null;
 
     if (token.breaks || isNamed) {
-      takesColor = isNamed && (!isWord || findSheetProperty(text)?.kind === ESheetPropertyKind.COLOR);
+      const kind = isWord ? findSheetProperty(text)?.kind : null;
+
+      takesColor = isNamed && (kind === null || kind === ESheetPropertyKind.COLOR || kind === ESheetPropertyKind.SETTINGS);
     }
 
     if (next === "{" && (isWord || token.kind === ESheetTokenKind.TEXT)) {

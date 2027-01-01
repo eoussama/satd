@@ -15,6 +15,8 @@ import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EOutlineReason } from "../enums/outline-reason.enum.ts";
 import { hasLayers } from "../layers/search.helper.ts";
+import { listHeldBy, readMeantPieces } from "../piece/own.helper.ts";
+import { readPieces } from "../piece/read.helper.ts";
 import { explainKept, listMeantChanges, readCopies } from "../prefab/copies.helper.ts";
 import { readPlace } from "../tabs/going.helper.ts";
 import { isPinned } from "../tabs/pin.helper.ts";
@@ -76,9 +78,25 @@ const FLIP_REASON = "Only sprites, model previews and groups are mirrored";
 
 /**
  * @description
+ * What is said of mirroring where all that is selected is ready-made
+ */
+const PIECE_REASON = "There is nothing in it to mirror";
+
+/**
+ * @description
  * What is said of a command that needs a second project
  */
 const ONE_PROJECT = "Only one project is open";
+
+/**
+ * @description
+ * Tell why nothing that is selected is mirrored
+ *
+ * @returns The reason
+ */
+function explainFlip(): string {
+  return readPieces().length > 0 ? PIECE_REASON : FLIP_REASON;
+}
 
 /**
  * @description
@@ -198,8 +216,8 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.SELECT_AROUND]: () => explainNothing() ?? "What is selected is in no group",
   [ECommand.DISTRIBUTE_HORIZONTALLY]: () => explainSelection() ?? explainDistribute(),
   [ECommand.DISTRIBUTE_VERTICALLY]: () => explainSelection() ?? explainDistribute(),
-  [ECommand.FLIP_HORIZONTALLY]: () => explainSelection() ?? FLIP_REASON,
-  [ECommand.FLIP_VERTICALLY]: () => explainSelection() ?? FLIP_REASON,
+  [ECommand.FLIP_HORIZONTALLY]: () => explainSelection() ?? explainFlip(),
+  [ECommand.FLIP_VERTICALLY]: () => explainSelection() ?? explainFlip(),
   [ECommand.COPY_AS_PAWN]: () => "There is no TextDraw to write",
   [ECommand.DOWNLOAD_AS_PAWN]: () => "There is no TextDraw to write",
   [ECommand.TOGGLE_OUTLINE]: () => OUTLINE_REASONS[readOutlineReason() ?? ""] ?? NOT_NOW,
@@ -234,8 +252,14 @@ function explainPutBack(): string {
   const { state } = useDocumentStore.getState().history.present;
   const changed = readCopies().filter(meant => listMeantChanges(state, meant).length > 0);
 
+  const byHand = readMeantPieces().filter(meant => listHeldBy(state, meant).length > 0);
+
   if (changed.length === 0) {
-    return readCopies().length === 0 ? NO_COPY : "Nothing was changed on it";
+    if (byHand.length > 0) {
+      return "What was changed on it is locked";
+    }
+
+    return readMeantPieces().length === 0 && readCopies().length === 0 ? NO_COPY : "Nothing was changed on it";
   }
 
   return changed.map(explainKept).find(problem => problem !== null) ?? "What was changed on it is locked";

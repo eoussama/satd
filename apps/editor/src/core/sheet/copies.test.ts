@@ -13,6 +13,7 @@ import { SHEET_PAUSE } from "../consts/sheet.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ungroupSelection } from "../group/change.helper.ts";
 import { followIn } from "../prefab/naming.helper.ts";
+import { addPrefab } from "../prefab/place.helper.ts";
 import { changeSelection } from "../properties/edit.helper.ts";
 import { findChange } from "./diff.helper.ts";
 import { settleSheet, typeSheet, watchSheet } from "./sync.helper.ts";
@@ -164,6 +165,14 @@ describe("a copy of a prefab in the text", () => {
     expect(text()).toContain("  extra { shadow: 3; } // Mine too\n");
     expect(text()).toContain("// Mine\n");
     expect(find("extra")).not.toHaveProperty("own");
+  });
+
+  it("should be written where another one is put on the canvas, with every comment where it was", () => {
+    addPrefab(PREFAB);
+
+    expect(text()).toContain("// Mine\n");
+    expect(text()).toContain("@group \"Button 2\" {\n  prefab: \"Button\" \"p1\";\n");
+    expect(text().match(/part: "icon";/g)).toHaveLength(2);
   });
 
   it("should say nothing of the prefab once it is taken apart, and be the printed document but for what the user wrote", () => {

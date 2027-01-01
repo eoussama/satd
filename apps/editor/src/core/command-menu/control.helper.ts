@@ -12,6 +12,7 @@ import { isBareColor } from "../color/color.helper.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuMark } from "../enums/menu-mark.enum.ts";
 import { readNamed, readPlainNames, writeAlone, writeNamed } from "../palette/name.helper.ts";
+import { listOwnColors } from "../piece/laid.helper.ts";
 import { clampNumber, formatNumber } from "../properties/number.helper.ts";
 import { toSearch } from "./match.helper.ts";
 import { filterSections, groupBy, scoreItems, sortItems } from "./search.helper.ts";
@@ -516,9 +517,7 @@ const NAMED: ReadonlyArray<readonly [name: string, color: number]> = Object.entr
  * @returns The colors
  */
 function listDocumentColors(): ReadonlyArray<number> {
-  const { textdraws } = useDocumentStore.getState().history.present.state;
-
-  return Array.from(new Set(textdraws.flatMap(({ color, boxColor, backgroundColor }) => [color, boxColor, backgroundColor])));
+  return Array.from(new Set(listOwnColors(useDocumentStore.getState().history.present.state)));
 }
 
 /**

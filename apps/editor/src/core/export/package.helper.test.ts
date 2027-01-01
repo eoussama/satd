@@ -2,11 +2,12 @@ import type { IPawnHome } from "@satd/pawn";
 
 import type { IExportSettings } from "../types/export.type.ts";
 
-import { createTextDraw } from "@satd/model";
+import { createDocument, createTextDraw, EPieceKind } from "@satd/model";
 import { DEFAULT_EXPORT_OPTIONS, EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnArgument, EPawnProperty, EPawnTarget, ESetterPolicy, EVariableShape, exportPawn } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
 import { follow, GILDED, SHOP } from "../../test/palettes.ts";
+import { putPiece } from "../../test/pieces.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 import { toExportOptions } from "./package.helper.ts";
@@ -62,7 +63,7 @@ describe("the options code is written with", () => {
       lineEnding: ELineEnding.CRLF,
     };
 
-    expect(Object.keys(asked).sort()).toEqual(Object.keys(DEFAULT_EXPORT_OPTIONS).filter(key => !["defines", "design", "explicit", "groups", "homes", "named", "taken", "verbatim"].includes(key)).sort());
+    expect(Object.keys(asked).sort()).toEqual(Object.keys(DEFAULT_EXPORT_OPTIONS).filter(key => !["defines", "design", "explicit", "groups", "homes", "named", "pieces", "taken", "verbatim"].includes(key)).sort());
     expect(toExportOptions({ ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, ...asked } }, [LOGO])).toMatchObject(asked);
     expect(toExportOptions(DEFAULT_EXPORT_SETTINGS, [LOGO])).not.toHaveProperty("keepsArguments");
   });
@@ -101,6 +102,17 @@ describe("the options code is written with", () => {
     expect(defines.map(({ heading, name, value }) => [heading, name, value])).toEqual([["Los Santos", "gold", 0xF2C14EFF], ["Los Santos", "ink", 0x10141FFF]]);
     expect(named).toEqual({ gold: { [EPawnArgument.COLOR]: { define: defines[0]?.key }, [EPawnArgument.BOX_COLOR]: { define: defines[1]?.key, alpha: 5 } } });
     expect(toExportOptions(DEFAULT_EXPORT_SETTINGS, [LOGO, gold], undefined, [], [SHOP])).toMatchObject({ defines: [], named: {} });
+  });
+
+  it("should have what the colors of something ready-made go by, for what is said over it", () => {
+    const { groups } = putPiece(createDocument({ name: "Shop" }), EPieceKind.RADIAL);
+    const painted = groups.map(({ piece, ...group }) => ({ ...group, ...piece === undefined ? null : { piece: { ...piece, named: { color: follow("gold"), background: follow("ink", 5) } } } }));
+    const init = { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, paletteColors: EPaletteColors.NAMES } };
+    const { defines = [], pieces } = toExportOptions(init, [], undefined, painted, [SHOP]);
+
+    expect(pieces).toEqual({ radial: { color: { define: defines[0]?.key }, background: { define: defines[1]?.key, alpha: 5 } } });
+    expect(toExportOptions(DEFAULT_EXPORT_SETTINGS, [], undefined, painted, [SHOP]).pieces).toEqual({});
+    expect(toExportOptions(init, [], undefined, groups, [SHOP]).pieces).toEqual({});
   });
 
   it("should find nothing for a TextDraw that is called what every object has something under", () => {

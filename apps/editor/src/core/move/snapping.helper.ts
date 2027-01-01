@@ -1,4 +1,5 @@
-import type { ITextDraw } from "@satd/model";
+import type { TNullable } from "@eoussama/core";
+import type { IGroup, ITextDraw } from "@satd/model";
 import type { IGuide, ISnapCandidate, ISnapOptions, ISnapTargets } from "@satd/snap";
 import type { ICamera, IRect, ISize } from "@satd/viewport";
 
@@ -6,10 +7,10 @@ import type { IScreenLayout } from "../types/layout.type.ts";
 import type { ICanvasSettings } from "../types/settings.type.ts";
 import type { IViewOptions } from "../types/view.type.ts";
 
-import { createSnapTargets, EAxis, getBounds, toFrameCandidates, toGuideCandidates, toRectCandidates } from "@satd/snap";
+import { createSnapTargets, EAxis, toFrameCandidates, toGuideCandidates, toRectCandidates } from "@satd/snap";
 import { screenToWorldDistance } from "@satd/viewport";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { getJointBounds, partByPiece } from "../textdraw/joint.helper.ts";
 import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
 
 
@@ -64,6 +65,7 @@ function isInView(guide: IGuide, view: IRect): boolean {
  * Lay out what something that is dragged can catch on, by what the settings have it catch on: the guides, the edges and the middle
  * of the game's screen, and the sides and the middles of the other TextDraws, with which it can be evenly spaced too.
  * A group is one thing to be spaced with, and the frame around it is something to catch on beside the TextDraws in it.
+ * What is ready-made has its frame alone, unless something in it is dragged.
  * Only the guides and the TextDraws in view are counted. Catching on something nobody sees would only look like a drag that sticks.
  *
  * @param layout - The layout of the document on the target screen
@@ -71,12 +73,19 @@ function isInView(guide: IGuide, view: IRect): boolean {
  * @param things - The TextDraws that are shown and are not dragged themselves, those of a group that nothing dragged is in together
  * @param view - The part of the world in view
  * @param snapTargets - What the settings have things catch on
+ * @param groups - The groups of the document, none unless given
  * @returns What there is to catch on, ready to be searched
  */
-export function createTargets(layout: IScreenLayout, guides: ReadonlyArray<IGuide>, things: ReadonlyArray<ReadonlyArray<ITextDraw>>, view: IRect, snapTargets: ICanvasSettings["snapTargets"]): ISnapTargets {
+export function createTargets(layout: IScreenLayout, guides: ReadonlyArray<IGuide>, things: ReadonlyArray<ReadonlyArray<ITextDraw>>, view: IRect, snapTargets: ICanvasSettings["snapTargets"], groups: ReadonlyArray<IGroup> = []): ISnapTargets {
   const unit = getUnitSize(layout.screen);
   const candidates: Array<ISnapCandidate> = snapTargets[ESnapTarget.SCREEN] ? toFrameCandidates(getScreenRect(layout.screen)) : [];
   const neighbors: Array<IRect> = [];
+  const toId = (textdraws: ReadonlyArray<ITextDraw>): string => textdraws.map(({ id }) => id).join(" ");
+  const measure = (textdraws: ReadonlyArray<ITextDraw>): TNullable<IRect> => {
+    const rect = getJointBounds(textdraws, layout, groups);
+
+    return rect === null ? null : tidyRect(rect);
+  };
 
   if (snapTargets[ESnapTarget.GUIDES]) {
     const placed = guides.map(guide => ({ ...guide, position: guide.position * unit[guide.axis] }));
@@ -86,23 +95,22 @@ export function createTargets(layout: IScreenLayout, guides: ReadonlyArray<IGuid
 
   if (snapTargets[ESnapTarget.TEXTDRAWS]) {
     for (const thing of things) {
-      const rects = thing.map(textdraw => [textdraw.id, tidyRect(getTextDrawBounds(textdraw, layout))] as const);
-      const frame = getBounds(rects.map(([, rect]) => rect));
+      const frame = measure(thing);
+      const parts = partByPiece(thing, groups);
 
       if (frame === null || !isTouching(frame, view)) {
         continue;
       }
 
-      for (const [id, rect] of rects) {
-        if (isTouching(rect, view)) {
-          candidates.push(...toRectCandidates(rect, id));
+      for (const part of parts.length === 1 ? [] : parts) {
+        const rect = measure(part);
+
+        if (rect !== null && isTouching(rect, view)) {
+          candidates.push(...toRectCandidates(rect, toId(part)));
         }
       }
 
-      if (thing.length > 1) {
-        candidates.push(...toRectCandidates(frame, thing.map(({ id }) => id).join(" ")));
-      }
-
+      candidates.push(...toRectCandidates(frame, toId(thing)));
       neighbors.push(frame);
     }
   }

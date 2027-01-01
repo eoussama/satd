@@ -1,8 +1,11 @@
-import type { TColor } from "@satd/model";
+import type { IDocument, IPiece, TColor, TPieceSetting } from "@satd/model";
 
+import type { TPieceEdit } from "../piece/value.helper.ts";
 import type { TTextDrawEdit } from "../properties/edit.helper.ts";
+import type { IPieceField } from "../types/piece-field.type.ts";
 import type { IColorField } from "../types/property.type.ts";
 import type { IColorGoal, ITakenColor } from "../types/sample.type.ts";
+import type { IDocumentState } from "../types/state/document-state.type.ts";
 
 import { formatHexColor, toChannels, withAlpha } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -12,8 +15,12 @@ import { COLOR_FIELDS, COLOR_ROLES, MAIN_COLOR_FIELDS } from "../consts/fields.c
 import { COLOR_HINTS, COPY_HINT } from "../consts/sample.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { EColorRole } from "../enums/color-role.enum.ts";
+import { getGroupTitle } from "../group/name.helper.ts";
 import { toFollowEdit } from "../palette/field.helper.ts";
-import { changeSelection, toSetEdit } from "../properties/edit.helper.ts";
+import { toLinkEdit } from "../piece/color.helper.ts";
+import { readPieces, readStanding } from "../piece/read.helper.ts";
+import { editPieces, getMainColorKey, toValueEdit } from "../piece/value.helper.ts";
+import { editTextDraws, toSetEdit } from "../properties/edit.helper.ts";
 import { changeField, listReaders } from "../properties/readers.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 
@@ -61,6 +68,40 @@ export function toTakenEdit(toField: (textdraw: Parameters<TTextDrawEdit>[0]) =>
 
 /**
  * @description
+ * Make the change that sets a color of something ready-made to one that was taken from the screen. One that follows a color of a palette has it follow that as well.
+ *
+ * @param toKey - Tells which of its settings is the color
+ * @param taken - The color
+ * @returns The change
+ */
+function toTakenPiece(toKey: (piece: IPiece) => TPieceSetting, taken: ITakenColor): TPieceEdit {
+  return (piece) => {
+    const given = toValueEdit(toKey, color => toGivenColor(taken, Number(color)))(piece);
+
+    return taken.named === undefined ? given : toLinkEdit(toKey, taken.named)(given);
+  };
+}
+
+/**
+ * @description
+ * Give a color that was taken from the screen to all that is selected of a document, each as its main one. What is ready-made takes it as the one it is painted with,
+ * and not on each of its parts: what is written on a button stays as it is.
+ *
+ * @param document - The document
+ * @param state - What is selected
+ * @param taken - The color
+ * @returns The document
+ */
+function giveMain(document: IDocument, state: Pick<IDocumentState, "selectedGroups" | "selection">, taken: ITakenColor): IDocument {
+  const standing = readStanding(document, state.selectedGroups);
+  const others = state.selection.filter(id => !standing.has(id));
+  const painted = editPieces(document, standing.values(), toTakenPiece(piece => getMainColorKey(piece.kind), taken));
+
+  return editTextDraws(painted, others, toTakenEdit(textdraw => MAIN_COLOR_FIELDS[getTextDrawKind(textdraw)], taken));
+}
+
+/**
+ * @description
  * Give a color that was taken from the screen to what it was taken for, as one step:
  * to the color the tool was taken up from, or else to each selected TextDraw as its main one, the color of its letters or of its box, or its tint.
  * With nothing selected it is copied as Pawn writes it. The browser is asked for the clipboard at once, so in the very press this is called in.
@@ -81,7 +122,10 @@ export function giveColor(taken: ITakenColor): void {
     void copyText(text, `Copied ${text}`);
   }
   else {
-    changeSelection(kinds.size === 1 ? MAIN_COLOR_FIELDS[kind].action : COLOR_FIELDS.color.action, toTakenEdit(textdraw => MAIN_COLOR_FIELDS[getTextDrawKind(textdraw)], taken));
+    const state = useDocumentStore.getState();
+    const hasPiece = readStanding(state.history.present.state, state.selectedGroups).size > 0;
+
+    state.change(kinds.size === 1 && !hasPiece ? MAIN_COLOR_FIELDS[kind].action : COLOR_FIELDS.color.action, document => giveMain(document, state, taken));
   }
 }
 
@@ -116,6 +160,12 @@ export function describeColorGoal(): string {
     return goal.hint;
   }
 
+  const [piece, ...others] = readPieces();
+
+  if (piece !== undefined && others.length === 0) {
+    return describeFor([getGroupTitle(piece)], EColorRole.ANY);
+  }
+
   return field === undefined ? COPY_HINT : describeFor(selected.map(({ name }) => name), fields.size === 1 ? COLOR_ROLES.get(field) ?? EColorRole.ANY : EColorRole.ANY);
 }
 
@@ -133,6 +183,28 @@ export function toFieldGoal(field: IColorField, back: IColorGoal["back"]): IColo
   return {
     hint: describeFor(readers.map(({ name }) => name), COLOR_ROLES.get(field) ?? EColorRole.ANY),
     give: taken => changeField(field, toTakenEdit(() => field, taken)),
+    back,
+  };
+}
+
+/**
+ * @description
+ * Have a color taken for one color of what is ready-made and selected
+ *
+ * @param field - The setting that is the color
+ * @param back - What has the keys again once a color was taken, or none is
+ * @returns What a click takes it for
+ */
+export function toPieceGoal(field: IPieceField, back: IColorGoal["back"]): IColorGoal {
+  const pieces = readPieces();
+
+  return {
+    hint: pieces.length === 1 ? describeFor(pieces.map(getGroupTitle), EColorRole.ANY) : `Click to take a color for ${pieces.length} groups`,
+    give: (taken) => {
+      const { change, selectedGroups } = useDocumentStore.getState();
+
+      change(field.action, document => editPieces(document, selectedGroups, toTakenPiece(() => field.setting.key, taken)));
+    },
     back,
   };
 }

@@ -38,6 +38,7 @@ export const DEFAULT_EXPORT_OPTIONS: IPawnExportOptions = {
   verbatim: {},
   defines: [],
   named: {},
+  pieces: {},
   taken: [],
   homes: {},
   design: [],

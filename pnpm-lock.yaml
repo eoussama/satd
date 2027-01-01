@@ -275,6 +275,9 @@ importers:
       '@satd/pawn':
         specifier: workspace:*
         version: link:../../packages/pawn
+      '@satd/piece':
+        specifier: workspace:*
+        version: link:../../packages/piece
       '@satd/prefab':
         specifier: workspace:*
         version: link:../../packages/prefab
@@ -486,6 +489,25 @@ importers:
       '@satd/model':
         specifier: workspace:*
         version: link:../model
+      '@satd/piece':
+        specifier: workspace:*
+        version: link:../piece
+
+  packages/piece:
+    dependencies:
+      '@eoussama/core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@satd/model':
+        specifier: workspace:*
+        version: link:../model
+    devDependencies:
+      '@satd/layout':
+        specifier: workspace:*
+        version: link:../layout
+      '@satd/raster':
+        specifier: workspace:*
+        version: link:../raster
 
   packages/prefab:
     dependencies:
@@ -495,6 +517,9 @@ importers:
       '@satd/model':
         specifier: workspace:*
         version: link:../model
+      '@satd/piece':
+        specifier: workspace:*
+        version: link:../piece
 
   packages/preview:
     dependencies:

@@ -6,7 +6,8 @@ import type { ISize } from "@satd/viewport";
 
 import type { IAxisScale, IScale, IScaled } from "../types/scale.type.ts";
 
-import { stretchCopies } from "@satd/prefab";
+import { stretchCopies, stretchPieces } from "@satd/prefab";
+import { useDocumentStore } from "../../state/document.state.ts";
 import { createLayouter } from "../layout/layouter.helper.ts";
 import { readScaled, scaleTextDraw } from "../resize/scale.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
@@ -47,7 +48,8 @@ export function createScaler(data: IFontData, screen: ISize): TScaler {
 
 /**
  * @description
- * Note on the copies that were scaled whole that they were, once their TextDraws are, so that they go on following their prefabs at that size
+ * Note on the copies of prefabs and on what is ready-made that they were scaled whole, once their TextDraws are: the ones go on following their prefabs at that size,
+ * and the other is laid out anew, with its corners as round as they were
  *
  * @param document - The document, with the TextDraws scaled
  * @param ids - The ids of the TextDraws that were scaled
@@ -59,5 +61,8 @@ export function noteScaled(document: IDocument, ids: ReadonlyArray<string>, scal
   const unit = getUnitSize(screen);
   const toAxis = (axis: IScale["x"], size: number): IScale["x"] => axis === null ? null : { from: axis.from / size, to: axis.to / size, factor: axis.factor };
 
-  return stretchCopies(document, ids, { x: toAxis(scale.x, unit.x), y: toAxis(scale.y, unit.y) });
+  const stretch = { x: toAxis(scale.x, unit.x), y: toAxis(scale.y, unit.y) };
+  const { locked } = useDocumentStore.getState();
+
+  return stretchPieces(stretchCopies(document, ids, stretch), ids, stretch, id => locked.has(id));
 }

@@ -24,6 +24,12 @@ export interface IPrefabChangeProps {
 
   /**
    * @description
+   * What putting it back does, in a sentence
+   */
+  hint: string;
+
+  /**
+   * @description
    * Told that it is to be put back
    */
   onPutBack: () => void;

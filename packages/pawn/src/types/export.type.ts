@@ -1,7 +1,7 @@
 import type { IGroup, ITextDraw } from "@satd/model";
 
 import type { TAccentStyle, TColorStyle, TFloatStyle, TLineEnding, TPawnArgument, TPawnProperty, TPawnTarget, TSetterPolicy, TVariableShape } from "../enums/index.ts";
-import type { IPawnDefine, TPawnNamed } from "./define.type.ts";
+import type { IPawnDefine, TPawnNamed, TPawnSetColors } from "./define.type.ts";
 import type { IPawnHome } from "./home.type.ts";
 import type { IPawnIssue } from "./issue.type.ts";
 
@@ -155,6 +155,13 @@ export interface IPawnExportOptions {
    * and its setter is written also where the color is the engine's default, or it would not follow the #define line.
    */
   readonly named: Readonly<Record<string, TPawnNamed>>;
+
+  /**
+   * @description
+   * The colors something ready-made is set to that have a name, by the id of its group and by the settings. Its parts have them under `named` as any TextDraw has:
+   * this is what the comments over it call them that say what a script goes on with.
+   */
+  readonly pieces: Readonly<Record<string, TPawnSetColors>>;
 
   /**
    * @description

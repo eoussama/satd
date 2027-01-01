@@ -76,6 +76,18 @@ The library `LD_SPAC` has a small texture that is plain white, `LD_SPAC:white`. 
 
 Its alpha is the text color's only while the game blends by the alpha of the color, which a box drawn just before it switches off. See [Sampling](sampling.md).
 
+## A disc
+
+The library `LD_BEAT` has a white disc, `LD_BEAT:chit`. It is 64 by 64 texels and is stored with an alpha, so it blends whatever was drawn before it. All that shows of it is pure white, so it takes any tint.
+
+The disc does not fill its picture. Its middle is at 49.9% of the picture both ways, and it reaches 21.3 texels from there: it fills the middle two thirds, and a sixth of the picture is empty on every side. A disc with a radius of `r` is a sprite with a text size of `3r`, created `r / 2` to the left of the disc and above it.
+
+Its edge is soft. It goes from nothing to solid within two texels. A disc with a radius of 20 pixels has an edge about two pixels wide, and a larger one has a wider one.
+
+A disc on two crossed plain rectangles is how a corner is rounded with the files every player has. There is no quarter of a disc, so a color that is see-through shows where the disc and the rectangles lie over each other.
+
+The straight edge of a plain rectangle is hard, and the soft edge of a disc beside it looks like a step of up to a pixel, depending on where the two fall between the pixels. The two look like one edge where the disc starts half a pixel before the first pixel the rectangle fills, and ends half a pixel before the first one past it. That holds on one screen. On others it is off by less than a pixel.
+
 ## Negative sizes
 
 The game does not check the sign of the width or the height. The texture's corners stay tied to the rectangle's corners, so:
@@ -116,6 +128,8 @@ A sprite holds one of the 200 slots from the moment the client creates it until 
 | No texture draws nothing, the click area is stored | source        | `samp-r3` `ScriptAndTasks.cpp` (`DrawSprite`), `CTextDraw.cpp`                                                                                                                                                                                           |
 | `LD_SPAC:white` as the precise rectangle           | source, game  | `omp-docs` `TextDrawLetterSize.md`; the [pictures](pictures.md)                                                                                                                                                                                          |
 | `LD_SPAC:white` is 8 by 8, white, with no alpha    | file          | `stock` `models/txd/LD_SPAC.txd`, parsed for this reference                                                                                                                                                                                              |
+| `LD_BEAT:chit`, how large its disc is and its edge | file          | `stock` `models/txd/LD_BEAT.txd`, parsed and measured for this reference                                                                                                                                                                                 |
+| Where a disc and a rectangle look like one edge    | derived       | Painted by the rules in [Sampling](sampling.md) and held to an ideal corner. Not seen in game                                                                                                                                                            |
 | When the alpha of a sprite is blended              | derived, game | From `gta-m` `sprite2d.cpp`, `font.cpp` and `d3d9rendst.c`. Seen for a texture flagged as having alpha after a box, and for one that is not flagged with no box before it: [pictures](pictures.md). The one that is not flagged after a box was not seen |
 | 200 slots, and the text path without one           | source        | `samp-r3` `ScriptAndTasks.cpp`, `CTextDraw.cpp`; `samp-r4` section 14.3a                                                                                                                                                                                 |
 

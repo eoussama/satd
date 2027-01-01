@@ -1,8 +1,9 @@
 import { createTextDraw } from "@satd/model";
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ANNOUNCE_REST } from "../core/consts/announce.const.ts";
+import { ANNOUNCE_PART } from "../core/consts/part.const.ts";
 import { addTextDraw } from "../core/document/document.helper.ts";
 import { useAnnounceStore } from "../state/announce.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
@@ -22,6 +23,10 @@ function add(name: string): void {
 }
 
 describe("the announcements of the editor", () => {
+  beforeAll(async () => {
+    await ANNOUNCE_PART.load();
+  });
+
   beforeEach(() => {
     vi.useFakeTimers();
   });

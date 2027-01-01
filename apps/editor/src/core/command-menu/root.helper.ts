@@ -30,6 +30,7 @@ import { useTabsStore } from "../../state/tabs.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { MENU_GROUP_LIMITS, MENU_GROUP_TITLES, MENU_GROUP_WEIGHTS, MENU_OPEN_SHOWN, MENU_RECENT_SHOWN } from "../consts/menu.const.ts";
+import { PIECE_KINDS } from "../consts/piece.const.ts";
 import { SETTINGS_SECTIONS } from "../consts/settings-section.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ELayersTab } from "../enums/layers-tab.enum.ts";
@@ -55,7 +56,7 @@ import { listPaletteItems } from "./palette.helper.ts";
 import { PLAY_CONTROLS, toSelectItem } from "./play.helper.ts";
 import { listChangeItems, listPrefabItems, PREFAB_IMPORT_ITEM } from "./prefab.helper.ts";
 import { listOpenItems, listProjectActions, listProjectItems, listSettingsActions, toProjectNameControl } from "./project.helper.ts";
-import { toPropertyControls } from "./property.helper.ts";
+import { listPropertyControls } from "./property.helper.ts";
 import { describeNothing, filterSections, findItems, findNearest, groupBy, scoreItems, sortItems } from "./search.helper.ts";
 import { CANVAS_CONTROLS, EDITOR_CONTROLS, HUD_CONTROLS, PANEL_CONTROLS, SHARE_CONTROL, VIEW_CONTROLS } from "./setting.helper.ts";
 import { readSelected } from "./trial.helper.ts";
@@ -163,7 +164,7 @@ export function subscribeToMenu(listener: () => void): () => void {
  * List everything the menu sets: the properties of what is selected, how the document is looked at, the settings, and how the project is exported
  */
 const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () => [
-  ...Object.values(toPropertyControls()).flat(),
+  ...listPropertyControls(),
   ...LOOK_CONTROLS,
   ...PLAY_CONTROLS,
   ...Object.values(VIEW_CONTROLS),
@@ -305,7 +306,7 @@ const LISTS: ReadonlyArray<IMenuList> = [
   { id: "list:groups", group: EMenuGroup.GROUPS, title: "Groups", words: "go to, find, select, layers, folders", placeholder: "Search by name", read: whole(listGroupItems), count: () => listGroupItems().length, empty: "The document has no group yet." },
   { id: "list:issues", group: EMenuGroup.ISSUES, title: "Issues", words: "problems, errors, warnings, go to", placeholder: "Search the issues", read: whole(listIssueItems), count: () => useIssuesStore.getState().issues.length, empty: "No issues. The game takes the document as it is." },
   { id: "list:projects", group: EMenuGroup.PROJECTS, title: "Projects", words: "open recent, open project, switch, tabs", placeholder: "Search the projects", read: whole(listProjectItems), count: () => listProjectItems().length, empty: "No other project" },
-  { id: "list:prefabs", group: EMenuGroup.PREFABS, title: "Prefabs", words: "components, symbols, assets, library, add a prefab", placeholder: "Search the prefabs", read: whole(() => omitRare(listPrefabItems())), count: () => usePrefabStore.getState().prefabs.length, empty: "No prefab yet. Select what belongs together, and make a prefab of it." },
+  { id: "list:prefabs", group: EMenuGroup.PREFABS, title: "Prefabs", words: "components, symbols, assets, library, add a prefab", placeholder: "Search the prefabs", read: whole(() => omitRare(listPrefabItems())), count: () => PIECE_KINDS.length + usePrefabStore.getState().prefabs.length },
   { id: "list:palettes", group: EMenuGroup.PALETTES, title: "Colors of the palettes", words: "swatches, styles, variables, named colors, theme", placeholder: "Search by name", read: () => sectionByPlace(listPaletteItems()), count: () => listPaletteItems().length, isRare: true },
   { id: "list:models", group: EMenuGroup.MODELS, title: "Models", words: "vehicles, cars, skins, weapons, objects, add a model preview", placeholder: "Search by name or number", read: whole(listModelItems), count: () => listModelItems().length },
   { id: "list:sprites", group: EMenuGroup.SPRITES, title: "Sprites", words: "textures, images, icons, add a sprite", placeholder: "Search libraries and textures", read: whole(listSpriteItems), count: () => listSpriteItems().length },

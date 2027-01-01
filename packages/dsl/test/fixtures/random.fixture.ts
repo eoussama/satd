@@ -1,7 +1,7 @@
-import type { IDocument, INamedColor, IPalette, IPicked, ITextDraw, TNamedColors } from "@satd/model";
+import type { IDocument, INamedColor, IPalette, IPicked, IPiece, ITextDraw, TNamedColors } from "@satd/model";
 
 import { invariant, isDefined } from "@eoussama/core";
-import { createDocument, createTextDraw, EAlignment, EColorField, EFont, EOwnField, EScope, getNamedColor, groupMembers, settleGroups } from "@satd/model";
+import { createDocument, createTextDraw, EAlignment, EColorField, EFont, EOwnField, EPieceKind, EPieceValue, EScope, getNamedColor, groupMembers, PIECE_SETTINGS, settleGroups, withNamedSetting } from "@satd/model";
 
 
 
@@ -195,7 +195,35 @@ export function randomDocument(random: IRandom): IDocument {
 
   const colored = random.chance(0.6) ? randomPalettes(random, document) : document;
 
-  return random.chance(0.4) ? randomCopies(random, colored) : colored;
+  return random.chance(0.4) ? paintPieces(random, randomCopies(random, colored)) : colored;
+}
+
+/**
+ * @description
+ * Have some of the colors that something ready-made in a document is set to follow one of its palettes, some of those with an alpha of their own
+ *
+ * @param random - The source of numbers
+ * @param document - The document
+ * @returns The document
+ */
+function paintPieces(random: IRandom, document: IDocument): IDocument {
+  const colors = document.palettes.flatMap(palette => palette.colors.map((color): INamedColor => ({ palette: palette.id, color: color.id })));
+
+  return colors.length === 0
+    ? document
+    : {
+        ...document,
+        groups: document.groups.map(({ piece, ...group }) => piece === undefined
+          ? group
+          : {
+              ...group,
+              piece: PIECE_SETTINGS[piece.kind].filter(({ kind }) => kind === EPieceValue.COLOR && random.chance(0.5)).reduce((painted, { key }) => {
+                const named = { ...random.pick(colors), ...random.chance(0.3) ? { alpha: random.pick([0, 128, 255]) } : null };
+
+                return withNamedSetting({ ...painted, values: { ...painted.values, [key]: getNamedColor(document.palettes, named) ?? 0 } }, key, named);
+              }, piece),
+            }),
+      };
 }
 
 /**
@@ -231,7 +259,47 @@ function randomPalettes(random: IRandom, document: IDocument): IDocument {
 
 /**
  * @description
- * Have some of the groups of a document be copies of a prefab, with parts of it in them
+ * Draw what a group says that is ready-made
+ *
+ * @param random - The source of numbers
+ * @param toPart - Draws the id of a part
+ * @returns What it says
+ */
+function randomPiece(random: IRandom, toPart: () => string): IPiece {
+  const kind = random.pick(Object.values(EPieceKind));
+  const number = (): number => Math.fround(random.pick([1, 0.5, 140.1, 66.6, 2.25]));
+
+  const values = Object.fromEntries(PIECE_SETTINGS[kind].map((setting) => {
+    switch (setting.kind) {
+      case EPieceValue.COLOR:
+        return [setting.key, random.pick([setting.initial, 0, 0xFFFFFFFF, 0x112233FF])];
+
+      case EPieceValue.CHOICE:
+        return [setting.key, random.pick(setting.choices)];
+
+      case EPieceValue.NUMBER:
+        return [setting.key, random.pick([setting.initial, setting.least, setting.most])];
+
+      default:
+        return [setting.key, randomText(random)];
+    }
+  }));
+
+  return {
+    kind,
+    version: 1,
+    place: { x: -number(), y: number() },
+    size: { x: number(), y: number() },
+    screen: random.pick([{ width: 1920, height: 1080 }, { width: 640, height: 480 }]),
+    values,
+    without: random.chance(0.3) ? [toPart()].filter(part => part.trim() === part) : [],
+    isArranged: random.chance(0.2),
+  };
+}
+
+/**
+ * @description
+ * Have some of the groups of a document be copies of a prefab, and some ready-made, with parts of it in them
  *
  * @param random - The source of numbers
  * @param document - The document
@@ -248,9 +316,9 @@ function randomCopies(random: IRandom, document: IDocument): IDocument {
     groups: document.groups.map(group => ({
       ...group,
       ...random.chance(0.4) ? { part: toPart() } : null,
-      ...random.chance(0.7)
+      ...random.chance(0.6)
         ? { copy: { prefab: random.pick(["b1", "p4k9x2", "0f"]), name: randomText(random), version: random.below(1e13), place: { x: number(), y: number() }, scale: { x: number(), y: number() }, without: random.chance(0.3) ? [toPart()].filter(part => part.trim() === part) : [], isArranged: random.chance(0.2) } }
-        : null,
+        : random.chance(0.5) ? { piece: randomPiece(random, toPart) } : null,
     })),
   });
 }
@@ -259,7 +327,7 @@ function randomCopies(random: IRandom, document: IDocument): IDocument {
  * @description
  * Pieces garbage is made of: everything a sheet is written in, whole and broken
  */
-const PIECES: ReadonlyArray<string> = ["a", "title", "{", "}", ":", ";", ",", "(", ")", "+", "-", "*", "/", "$x", "$y", "$x:", "$a.x", "@group", "@name", "@palette", "@palette a {", "@media", "position", "text", "color", "origin", "id", "font", "1", "2.5", ".5", "12px", "#fff", "#12345", "0x12345678", "0xFF", "\"s\"", "\"open", "'q'", "// c", "/* c */", "/* open", "\n", "\n", " ", "  ", "\t", "\r\n", "\r", "red", "true", "center", "!", "\\", "ñ", "\uFEFF", "\uD83D\uDE00", "\uD800", "letter-size", "text-size", "alignment", "use-box", "shadow", "part", "own", "prefab", "prefab-place", "\u0000"];
+const PIECES: ReadonlyArray<string> = ["a", "title", "{", "}", ":", ";", ",", "(", ")", "+", "-", "*", "/", "$x", "$y", "$x:", "$a.x", "@group", "@name", "@palette", "@palette a {", "@media", "position", "text", "color", "origin", "id", "font", "1", "2.5", ".5", "12px", "#fff", "#12345", "0x12345678", "0xFF", "\"s\"", "\"open", "'q'", "// c", "/* c */", "/* open", "\n", "\n", " ", "  ", "\t", "\r\n", "\r", "red", "true", "center", "!", "\\", "ñ", "\uFEFF", "\uD83D\uDE00", "\uD800", "letter-size", "text-size", "alignment", "use-box", "shadow", "part", "own", "prefab", "prefab-place", "\u0000", "piece", "piece-place", "piece-settings", "\"corner\""];
 
 /**
  * @description
@@ -392,6 +460,11 @@ function randomGroup(random: IRandom, indent: string, ending: string, isBroken: 
     "scope: player",
     ...random.chance(0.1) ? ["id: \"g1\""] : [],
   ]));
+  // One that is ready-made says its colors among whatever else it is set to, and has a part in it.
+  const isPiece = hasPalettes && random.chance(0.4);
+  const said = isPiece
+    ? ["piece: bar 1", "piece-place: 10 20 80 24", "piece-screen: 1920 1080", `piece-settings: "color" ${random.pick(FOLLOWED)} "full" ${random.pick(["5", "$pad"])}${random.chance(0.5) ? `, "background" ${random.pick([...FOLLOWED, "$gold", "red"])}` : ""}`]
+    : [];
   const note = random.chance(0.2) ? [`${indent}  // in ${depth}`] : [];
   const members = Array.from({ length: random.below(4) }, () =>
     depth < 2 && random.chance(0.25) ? randomGroup(random, `${indent}  `, ending, isBroken, hasPalettes, depth + 1) : randomRule(random, `${indent}  `, ending, isBroken, hasPalettes));
@@ -403,7 +476,7 @@ function randomGroup(random: IRandom, indent: string, ending: string, isBroken: 
 
   const close = isBroken && random.chance(0.1) ? [] : [`${indent}}`];
 
-  return [`${indent}@group${name} {`, ...shared.map(declaration => `${indent}  ${declaration};`), ...note, ...(members.length > 0 ? [""] : []), members.join(`${ending}${ending}`), ...close].join(ending);
+  return [`${indent}@group${name} {`, ...[...said, ...shared].map(declaration => `${indent}  ${declaration};`), ...isPiece ? [`${indent}  fill { part: "bar_fill"; }`] : [], ...note, ...(members.length > 0 ? [""] : []), members.join(`${ending}${ending}`), ...close].join(ending);
 }
 
 /**

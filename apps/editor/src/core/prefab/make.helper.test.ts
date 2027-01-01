@@ -2,7 +2,7 @@ import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
 import type { IAskedToast } from "../../test/toasts.ts";
 
 import { undoLabel } from "@satd/history";
-import { EFont } from "@satd/model";
+import { EFont, EPieceKind } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCustomStore } from "../../state/custom.state.ts";
@@ -14,8 +14,10 @@ import { useViewStore } from "../../state/view.state.ts";
 import { createCustom } from "../../test/custom.ts";
 import { editNest, toNest } from "../../test/groups.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { putPiece } from "../../test/pieces.ts";
 import { knowPrefabs, makePrefab } from "../../test/prefabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
+import { nameGroup } from "../group/name.helper.ts";
 import { getSelectedUnits, selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
 import { startProject } from "../project/session.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
@@ -102,6 +104,22 @@ describe("making a prefab", () => {
 
     expect(toNest()).toEqual(["a", "b", { Card: ["c", { Art: ["d"] }] }]);
     expect(usePrefabStore.getState().prefabs).toHaveLength(2);
+  });
+
+  it("should hold what is ready-made as it is, in a group that takes its name", async () => {
+    const put = putPiece(useDocumentStore.getState().history.present.state, EPieceKind.BUTTON, { text: "Buy" });
+
+    useDocumentStore.getState().open(nameGroup(put, "button", "Buy")[0]);
+    useDocumentStore.getState().select([], ["Buy"]);
+
+    const prefab = await make();
+
+    expect(prefab?.document.name).toBe("Buy");
+    expect(prefab?.document.groups.map(({ name, piece }) => [name, piece?.kind, piece?.values.text])).toEqual([["Rounded button", "button", "Buy"]]);
+    expect(prefab?.document.textdraws).toHaveLength(7);
+    expect(useDocumentStore.getState().selectedGroups).toEqual(["Buy"]);
+    // The copy follows the original, and so is no longer ready-made by itself.
+    expect(groups().filter(({ name }) => /Buy|button/.test(name)).map(({ copy, group, name, piece }) => [name, group, copy?.prefab, piece])).toEqual([["Buy", null, prefab?.id, undefined], ["Rounded button", "Buy", undefined, undefined]]);
   });
 
   it("should give it the next name that is free where another prefab has that of the group", async () => {

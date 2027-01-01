@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { ITypedAhead } from "../ahead.type.ts";
-import type { IKnownPrefab } from "../prefab.type.ts";
+import type { TPut } from "../prefab.type.ts";
 
 
 
@@ -13,9 +13,9 @@ export interface IPrefabBrowserProps {
 
   /**
    * @description
-   * The id of the prefab that is picked, or null while none is
+   * What is picked: something ready-made, or a prefab, or null while nothing is
    */
-  value: TNullable<string>;
+  value: TNullable<TPut>;
 
   /**
    * @description
@@ -25,20 +25,20 @@ export interface IPrefabBrowserProps {
 
   /**
    * @description
-   * Told which prefab was picked
+   * Told what was picked
    *
-   * @param prefab - The prefab
+   * @param put - What was picked
    */
-  onPick: (prefab: IKnownPrefab) => void;
+  onPick: (put: TPut) => void;
 
   /**
    * @description
-   * Told that the picture of a prefab was pressed, which can go on to be dragged out
+   * Told that a picture was pressed, which can go on to be dragged out
    *
-   * @param prefab - The prefab
+   * @param put - What it is of
    * @param press - The press
    */
-  onHold: (prefab: IKnownPrefab, press: PointerEvent) => void;
+  onHold: (put: TPut, press: PointerEvent) => void;
 
   /**
    * @description

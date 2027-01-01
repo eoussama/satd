@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw, TFont, TScope } from "@satd/model";
 
 import type { TLineEnding, TPawnArgument, TPawnIssueCode, TPawnProperty } from "../enums/index.ts";
-import type { IPawnDefine, IPawnExport, IPawnExportOptions, IPawnHeading, IPawnIssue, IPawnParameter, IPawnPlace, IPawnPlacement, TPawnExportInit, TPawnNamed } from "../types/index.ts";
+import type { IPawnDefine, IPawnExport, IPawnExportOptions, IPawnHeading, IPawnIssue, IPawnParameter, IPawnPlace, IPawnPlacement, IPawnRing, TPawnExportInit, TPawnNamed } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 import { encodeText } from "@satd/fonts";
@@ -19,6 +19,7 @@ import {
   PAWN_CONSTANTS,
   PAWN_NATIVES,
   PREVIEW_PROPERTIES,
+  RING_COLORS,
   SAMP_UNKNOWN_DEFAULTS,
   SETTER_NAMES,
   SETTER_ORDER,
@@ -34,6 +35,7 @@ import { nameDefines, writeDefined } from "./define.helper.ts";
 import { formatFloat, parseFloatLiteral } from "./float.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
 import { isPawnName, toFreePawnName, toPawnName, toPawnNames, withPawnNames } from "./name.helper.ts";
+import { findRings } from "./piece.helper.ts";
 import { listNames, placeTextDraws, PLAYER_PARAMETER, withPlayer } from "./placement.helper.ts";
 import { formatString } from "./string.helper.ts";
 import { findPartners, splitAtCommas } from "./syntax.helper.ts";
@@ -609,9 +611,10 @@ function toDesign(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
  * @param reserved - The names no variable may take
  * @param variables - The variables they are kept in
  * @param issues - The issues found so far, which new ones are added to
+ * @param rings - The rings whose steps are in an array, over which the code says two colors. There are none unless given.
  * @returns The colors
  */
-function toColors(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptions, reserved: ReadonlyArray<string>, variables: ReadonlyArray<string>, issues: Array<IPawnIssue>): IColors {
+function toColors(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptions, reserved: ReadonlyArray<string>, variables: ReadonlyArray<string>, issues: Array<IPawnIssue>, rings: ReadonlyArray<IPawnRing> = []): IColors {
   const known = new Set(options.defines.map(({ key }) => key));
 
   const named = new Map((known.size === 0 ? [] : textdraws).flatMap(({ id }) => {
@@ -620,11 +623,15 @@ function toColors(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
     return found.length === 0 ? [] : [[id, Object.fromEntries(found)] as const];
   }));
 
-  const used = new Set(textdraws.flatMap((textdraw) => {
+  const passed = textdraws.flatMap((textdraw) => {
     const own: TPawnNamed | undefined = named.get(textdraw.id);
 
     return own === undefined ? [] : toProperties({ textdraw, options, verbatim: findOption(options.verbatim, textdraw.id) ?? {}, named: own }).flatMap(property => SETTER_PARAMETERS[property].flatMap(({ argument }) => own[argument]?.define ?? []));
-  }));
+  });
+
+  // A script that goes on with a ring has a use for both of its colors, though none of its steps has the one while it is full, or the other while it is empty.
+  const told = options.comments ? rings.flatMap(({ group }) => RING_COLORS.flatMap(key => findOption(options.pieces, group)?.[key]?.define ?? [])) : [];
+  const used = new Set([...passed, ...told]);
 
   const defines = options.defines.filter(({ key }) => used.has(key));
 
@@ -635,9 +642,9 @@ function toColors(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
   const design = toPawnNames(toDesign(textdraws, options).map(({ name }) => name), reserved);
   const script = Object.values(options.homes).flatMap(({ declaration, handle }) => [handle, declaration ?? ""]);
   const given = Object.values(options.verbatim).flatMap(texts => Object.values(texts));
-  const { issues: told, names } = nameDefines(defines, [...reserved, ...options.taken, ...variables, ...design], [...script, ...given].flatMap(listNames));
+  const { issues: changed, names } = nameDefines(defines, [...reserved, ...options.taken, ...variables, ...design], [...script, ...given].flatMap(listNames));
 
-  issues.push(...told, ...defines.filter(({ value }) => toCell(value) >>> 0 !== value).map(({ name, value }) =>
+  issues.push(...changed, ...defines.filter(({ value }) => toCell(value) >>> 0 !== value).map(({ name, value }) =>
     createPawnIssue(EPawnIssueCode.INVALID_NUMBER, `The value of ${name} is ${value}, which is not a color. It is written as ${formatColor(value, options)}.`)));
 
   return { named, defines, names };
@@ -723,7 +730,7 @@ interface INamed {
 
 /**
  * @description
- * Give every TextDraw a variable of its own or a place in an array, and write its lines.
+ * Give every TextDraw a variable of its own or a place in an array, and write its lines. The steps of a ring that comes ready-made have an array of their own.
  * A name that is not a valid symbol of its own, or that the code around it has already, is changed and told of.
  *
  * @param textdraws - The TextDraws to write, in the order a script creates them
@@ -739,33 +746,57 @@ function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
   const playerArray = toFreePawnName(toPawnName(options.playerArray), new Set([...reserved, globalArray]));
   const arrays = { [EScope.GLOBAL]: globalArray, [EScope.PLAYER]: playerArray };
   const declarations: Array<string> = [];
-  const named = withPawnNames(textdraws, textdraw => textdraw.name, reserved);
-  const variables = isArray ? [globalArray, playerArray] : named.map(([, name]) => name);
-  const colors = toColors(textdraws, options, reserved, variables, issues);
-  const blocks = named.map(([textdraw, name]): IBlock => {
+  const variables: Array<string> = isArray ? [globalArray, playerArray] : [];
+  const rings = findRings(textdraws, options.groups);
+  const stepped = new Set(rings.flatMap(({ places }) => [...places.keys()]));
+  const names = new Map(withPawnNames(textdraws.filter(({ id }) => !stepped.has(id)), textdraw => textdraw.name, reserved));
+  const taken = new Set([...reserved, ...variables, ...isArray ? [] : names.values()]);
+
+  // The steps of a ring are gone through by their number, whatever the others are kept in.
+  const steps = new Map(rings.flatMap(({ length, name, places, scope }) => {
+    const variable = toFreePawnName(toPawnName(name), taken);
+
+    taken.add(variable);
+    variables.push(variable);
+
+    return Array.from(places, ([id, place]) => [id, { handle: toHandle(variable, scope, place), declaration: scope === EScope.PLAYER ? `new PlayerText:${variable}[MAX_PLAYERS][${length}];` : `new Text:${variable}[${length}];` }] as const);
+  }));
+
+  const colors = toColors(textdraws, options, reserved, [...variables, ...isArray ? [] : names.values()], issues, rings);
+  const blocks = textdraws.map((textdraw): IBlock => {
     const { id, scope } = textdraw;
-    const handle = isArray ? toHandle(arrays[scope], scope, counts[scope]) : toHandle(name, scope, null);
+    const step = steps.get(id);
+    const name = names.get(textdraw) ?? "";
     const player = scope === EScope.PLAYER ? PLAYER_PARAMETER : null;
+    const handle = step?.handle ?? (isArray ? toHandle(arrays[scope], scope, counts[scope]) : toHandle(name, scope, null));
 
-    counts[scope] += 1;
-
-    if (!isArray && name !== textdraw.name) {
-      issues.push(createPawnIssue(EPawnIssueCode.NAME_CHANGED, `${JSON.stringify(textdraw.name)} is not a name a Pawn variable can have here. It is exported as ${name}.`, id));
+    if (step !== undefined) {
+      if (!declarations.includes(step.declaration)) {
+        declarations.push(step.declaration);
+      }
+    }
+    else {
+      counts[scope] += 1;
     }
 
-    if (!isArray) {
+    if (step === undefined && !isArray) {
+      if (name !== textdraw.name) {
+        issues.push(createPawnIssue(EPawnIssueCode.NAME_CHANGED, `${JSON.stringify(textdraw.name)} is not a name a Pawn variable can have here. It is exported as ${name}.`, id));
+      }
+
+      variables.push(name);
       declarations.push(scope === EScope.PLAYER ? `new PlayerText:${name}[MAX_PLAYERS];` : `new Text:${name};`);
     }
 
     return { textdraw, handle, lines: writeLines(textdraw, { handle, player, players: [], setter: null }, options, colors, issues) };
   });
 
-  if (isArray && counts[EScope.GLOBAL] > 0) {
-    declarations.push(`new Text:${globalArray}[${counts[EScope.GLOBAL]}];`);
+  if (isArray && counts[EScope.PLAYER] > 0) {
+    declarations.unshift(`new PlayerText:${playerArray}[MAX_PLAYERS][${counts[EScope.PLAYER]}];`);
   }
 
-  if (isArray && counts[EScope.PLAYER] > 0) {
-    declarations.push(`new PlayerText:${playerArray}[MAX_PLAYERS][${counts[EScope.PLAYER]}];`);
+  if (isArray && counts[EScope.GLOBAL] > 0) {
+    declarations.unshift(`new Text:${globalArray}[${counts[EScope.GLOBAL]}];`);
   }
 
   return { blocks, declarations, player: PLAYER_PARAMETER, hasGlobalPlayer: false, given: [], variables, colors };
@@ -952,7 +983,7 @@ function appendBlocks(output: IOutput, blocks: ReadonlyArray<IBlock>, toHeadings
 
     const headings = toHeadings(block.textdraw.group);
 
-    append(output, headings.filter(heading => !around.includes(heading)).map(({ line }) => line), indent);
+    append(output, headings.filter(heading => !around.includes(heading)).flatMap(({ lines }) => lines), indent);
     around = headings;
 
     const start = output.count;
@@ -1032,7 +1063,8 @@ function toOptions(init: TPawnExportInit): IPawnExportOptions {
  * write them. A setter is left out only when its value is the engine's default, never because it is 0 or false.
  * Nothing is written that the model does not hold, and whatever could not be written as the model has it is
  * told in the issues: an issue says where the code is not the TextDraws exactly. The code always compiles, as far
- * as what it is given to write as it is does. The groups the TextDraws are in change none of it: their names are comments.
+ * as what it is given to write as it is does. The names of the groups the TextDraws are in are comments,
+ * and only one that is a ring changes more: its steps are kept in an array.
  * A color that goes by a name is written with that, and has its number in a #define line above everything else.
  *
  * @param textdraws - The TextDraws to write, in the order a script creates them
@@ -1049,7 +1081,15 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
   const known = new Set([...reserved.filter(name => name !== PLAYER_PARAMETER || !options.functions), ...variables, ...colors.names.values(), player]);
   const spaces = variables.flatMap(variable => variable.match(/^.*::/) ?? []);
   const names = [...spaces, ...[...given, ...textdraws.flatMap(({ id }) => Object.values(findOption(options.verbatim, id) ?? {}))].flatMap(listNames).filter(name => !known.has(name))];
-  const toHeadings = createHeadings(options);
+  const toHeadings = createHeadings({
+    ...options,
+    nameColor: (group, setting) => {
+      const color = findOption(options.pieces, group)?.[setting];
+      const name = colors.names.get(color?.define ?? "");
+
+      return color === undefined || name === undefined ? null : writeDefined(name, color);
+    },
+  }, blocks);
   const output: IOutput = { lineEnding: options.lineEnding, places: [], code: "", count: 0 };
 
   appendDefines(output, colors, options);

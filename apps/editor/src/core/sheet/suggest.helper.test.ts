@@ -96,6 +96,14 @@ describe("what the text can go on with", () => {
       expect(ask("@palette Shop { $gold: red; }\n$t: $|")?.labels).toContain("$gold");
     });
 
+    it("should be the same behind the name of a color something ready-made is set to, and nothing behind any other", () => {
+      const lead = "@palette Shop {\n  $ink: #111;\n}\n@group Buy {\n  piece-settings: ";
+
+      expect(ask(`${lead}"corner" 6 "color" $|`)?.labels.slice(0, 3)).toEqual(["$ink", "$gold", "$mint"]);
+      expect(ask(`${lead}"color" $ink 5 "text-color" |`)?.labels[0]).toBe("$ink");
+      expect([`"corner" |`, `"color" $ink |`, `|`, `"col|`].map(typed => ask(`${lead}${typed}`, true))).toEqual([null, null, null, null]);
+    });
+
     it("should be colors in a palette, and nothing where a color is named", () => {
       expect(ask("$base: red;\n@palette Shop {\n  $gold: g|\n}")?.labels).toContain("gold");
       expect(ask("$base: red;\n@palette Shop {\n  $gold: $|\n}")?.labels).toContain("$base");

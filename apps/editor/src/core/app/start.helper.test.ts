@@ -59,10 +59,10 @@ describe("the editor before it shows", () => {
     vi.restoreAllMocks();
   });
 
-  it("should load no part of itself for an empty document, no game and no panel of the text", async () => {
+  it("should load no part of itself but what goes by what is done first for an empty document, no game and no panel of the text", async () => {
     await prepareEditor();
 
-    expect(loaded).toEqual([]);
+    expect(loaded).toEqual(["ISSUES_PART", "ANNOUNCE_PART", "SELECTION_PART"]);
   });
 
   it("should have what draws the game view once the game is back, and the names of the models once the project is", async () => {
@@ -73,27 +73,27 @@ describe("the editor before it shows", () => {
 
     await prepareEditor();
 
-    expect(loaded).toEqual(["GAME_VIEW_PART", "CATALOG_PART"]);
+    expect(loaded).toEqual(["ISSUES_PART", "ANNOUNCE_PART", "SELECTION_PART", "GAME_VIEW_PART", "CATALOG_PART"]);
   });
 
   it("should have what paints the HUD where any of it was left on", async () => {
     showHudPart(EHudPart.CHAT, true);
     await prepareEditor();
 
-    expect(loaded).toEqual(["HUD_PART"]);
+    expect(loaded).toEqual(["ISSUES_PART", "ANNOUNCE_PART", "SELECTION_PART", "HUD_PART"]);
   });
 
   it("should have the field of the tab the panel of the text was left on", async () => {
     showSheet(ESheetTab.TEXT);
     await prepareEditor();
 
-    expect(loaded).toEqual(["ENGINE_PART", "TEXT_PART"]);
+    expect(loaded).toEqual(["ISSUES_PART", "ANNOUNCE_PART", "SELECTION_PART", "ENGINE_PART", "TEXT_PART"]);
 
     loaded.length = 0;
     useSettingsStore.getState().setEditor({ sheetTab: ESheetTab.PAWN });
     await prepareEditor();
 
-    expect(loaded).toEqual(["SCRIPT_PART"]);
+    expect(loaded).toEqual(["ISSUES_PART", "ANNOUNCE_PART", "SELECTION_PART", "SCRIPT_PART"]);
   });
 
   it("should not wait for a game that does not come back, and wait for the project however long it takes", async () => {
