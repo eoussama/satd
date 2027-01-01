@@ -38,6 +38,13 @@ describe("the document as it is drawn", () => {
     expect(document.textdraws[0]?.text).toBe("Item ~y shop");
   });
 
+  it("should have it left out of every other text that says the same, as of those that take one setting of a prefab", () => {
+    useDocumentStore.getState().change("Edit text", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, text: "Item ~y shop" })) }));
+    useTypingStore.getState().show(typed("Item ~y shop", 7));
+
+    expect(readShownDocument().textdraws.map(({ text }) => text)).toEqual(["Item  shop", "Item  shop"]);
+  });
+
   it("should be the same one until what is drawn or the document changes, whatever the caret does", () => {
     useTypingStore.getState().show(typed("Item ~y shop", 7));
 

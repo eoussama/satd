@@ -15,8 +15,8 @@ let last: TNullable<{ readonly document: IDocument; readonly id: string; readonl
 /**
  * @description
  * Read the document as it is drawn on the canvas. That is the document, but while a text is typed there that the client would put a message in place of:
- * that one is drawn without what is wrong with it. The letters, the frames and the layout all go by this one, and nothing else does:
- * the code, the text and the issues are those of the document.
+ * that one is drawn without what is wrong with it, and so is every other that says the very same, as those do that take one setting of a prefab.
+ * The letters, the frames and the layout all go by this one, and nothing else does: the code, the text and the issues are those of the document.
  *
  * @returns The document to draw, which is the very one there is where nothing is left out, and the same one as the last time where nothing changed
  */
@@ -31,7 +31,9 @@ export function readShownDocument(): IDocument {
   const { drawn, id } = typed;
 
   if (last === null || last.document !== document || last.id !== id || last.drawn !== drawn) {
-    last = { document, id, drawn, shown: { ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === id ? { ...textdraw, text: drawn } : textdraw) } };
+    const said = document.textdraws.find(textdraw => textdraw.id === id)?.text;
+
+    last = { document, id, drawn, shown: { ...document, textdraws: document.textdraws.map(textdraw => textdraw.text === said ? { ...textdraw, text: drawn } : textdraw) } };
   }
 
   return last.shown;
