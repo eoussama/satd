@@ -55,7 +55,7 @@ function ToolBox(): JSX.Element {
       aria-label={t("tools.toolBox.tools")}
       aria-orientation="vertical"
       data-area="toolbox"
-      className="flex w-11 shrink-0 flex-col items-center gap-0.75 overflow-x-hidden overflow-y-auto border-r bg-panel py-1.5 pl-px [scrollbar-width:none] *:shrink-0 [&::-webkit-scrollbar]:hidden"
+      className="flex w-11 shrink-0 flex-col items-center gap-0.75 overflow-x-hidden overflow-y-auto border-e bg-panel py-1.5 ps-px [scrollbar-width:none] *:shrink-0 [&::-webkit-scrollbar]:hidden"
       onFocus={revealFocused}
       onKeyDown={onKeyDown}
     >

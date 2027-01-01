@@ -21,6 +21,7 @@ import { getRowIndent, isSameLayer, LAYER_SCOPES, readRowKey, toLayerOrder, toLa
 import { findStep, pickInList, settleSelection, stepInList } from "../../../core/layers/selection.helper.ts";
 import { keepWithTab } from "../../../core/tabs/keeper.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { isMirrored, toReadingKey } from "../../../core/utils/direction.ts";
 import { isArrow, isKeyboardWorked, isPointerWorked, workKeyboard } from "../../../core/utils/keyboard.ts";
 import { holdMenu, placeMenu } from "../../../core/utils/menu.ts";
 import { holdPress, isMainPress } from "../../../core/utils/press.ts";
@@ -389,7 +390,7 @@ function LayerList(): JSX.Element {
    */
   const findPlace = useCallback((units: ReadonlyArray<IMemberKey>, pointer: IPoint, scroller: HTMLElement): TNullable<IDropPlace> => {
     const bounds = scroller.getBoundingClientRect();
-    const point = { row: (pointer.y - bounds.top + scroller.scrollTop) / LAYER_ROW_HEIGHT, level: (pointer.x - bounds.left - LAYER_ARROW) / LAYER_INDENT };
+    const point = { row: (pointer.y - bounds.top + scroller.scrollTop) / LAYER_ROW_HEIGHT, level: ((isMirrored() ? bounds.right - pointer.x : pointer.x - bounds.left) - LAYER_ARROW) / LAYER_INDENT };
 
     return findDropPlace(design, rows, units, point, shown !== null);
   }, [design, rows, shown]);
@@ -528,7 +529,7 @@ function LayerList(): JSX.Element {
     }
 
     // A press on the scroll bar of the list scrolls it, and is no press on the list: what is selected stays selected.
-    if (event.target === list && list.clientWidth > 0 && event.clientX - list.getBoundingClientRect().left >= list.clientWidth) {
+    if (event.target === list && list.clientWidth > 0 && (isMirrored() ? list.getBoundingClientRect().right - event.clientX : event.clientX - list.getBoundingClientRect().left) >= list.clientWidth) {
       return;
     }
 
@@ -713,7 +714,7 @@ function LayerList(): JSX.Element {
     }
     else if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && !event.altKey && !mod && !event.shiftKey && currentRow !== undefined && currentRow.type !== "scope") {
       event.preventDefault();
-      turn(currentRow, event.key === "ArrowRight");
+      turn(currentRow, toReadingKey(event.key) === "ArrowRight");
     }
     else if (event.key === "Enter" && !event.altKey && !mod && !event.shiftKey && currentIndex !== -1 && current !== null && !selected.has(current)) {
       event.preventDefault();
@@ -935,8 +936,8 @@ function LayerList(): JSX.Element {
           {renamed !== undefined && renamed.type !== "scope" && (
             <div
               data-slot="layer-rename"
-              className="absolute inset-x-0 z-10 flex h-7 items-center pr-14 text-xs"
-              style={{ top: rows.indexOf(renamed) * LAYER_ROW_HEIGHT, paddingLeft: getRowIndent(renamed.depth) + LAYER_NAME }}
+              className="absolute inset-x-0 z-10 flex h-7 items-center pe-14 text-xs"
+              style={{ top: rows.indexOf(renamed) * LAYER_ROW_HEIGHT, paddingInlineStart: getRowIndent(renamed.depth) + LAYER_NAME }}
             >
               <LayerName key={renamed.key} unit={readRowKey(renamed.key)} name={renamed.type === "group" ? renamed.group.name : renamed.textdraw.name} onClose={onRenamed} />
             </div>
@@ -947,15 +948,15 @@ function LayerList(): JSX.Element {
               data-drop-line=""
               data-drop-into={drag.place.into === null ? undefined : ""}
               className={cn(
-                "pointer-events-none absolute right-1 z-10",
-                drag.place.into === null ? "-translate-y-px rounded-full border-t-2 border-primary" : "left-1 h-7 rounded-sm outline-2 -outline-offset-2 outline-primary",
+                "pointer-events-none absolute end-1 z-10",
+                drag.place.into === null ? "-translate-y-px rounded-full border-t-2 border-primary" : "start-1 h-7 rounded-sm outline-2 -outline-offset-2 outline-primary",
               )}
               style={drag.place.into === null
-                ? { top: drag.place.gap * LAYER_ROW_HEIGHT, left: LAYER_ARROW + Math.min(drag.place.depth, LAYER_INDENT_DEEPEST) * LAYER_INDENT }
+                ? { top: drag.place.gap * LAYER_ROW_HEIGHT, insetInlineStart: LAYER_ARROW + Math.min(drag.place.depth, LAYER_INDENT_DEEPEST) * LAYER_INDENT }
                 : { top: (drag.place.gap - 1) * LAYER_ROW_HEIGHT }}
             >
               {crossing && (
-                <span className={cn("absolute right-1 rounded-sm bg-primary-fill px-1 text-[0.6875rem] leading-4 font-medium text-primary-foreground", drag.place.into === null ? "-top-2" : "top-1.5")}>
+                <span className={cn("absolute end-1 rounded-sm bg-primary-fill px-1 text-[0.6875rem] leading-4 font-medium text-primary-foreground", drag.place.into === null ? "-top-2" : "top-1.5")}>
                   {SCOPE_ACTIONS[drag.place.target.scope]}
                 </span>
               )}

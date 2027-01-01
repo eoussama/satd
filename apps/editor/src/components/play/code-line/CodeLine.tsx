@@ -20,7 +20,7 @@ function CodeLine(props: ICodeLineProps): JSX.Element {
   const { code, label, said } = props;
 
   return (
-    <span className="inline-flex max-w-full min-w-0 items-center gap-0.5 rounded-md bg-panel pl-2 text-foreground">
+    <span dir="ltr" className="inline-flex max-w-full min-w-0 items-center gap-0.5 rounded-md bg-panel pl-2 text-foreground">
       <code className="min-w-0 cursor-text font-mono text-xs break-all select-text">{code}</code>
 
       <Tooltip>

@@ -52,9 +52,9 @@ export interface IColorFieldProps {
 
   /**
    * @description
-   * Which side of its swatch the picker opens on where there is room, the left unless given, which is over the canvas for a field of the properties
+   * Which side of its swatch the picker opens on where there is room, the one where a line starts unless given, which is over the canvas for a field of the properties
    */
-  side?: "bottom" | "left" | undefined;
+  side?: "bottom" | "inline-start" | undefined;
 
   /**
    * @description

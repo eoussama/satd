@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ISpriteTileProps } from "../../../core/types/props/sprite-tile.props.type.ts";
 
+import { inOrder } from "@satd/language";
 import { ImageOff } from "lucide-react";
 import { toSpriteText } from "../../../core/sprite/sprite.helper.ts";
 import { getThumbnailScale } from "../../../core/sprite/thumbnail.helper.ts";
@@ -25,7 +26,7 @@ function SpriteTile(props: ISpriteTileProps): JSX.Element {
   const { library, texture, selected, isStop, onPick, onHold } = props;
   const [ref, missing] = useThumbnail(library, texture.name);
   const scale = getThumbnailScale(texture);
-  const size = `${texture.width} × ${texture.height}`;
+  const size = inOrder(`${texture.width} × ${texture.height}`);
 
   return (
     <button
@@ -36,7 +37,7 @@ function SpriteTile(props: ISpriteTileProps): JSX.Element {
       aria-pressed={selected}
       aria-label={`${toSpriteText(library, texture.name)} ${size}`}
       title={toSpriteText(library, texture.name)}
-      className="flex min-w-0 touch-pan-y flex-col gap-1 rounded-lg border border-transparent p-1.5 text-left transition-colors hover:bg-muted focus-frame aria-pressed:border-primary aria-pressed:bg-accent"
+      className="flex min-w-0 touch-pan-y flex-col gap-1 rounded-lg border border-transparent p-1.5 text-start transition-colors hover:bg-muted focus-frame aria-pressed:border-primary aria-pressed:bg-accent"
       onPointerDown={event => onHold?.(event.nativeEvent)}
       onClick={onPick}
     >

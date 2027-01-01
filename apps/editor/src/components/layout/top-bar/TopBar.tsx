@@ -64,7 +64,7 @@ function TopBar(): JSX.Element {
         <Separator orientation="vertical" className="max-lg:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
 
         <CommandButton command={ECommand.TOGGLE_SIDE} align={ESide.RIGHT} tour="panel-button">
-          <PanelRight />
+          <PanelRight className="rtl:-scale-x-100" />
         </CommandButton>
 
         <PlayButton />

@@ -12,6 +12,7 @@ import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EWordColor } from "../../../core/enums/word-color.enum.ts";
 import { getKeymap } from "../../../core/shortcuts/keymap.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { getWay } from "../../../core/utils/direction.ts";
 import { isShortcutPress } from "../../../core/utils/keyboard.ts";
 import { getPlatform } from "../../../core/utils/platform.ts";
 import { getDotColor, isLight } from "../../../core/words/color.helper.ts";
@@ -56,7 +57,7 @@ function ColorDots(props: IColorDotsProps): JSX.Element {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const buttons = Array.from(event.currentTarget.querySelectorAll("button"));
     const index = buttons.findIndex(button => button === document.activeElement);
-    const way = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
+    const way = getWay();
     const steps: Readonly<Record<string, number>> = { ArrowLeft: index - way, ArrowRight: index + way, ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: buttons.length - 1 };
     const next = steps[event.key];
     const keymap = getKeymap(useSettingsStore.getState().settings.shortcuts);

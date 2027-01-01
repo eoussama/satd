@@ -71,17 +71,17 @@ function LayerGroup(props: ILayerGroupProps): JSX.Element {
       data-hidden={hidden === "all" || undefined}
       data-locked={locked === "all" || undefined}
       className={cn(
-        "absolute inset-x-0 flex h-7 items-center gap-1.5 pr-1.5 text-xs outline-none",
+        "absolute inset-x-0 flex h-7 items-center gap-1.5 pe-1.5 text-xs outline-none",
         "group-focus-visible/list:data-active:[outline:2px_solid_var(--ring)] group-focus-visible/list:data-active:-outline-offset-2",
         selected ? "bg-selected shadow-[inset_2px_0_0_var(--primary)]" : hovered ? "bg-muted" : within && "bg-selected/50",
         selected && hovered && "bg-accent",
         dragged && "opacity-50",
       )}
-      style={{ top, paddingLeft: getRowIndent(depth) }}
+      style={{ top, paddingInlineStart: getRowIndent(depth) }}
     >
-      <span className="absolute" style={{ left: getRowIndent(depth) - LAYER_ARROW_ROOM }}>
+      <span className="absolute" style={{ insetInlineStart: getRowIndent(depth) - LAYER_ARROW_ROOM }}>
         <LayerAction action="fold" shown={false} hint={isOpen ? t("layers.layerGroup.close") : t("layers.layerGroup.open")} onClick={() => setRowOpen(row, !isOpen)}>
-          <ChevronRight className={cn("transition-transform motion-reduce:transition-none", isOpen && "rotate-90")} />
+          <ChevronRight className={cn("transition-transform motion-reduce:transition-none rtl:-scale-x-100", isOpen && "rotate-90 rtl:-rotate-90")} />
         </LayerAction>
       </span>
 
@@ -91,7 +91,7 @@ function LayerGroup(props: ILayerGroupProps): JSX.Element {
         ? <span className="flex-1" />
         : (
             <>
-              <span data-layer-name title={title} className={cn("min-w-0 truncate font-medium", hidden === "all" && !selected && "text-muted-foreground")}>{title}</span>
+              <span data-layer-name dir="auto" title={title} className={cn("min-w-0 truncate font-medium", hidden === "all" && !selected && "text-muted-foreground")}>{title}</span>
               {" "}
               <span title={preview} className="shrink-0 grow text-muted-foreground tabular-nums">{here === textdraws.length ? here : t("common.countOfAll", { count: here, all: textdraws.length })}</span>
             </>

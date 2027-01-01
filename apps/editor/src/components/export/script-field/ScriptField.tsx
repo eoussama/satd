@@ -54,7 +54,7 @@ function ScriptField(props: IScriptFieldProps): JSX.Element {
 
   return (
     <div aria-busy={isBehind} className="flex min-h-0 flex-1 flex-col">
-      <div ref={ref} data-slot="script-field" data-behind={isBehind} className="min-h-0 flex-1 overflow-hidden bg-stage transition-opacity data-behind:opacity-60 data-behind:delay-300" />
+      <div ref={ref} data-slot="script-field" dir="ltr" data-behind={isBehind} className="min-h-0 flex-1 overflow-hidden bg-stage transition-opacity data-behind:opacity-60 data-behind:delay-300" />
       <MarkIcons ref={iconsRef} />
 
       <NoteDrawer

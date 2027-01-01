@@ -84,7 +84,7 @@ function ShortcutSearch(props: IShortcutSearchProps): JSX.Element {
 
   return (
     <div role="search" className="relative flex min-w-0 flex-1 items-center">
-      <Search className="pointer-events-none absolute left-2 size-3.5 text-muted-foreground" />
+      <Search className="pointer-events-none absolute start-2 size-3.5 text-muted-foreground" />
 
       <Input
         ref={inputRef}
@@ -95,12 +95,12 @@ function ShortcutSearch(props: IShortcutSearchProps): JSX.Element {
         readOnly={pressing}
         data-pressing={pressing ? "" : undefined}
         value={pressing ? (query.shortcut === null ? "" : formatShortcut(query.shortcut, getPlatform())) : query.text}
-        className="pr-14 pl-7 data-pressing:cursor-default"
+        className="pe-14 ps-7 data-pressing:cursor-default"
         onChange={event => onChange({ text: event.target.value, shortcut: null })}
         onKeyDown={onKeyDown}
       />
 
-      <div className="absolute right-0.5 flex items-center gap-px">
+      <div className="absolute end-0.5 flex items-center gap-px">
         {searched && (
           <Tooltip>
             <TooltipTrigger

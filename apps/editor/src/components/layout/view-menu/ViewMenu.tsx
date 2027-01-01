@@ -99,13 +99,13 @@ function ViewMenu(): JSX.Element {
 
         {reason === EOutlineReason.NO_WEBGL && (
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="pl-8">{t("layout.thisBrowserGivesNoWebgl2")}</DropdownMenuLabel>
+            <DropdownMenuLabel className="ps-8">{t("layout.thisBrowserGivesNoWebgl2")}</DropdownMenuLabel>
           </DropdownMenuGroup>
         )}
 
         {reason === EOutlineReason.NOT_PAINTED && (
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="pl-8">{t("layout.theGraphicsCardPaintsNothingNow")}</DropdownMenuLabel>
+            <DropdownMenuLabel className="ps-8">{t("layout.theGraphicsCardPaintsNothingNow")}</DropdownMenuLabel>
           </DropdownMenuGroup>
         )}
 

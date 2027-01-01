@@ -100,7 +100,7 @@ function ZoomControl(): JSX.Element {
               spellCheck={false}
               autoComplete="off"
               value={draft ?? zoom}
-              className="relative h-6 w-12 rounded-r-none border-transparent bg-transparent pr-0.5 pl-1 text-right text-xs leading-6 tabular-nums hover:border-transparent hover:bg-muted focus:bg-stage focus-visible:z-10"
+              className="relative h-6 w-12 rounded-e-none border-transparent bg-transparent pe-0.5 ps-1 text-end text-xs leading-6 tabular-nums hover:border-transparent hover:bg-muted focus:bg-stage focus-visible:z-10"
               onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}
               onFocus={onFocus}
               onKeyDown={onKeyDown}
@@ -117,7 +117,7 @@ function ZoomControl(): JSX.Element {
           <TooltipTrigger
             render={(
               <DropdownMenuTrigger
-                render={<Button variant="ghost" size="icon-sm" aria-label={t("layout.zoomControl.zoomMenu")} className="relative -ml-px rounded-l-none focus-visible:z-10" />}
+                render={<Button variant="ghost" size="icon-sm" aria-label={t("layout.zoomControl.zoomMenu")} className="relative -ms-px rounded-s-none focus-visible:z-10" />}
               />
             )}
           >

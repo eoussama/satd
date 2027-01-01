@@ -52,10 +52,10 @@ function GamePart(props: IGamePartProps): JSX.Element {
         <span className={cn("text-xs tabular-nums", tone)}>{describeGamePart(part, game)}</span>
       </div>
 
-      {part.message !== null && <p className="pl-5.5 text-xs text-pretty text-muted-foreground">{part.message}</p>}
+      {part.message !== null && <p className="ps-5.5 text-xs text-pretty text-muted-foreground">{part.message}</p>}
 
       {problems.map(problem => (
-        <p key={problem.message} className={cn("pl-5.5 text-xs text-pretty", state === EGamePartState.BROKEN ? "text-destructive" : "text-warning")}>{problem.message}</p>
+        <p key={problem.message} className={cn("ps-5.5 text-xs text-pretty", state === EGamePartState.BROKEN ? "text-destructive" : "text-warning")}>{problem.message}</p>
       ))}
     </li>
   );

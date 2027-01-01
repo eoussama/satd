@@ -4,7 +4,7 @@ import type { ChangeEvent, DragEvent, FormEvent, JSX } from "react";
 import type { ICustomFormProps } from "../../../core/types/props/custom-form.props.type.ts";
 
 import { CUSTOM_OBJECT_MODELS, CUSTOM_SKIN_MODELS } from "@satd/game";
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { FileCheck, FileUp } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { CUSTOM_ACCEPT } from "../../../core/consts/file.const.ts";
@@ -144,7 +144,7 @@ function CustomForm(props: ICustomFormProps): JSX.Element {
     <span className="flex min-w-0 items-center gap-2">
       <FileCheck aria-hidden className={cn("size-3.5 shrink-0", file === null ? "text-muted-foreground opacity-40" : "text-foreground")} />
       <span className="shrink-0">{title}</span>
-      <span className="truncate text-muted-foreground">{file === null ? extension : `${file.name}, ${formatBytes(file.size)}`}</span>
+      <span className="truncate text-muted-foreground">{file === null ? extension : joinParts([file.name, formatBytes(file.size)])}</span>
     </span>
   );
 
@@ -159,7 +159,7 @@ function CustomForm(props: ICustomFormProps): JSX.Element {
           <ToggleGroupItem value={KINDS.skin}>{t("models.customForm.skin")}</ToggleGroupItem>
         </ToggleGroup>
 
-        <span className="pl-2 text-muted-foreground">{t("models.customForm.number")}</span>
+        <span className="ps-2 text-muted-foreground">{t("models.customForm.number")}</span>
         {entry === null
           ? (
               <NumberField
@@ -185,7 +185,7 @@ function CustomForm(props: ICustomFormProps): JSX.Element {
         <span className="text-muted-foreground">{t("models.customForm.basedOn")}</span>
         <ModelPicker title={isSkin ? t("models.pickTheSkinItIsBasedOn") : t("models.pickTheObjectItIsBasedOn")} value={base} shelves={BASE_SHELVES[isSkin ? KINDS.skin : KINDS.object]} onPick={setBase} />
 
-        <span className="pl-2 text-muted-foreground">{t("models.customForm.baseNumber")}</span>
+        <span className="ps-2 text-muted-foreground">{t("models.customForm.baseNumber")}</span>
         <NumberField
           label="ID"
           title={t("models.customForm.baseNumber")}

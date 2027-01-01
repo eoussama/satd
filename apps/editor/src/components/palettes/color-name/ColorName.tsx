@@ -114,7 +114,7 @@ function ColorName(props: IColorNameProps): JSX.Element {
         onBlur={(event: FocusEvent<HTMLInputElement>) => finish(problem === null, isFieldLeft(event))}
       />
 
-      {problem !== null && <FieldProblem id={problemId} message={problem} className="right-auto start-0 max-w-58" />}
+      {problem !== null && <FieldProblem id={problemId} message={problem} className="end-auto start-0 max-w-58" />}
     </div>
   );
 }

@@ -58,7 +58,7 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
       ref={ref}
       data-slot="panel"
       data-panel={panel}
-      className="@container relative flex min-w-0 shrink-0 flex-col border-l bg-panel max-md:absolute max-md:top-8 max-md:right-0 max-md:bottom-0 max-md:z-20 max-md:max-w-[calc(100%-2.75rem)] max-md:focus-within:z-30"
+      className="@container relative flex min-w-0 shrink-0 flex-col border-s bg-panel max-md:absolute max-md:top-8 max-md:end-0 max-md:bottom-0 max-md:z-20 max-md:max-w-[calc(100%-2.75rem)] max-md:focus-within:z-30"
       style={{ width }}
     >
       {children}

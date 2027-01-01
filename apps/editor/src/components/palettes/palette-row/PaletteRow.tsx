@@ -2,7 +2,7 @@ import type { JSX, KeyboardEvent } from "react";
 
 import type { IPaletteRowProps } from "../../../core/types/props/palette-row.props.type.ts";
 
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { MAX_PALETTE_COLORS } from "@satd/model";
 import { AppWindow, ChevronRight, ClipboardCopy, Ellipsis, PencilLine, Plus, Trash2 } from "lucide-react";
 import { memo, useId, useLayoutEffect, useRef, useState } from "react";
@@ -105,7 +105,7 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
                 tabIndex={0}
                 aria-expanded={isOpen}
                 aria-describedby={standing === EPaletteStanding.SHARED ? undefined : standingId}
-                aria-label={`${name}, ${t("common.colors", { count: colors.length })}`}
+                aria-label={joinParts([name, t("common.colors", { count: colors.length })])}
                 className="group/fold flex h-7 min-w-0 flex-1 items-center gap-1 rounded-md text-start text-xs focus-frame [--frame-offset:-2px]"
                 onClick={() => fold(id, !isOpen)}
                 onDoubleClick={(event) => {
@@ -123,7 +123,7 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
                 }}
               >
                 <span data-slot="palette-fold" className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
-                  <ChevronRight className="size-3.5 transition-transform group-aria-expanded/fold:rotate-90 motion-reduce:transition-none" />
+                  <ChevronRight className="size-3.5 transition-transform group-aria-expanded/fold:rotate-90 rtl:-scale-x-100 rtl:group-aria-expanded/fold:-rotate-90 motion-reduce:transition-none" />
                 </span>
 
                 <span title={name} className="min-w-0 truncate font-medium">{name}</span>

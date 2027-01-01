@@ -82,7 +82,7 @@ function ContextMenuShortcut({
     <span
       data-slot="context-menu-shortcut"
       className={cn(
-        "ml-auto pl-4 text-xs text-muted-foreground tabular-nums group-data-highlighted/context-menu-item:text-accent-foreground",
+        "ms-auto ps-4 text-xs text-muted-foreground tabular-nums group-data-highlighted/context-menu-item:text-accent-foreground",
         className,
       )}
       {...props}

@@ -51,6 +51,7 @@ function Stage(): JSX.Element {
               aria-label={t("layout.stage.canvas")}
               aria-describedby={id}
               data-slot="canvas"
+              dir="ltr"
               tabIndex={0}
               onContextMenuCapture={event => openCanvasMenu(event.currentTarget, event.nativeEvent)}
               className="relative min-w-0 flex-1 touch-none overflow-hidden bg-surround outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:border-2 focus-visible:after:border-ring"

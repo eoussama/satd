@@ -6,7 +6,7 @@ import type { IDuplication } from "../types/duplication.type.ts";
 import type { INumberLimits } from "../types/number.type.ts";
 import type { IGrid, IGridExcess, IRepeated } from "../types/repeat.type.ts";
 
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, EScope } from "@satd/model";
 import { EAxis, tidy } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -120,7 +120,7 @@ export function describeGrid(grid: IGrid, repeated: IRepeated): string {
   const textdraws = countGridTextDraws(grid, repeated);
 
   return excess === null
-    ? `${t("repeat.countInAll", { count: countCells(grid) })}, ${t("common.textdraws", { count: textdraws })}`
+    ? joinParts([t("repeat.countInAll", { count: countCells(grid) }), t("common.textdraws", { count: textdraws })])
     : GRID_EXCESS[excess.scope](excess.count, SCOPE_LIMITS[excess.scope]);
 }
 

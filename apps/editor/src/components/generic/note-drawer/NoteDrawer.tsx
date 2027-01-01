@@ -53,7 +53,7 @@ function NoteDrawer(props: INoteDrawerProps): JSX.Element {
         className="flex h-7 items-center gap-2 px-3 text-xs font-medium not-disabled:hover:bg-muted focus-frame [--frame-offset:-2px] disabled:cursor-default disabled:font-normal disabled:text-muted-foreground"
         onClick={() => setOpen(!open)}
       >
-        <span className="mr-auto min-w-0 truncate">{said}</span>
+        <span className="me-auto min-w-0 truncate">{said}</span>
         {children}
         {!isEmpty && (open ? <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" /> : <ChevronUp className="size-3.5 shrink-0 text-muted-foreground" />)}
       </button>

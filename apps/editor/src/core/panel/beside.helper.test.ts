@@ -25,6 +25,7 @@ function makeOpener(panel: number, left: number): HTMLElement {
 
 describe("what opens beside a panel", () => {
   afterEach(() => {
+    document.documentElement.removeAttribute("dir");
     vi.restoreAllMocks();
   });
 
@@ -45,6 +46,14 @@ describe("what opens beside a panel", () => {
 
     vi.spyOn(window, "innerWidth", "get").mockReturnValue(400);
     expect(getBesideOffset(makeOpener(0, 100), 250, "right")).toBe(14);
+  });
+
+  it("should tell the side a line starts at from the way the editor runs", () => {
+    vi.spyOn(window, "innerWidth", "get").mockReturnValue(1440);
+    document.documentElement.dir = "rtl";
+
+    expect(100 + 24 + getBesideOffset(makeOpener(0, 100), 250)).toBe(272);
+    expect(1270 - getBesideOffset(makeOpener(1176, 1270), 250, "inline-end")).toBe(1168);
   });
 
   it("should stand beside what opens it outside a panel, and while that is not there", () => {

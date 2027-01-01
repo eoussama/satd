@@ -4,6 +4,7 @@ import type { IDocument, ITextDraw } from "@satd/model";
 import type { IScreenLayout } from "../types/layout.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
+import { inOrder } from "@satd/language";
 import { standsForPiece } from "../piece/read.helper.ts";
 import { formatSize } from "../properties/number.helper.ts";
 import { getFrameRect, getResizeFrame } from "../resize/frame.helper.ts";
@@ -60,7 +61,7 @@ function measureSize(textdraws: ReadonlyArray<ITextDraw>, layout: IScreenLayout,
 
   const units = worldToCanvasRect(bounds, layout.screen);
 
-  return { units: formatSize(units.width, units.height, 2), pixels: `${formatSize(bounds.width, bounds.height, 1)} px` };
+  return { units: formatSize(units.width, units.height, 2), pixels: inOrder(`${formatSize(bounds.width, bounds.height, 1)} px`) };
 }
 
 /**

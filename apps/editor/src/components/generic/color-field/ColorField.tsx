@@ -41,7 +41,7 @@ import LoadedPart from "../loaded-part/LoadedPart.tsx";
  * @returns The rendered field
  */
 function ColorField(props: IColorFieldProps): JSX.Element {
-  const { title, action = t("generic.colorField.pickTheTitle", { title }), value, following, isSolid, asks = null, side = "left", isStep = false, toGoal, onSet, onDragStart, onDrag, onDragEnd } = props;
+  const { title, action = t("generic.colorField.pickTheTitle", { title }), value, following, isSolid, asks = null, side = "inline-start", isStep = false, toGoal, onSet, onDragStart, onDrag, onDragEnd } = props;
   const { open, setOpen, triggerRef, findFocus } = useAskedOpen(asks);
   const isTakingRef = useRef(false);
   const listed = useListedPalettes();
@@ -107,7 +107,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
           <TooltipContent align="start" className="h-auto min-h-6 py-0.75 wrap-anywhere whitespace-normal">{action}</TooltipContent>
         </Tooltip>
 
-        <PopoverContent aria-label={title} data-steps={isStep ? "" : undefined} initialFocus={findFirstFocus} finalFocus={findKeys} side={side} align="start" sideOffset={({ positioner, side: now }) => side === "left" ? getBesideOffset(triggerRef.current, positioner.width, now) : 12}>
+        <PopoverContent aria-label={title} data-steps={isStep ? "" : undefined} initialFocus={findFirstFocus} finalFocus={findKeys} side={side} align="start" sideOffset={({ positioner, side: now }) => side === "inline-start" ? getBesideOffset(triggerRef.current, positioner.width, now) : 12}>
           <LoadedPart
             part={COLORS_PART}
             what={t("generic.colorField.theColors")}

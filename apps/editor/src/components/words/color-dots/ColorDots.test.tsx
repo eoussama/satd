@@ -2,7 +2,7 @@ import type { IColorDotsProps } from "../../../core/types/props/color-dots.props
 import type { IWordColors } from "../../../core/types/words.type.ts";
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { EWordColor } from "../../../core/enums/word-color.enum.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -117,7 +117,9 @@ describe("the row of dots", () => {
   });
 
   it("should go the other way where the page reads from right to left", () => {
-    render(<div dir="rtl" style={{ direction: "rtl" }}><TooltipProvider><ColorDots colors={COLORS} onPick={vi.fn()} onLeave={vi.fn()} onTravel={vi.fn()} /></TooltipProvider></div>);
+    document.documentElement.dir = "rtl";
+    onTestFinished(() => document.documentElement.removeAttribute("dir"));
+    show();
 
     const dots = screen.getAllByRole("button");
 

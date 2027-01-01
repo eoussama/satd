@@ -72,7 +72,7 @@ function PrefabSettingButton(props: IPrefabSettingButtonProps): TNullable<JSX.El
         <TooltipContent align="end">{words}</TooltipContent>
       </Tooltip>
 
-      <PopoverContent aria-label={words} data-steps="" initialFocus={findFirstFocus} side="left" align="start" sideOffset={({ positioner, side }) => getBesideOffset(ref.current, positioner.width, side)}>
+      <PopoverContent aria-label={words} data-steps="" initialFocus={findFirstFocus} side="inline-start" align="start" sideOffset={({ positioner, side }) => getBesideOffset(ref.current, positioner.width, side)}>
         <PrefabSettingPage key={taken?.id ?? ""} places={places} kind={kind} taken={taken} onDone={() => setOpen(false)} />
       </PopoverContent>
     </Popover>

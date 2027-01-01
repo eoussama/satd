@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IToolStatusProps } from "../../../core/types/props/tool-status.props.type.ts";
 
+import { joinParts } from "@satd/language";
 import { describeDrawTool } from "../../../core/tool/draw-hint.helper.ts";
 import { isDrawTool } from "../../../core/tool/kind.helper.ts";
 import { describeStageTool } from "../../../core/tool/stage-hint.helper.ts";
@@ -54,13 +55,13 @@ function ToolStatus(props: IToolStatusProps): JSX.Element {
 
     const { drag, click, key, pick } = describeDrawTool(tool, shortcuts);
 
-    return [drag, [click, key, pick].filter(part => part !== null).join(", ")];
+    return [drag, joinParts([click, key, pick].filter(part => part !== null))];
   };
 
   const [first, others] = read();
 
   return (
-    <div data-slot="tool-status" className="ml-2 flex min-w-0 items-center gap-1.5">
+    <div data-slot="tool-status" className="ms-2 flex min-w-0 items-center gap-1.5">
       {isDrawTool(tool) ? <KindIcon kind={tool} className="size-3.5 shrink-0" /> : <StageToolIcon tool={tool} className="size-3.5 shrink-0" />}
       <span className="min-w-0 truncate text-foreground" title={first}>{`${first}.`}</span>
       <span className="min-w-0 shrink-100000 truncate max-lg:hidden" title={others}>{`${others}.`}</span>

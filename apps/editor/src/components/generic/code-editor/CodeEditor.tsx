@@ -22,7 +22,7 @@ function CodeEditor(props: ICodeEditorProps): JSX.Element {
   const { marks: _marks, range: _range, ...given } = props;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-stage">
+    <div dir="ltr" className="flex min-h-0 flex-1 flex-col bg-stage">
       <LoadedPart part={CODE_PART} what={t("generic.codeEditor.theField")} props={props} standIn={<CodeDraft {...given} />} />
     </div>
   );

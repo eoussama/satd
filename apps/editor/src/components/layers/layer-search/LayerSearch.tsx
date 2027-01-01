@@ -75,7 +75,7 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
 
   return (
     <div data-slot="layer-search" className="relative flex shrink-0 items-center border-b px-3 py-2">
-      <Search aria-hidden className="pointer-events-none absolute left-5 size-3.5 text-muted-foreground" />
+      <Search aria-hidden className="pointer-events-none absolute start-5 size-3.5 text-muted-foreground" />
 
       <Input
         ref={ref}
@@ -87,7 +87,7 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
         autoCorrect="off"
         autoCapitalize="off"
         value={search}
-        className="pr-15 pl-7 text-xs [&::-webkit-search-cancel-button]:hidden"
+        className="pe-15 ps-7 text-xs [&::-webkit-search-cancel-button]:hidden"
         onChange={(event: ChangeEvent<HTMLInputElement>) => onSearch(event.target.value)}
         onKeyDown={onKeyDown}
       />
@@ -96,7 +96,7 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
 
       {search !== "" && (
         <>
-          <span aria-hidden="true" data-slot="layer-found" className="pointer-events-none absolute right-11 text-xs text-muted-foreground tabular-nums">{found}</span>
+          <span aria-hidden="true" data-slot="layer-found" className="pointer-events-none absolute end-11 text-xs text-muted-foreground tabular-nums">{found}</span>
 
           <Tooltip>
             <TooltipTrigger
@@ -105,7 +105,7 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
                   variant="ghost"
                   size="icon-sm"
                   aria-label={t("layers.clearTheSearch")}
-                  className="absolute right-3.5"
+                  className="absolute end-3.5"
                   onClick={() => {
                     onSearch("");
                     ref.current?.focus();

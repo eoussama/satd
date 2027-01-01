@@ -4,7 +4,7 @@ import type { TGamePart } from "@satd/game";
 import type { IGameReport } from "../types/game.type.ts";
 
 import { EGamePart } from "@satd/game";
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { EGamePartState } from "../enums/game-part-state.enum.ts";
 import { formatAge } from "../project/time.helper.ts";
 import { formatBytes, formatFiles } from "./format.helper.ts";
@@ -41,7 +41,7 @@ export function hasFonts(game: TNullable<IGameReport>): boolean {
 export function describeReading(game: IGameReport, now: number): string {
   const { bytes, files, readAt, root, unkept } = game;
   const from = root === null || root === "" ? t("game.summary.readAt", { at: formatAge(readAt, now) }) : t("game.readFromRootAt", { root, at: formatAge(readAt, now) });
-  const size = `${formatFiles(files)}, ${formatBytes(bytes)}`;
+  const size = joinParts([formatFiles(files), formatBytes(bytes)]);
 
   return unkept === null ? `${from} ${t("game.sizeKeptInThisBrowser", { size })}` : `${from} ${t("game.sizeKnownUntilThisWindowIs", { size })}`;
 }

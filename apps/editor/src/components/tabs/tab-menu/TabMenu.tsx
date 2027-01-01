@@ -44,11 +44,11 @@ function TabMenu(): JSX.Element {
       <ContextMenuSeparator />
 
       <CommandMenuItem command={ECommand.MOVE_TAB_LEFT} label={t("tabs.tabMenu.moveLeft")}>
-        <ArrowLeftToLine />
+        <ArrowLeftToLine className="rtl:-scale-x-100" />
       </CommandMenuItem>
 
       <CommandMenuItem command={ECommand.MOVE_TAB_RIGHT} label={t("tabs.tabMenu.moveRight")}>
-        <ArrowRightToLine />
+        <ArrowRightToLine className="rtl:-scale-x-100" />
       </CommandMenuItem>
 
       <ContextMenuSeparator />

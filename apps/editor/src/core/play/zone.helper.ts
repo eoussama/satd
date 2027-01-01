@@ -3,6 +3,7 @@ import type { ISize } from "@satd/viewport";
 
 import type { IClickArea, IPlayZone } from "../types/play.type.ts";
 
+import { joinParts } from "@satd/language";
 import { normalizeRectangle } from "@satd/layout";
 import { getLayerPreview } from "../layers/preview.helper.ts";
 import { toRect } from "../textdraw/bounds.helper.ts";
@@ -45,7 +46,7 @@ export function listZones(areas: ReadonlyArray<IClickArea>, textdraws: ReadonlyA
 
     return {
       id,
-      label: [textdraw?.name ?? id, shows].filter(part => part !== "").join(", "),
+      label: joinParts([textdraw?.name ?? id, shows]),
       rect: toRect(cutToScreen(normalizeRectangle(rectangle), screen)),
       isHit: hasRoom(rectangle),
       place: places.get(id) ?? null,

@@ -54,7 +54,7 @@ function GameWays(props: IGameWaysProps): JSX.Element {
           label={t("settings.pickTheFolder")}
           hint={t("settings.theBrowserAsksWhichFolderAndCan")}
         >
-          <Button variant="outline" className="w-28" disabled={disabled} onClick={() => void pickGameFolder(reading)}>{t("settings.gameWays.pickFolder")}</Button>
+          <Button variant="outline" className="min-w-28" disabled={disabled} onClick={() => void pickGameFolder(reading)}>{t("settings.gameWays.pickFolder")}</Button>
         </SettingRow>
       )}
 
@@ -62,7 +62,7 @@ function GameWays(props: IGameWaysProps): JSX.Element {
         label={t("settings.dropTheFolder")}
         hint={t("settings.dragTheGamesFolderOutOfYour")}
       >
-        <span className="w-28 text-center text-xs text-muted-foreground">{t("settings.gameWays.anywhereHere")}</span>
+        <span className="min-w-28 text-center text-xs text-muted-foreground">{t("settings.gameWays.anywhereHere")}</span>
       </SettingRow>
 
       {hasFolderInput() && (
@@ -70,7 +70,7 @@ function GameWays(props: IGameWaysProps): JSX.Element {
           label={t("settings.chooseTheFolder")}
           hint={t("settings.theBrowsersOwnFolderChooserItAsks")}
         >
-          <Button variant="outline" className="w-28" disabled={disabled} onClick={() => folderRef.current?.click()}>{t("settings.gameWays.chooseFolder")}</Button>
+          <Button variant="outline" className="min-w-28" disabled={disabled} onClick={() => folderRef.current?.click()}>{t("settings.gameWays.chooseFolder")}</Button>
         </SettingRow>
       )}
 
@@ -78,7 +78,7 @@ function GameWays(props: IGameWaysProps): JSX.Element {
         label={t("settings.gameWays.chooseFiles")}
         hint={t("settings.forTheFilesAloneModelsFontsTxd")}
       >
-        <Button variant="outline" className="w-28" disabled={disabled} onClick={() => filesRef.current?.click()}>{t("settings.gameWays.chooseFiles")}</Button>
+        <Button variant="outline" className="min-w-28" disabled={disabled} onClick={() => filesRef.current?.click()}>{t("settings.gameWays.chooseFiles")}</Button>
       </SettingRow>
 
       <input ref={folderRef} type="file" hidden aria-label={t("settings.gameWays.gameFolder")} webkitdirectory="" onChange={onChange} />

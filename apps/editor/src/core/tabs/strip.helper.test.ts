@@ -61,6 +61,21 @@ describe("what the strip of tabs does", () => {
     expect(left.scrollLeft).toBe(600 - 40);
   });
 
+  it("should count from the right edge where the editor runs from there", async () => {
+    document.documentElement.dir = "rtl";
+    await goToTab("p6");
+
+    const before = createScroller(0);
+    const past = createScroller(-690);
+
+    revealTab(before);
+    revealTab(past);
+    document.documentElement.removeAttribute("dir");
+
+    expect(before.scrollLeft).toBe(-(680 + 40 - 300));
+    expect(past.scrollLeft).toBe(-(600 - 40));
+  });
+
   it("should leave the strip where it is when the tab shows with a part of both beside it", async () => {
     await goToTab("p6");
 

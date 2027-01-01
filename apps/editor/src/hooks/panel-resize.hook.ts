@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import { PANEL_RESIZE_STEP, PANELS } from "../core/consts/panel.const.ts";
 import { EPanel } from "../core/enums/panel.enum.ts";
 import { fitPanels, getMaxPanelWidth } from "../core/panel/panel.helper.ts";
+import { getWay } from "../core/utils/direction.ts";
 import { holdPress, isMainPress } from "../core/utils/press.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 
@@ -91,7 +92,7 @@ export function usePanelResize(panel: TPanel): IPanelResize {
 
       onPointerMove(event: PointerEvent<HTMLElement>): void {
         if (dragRef.current !== null) {
-          resize(dragRef.current.width + dragRef.current.x - event.clientX);
+          resize(dragRef.current.width + getWay() * (dragRef.current.x - event.clientX));
         }
       },
 
@@ -103,10 +104,10 @@ export function usePanelResize(panel: TPanel): IPanelResize {
           cancel();
         }
         else if (event.key === "ArrowLeft") {
-          resize(readWidth() + PANEL_RESIZE_STEP);
+          resize(readWidth() + getWay() * PANEL_RESIZE_STEP);
         }
         else if (event.key === "ArrowRight") {
-          resize(readWidth() - PANEL_RESIZE_STEP);
+          resize(readWidth() - getWay() * PANEL_RESIZE_STEP);
         }
         else if (event.key === "Home") {
           resize(min);

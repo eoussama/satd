@@ -47,7 +47,7 @@ function SetupGame(): JSX.Element {
       </SetupRow>
 
       <SetupRow label={t("setup.setupGame.client")} hint={HUD_CLIENT_HINTS[hud.client]}>
-        <div className="flex w-40 *:data-[slot=select-trigger]:h-7 *:data-[slot=select-trigger]:pr-2 *:data-[slot=select-trigger]:text-sm">
+        <div className="flex w-40 *:data-[slot=select-trigger]:h-7 *:data-[slot=select-trigger]:pe-2 *:data-[slot=select-trigger]:text-sm">
           <SelectProperty title={t("setup.setupGame.client")} value={hud.client} options={HUD_CLIENT_OPTIONS} onChange={client => useSettingsStore.getState().setHud({ client })} />
         </div>
       </SetupRow>

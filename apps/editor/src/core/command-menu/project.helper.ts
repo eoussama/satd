@@ -1,6 +1,6 @@
 import type { IMenuItem, IMenuText } from "../types/menu.type.ts";
 
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -136,7 +136,7 @@ export const listProjectItems: () => ReadonlyArray<IMenuItem> = remember(
     const now = Date.now();
     const others = listPlain(useProjectStore.getState().projects).filter(project => !open.has(project.id));
 
-    return [...listOpenItems(), ...others.map(project => toProjectItem(project.id, project.name, `${formatCount(project.count)}, ${formatAge(project.updatedAt, now)}`, false))];
+    return [...listOpenItems(), ...others.map(project => toProjectItem(project.id, project.name, joinParts([formatCount(project.count), formatAge(project.updatedAt, now)]), false))];
   },
 );
 

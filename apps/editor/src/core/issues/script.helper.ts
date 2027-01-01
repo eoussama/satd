@@ -4,7 +4,7 @@ import type { TPawnArgument } from "@satd/pawn";
 import type { IExportSettings } from "../types/export.type.ts";
 import type { IEditorIssue } from "../types/issue.type.ts";
 
-import { t } from "@satd/language";
+import { inOrder, t } from "@satd/language";
 import { EIssueCode } from "@satd/model";
 import { ARGUMENT_NAMES, EPawnArgument } from "@satd/pawn";
 import { EScriptIssue } from "../enums/script-issue.enum.ts";
@@ -52,7 +52,7 @@ export function findScriptNotes(textdraws: ReadonlyArray<ITextDraw>, settings: I
 
     return computed.length === 0
       ? []
-      : [{ code: EScriptIssue.COMPUTED, severity: null, textdrawId: textdraw.id, message: t("issues.computedByItsScript", { computed: computed.join(", ") }) }];
+      : [{ code: EScriptIssue.COMPUTED, severity: null, textdrawId: textdraw.id, message: t("issues.computedByItsScript", { computed: inOrder(computed.join(", ")) }) }];
   });
 }
 

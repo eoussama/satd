@@ -88,6 +88,7 @@ function SheetPlace(props: ISheetPlaceProps): JSX.Element {
     <textarea
       ref={ref}
       data-slot="sheet-place"
+      dir="ltr"
       aria-label={t("sheet.textOfTheDocument")}
       spellCheck={false}
       autoComplete="off"

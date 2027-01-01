@@ -2,7 +2,7 @@ import type { JSX, PointerEvent } from "react";
 
 import type { IMenuRowProps } from "../../../core/types/props/menu-row.props.type.ts";
 
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { Check, ChevronRight } from "lucide-react";
 import { memo } from "react";
 import { toCssColor } from "../../../core/color/color.helper.ts";
@@ -35,9 +35,8 @@ function MenuRow(props: IMenuRowProps): JSX.Element {
   const isOn = item.active === true;
   const shown = isSwitch ? (item.active === null ? t("commandMenu.menuRow.mixed") : null) : value;
   // It is called by the words it shows, in their order, for whoever asks for it by voice. What only a picture shows comes after them.
-  const said = [title, place, problem ?? shown, shortcut, problem === null && isSwitch && item.active !== null ? (isOn ? t("commandMenu.menuRow.on") : t("commandMenu.menuRow.off")) : null, chosen ? t("commandMenu.menuRow.setNow") : null]
-    .filter(part => part !== null && part !== undefined && part !== "")
-    .join(", ");
+  const said = joinParts([title, place, problem ?? shown, shortcut, problem === null && isSwitch && item.active !== null ? (isOn ? t("commandMenu.menuRow.on") : t("commandMenu.menuRow.off")) : null, chosen ? t("commandMenu.menuRow.setNow") : null]
+    .filter(part => part !== null && part !== undefined));
 
   /**
    * @description
@@ -76,7 +75,7 @@ function MenuRow(props: IMenuRowProps): JSX.Element {
 
       {" "}
       {/* The number of a color is short and is nothing with its end cut off: a long name of its palette gives way to it. */}
-      <span className={cn("ml-auto flex items-center justify-end gap-2 text-xs text-muted-foreground", problem === null && mark?.kind === EMenuMark.COLOR ? "shrink-0" : "min-w-0")}>
+      <span className={cn("ms-auto flex items-center justify-end gap-2 text-xs text-muted-foreground", problem === null && mark?.kind === EMenuMark.COLOR ? "shrink-0" : "min-w-0")}>
         {problem !== null && <span className="truncate">{problem}</span>}
         {problem === null && (
           <>

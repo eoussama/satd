@@ -91,7 +91,7 @@ function ToolButton(props: IToolButtonProps): JSX.Element {
         {children}
       </TooltipTrigger>
 
-      <TooltipContent side="right" sideOffset={8}>
+      <TooltipContent side="inline-end" sideOffset={8}>
         {kind === null ? title : t("tools.titleClickOrDragItOntoThe", { title })}
         <CommandKeys command={command} />
       </TooltipContent>

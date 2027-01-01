@@ -4,7 +4,7 @@ import type { JSX, KeyboardEvent, PointerEvent } from "react";
 import type { ITurn } from "../../../core/model/turn.helper.ts";
 import type { IModelViewProps } from "../../../core/types/props/model-view.props.type.ts";
 
-import { t } from "@satd/language";
+import { getLanguage, joinParts, t } from "@satd/language";
 import { useEffect, useRef, useState } from "react";
 import { DEGREES_PER_PIXEL, SCROLL_REST, TURN_STEPS, VIEW_OPTIONS } from "../../../core/consts/model-view.const.ts";
 import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
@@ -368,7 +368,7 @@ function ModelView(props: IModelViewProps): JSX.Element {
         </TooltipTrigger>
 
         {shown && (
-          <TooltipContent side="left" className="h-auto max-w-56 flex-col items-start gap-0.5 py-1 whitespace-normal">
+          <TooltipContent side="inline-start" className="h-auto max-w-56 flex-col items-start gap-0.5 py-1 whitespace-normal">
             <span>{t("models.dragToTurnTheModel")}</span>
             <span className="text-muted-foreground">{t("models.withShiftItRollsTheWheelMoves")}</span>
           </TooltipContent>
@@ -383,7 +383,7 @@ function ModelView(props: IModelViewProps): JSX.Element {
                 <Button
                   variant="outline"
                   size="sm"
-                  aria-label={`${label}, ${title.toLowerCase()}`}
+                  aria-label={joinParts([label, title.toLocaleLowerCase(getLanguage())])}
                   aria-pressed={isView(rotation, view)}
                   className="w-full px-1 aria-pressed:border-muted-foreground aria-pressed:bg-accent"
                   onClick={() => changeField(NUMBER_FIELDS.rotationX, toViewEdit(view))}
@@ -393,7 +393,7 @@ function ModelView(props: IModelViewProps): JSX.Element {
               {label}
             </TooltipTrigger>
 
-            <TooltipContent side="left">{title}</TooltipContent>
+            <TooltipContent side="inline-start">{title}</TooltipContent>
           </Tooltip>
         ))}
       </div>

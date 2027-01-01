@@ -20,7 +20,7 @@ function FieldProblem(props: IFieldProblemProps): JSX.Element {
   const { id, message, className } = props;
 
   return (
-    <p ref={reveal} id={id} role="alert" className={cn("absolute top-full right-0 z-10 mt-1 w-max max-w-60 rounded-md border border-destructive/60 bg-popover px-2 py-1 text-xs text-destructive shadow-md", className)}>
+    <p ref={reveal} id={id} role="alert" className={cn("absolute top-full end-0 z-10 mt-1 w-max max-w-60 rounded-md border border-destructive/60 bg-popover px-2 py-1 text-xs text-destructive shadow-md", className)}>
       {message}
     </p>
   );

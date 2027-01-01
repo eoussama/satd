@@ -3,7 +3,7 @@ import type { ITextDraw } from "@satd/model";
 
 import type { ILiveScript, IScript, IScriptNote } from "../types/script.type.ts";
 
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { EPawnIssueCode } from "@satd/pawn";
 
 
@@ -68,10 +68,10 @@ export function describeScript(script: TNullable<Pick<ILiveScript, "added" | "is
   const kept = length - added - renamed;
   const all = length === 1 ? t("export.itIsNamedAsInTheScript") : t("export.allLengthAreNamedAsInThe", { length });
 
-  return [
+  return joinParts([
     ...kept === 0 ? [] : [kept === length ? all : t("export.keptNamedAsInTheScript", { kept })],
     ...added === 0 ? [] : [added === length ? t("export.addedAddedToTheScript", { added }) : t("export.countAdded", { count: added })],
     ...renamed === 0 ? [] : [t("export.note.renamedNamedOtherwise", { renamed })],
     ...lost === 0 ? [] : [t("common.problems", { count: lost })],
-  ].join(", ");
+  ]);
 }

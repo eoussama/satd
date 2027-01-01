@@ -20,7 +20,7 @@ function TypingStatus(): TNullable<JSX.Element> {
   return hint === null
     ? null
     : (
-        <div data-slot="typing-status" className="ml-2 flex min-w-0 items-center gap-1.5">
+        <div data-slot="typing-status" className="ms-2 flex min-w-0 items-center gap-1.5">
           <KindIcon kind={ETextDrawKind.TEXT} className="size-3.5 shrink-0" />
           <span className="min-w-0 truncate text-foreground" title={hint.first}>{hint.first}</span>
           <span className="min-w-0 shrink-100000 truncate max-lg:hidden" title={hint.more}>{hint.more}</span>

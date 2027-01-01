@@ -115,7 +115,9 @@ export function isSwipe(turn: IWheelTurn, target: TNullable<EventTarget>): boole
 
   for (let element = target instanceof Element ? target : null; element !== null; element = element.parentElement) {
     const { clientWidth, scrollLeft, scrollWidth } = element;
-    const room = turn.deltaX < 0 ? scrollLeft : scrollWidth - clientWidth - scrollLeft;
+    // What starts at its right edge is scrolled below zero from there.
+    const before = getComputedStyle(element).direction === "rtl" ? scrollWidth - clientWidth + scrollLeft : scrollLeft;
+    const room = turn.deltaX < 0 ? before : scrollWidth - clientWidth - before;
 
     // The text of a field scrolls though its style says nothing of it.
     if (room >= 1 && (element instanceof HTMLInputElement || SCROLLED.includes(getComputedStyle(element).overflowX))) {

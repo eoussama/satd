@@ -184,7 +184,7 @@ function RepeatPopover(): TNullable<JSX.Element> {
     <Popover open onOpenChange={(_, { reason }) => reason === "escape-key" && cancelGrid()}>
       <PopoverContent
         anchor={findEdge}
-        side="left"
+        side="inline-start"
         // As far from the panel and from the bar over the stage as the picker of a tool is from the toolbox and from that.
         sideOffset={8}
         alignOffset={8}

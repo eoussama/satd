@@ -97,7 +97,7 @@ function CanvasSettings(): JSX.Element {
         </SettingRow>
 
         <SettingRow label={t("settings.canvasSettings.alignTo")} hint={t("settings.whatSeveralSelectedTextdrawsAreAlignedTo")}>
-          <div className="flex w-32">
+          <div className="flex min-w-32">
             <SelectProperty title={t("settings.canvasSettings.alignTo")} value={canvas.alignTo} options={ALIGN_TARGET_OPTIONS} onChange={alignTo => set({ alignTo })} />
           </div>
         </SettingRow>
@@ -109,7 +109,7 @@ function CanvasSettings(): JSX.Element {
         </SettingRow>
 
         <SettingRow label={t("settings.canvasSettings.rulerUnits")} hint={t("settings.canvasUnitsAreTheGamesOwn640")}>
-          <div className="flex w-32">
+          <div className="flex min-w-32">
             <SelectProperty title={t("settings.canvasSettings.rulerUnits")} value={canvas.rulerUnit} options={RULER_UNIT_OPTIONS} onChange={rulerUnit => set({ rulerUnit })} />
           </div>
         </SettingRow>
@@ -121,7 +121,7 @@ function CanvasSettings(): JSX.Element {
 
       <SettingGroup title={t("settings.canvasSettings.wheel")}>
         <SettingRow label={t("settings.canvasSettings.mouseWheel")} hint={t("settings.whatTheWheelDoesByItselfIt", { modifier })}>
-          <div className="flex w-32">
+          <div className="flex min-w-32">
             <SelectProperty title={t("settings.canvasSettings.mouseWheel")} value={canvas.wheel} options={WHEEL_ACTION_OPTIONS} onChange={wheel => set({ wheel })} />
           </div>
         </SettingRow>

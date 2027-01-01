@@ -4,7 +4,7 @@ import type { JSX } from "react";
 import type { TTabMark } from "../../../core/enums/tab-mark.enum.ts";
 import type { ITabItemProps } from "../../../core/types/props/tab-item.props.type.ts";
 
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { AppWindow, CircleAlert, CircleDot, LoaderCircle, Pin, X } from "lucide-react";
 import { memo, useState } from "react";
 import { TAB_MARK_WORDS, TAB_PANEL_ID } from "../../../core/consts/tab.const.ts";
@@ -49,7 +49,7 @@ const TabItem = memo((props: ITabItemProps): JSX.Element => {
   const { id, name, mark, prefab, on, pinned, last, busy } = props;
   const [Icon, color] = mark === null ? [null, ""] : MARKS[mark];
   const [crossed, setCrossed] = useState(false);
-  const said = [name, ...prefab ? ["prefab"] : [], ...pinned ? ["pinned"] : [], ...mark === null ? [] : [TAB_MARK_WORDS[mark]]].join(", ");
+  const said = joinParts([name, prefab ? t("layers.markPrefab") : "", pinned ? t("tabs.pinned") : "", mark === null ? "" : TAB_MARK_WORDS[mark]]);
 
   return (
     <Tooltip>
@@ -68,8 +68,8 @@ const TabItem = memo((props: ITabItemProps): JSX.Element => {
             data-pinned={pinned ? "" : undefined}
             data-mark={mark ?? undefined}
             className={cn(
-              "group/tab relative flex w-(--tab-width,auto) max-w-45 min-w-20 shrink cursor-default items-center gap-1.5 pl-3 text-xs outline-none select-none after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:border-2 focus-visible:after:border-ring data-dragged:relative data-dragged:z-20 group-data-dragging/tabs:not-data-dragged:transition-transform motion-reduce:transition-none",
-              pinned ? "pr-3" : "pr-1",
+              "group/tab relative flex w-(--tab-width,auto) max-w-45 min-w-20 shrink cursor-default items-center gap-1.5 ps-3 text-xs outline-none select-none after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:border-2 focus-visible:after:border-ring data-dragged:relative data-dragged:z-20 group-data-dragging/tabs:not-data-dragged:transition-transform motion-reduce:transition-none",
+              pinned ? "pe-3" : "pe-1",
               on
                 ? "sticky inset-x-0 z-10 bg-surround font-medium text-foreground before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-primary"
                 : "bg-panel text-muted-foreground shadow-[inset_0_-1px_0_var(--border)] hover:bg-muted hover:text-foreground data-pointed:bg-muted data-pointed:text-foreground",
@@ -80,7 +80,7 @@ const TabItem = memo((props: ITabItemProps): JSX.Element => {
         {pinned && !busy && <Pin aria-hidden="true" data-slot="tab-pin" className="size-3.5 shrink-0 text-primary" />}
         {busy && <LoaderCircle aria-hidden="true" className="size-3.5 shrink-0 animate-late" />}
         {prefab && !busy && <KindIcon kind={EToolKind.PREFAB} className="size-3.5 shrink-0" />}
-        <span data-slot="tab-name" className="min-w-0 flex-auto truncate">{name}</span>
+        <span data-slot="tab-name" dir="auto" className="min-w-0 flex-auto truncate">{name}</span>
         {Icon !== null && <Icon aria-hidden="true" className={cn("size-3 shrink-0", color)} />}
 
         {!pinned && (
@@ -98,7 +98,7 @@ const TabItem = memo((props: ITabItemProps): JSX.Element => {
           </span>
         )}
 
-        {last && <span aria-hidden="true" className="absolute top-2 right-0 h-4 w-px bg-input" />}
+        {last && <span aria-hidden="true" className="absolute top-2 end-0 h-4 w-px bg-input" />}
       </TooltipTrigger>
 
       <TooltipContent align="start" className="h-auto min-h-6 py-0.75 wrap-anywhere whitespace-normal">

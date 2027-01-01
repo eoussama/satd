@@ -1,5 +1,6 @@
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { TAB_DRAG_THRESHOLD, TAB_EDGE, TAB_SCROLL_STEP } from "../consts/tab.const.ts";
+import { getWay, isMirrored } from "../utils/direction.ts";
 import { isMainHeld } from "../utils/press.ts";
 import { moveTab, readZone } from "./pin.helper.ts";
 
@@ -13,7 +14,7 @@ interface ISpan {
 
   /**
    * @description
-   * How far its left edge is from that of the list
+   * How far the edge it starts at is from that of the list: the left one, or the right one where the editor runs to the left
    */
   readonly left: number;
 
@@ -22,6 +23,19 @@ interface ISpan {
    * How wide it is
    */
   readonly width: number;
+}
+
+/**
+ * @description
+ * Read where something starts on the page: at its left edge, or at its right one where the editor runs to the left
+ *
+ * @param element - The element
+ * @returns The place, in CSS pixels
+ */
+function readStart(element: Element): number {
+  const { left, right } = element.getBoundingClientRect();
+
+  return isMirrored() ? right : left;
 }
 
 /**
@@ -68,7 +82,8 @@ export function dragTab(list: HTMLElement, scroller: HTMLElement, tab: HTMLEleme
   const following = new AbortController();
   const { signal } = following;
   const [first, last] = readZone(tab.dataset.tab ?? "");
-  const grab = press.clientX - tab.getBoundingClientRect().left;
+  const way = getWay();
+  const grab = way * (press.clientX - readStart(tab));
   let tabs: ReadonlyArray<HTMLElement> = [];
   let spans: ReadonlyArray<ISpan> = [];
   let from = 0;
@@ -83,14 +98,10 @@ export function dragTab(list: HTMLElement, scroller: HTMLElement, tab: HTMLEleme
    * Take note of where each tab is, once the press has become a drag: the one that is pressed is on by then, and wider for it
    */
   const measure = (): void => {
-    const { left: start } = list.getBoundingClientRect();
+    const start = readStart(list);
 
     tabs = Array.from(list.querySelectorAll<HTMLElement>("[data-tab]"));
-    spans = tabs.map((other) => {
-      const { left, width } = other.getBoundingClientRect();
-
-      return { left: left - start, width };
-    });
+    spans = tabs.map(other => ({ left: way * (readStart(other) - start), width: other.getBoundingClientRect().width }));
     from = to = tabs.indexOf(tab);
   };
 
@@ -106,7 +117,7 @@ export function dragTab(list: HTMLElement, scroller: HTMLElement, tab: HTMLEleme
       return;
     }
 
-    const left = Math.min(high.left + high.width - own.width, Math.max(low.left, x - list.getBoundingClientRect().left - grab));
+    const left = Math.min(high.left + high.width - own.width, Math.max(low.left, way * (x - readStart(list)) - grab));
 
     // It passes another one once it covers half of it.
     const isPassed = ({ left: start, width }: ISpan, index: number): boolean => index > from ? left + own.width > start + width / 2 : left < start + width / 2;
@@ -114,10 +125,10 @@ export function dragTab(list: HTMLElement, scroller: HTMLElement, tab: HTMLEleme
     const passed = spans.map((span, index) => index !== from && index >= first && index <= last && isPassed(span, index));
 
     to = from + passed.reduce((sum, isOver, index) => sum + (isOver ? Math.sign(index - from) : 0), 0);
-    tab.style.transform = `translateX(${left - own.left}px)`;
+    tab.style.transform = `translateX(${way * (left - own.left)}px)`;
     tabs.forEach((other, index) => {
       if (other !== tab) {
-        other.style.transform = passed[index] === true ? `translateX(${index > from ? -own.width : own.width}px)` : "";
+        other.style.transform = passed[index] === true ? `translateX(${way * (index > from ? -own.width : own.width)}px)` : "";
       }
     });
   };

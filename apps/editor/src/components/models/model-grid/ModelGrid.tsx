@@ -4,6 +4,7 @@ import type { IModelGridProps } from "../../../core/types/props/model-grid.props
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { MODEL_ROW_HEIGHTS, MODEL_TILE_WIDTH } from "../../../core/consts/shelf.const.ts";
+import { toReadingKey } from "../../../core/utils/direction.ts";
 import { useVirtualGrid } from "../../../hooks/virtual-grid.hook.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import ModelTile from "../model-tile/ModelTile.tsx";
@@ -63,7 +64,7 @@ function ModelGrid(props: IModelGridProps): JSX.Element {
    */
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const steps: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns, Home: -models.length, End: models.length };
-    const step = steps[event.key];
+    const step = steps[toReadingKey(event.key)];
 
     if (step === undefined || models.length === 0) {
       return;

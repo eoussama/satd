@@ -1,5 +1,6 @@
 import type { ISize } from "@satd/viewport";
 
+import { inOrder } from "@satd/language";
 import { SCREEN_MAX, SCREEN_MIN, SCREEN_SHAPE_TOLERANCE, SCREEN_SHAPES } from "../consts/screen.const.ts";
 
 
@@ -58,7 +59,7 @@ export function isSameSize(first: ISize, second: ISize): boolean {
  * @returns Its width and its height around a multiplication sign
  */
 export function formatScreen(size: ISize): string {
-  return `${size.width} × ${size.height}`;
+  return inOrder(`${size.width} × ${size.height}`);
 }
 
 /**

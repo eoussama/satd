@@ -43,6 +43,7 @@ describe("usePanelResize", () => {
   });
 
   afterEach(() => {
+    document.documentElement.removeAttribute("dir");
     vi.unstubAllGlobals();
   });
 
@@ -67,6 +68,25 @@ describe("usePanelResize", () => {
       fireEvent.pointerMove(edge, { pointerId: 1, clientX: 1690 });
 
       expect(widthOf(EPanel.SIDE)).toBe(PANEL_DEFAULT_WIDTH - 18);
+    });
+
+    it("should widen a panel at the left as its edge is dragged to the right, and with the arrow that points there", () => {
+      document.documentElement.dir = "rtl";
+      render(<Edge panel={EPanel.SIDE} />);
+
+      const edge = screen.getByTestId("edge");
+
+      fireEvent.pointerDown(edge, { button: 0, pointerId: 1, clientX: 264 });
+      fireEvent.pointerMove(edge, { pointerId: 1, clientX: 316 });
+      fireEvent.pointerUp(edge, { pointerId: 1, clientX: 316 });
+
+      expect(widthOf(EPanel.SIDE)).toBe(PANEL_DEFAULT_WIDTH + 52);
+
+      fireEvent.keyDown(edge, { key: "ArrowRight" });
+      expect(widthOf(EPanel.SIDE)).toBe(PANEL_DEFAULT_WIDTH + 52 + PANEL_RESIZE_STEP);
+
+      fireEvent.keyDown(edge, { key: "ArrowLeft" });
+      expect(widthOf(EPanel.SIDE)).toBe(PANEL_DEFAULT_WIDTH + 52);
     });
 
     it("should keep the pointer for itself from the press, so the drag goes on wherever the pointer goes", () => {

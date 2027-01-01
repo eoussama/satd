@@ -41,7 +41,7 @@ function LayersPanel(): JSX.Element {
       half={EHalf.LAYERS}
       actions={(
         <span data-slot="layer-count" className="text-xs text-muted-foreground tabular-nums">
-          <span className="sr-only">{"TextDraws: "}</span>
+          <span className="sr-only">{`${t("common.textdrawsTitle")}: `}</span>
           {total}
         </span>
       )}

@@ -49,7 +49,7 @@ function OptionMore(props: IOptionMoreProps): JSX.Element {
         className="-mx-2 my-1 justify-start gap-1.5 px-2 aria-expanded:bg-transparent aria-expanded:hover:bg-muted"
         onClick={onToggle}
       >
-        <ChevronRight className={cn("size-3.5 transition-transform", shown && "rotate-90")} />
+        <ChevronRight className={cn("size-3.5 transition-transform rtl:-scale-x-100", shown && "rotate-90 rtl:-rotate-90")} />
         {t("export.optionMore.more")}
       </Button>
 

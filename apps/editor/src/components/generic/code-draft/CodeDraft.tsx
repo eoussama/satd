@@ -58,6 +58,7 @@ function CodeDraft(props: ICodeDraftProps): JSX.Element {
     <textarea
       ref={ref}
       data-slot="code-draft"
+      dir="ltr"
       data-first-focus
       aria-label={label}
       placeholder={placeholder}

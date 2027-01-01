@@ -150,7 +150,7 @@ function TourCard(): TNullable<JSX.Element> {
           )}
 
           <div className="flex items-center gap-1">
-            <span className="flex-1 text-xs text-muted-foreground tabular-nums">{`${index + 1} of ${TOUR_STEPS.length}`}</span>
+            <span className="flex-1 text-xs text-muted-foreground tabular-nums">{t("common.countOfAll", { count: index + 1, all: TOUR_STEPS.length })}</span>
             {!isLast && <Button variant="ghost" size="sm" onClick={endTour}>{t("setup.tourCard.skip")}</Button>}
             {index > 0 && <Button variant="ghost" size="sm" onClick={() => goTour(index - 1)}>{t("setup.tourCard.back")}</Button>}
             <span key="next" data-area-start className="contents">

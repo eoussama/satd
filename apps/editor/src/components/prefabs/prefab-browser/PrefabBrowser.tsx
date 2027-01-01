@@ -13,6 +13,7 @@ import { ECommand } from "../../../core/enums/command.enum.ts";
 import { readUsualPieces } from "../../../core/piece/usual.helper.ts";
 import { importPrefabFiles } from "../../../core/prefab/import.helper.ts";
 import { listPrefabs } from "../../../core/prefab/pick.helper.ts";
+import { toReadingKey } from "../../../core/utils/direction.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { useCommand } from "../../../hooks/command.hook.ts";
 import { usePickerStart } from "../../../hooks/picker-start.hook.ts";
@@ -163,7 +164,7 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
      */
     const inRow = (to: number): number => rows[to]?.[Math.min(column, (rows[to]?.length ?? 1) - 1)] ?? current;
     const places: Readonly<Record<string, number>> = { ArrowLeft: current - 1, ArrowRight: current + 1, ArrowUp: inRow(row - 1), ArrowDown: inRow(row + 1), Home: 0, End: found.length - 1 };
-    const next = places[event.key];
+    const next = places[toReadingKey(event.key)];
 
     if (next === undefined) {
       return;
@@ -196,7 +197,7 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
   return (
     <div data-slot="prefab-browser" className="flex min-h-0 flex-1 flex-col">
       <div className="relative flex shrink-0 items-center border-b p-2">
-        <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
+        <Search aria-hidden className="pointer-events-none absolute start-4 size-3.5 text-muted-foreground" />
 
         <Input
           ref={inputRef}
@@ -220,7 +221,7 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
                   variant="ghost"
                   size="icon-sm"
                   aria-label={t("prefabs.clearTheSearch")}
-                  className="absolute right-2.5"
+                  className="absolute end-2.5"
                   onClick={() => {
                     setTyped("");
                     inputRef.current?.focus();

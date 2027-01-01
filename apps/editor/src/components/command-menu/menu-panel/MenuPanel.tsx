@@ -129,8 +129,8 @@ function MenuPanel(props: IMenuPanelProps): JSX.Element {
               <>
                 {depth > 0 && (
                   <Tooltip>
-                    <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("commandMenu.menuPanel.back")} tabIndex={-1} className="-ml-1.5" onMouseDown={event => event.preventDefault()} onClick={menu.back} />}>
-                      <ArrowLeft className="size-4" />
+                    <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("commandMenu.menuPanel.back")} tabIndex={-1} className="-ms-1.5" onMouseDown={event => event.preventDefault()} onClick={menu.back} />}>
+                      <ArrowLeft className="size-4 rtl:-scale-x-100" />
                     </TooltipTrigger>
 
                     <TooltipContent align="start">

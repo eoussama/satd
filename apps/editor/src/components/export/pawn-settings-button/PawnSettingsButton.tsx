@@ -33,7 +33,7 @@ function PawnSettingsButton(): JSX.Element {
 
       <PopoverContent
         anchor={() => ref.current?.closest("aside") ?? ref.current}
-        side="left"
+        side="inline-start"
         align="start"
         sideOffset={8}
         alignOffset={8}

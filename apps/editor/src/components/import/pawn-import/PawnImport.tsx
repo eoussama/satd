@@ -121,11 +121,11 @@ function PawnImport(): JSX.Element {
         </div>
 
         {/* In a window too low for the lists they are scrolled together, and never lie over the buttons. */}
-        <div data-slot="import-reading" className="flex w-80 shrink-0 flex-col overflow-y-auto border-l max-sm:w-full max-sm:border-t max-sm:border-l-0">
+        <div data-slot="import-reading" className="flex w-80 shrink-0 flex-col overflow-y-auto border-s max-sm:w-full max-sm:border-t max-sm:border-s-0">
           <p aria-live="polite" className="sr-only">{!isEmpty && told}</p>
 
           <h3 className="flex h-8 shrink-0 items-center gap-2 border-b px-3 text-xs font-semibold">
-            TextDraws
+            {t("common.textdrawsTitle")}
             <span className="font-normal text-muted-foreground tabular-nums">{textdraws.length > 0 && textdraws.length}</span>
           </h3>
 
@@ -164,7 +164,7 @@ function PawnImport(): JSX.Element {
           {t("import.pawnImport.openFile")}
         </Button>
 
-        <p className="mr-auto min-w-0 sm:truncate text-xs text-muted-foreground tabular-nums">
+        <p className="me-auto min-w-0 sm:truncate text-xs text-muted-foreground tabular-nums">
           {file}
           {file !== null && taken > 0 && ". "}
           {taken > 0 && t("import.countHaveANameTheDocumentHas", { count: taken })}

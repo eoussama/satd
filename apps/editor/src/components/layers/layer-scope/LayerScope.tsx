@@ -5,7 +5,7 @@ import type { JSX } from "react";
 import type { TCommand } from "../../../core/enums/command.enum.ts";
 import type { ILayerScopeProps } from "../../../core/types/props/layer-scope.props.type.ts";
 
-import { t } from "@satd/language";
+import { inOrder, t } from "@satd/language";
 import { EScope } from "@satd/model";
 import { Eye, EyeOff } from "lucide-react";
 import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
@@ -57,11 +57,11 @@ function LayerScope(props: ILayerScopeProps): JSX.Element {
     <div
       role="presentation"
       data-scope={scope}
-      className={cn("absolute inset-x-0 flex h-7 items-center gap-1.5 bg-panel pr-1.5 pl-3 text-xs text-muted-foreground", top === 0 ? "pt-px" : "border-t")}
+      className={cn("absolute inset-x-0 flex h-7 items-center gap-1.5 bg-panel pe-1.5 ps-3 text-xs text-muted-foreground", top === 0 ? "pt-px" : "border-t")}
       style={{ top }}
     >
       <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
-      <span className={cn("shrink-0 tabular-nums", count > limit && "text-destructive")}>{`${count} / ${limit}`}</span>
+      <span className={cn("shrink-0 tabular-nums", count > limit && "text-destructive")}>{inOrder(`${count} / ${limit}`)}</span>
 
       {count === 0
         ? <span className="size-6 shrink-0" />

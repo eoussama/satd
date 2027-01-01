@@ -71,8 +71,8 @@ export const ACCENT_CHOICES: ReadonlyArray<IChoice<TAccentStyle>> = [
  */
 export const INDENT_CHOICES: ReadonlyArray<IChoice<string>> = [
   { value: "\t", label: t("pawnOptions.tab"), hint: t("pawnOptions.eachLineInsideAFunctionStartsWith") },
-  { value: "  ", label: "2 spaces", hint: t("pawnOptions.eachLineInsideAFunctionStartsWith2") },
-  { value: "    ", label: "4 spaces", hint: t("pawnOptions.eachLineInsideAFunctionStartsWith3") },
+  { value: "  ", label: t("pawnOptions.twoSpaces"), hint: t("pawnOptions.eachLineInsideAFunctionStartsWith2") },
+  { value: "    ", label: t("pawnOptions.fourSpaces"), hint: t("pawnOptions.eachLineInsideAFunctionStartsWith3") },
 ];
 
 /**

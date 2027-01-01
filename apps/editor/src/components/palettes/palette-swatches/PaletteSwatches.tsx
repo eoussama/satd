@@ -2,11 +2,12 @@ import type { JSX, KeyboardEvent } from "react";
 
 import type { IPaletteSwatchesProps } from "../../../core/types/props/palette-swatches.props.type.ts";
 
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { formatHexColor } from "@satd/model";
 import { Plus } from "lucide-react";
 import { memo, useId, useRef, useState } from "react";
 import { toCssColor } from "../../../core/color/color.helper.ts";
+import { toReadingKey } from "../../../core/utils/direction.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
 import { Button } from "../../ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
@@ -47,7 +48,7 @@ function PaletteSwatches(props: IPaletteSwatchesProps): JSX.Element {
     const buttons = Array.from(listRef.current?.querySelectorAll("button") ?? []);
     const index = buttons.findIndex(button => button === document.activeElement);
     const steps: Readonly<Record<string, number>> = { ArrowLeft: index - 1, ArrowRight: index + 1, ArrowUp: index - COLUMNS, ArrowDown: index + COLUMNS, Home: 0, End: buttons.length - 1 };
-    const next = steps[event.key];
+    const next = steps[toReadingKey(event.key)];
 
     if (next !== undefined) {
       event.preventDefault();
@@ -74,7 +75,7 @@ function PaletteSwatches(props: IPaletteSwatchesProps): JSX.Element {
       {colors.length > 0 && (
         <div ref={listRef} role="toolbar" aria-labelledby={headingId} className="grid grid-cols-[repeat(9,1.5rem)] justify-between gap-y-0.5 forced-color-adjust-none" onKeyDown={onKeyDown}>
           {colors.map((color) => {
-            const label = `${color.name}, ${formatHexColor(color.color)}`;
+            const label = joinParts([color.name, formatHexColor(color.color)]);
 
             return (
               <Tooltip key={color.id}>

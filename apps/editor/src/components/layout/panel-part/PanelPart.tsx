@@ -23,7 +23,7 @@ function PanelPart(props: IPanelPartProps): JSX.Element {
     <aside aria-label={title} data-area={area} className="flex min-h-0 min-w-0 flex-1 flex-col">
       {line}
 
-      <div data-area-start={children === null ? "" : undefined} className={cn("flex h-8 shrink-0 items-center justify-between gap-1.5 pr-1.5 pl-3", children !== null && "border-b")}>
+      <div data-area-start={children === null ? "" : undefined} className={cn("flex h-8 shrink-0 items-center justify-between gap-1.5 pe-1.5 ps-3", children !== null && "border-b")}>
         <h2 className="sr-only">{title}</h2>
         {header}
 

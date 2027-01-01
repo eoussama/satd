@@ -2,10 +2,10 @@ import type { TTexts } from "../../src/types/language.type.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 import { LANGUAGES } from "../../src/consts/language.const.ts";
-import { listWords } from "../../src/helpers/list.helper.ts";
+import { joinParts, listWords } from "../../src/helpers/list.helper.ts";
 import { loadLanguage } from "../../src/helpers/load.helper.ts";
 import { formatWhole, getNumberRules } from "../../src/helpers/number.helper.ts";
-import { getLanguage, getSpoken, speak, t } from "../../src/helpers/text.helper.ts";
+import { getLanguage, getSpoken, inOrder, isolate, speak, t } from "../../src/helpers/text.helper.ts";
 
 
 
@@ -58,6 +58,30 @@ describe("listWords", () => {
 
     await loadLanguage("zh-CN");
     expect(listWords(["a", "b", "c"], "or")).toBe("a、b或c");
+  });
+});
+
+describe("joinParts", () => {
+  it("should tell things one behind the other, and leave out what is empty", () => {
+    expect(joinParts(["Card", "", "locked"])).toBe("Card, locked");
+    expect(joinParts([])).toBe("");
+  });
+
+  it("should part them by the comma of the language, and keep each to itself where it runs to the left", async () => {
+    await loadLanguage("zh-CN");
+    expect(joinParts(["a", "b"])).toBe("a，b");
+
+    await loadLanguage("ar");
+    expect(joinParts(["a", "b"])).toBe("\u2068a\u2069، \u2068b\u2069");
+  });
+});
+
+describe("what stands in a text that runs to the left", () => {
+  it("should have marks around it there alone", async () => {
+    expect([inOrder("640 × 448"), isolate("Box")]).toEqual(["640 × 448", "Box"]);
+
+    await loadLanguage("fa");
+    expect([inOrder("640 × 448"), isolate("Box")]).toEqual(["\u2066640 × 448\u2069", "\u2068Box\u2069"]);
   });
 });
 
