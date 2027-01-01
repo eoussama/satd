@@ -15,5 +15,5 @@ import { toDrawn } from "../core/typing/drawn.helper.ts";
  * @returns What is typed
  */
 export function typed(value: string, start: number = value.replaceAll("\n", "~n~").length, end: number = start, change: Partial<ITyped> = {}): ITyped {
-  return { ...toDrawn(value, change.isBackward === true ? start : end), id: "a", start, end, isBackward: false, composed: null, isLit: true, isActive: true, ...change };
+  return { ...toDrawn(value, change.isBackward === true ? start : end), id: "a", start, end, isBackward: false, composed: null, isColored: false, isLit: true, isActive: true, ...change };
 }

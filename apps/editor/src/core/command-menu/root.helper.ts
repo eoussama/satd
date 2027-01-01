@@ -29,6 +29,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { useWordsStore } from "../../state/words.state.ts";
 import { MENU_GROUP_LIMITS, MENU_GROUP_TITLES, MENU_GROUP_WEIGHTS, MENU_OPEN_SHOWN, MENU_RECENT_SHOWN } from "../consts/menu.const.ts";
 import { PIECE_KINDS } from "../consts/piece.const.ts";
 import { SETTINGS_SECTIONS } from "../consts/settings-section.const.ts";
@@ -144,7 +145,7 @@ const STORES = [
  * @returns The state of each store
  */
 function readStores(): ReadonlyArray<unknown> {
-  return [...STORES.map(store => store.getState()), useToolStore.getState().tool, useGuideStore.getState().selected];
+  return [...STORES.map(store => store.getState()), useToolStore.getState().tool, useGuideStore.getState().selected, useWordsStore.getState().goTo !== null];
 }
 
 /**
@@ -156,6 +157,9 @@ function readStores(): ReadonlyArray<unknown> {
  */
 export function subscribeToMenu(listener: () => void): () => void {
   const unsubscribes = STORES.map(store => store.subscribe(() => !isOnlyShown() && listener()));
+
+  // The menu can be open before the words that were selected are known. They are forgotten as it closes, and it keeps its rows as it fades.
+  unsubscribes.push(useWordsStore.subscribe(({ goTo }, before) => goTo !== null && before.goTo === null && listener()));
 
   return () => unsubscribes.forEach(unsubscribe => unsubscribe());
 }

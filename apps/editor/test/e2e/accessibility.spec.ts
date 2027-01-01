@@ -593,6 +593,39 @@ test.describe("every screen, for everybody", () => {
     }
   });
 
+  test("holds for the dots that color the selected words, over the canvas and beside the field of the text, in both looks", async ({ page }) => {
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await setTextDraws(page, [createTextDraw({ id: "Title", name: "Title", text: "Hello ~r~world ~g~now", color: 0xF2C14EFF, position: { x: 100, y: 100 } })]);
+      await layer(page, "Title").click();
+      await page.getByRole("application", { name: "Canvas" }).focus();
+      await page.keyboard.press("Enter");
+
+      const row = page.getByRole("toolbar", { name: "Color of the selected words" });
+
+      await expect(row).toBeVisible();
+      await expectAccessible(page, `the dots over the words, ${colorScheme}`);
+
+      // Only the first letters, for what comes after them to turn to another color.
+      await page.keyboard.press("PageUp");
+      await page.keyboard.press("Shift+ArrowRight");
+      await expect(row).toHaveAccessibleDescription(/^The rest turns yellow/);
+      await expectAccessible(page, `the dots with what the rest turns to, ${colorScheme}`);
+
+      await page.keyboard.press("PageDown");
+      await page.keyboard.press("Shift+ArrowLeft");
+      await expect(row.getByRole("button", { name: /^The text's own color, which/ })).toBeVisible();
+      await expectAccessible(page, `the dots with no way back to the color of the text, ${colorScheme}`);
+      await page.keyboard.press("Escape");
+
+      await property(page, "Text").click();
+      await page.keyboard.press("ControlOrMeta+a");
+      await expect(row).toBeVisible();
+      await expectAccessible(page, `the dots beside the field of the text, ${colorScheme}`);
+      await page.keyboard.press("Escape");
+    }
+  });
+
   test("holds for the text and the Pawn code beside the canvas", async ({ page }) => {
     await setTextDraws(page, KINDS);
     await openText(page);

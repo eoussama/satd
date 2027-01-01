@@ -93,6 +93,7 @@ describe("the shortcuts", () => {
       expect(takesKeys(mount("<button></button>", mount("<div role=\"dialog\"></div>")))).toBe(true);
       expect(takesKeys(mount("<button></button>", mount("<div role=\"alertdialog\"></div>")))).toBe(true);
       expect(takesKeys(mount("<span></span>", mount("<div contenteditable=\"true\"></div>")))).toBe(true);
+      expect(takesKeys(mount("<button></button>", mount("<div role=\"toolbar\" data-slot=\"color-dots\"></div>")))).toBe(true);
     });
 
     it("should not be a list that says the shortcuts are welcome in it, though a field in it still is", () => {

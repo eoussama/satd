@@ -40,7 +40,7 @@ const TILDE = "~";
  * @param text - The text
  * @returns The place among the bytes for each place of the text, the one after its last character included
  */
-function toBytePlaces(text: string): Array<number> {
+export function toBytePlaces(text: string): Array<number> {
   const unsent = new Map(encodeText(text).unencodable.map(({ index, character }) => [index, character.length]));
   const places: Array<number> = [];
   let byte = 0;

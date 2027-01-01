@@ -140,6 +140,12 @@ export interface ITyped extends IDrawnText {
 
   /**
    * @description
+   * Whether what is selected was given a color just now, which a tint over the letters would change
+   */
+  readonly isColored: boolean;
+
+  /**
+   * @description
    * Whether the caret shows now, which comes and goes
    */
   readonly isLit: boolean;
@@ -332,6 +338,16 @@ export interface ITypingField {
 
   /**
    * @description
+   * Take another text as one change that was typed, which the undo of the field takes back, with a part of it selected
+   *
+   * @param text - The text
+   * @param start - Where the part starts
+   * @param end - Where it ends
+   */
+  readonly put: (text: string, start: number, end: number) => void;
+
+  /**
+   * @description
    * Have it lie under the pointer for a moment, so that the menu the browser opens for a right click there is that of a field
    *
    * @param place - Where the pointer is, in CSS pixels from the corner of the stage
@@ -369,6 +385,14 @@ export interface ITextPress {
    * @returns True if it is, false otherwise
    */
   readonly isOver: (place: IPoint) => boolean;
+
+  /**
+   * @description
+   * Check if a press is selecting, which it is until it is let go of
+   *
+   * @returns True if one is, false otherwise
+   */
+  readonly isSelecting: () => boolean;
 
   /**
    * @description

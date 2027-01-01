@@ -5,6 +5,7 @@ import type {
   IBox,
   IButtonCommand,
   ICheckedText,
+  IColoredText,
   IDisplayList,
   IDisplaySummary,
   IDrawnTextDraw,
@@ -40,11 +41,13 @@ import type {
   ITextLayout,
   ITextPiece,
   ITextPlace,
+  ITextShade,
   ITextTrace,
   IToken,
   ITracedLine,
   IWalk,
   TButton,
+  TColoringProblem,
   TCommand,
   TCommandKind,
   TFlushCause,
@@ -55,6 +58,7 @@ import type {
   TPrintSheet,
   TRun,
   TSpriteSource,
+  TTextColor,
   TTokenKind,
 } from "../src/index.ts";
 
@@ -165,12 +169,14 @@ describe("the layout", () => {
       "BUTTON_TOP",
       "BUTTON_WIDTH",
       "EButton",
+      "EColoringProblem",
       "ECommandKind",
       "EFlushCause",
       "ELayoutKind",
       "EMPTY_FONT_BUFFER",
       "EPrintKind",
       "ESpriteSource",
+      "ETextColor",
       "ETokenKind",
       "FONT_BUFFER_ROOM",
       "GLYPH_BATCH_SIZE",
@@ -199,13 +205,16 @@ describe("the layout", () => {
       "breakLines",
       "buildDisplayList",
       "checkText",
+      "colorText",
       "countCommands",
       "createDisplayList",
       "createSpan",
       "cutPieces",
       "findClickedTextDraw",
       "findEmptied",
+      "findNearestShade",
       "findPaintedTextDraws",
+      "findShade",
       "findSlotless",
       "findTopTextDraw",
       "getAdvance",
@@ -214,8 +223,10 @@ describe("the layout", () => {
       "getCopyDirections",
       "getGlyphShare",
       "getLinePitch",
+      "getNextShade",
       "getPixelsPerUnit",
       "getRuns",
+      "getShadeDistance",
       "getTextBounds",
       "getTextExtent",
       "growSpan",
@@ -226,13 +237,16 @@ describe("the layout", () => {
       "isMovedTextDraw",
       "isOnScreen",
       "isPointInRectangle",
+      "isSameShade",
       "isTextPrinted",
       "layoutScreenFrom",
       "layoutTextDraw",
       "layoutTextDrawFrom",
       "layoutWhole",
       "listCodes",
+      "listLetterColors",
       "listPrints",
+      "listShades",
       "measurePiece",
       "normalizeRectangle",
       "paintPrints",
@@ -249,13 +263,16 @@ describe("the layout", () => {
       "readWalks",
       "standText",
       "summarizeDisplayList",
+      "toBytePlaces",
       "toDrawOrder",
       "toFontBuffer",
       "toFontState",
       "toGlyphRun",
       "toGlyphScale",
+      "toLighter",
       "toOrigins",
       "toPrintedText",
+      "toShadeColor",
       "toSpanRectangle",
       "toSpriteRectangle",
       "toTextLayout",
@@ -263,6 +280,7 @@ describe("the layout", () => {
       "toTextWidth",
       "traceText",
       "writeFontBuffer",
+      "writeShade",
     ]);
   });
 
@@ -270,6 +288,7 @@ describe("the layout", () => {
     expectType<IBox>();
     expectType<IButtonCommand>();
     expectType<ICheckedText>();
+    expectType<IColoredText>();
     expectType<IDisplayList>();
     expectType<IDisplaySummary>();
     expectType<IDrawnTextDraw>();
@@ -305,11 +324,13 @@ describe("the layout", () => {
     expectType<ITextLayout>();
     expectType<ITextPiece>();
     expectType<ITextPlace>();
+    expectType<ITextShade>();
     expectType<ITextTrace>();
     expectType<IToken>();
     expectType<ITracedLine>();
     expectType<IWalk>();
     expectType<TButton>();
+    expectType<TColoringProblem>();
     expectType<TCommand>();
     expectType<TCommandKind>();
     expectType<TFlushCause>();
@@ -320,6 +341,7 @@ describe("the layout", () => {
     expectType<TPrintSheet>();
     expectType<TRun>();
     expectType<TSpriteSource>();
+    expectType<TTextColor>();
     expectType<TTokenKind>();
   });
 

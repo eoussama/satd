@@ -103,6 +103,24 @@ describe("the painter of what is typed", () => {
     expect(fills(paint(typed("AB", 0, 2, { isActive: false })), "select").map(call => call.state.globalAlpha)).toEqual([0.2]);
   });
 
+  it("should draw a frame around words that were given a color just now and nothing over them, for the color to be seen as it is", () => {
+    const calls = paint(typed("AB\nC", 1, 6, { isColored: true }));
+    const edges = fills(calls, "select");
+
+    expect(edges.every(call => (call.state.globalAlpha ?? 1) === 1)).toBe(true);
+    expect(edges.map(call => call.args)).toEqual([
+      [341, 159, 59, 1],
+      [341, 232, 59, 1],
+      [341, 159, 1, 74],
+      [399, 159, 1, 74],
+      [299, 231, 26, 1],
+      [299, 304, 26, 1],
+      [299, 231, 1, 74],
+      [324, 231, 1, 74],
+    ]);
+    expect(fills(calls, "casing")).toHaveLength(8);
+  });
+
   it("should draw a mark where each code stands, and none for a new line", () => {
     expect(marks(paint(typed("~r~A ~w~B\n~g~C")))).toEqual([["select", 300, 160], ["select", 358, 160], ["select", 300, 232]]);
     expect(marks(paint(typed("A~n~B")))).toEqual([]);

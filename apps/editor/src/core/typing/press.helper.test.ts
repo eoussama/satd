@@ -84,6 +84,7 @@ describe("the pointer in a text that is typed", () => {
       take: vi.fn(),
       select: (start, end, isBackward = false) => useTypingStore.getState().show(typed(TEXT, start, end, { isBackward })),
       lend: vi.fn(),
+      put: vi.fn(),
       dispose: vi.fn(),
     };
     presses = createTextPress(field, canvas);
@@ -159,6 +160,14 @@ describe("the pointer in a text that is typed", () => {
 
     click(110, 60, { time: 4000 });
     expect(drag(110, 180, 4200)).toEqual([0, 9, false]);
+  });
+
+  it("should be selecting until it is let go of", () => {
+    presses.press(make("pointerdown", 101, 60), { x: 101, y: 60 });
+    expect(presses.isSelecting()).toBe(true);
+
+    canvas.dispatchEvent(make("pointerup", 140, 60));
+    expect(presses.isSelecting()).toBe(false);
   });
 
   it("should go on with Shift from where the selecting began", () => {

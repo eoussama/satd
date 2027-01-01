@@ -1,5 +1,6 @@
 export * from "./box.type.ts";
 export * from "./checked-text.type.ts";
+export * from "./colored-text.type.ts";
 export * from "./command.type.ts";
 export * from "./cut-line.type.ts";
 export * from "./display-list.type.ts";
@@ -28,6 +29,7 @@ export * from "./sprite-name.type.ts";
 export * from "./text-code.type.ts";
 export * from "./text-extent.type.ts";
 export * from "./text-piece.type.ts";
+export * from "./text-shade.type.ts";
 export * from "./text-trace.type.ts";
 export * from "./token.type.ts";
 export * from "./walk.type.ts";

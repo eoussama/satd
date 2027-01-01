@@ -72,12 +72,12 @@ export const DISTANCES_PART = createPart(async () => {
 
 /**
  * @description
- * What a text is typed with right on the canvas, and what draws its caret, what is selected in it and its codes
+ * What a text is typed with right on the canvas, what draws its caret, what is selected in it and its codes, and the row of dots that colors what is selected
  */
 export const TYPING_PART = createPart(async () => {
-  const [session, painter] = await Promise.all([import("../typing/session.helper.ts"), import("../stage/typing-painter.helper.ts")]);
+  const [session, painter, dots] = await Promise.all([import("../typing/session.helper.ts"), import("../stage/typing-painter.helper.ts"), import("../../components/words/canvas-dots/CanvasDots.tsx")]);
 
-  return { ...session, ...painter };
+  return { ...session, ...painter, ...dots };
 });
 
 /**

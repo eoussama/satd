@@ -283,6 +283,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Go to the colors of the words that are selected in a text
+   */
+  COLOR_WORDS: "edit.color-words",
+
+  /**
+   * @description
    * Move the selected TextDraws over the next one of their scope
    */
   BRING_FORWARD: "arrange.bring-forward",

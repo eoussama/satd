@@ -344,6 +344,61 @@ describe("the field behind a text that is typed on the canvas", () => {
     expect(element.hasAttribute("data-settled")).toBe(true);
   });
 
+  it("should take a text that is put in it as if it were typed, in one change, with a part of it selected and the canvas where it is", () => {
+    open("one~n~two three");
+
+    const heard = vi.fn();
+    const { camera } = useViewStore.getState();
+
+    // The words are out of view: whoever gives them a color is not taken to them.
+    useViewStore.getState().panBy({ x: 0, y: -3000 });
+
+    const moved = useViewStore.getState().camera;
+
+    element.addEventListener("input", heard);
+    field.put("one~n~~y~two ~w~three", 9, 12);
+
+    expect(moved).not.toEqual(camera);
+    expect(useViewStore.getState().camera).toBe(moved);
+    expect(heard).toHaveBeenCalledOnce();
+    expect([element.value, readCaret()]).toEqual(["one\n~y~two ~w~three", [9, 12]]);
+    expect([element.selectionStart, element.selectionEnd]).toEqual([7, 10]);
+    expect(readText()).toBe("one~n~~y~two ~w~three");
+    expect(element.hasAttribute("data-settled")).toBe(false);
+  });
+
+  it("should tell that words were given a color until something else is selected or typed", () => {
+    open("one two");
+
+    const isColored = (): boolean | undefined => useTypingStore.getState().typed?.isColored;
+
+    field.select(4, 7);
+    expect(isColored()).toBe(false);
+
+    field.put("one ~y~two", 7, 10);
+    expect(isColored()).toBe(true);
+
+    field.refresh();
+    expect(isColored()).toBe(true);
+
+    field.select(7, 9);
+    expect(isColored()).toBe(false);
+
+    field.select(7, 10);
+    expect(isColored()).toBe(false);
+  });
+
+  it("should know what is selected once the focus is back, though the browser selects it only after it told of that", async () => {
+    open("one two three");
+    field.select(4, 7);
+
+    element.setSelectionRange(0, 0);
+    element.dispatchEvent(new FocusEvent("focus"));
+    element.setSelectionRange(4, 7);
+    await Promise.resolve();
+    expect(readCaret()).toEqual([4, 7]);
+  });
+
   it("should lie under the pointer until the browser has opened its menu there, with what was selected selected", async () => {
     open("A~r~B");
     field.select(0, 1);

@@ -25,6 +25,7 @@ const FIELDS = ["input", "textarea", "select", "[contenteditable='']", "[content
  * What takes keys for itself: a field being typed in, and a menu, a list, a dialog or a question being browsed.
  * A list of the editor's own, such as the layers, is not one: it says that the shortcuts are welcome in it,
  * since what is selected in it is what the commands act on. Nor is what says that another window has the project: the tabs are gone through beside it.
+ * The dots that color the selected words of a text are of that text: a cut from there is never one of the TextDraw.
  */
 const KEY_TAKERS = [
   ...FIELDS,
@@ -32,6 +33,7 @@ const KEY_TAKERS = [
   "[role='listbox']:not([data-shortcuts])",
   "[role='dialog']",
   "[role='alertdialog']:not([data-shortcuts])",
+  "[data-slot='color-dots']",
 ].join(", ");
 
 /**

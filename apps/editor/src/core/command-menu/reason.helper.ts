@@ -203,6 +203,7 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.FIND_LAYER]: () => hasLayers() ? "A dialog is open over the layers" : "There is no TextDraw to find",
   [ECommand.REPEAT_IN_GRID]: () => explainNothing() ?? HIDDEN,
   [ECommand.EDIT_CONTENT]: () => explainNothing() ?? explainEdit(),
+  [ECommand.COLOR_WORDS]: () => "No words of a text are selected",
   [ECommand.RENAME]: () => explainNothing() ?? "A name is given to one TextDraw or one group",
   [ECommand.GROUP]: () => explainNothing() ?? `Groups go ${MAX_GROUP_DEPTH} deep at most`,
   [ECommand.UNGROUP]: () => explainNothing() ?? NO_GROUP,
