@@ -11,16 +11,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { nest } from "../../test/groups.ts";
 import { editPiece, readSaid, readTextDraw } from "../../test/pieces.ts";
+import { editCopies, knowPrefabs, revisePrefab } from "../../test/prefabs.ts";
+import { makeCard } from "../../test/settings.ts";
 import { findLastFocus } from "../command-menu/field.helper.ts";
 import { CARET_BLINK } from "../consts/typing.const.ts";
 import { addTextDraw, removeTextDraws } from "../document/document.helper.ts";
+import { updateHere } from "../prefab/follow.helper.ts";
+import { findCopyTextAt } from "../prefab/text.helper.ts";
 import { editTextDraws } from "../properties/edit.helper.ts";
-import { toPieceAim, toTextAim } from "./aim.helper.ts";
+import { toCopyAim, toPieceAim, toTextAim } from "./aim.helper.ts";
 import { toFieldText } from "./break.helper.ts";
 import { beginTyping, isOverText, pressText, releaseText } from "./session.helper.ts";
 
@@ -385,6 +391,44 @@ describe("a stay in a text on the canvas", () => {
     beginTyping(toTextAim(findText()), field, "stay");
 
     expect(useTypingStore.getState().typed).toBeNull();
+    expect(document.activeElement).toBe(canvas);
+  });
+
+  it("should end as what is typed in a copy of a prefab goes nowhere: an undo took the copy back to the prefab as it was, or that is gone", () => {
+    const card = makeCard();
+    const dearer = revisePrefab(card, "price", { text: "$9" });
+    const goIntoTitle = (): HTMLTextAreaElement => {
+      const { locked, select } = useDocumentStore.getState();
+
+      select([], ["Card"]);
+
+      const text = findCopyTextAt(["title"]);
+
+      return goInto(text === null ? null : toCopyAim(useDocumentStore.getState().history.present.state, text, locked));
+    };
+
+    knowPrefabs(card);
+    editCopies(nest(), card, 0);
+    knowPrefabs(dearer);
+    updateHere([dearer]);
+
+    const field = goIntoTitle();
+
+    type(field, "Rifle");
+    expect(readTextDraw("title").text).toBe("Rifle");
+    expect(document.activeElement).toBe(field);
+
+    useDocumentStore.getState().undo();
+    expect(document.activeElement).toBe(field);
+
+    useDocumentStore.getState().undo();
+    expect(readTextDraw("price").text).toBe("$1,200");
+    expect(document.activeElement).toBe(canvas);
+    expect(useTypingStore.getState().typed).toBeNull();
+
+    useDocumentStore.getState().redo();
+    goIntoTitle();
+    usePrefabStore.getState().forget("card");
     expect(document.activeElement).toBe(canvas);
   });
 

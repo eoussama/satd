@@ -10,6 +10,7 @@ import { worldToScreenRect } from "@satd/viewport";
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useTypingStore } from "../../state/typing.state.ts";
@@ -165,7 +166,7 @@ function createFollowers(): { readonly hold: () => void; readonly follow: () => 
 /**
  * @description
  * Type a text right on the canvas, in a field that stands there already and has the focus. It goes on until the field loses the focus to something else in the page,
- * and ends with a key, and as the TextDraw is gone, hidden, no text or not selected anymore, or its project is not the one on the screen.
+ * and ends with a key, and as the TextDraw is gone, hidden, no text or not selected anymore, what is typed goes nowhere, or its project is not the one on the screen.
  * Everything typed is in the document at once, and all of a stay is one step there. Where the text is what it was there is none.
  *
  * @param aim - The text
@@ -173,7 +174,7 @@ function createFollowers(): { readonly hold: () => void; readonly follow: () => 
  * @param stay - What tells the changes of this stay from all others, for them to be one step. What was typed in the field until now is part of it.
  */
 export function beginTyping(aim: ITypingAim, element: HTMLTextAreaElement, stay: string): void {
-  const { id } = aim.textdraw;
+  const { isOpen = () => true, textdraw: { id } } = aim;
   const canvas = findCanvas();
 
   current?.end();
@@ -282,7 +283,7 @@ export function beginTyping(aim: ITypingAim, element: HTMLTextAreaElement, stay:
   const reopen = (): void => {
     const textdraw = findTextDraw(id);
 
-    if (textdraw !== null && canTypeOn(textdraw)) {
+    if (textdraw !== null && canTypeOn(textdraw) && isOpen()) {
       typeOn({ ...aim, textdraw });
     }
   };
@@ -302,7 +303,7 @@ export function beginTyping(aim: ITypingAim, element: HTMLTextAreaElement, stay:
     }
 
     // An undo of the document selects what was selected then. What is typed goes to what is selected, and to nothing else.
-    if (textdraw === null || useProjectStore.getState().id !== project || hidden.has(id) || !selection.includes(id) || !isTextFont(textdraw.font) || holdsLineEnd(textdraw.text)) {
+    if (textdraw === null || useProjectStore.getState().id !== project || hidden.has(id) || !selection.includes(id) || !isTextFont(textdraw.font) || holdsLineEnd(textdraw.text) || !isOpen()) {
       leave();
     }
     else if (textdraw.text !== field.readText()) {
@@ -333,6 +334,8 @@ export function beginTyping(aim: ITypingAim, element: HTMLTextAreaElement, stay:
     useDocumentStore.subscribe(({ hidden, history, selection }, before) => (history.present !== before.history.present || hidden !== before.hidden || selection !== before.selection) && follow()),
     useProjectStore.subscribe(({ id: open }, before) => open !== before.id && follow()),
     useGameStore.subscribe(({ data }, before) => data !== before.data && follow()),
+    // The copies follow one that is changed a moment after it is known.
+    usePrefabStore.subscribe(({ prefabs }, before) => prefabs.length < before.prefabs.length && follow()),
     useViewStore.subscribe(({ camera, screen, stage }, before) => (camera !== before.camera || screen !== before.screen || stage !== before.stage) && follow()),
   );
 

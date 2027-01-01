@@ -5,12 +5,14 @@ import type { TPieceGroup } from "@satd/prefab";
 import type { ICopyText } from "../types/prefab.type.ts";
 import type { ITypingAim } from "../types/typing.type.ts";
 
-import { EOwnField, EPieceSetting, EPieceText } from "@satd/model";
+import { EOwnField, EPieceSetting, EPieceText, listGroupTextDraws } from "@satd/model";
 import { withPieceValue } from "@satd/piece";
+import { useDocumentStore } from "../../state/document.state.ts";
 import { TEXT_FIELD } from "../consts/fields.const.ts";
 import { PIECE_FIELDS } from "../consts/piece-fields.const.ts";
 import { findPieceLabel } from "../piece/label.helper.ts";
 import { editPieces } from "../piece/value.helper.ts";
+import { readCopies } from "../prefab/copies.helper.ts";
 import { explainUngiven, listCopyTargets } from "../prefab/given.helper.ts";
 import { toSettingLabel, toValue } from "../prefab/target.helper.ts";
 import { editTextDraws, toSetEdit } from "../properties/edit.helper.ts";
@@ -78,6 +80,24 @@ export function toPieceAim(document: IDocument, group: TPieceGroup, locked: Read
 
 /**
  * @description
+ * Check if a copy of a prefab can still be given something for the setting its text takes. It cannot once an undo took the copy back to what the prefab was before,
+ * or the prefab is gone from this browser: what is typed would be lost letter by letter.
+ *
+ * @param text - What of the copy says it
+ * @returns True if it can, false otherwise
+ */
+function isGiven(text: ICopyText): boolean {
+  const { meant: { id }, setting, textdraw } = text;
+  const { history, locked } = useDocumentStore.getState();
+  const { state } = history.present;
+  const now = state.textdraws.find(other => other.id === textdraw.id);
+  const [meant] = readCopies({ history, selectedGroups: [id], selection: listGroupTextDraws(state, [id]) });
+
+  return now !== undefined && meant !== undefined && toCopyAim(state, { meant, setting, textdraw: now }, locked) !== null;
+}
+
+/**
+ * @description
  * Have what is typed be what a copy of a prefab is given for the setting its text takes
  *
  * @param document - The document
@@ -97,5 +117,6 @@ export function toCopyAim(document: IDocument, text: ICopyText, locked: Readonly
         name: meant.name,
         action: toSettingLabel(target.setting),
         write: (now, typed) => target.edit(toValue(typed))(now),
+        isOpen: () => isGiven(text),
       };
 }
