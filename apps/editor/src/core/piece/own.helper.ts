@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
-import type { TCopyChanged, TPieceGroup } from "@satd/prefab";
+import type { THandChange, TPieceGroup } from "@satd/prefab";
 
 import type { ICopyDifference } from "../types/prefab.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
@@ -69,7 +69,7 @@ export function readMeantPieces(state: Pick<IDocumentState, "history" | "selecte
  * @param meant - What is meant
  * @returns The changes
  */
-export function listHeldBy(document: IDocument, meant: IMeantPiece): ReadonlyArray<TCopyChanged> {
+export function listHeldBy(document: IDocument, meant: IMeantPiece): ReadonlyArray<THandChange> {
   const { group, part } = meant;
 
   return listByHand(document, group.id).filter(change => part === null || (change.kind === ECopyChange.FIELD && change.part === part));
@@ -98,7 +98,7 @@ export function describeByHand(document: IDocument, meant: IMeantPiece): Readonl
  * @param change - The change
  * @returns Whether it would still be there once it was put back
  */
-export function isHeldByLock(document: IDocument, group: string, change: TCopyChanged): boolean {
+export function isHeldByLock(document: IDocument, group: string, change: THandChange): boolean {
   const { locked } = useDocumentStore.getState();
 
   return change.kind === ECopyChange.FIELD && locked.size > 0 && locked.has(readParts(document).get(group)?.textdraws.get(change.part)?.id ?? "");
@@ -110,7 +110,7 @@ export function isHeldByLock(document: IDocument, group: string, change: TCopyCh
  *
  * @returns Each with its changes, those that have any
  */
-export function listMeantByHand(): ReadonlyArray<readonly [meant: IMeantPiece, changes: ReadonlyArray<TCopyChanged>]> {
+export function listMeantByHand(): ReadonlyArray<readonly [meant: IMeantPiece, changes: ReadonlyArray<THandChange>]> {
   const { state } = useDocumentStore.getState().history.present;
 
   return readMeantPieces()
@@ -126,6 +126,6 @@ export function listMeantByHand(): ReadonlyArray<readonly [meant: IMeantPiece, c
  * @param changed - What it was changed on, each with the changes
  * @returns The document, which the store lays the rest of out anew
  */
-export function withoutByHand(document: IDocument, changed: ReadonlyArray<readonly [meant: IMeantPiece, changes: ReadonlyArray<TCopyChanged>]>): IDocument {
+export function withoutByHand(document: IDocument, changed: ReadonlyArray<readonly [meant: IMeantPiece, changes: ReadonlyArray<THandChange>]>): IDocument {
   return changed.reduce((next, [{ group }, changes]) => putPieceBack(next, group.id, changes), document);
 }

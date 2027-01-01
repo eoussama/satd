@@ -37,9 +37,9 @@ import { findWork } from "../tabs/work.helper.ts";
 import { serializePrefabs } from "./file.helper.ts";
 import { listNewer } from "./follow.helper.ts";
 import { importPrefabs, importPrefabText } from "./import.helper.ts";
+import { readPrefabs } from "./known.helper.ts";
 import { toPrefabProject, watchLibrary } from "./library.helper.ts";
 import { renamePrefab } from "./manage.helper.ts";
-import { readPrefabs } from "./own.helper.ts";
 
 
 

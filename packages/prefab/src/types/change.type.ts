@@ -63,6 +63,31 @@ export interface IWholeChange {
 
 /**
  * @description
- * Something that was changed on a copy, and does not follow the prefab
+ * What a copy was given for a setting of its prefab
  */
-export type TCopyChanged = IFieldChange | IWholeChange | IWithoutChange;
+export interface ISettingChange {
+
+  /**
+   * @description
+   * What tells it from the other changes
+   */
+  readonly kind: typeof ECopyChange.SETTING;
+
+  /**
+   * @description
+   * The id of the setting
+   */
+  readonly setting: string;
+}
+
+/**
+ * @description
+ * Something that was changed by hand on a copy of a prefab, or on something ready-made
+ */
+export type THandChange = IFieldChange | IWholeChange | IWithoutChange;
+
+/**
+ * @description
+ * Something that is a copy's own, and does not follow the prefab: what was changed on it by hand, and what it was given for the settings of the prefab
+ */
+export type TCopyChanged = ISettingChange | THandChange;

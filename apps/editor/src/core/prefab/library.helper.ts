@@ -9,7 +9,7 @@ import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { createProject } from "../project/project.helper.ts";
 import { readProject } from "../storage/projects.helper.ts";
 import { followEverywhere } from "./follow.helper.ts";
-import { readPrefabs } from "./own.helper.ts";
+import { readPrefabs } from "./known.helper.ts";
 
 
 
