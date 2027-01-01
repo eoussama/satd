@@ -113,6 +113,14 @@ describe("the colors of the selected words", () => {
       expect(readWordColors(...put("You are ~g~wanted by [the] police", { ...WRAPPED, color: 0xFF252BFF }))?.hasOwn).toBe(false);
     });
 
+    it("should go by what the texts before it leave in the font buffer of the game, which tells whether an outlined line hands its color on", () => {
+      const words = put("~r~~h~a~n~[b]", { outline: 1, shadow: 0 });
+
+      expect(readWordColors(...words)).toMatchObject({ on: EWordColor.RED, shade: { lighter: 2 } });
+      useDocumentStore.getState().change("Add", document => ({ ...document, textdraws: [createTextDraw({ id: "b", name: "b", text: "before" }), ...document.textdraws] }));
+      expect(readWordColors(...words)).toMatchObject({ on: EWordColor.WHITE, shade: { lighter: 1 } });
+    });
+
     it("should tell whether another press makes the words lighter, which black never is, nor a word the game has no lighter color for where it stands", () => {
       const isLighter = (marked: string, init: Partial<TTextDrawInit> = {}): boolean | undefined => readWordColors(...put(marked, init))?.hasLighter;
 
