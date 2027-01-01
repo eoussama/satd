@@ -5,6 +5,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useMenuStore } from "../../state/menu.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { useWordsStore } from "../../state/words.state.ts";
 import { fillDocument, findRow, readTextDraw, toRows } from "../../test/menu.ts";
 import { MENU_GROUP_LIMITS } from "../consts/menu.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -386,6 +387,25 @@ describe("the first level of the command menu", () => {
       expect(open("list:textdraws")).toEqual({ sections: [], note: "The document has no TextDraw yet." });
       expect(open("list:properties")?.note).toContain("Nothing is selected");
     });
+  });
+
+  it("should know whether words of a text are selected as it is asked, and be told once some are", () => {
+    const color = (): string | null | undefined => findRow(toRows(ROOT_PAGE.list("color the selected words")), `command:${ECommand.COLOR_WORDS}`).problem;
+    const listener = vi.fn();
+    const stop = subscribeToMenu(listener);
+    const goTo = vi.fn();
+
+    expect(color()).toBe("No words of a text are selected");
+
+    useWordsStore.getState().offer(goTo);
+    expect(listener).toHaveBeenCalledOnce();
+    expect(color()).toBeNull();
+
+    // The menu is on its way out by then, and its rows stay as they are.
+    useWordsStore.getState().retract(goTo);
+    expect(listener).toHaveBeenCalledOnce();
+    expect(color()).toBe("No words of a text are selected");
+    stop();
   });
 
   it("should be told of a change of anything it lists, and of no value that only shows", () => {
