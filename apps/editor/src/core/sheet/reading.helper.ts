@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { ISheet, ISheetChange, ISheetPalette, ISheetRange, ISheetRule, TSheetProblemCode, TSheetProperty } from "@satd/dsl";
+import type { ISheet, ISheetChange, ISheetOutline, ISheetPalette, ISheetRange, ISheetRule, TSheetProblemCode, TSheetProperty } from "@satd/dsl";
 import type { ITextDraw, TColor, TColorField } from "@satd/model";
 
 import type { ISheetCluster, ISheetFault, ISheetFragment, ISheetHeld, ISheetPart, ISheetPatch, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
