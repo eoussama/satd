@@ -11,6 +11,7 @@ import { Separator } from "../../ui/separator.tsx";
 import EditMenu from "../edit-menu/EditMenu.tsx";
 import ExportMenu from "../export-menu/ExportMenu.tsx";
 import FileMenu from "../file-menu/FileMenu.tsx";
+import TipButton from "../tip-button/TipButton.tsx";
 import ViewMenu from "../view-menu/ViewMenu.tsx";
 
 
@@ -19,7 +20,8 @@ import ViewMenu from "../view-menu/ViewMenu.tsx";
  * @description
  * The top bar, along the top of the window. At its start are the editor's logo and name, the File, Edit and View menus,
  * undo and redo. In its middle is the search, which opens the command menu,
- * and at its end the button that shows the side panel, over which it stands, the preview, what exports, and the button that opens the settings.
+ * and at its end the link to leave a tip, apart from the rest, and the button that shows the side panel, over which it stands, the preview, what exports,
+ * and the button that opens the settings.
  * In a window that is the app's own the logo and the name are left out, since the title bar of that window has both: the File menu is first then.
  * The search is in the exact middle of the window, whatever stands at the two ends: they have as much room as each other, and it is never wider than what they leave.
  * In a window narrower than 1024 pixels, as one zoomed to twice its size is, the editor's name, the arrows of the menus and the lines between the groups
@@ -56,7 +58,11 @@ function TopBar(): JSX.Element {
 
       <MenuButton />
 
-      <div className="flex items-center gap-1.5 justify-self-end *:data-command:text-foreground">
+      <div className="flex items-center gap-1.5 justify-self-end max-lg:gap-1 *:data-command:text-foreground">
+        <TipButton />
+
+        <Separator orientation="vertical" className="max-lg:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
+
         <CommandButton command={ECommand.TOGGLE_SIDE} align={ESide.RIGHT} tour="panel-button">
           <PanelRight />
         </CommandButton>
