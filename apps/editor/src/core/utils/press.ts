@@ -11,6 +11,12 @@ const MAIN_BUTTON = 0;
 
 /**
  * @description
+ * The mouse button a browser numbers 2, which asks for a menu: the right one for most
+ */
+const MENU_BUTTON = 2;
+
+/**
+ * @description
  * The bit that says the main button is down among the buttons a browser says are held
  */
 const MAIN_BUTTON_HELD = 1;
@@ -24,6 +30,17 @@ const MAIN_BUTTON_HELD = 1;
  */
 export function isMainPress(event: Pick<MouseEvent, "button" | "ctrlKey">): boolean {
   return event.button === MAIN_BUTTON && !(event.ctrlKey && getPlatform() === EPlatform.APPLE);
+}
+
+/**
+ * @description
+ * Check if a press asks for a menu: one of the right button, and on Apple's systems one with Control held as well
+ *
+ * @param event - The pointer going down
+ * @returns True if it does, false otherwise
+ */
+export function isMenuPress(event: Pick<MouseEvent, "button" | "ctrlKey">): boolean {
+  return event.button === MENU_BUTTON || (event.button === MAIN_BUTTON && !isMainPress(event));
 }
 
 /**

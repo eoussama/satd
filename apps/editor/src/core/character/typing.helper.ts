@@ -127,7 +127,7 @@ function toPlain(field: TField, text: string): string {
  * @param field - The field, which has the focus
  * @param text - The text
  */
-function insert(field: TField, text: string): void {
+export function insert(field: TField, text: string): void {
   // The one way there is to have the browser type something. It is old, and every browser has it.
   const isTyped = typeof document.execCommand === "function" && document.execCommand(text === "" ? "delete" : "insertText", false, text);
 
