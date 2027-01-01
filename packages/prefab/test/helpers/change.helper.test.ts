@@ -58,6 +58,16 @@ describe("what was changed on a copy", () => {
     expect(all).toEqual(SCREEN);
   });
 
+  it("should leave the copy where it stands as the place of the one part it has left is put back, for what comes back into it after that", () => {
+    const moved = trackCopies(SCREEN, { ...SCREEN, textdraws: SCREEN.textdraws.map(textdraw => textdraw.id === "back" ? moveTextDraw(textdraw, { x: 30, y: 7 }) : textdraw) });
+    const alone = trackCopies(moved, withMembers(moved, toMembers({ ...moved, textdraws: moved.textdraws.filter(({ id }) => id === "a" || id === "back") })));
+    const back = (document: IDocument, change: TCopyChanged): IDocument => trackCopies(document, putBack(document, "Button", BUTTON, nameIn(document), [change]));
+    const placed = back(alone, { kind: ECopyChange.FIELD, part: "back", field: "position" });
+
+    expect(placed.groups[0]?.copy?.place).toEqual(SCREEN.groups[0]?.copy?.place);
+    expect(back(placed, { kind: ECopyChange.WITHOUT, part: "label" }).textdraws.find(({ id }) => id === "label")?.position).toEqual(SCREEN.textdraws.find(({ id }) => id === "label")?.position);
+  });
+
   it("should not be looked up again where nothing of where a part is was put back", () => {
     const own = trackCopies(SCREEN, edit(SCREEN, "label", { color: 5 }));
     const astray = { ...edit(own, "icon", { position: { x: 1, y: 1 } }) };
