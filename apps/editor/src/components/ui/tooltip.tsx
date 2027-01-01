@@ -1,4 +1,5 @@
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
+import { keepTipClosed } from "@/core/focus/tip.helper";
 import { cn } from "@/core/utils/cn";
 
 
@@ -25,6 +26,7 @@ function Tooltip({
     <TooltipPrimitive.Root
       data-slot="tooltip"
       disableHoverablePopup={disableHoverablePopup}
+      onOpenChange={keepTipClosed}
       {...props}
     />
   );

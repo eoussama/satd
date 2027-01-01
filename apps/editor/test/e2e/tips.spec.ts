@@ -330,6 +330,35 @@ test.describe("every button that shows an icon alone", () => {
     expect(tips.list()).toEqual(expect.arrayContaining(["Close", "Dismiss", "Remove chair", "Copy the callback", "Pick the hover color", "Black", "White", "Checkerboard", "Color", "Your own picture", ...SCENES.map(scene => scene.title)]));
   });
 
+  test("says nothing over a button that has the focus back from what it opened with the pointer, and takes no Escape for that", async ({ page }) => {
+    await setTextDraws(page, TEXTDRAWS);
+
+    const shown = page.locator("[data-slot=tooltip-content]").filter({ visible: true });
+    const openers = [
+      page.getByRole("button", { name: "Edit", exact: true }),
+      page.getByRole("button", { name: "Settings", exact: true }),
+      page.locator("aside").getByRole("button", { name: "Pick the color" }).first(),
+    ];
+
+    for (const opener of openers) {
+      await layer(page, "Title").click();
+      await opener.click();
+      await expect(page.getByRole("menu").or(page.getByRole("dialog"))).toBeVisible();
+      await page.mouse.move(700, 600);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu").or(page.getByRole("dialog"))).toHaveCount(0);
+      await expect(opener).toBeFocused();
+      await expect(shown).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByText("Nothing selected")).toBeVisible();
+    }
+
+    // Who goes there with the keys is told its name.
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(shown).toHaveCount(1);
+  });
+
   test("does so where the files of the game are shown: the pickers with pictures and the model that is turned", async ({ page }) => {
     test.slow();
 
