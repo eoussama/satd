@@ -184,6 +184,13 @@ describe("colorText", () => {
     expect(run("one [two] ~u~", ETextColor.RED, 0, { color: GOLD }).rest).toBeNull();
   });
 
+  it("should never part a word that starts a line for a shade the game has not there", () => {
+    const init = { position: { x: 60, y: 150 }, letterSize: { x: 0.6, y: 2.4 }, textSize: { x: 260, y: 0 } };
+
+    expect(color("You are wanted by [the] police", ETextColor.PURPLE, 1, init)).toBe("You are wanted by ~p~[the] ~w~police");
+    expect(color("You are wanted by [the police]", ETextColor.PURPLE, 1, init)).toBe("You are wanted by ~p~[the ~h~police]");
+  });
+
   it("should say when a letter of the rest has another color for the line it is on, where the game has not its own", () => {
     // The line wraps behind "by". A light red of its own has no token that gives it to the word that starts the next one.
     const init = { color: 0xFF252BFF, position: { x: 60, y: 150 }, letterSize: { x: 0.6, y: 2.4 }, textSize: { x: 260, y: 0 } };
