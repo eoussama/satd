@@ -14,7 +14,7 @@ import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { isMenuPress } from "../utils/press.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
 import { findCaret, readShownText } from "./caret.helper.ts";
-import { findWord } from "./move.helper.ts";
+import { findWord, leaveCode } from "./move.helper.ts";
 import { findLetterAt, findPlaceAt } from "./place.helper.ts";
 import { readShownDocument } from "./shown.helper.ts";
 
@@ -116,7 +116,7 @@ export function createTextPress(field: ITypingField, canvas: HTMLElement): IText
 
     const point = screenToWorld(useViewStore.getState().camera, place);
     const letter = count === 2 ? findLetterAt(shown, point) : null;
-    const at = findPlaceAt(shown, point);
+    const at = leaveCode(typed.codes, findPlaceAt(shown, point), false);
 
     return count === 3 ? [0, typed.text.length] : letter === null ? [at, at] : findWord(typed, letter);
   };
