@@ -7,6 +7,7 @@ import { memo } from "react";
 import { toCssColor } from "../../../core/color/color.helper.ts";
 import { findMarks } from "../../../core/command-menu/match.helper.ts";
 import { MENU_ROW_HEIGHT } from "../../../core/consts/menu.const.ts";
+import { EMenuMark } from "../../../core/enums/menu-mark.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { Kbd } from "../../ui/kbd.tsx";
 import MarkedText from "../marked-text/MarkedText.tsx";
@@ -73,7 +74,8 @@ function MenuRow(props: IMenuRowProps): JSX.Element {
       {place !== null && <span className="min-w-0 truncate text-xs text-muted-foreground">{place}</span>}
 
       {" "}
-      <span className="ml-auto flex min-w-0 items-center justify-end gap-2 text-xs text-muted-foreground">
+      {/* The number of a color is short and is nothing with its end cut off: a long name of its palette gives way to it. */}
+      <span className={cn("ml-auto flex items-center justify-end gap-2 text-xs text-muted-foreground", problem === null && mark?.kind === EMenuMark.COLOR ? "shrink-0" : "min-w-0")}>
         {problem !== null && <span className="truncate">{problem}</span>}
         {problem === null && (
           <>
