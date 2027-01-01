@@ -95,7 +95,7 @@ function toNumber(id: string, init: Pick<IMenuNumbers, "offers" | "trial"> & TSe
     example: "8",
     read: () => [read()],
     write: ([value = read()]) => write(value),
-    format: ([value = 0]) => unit === "%" ? `${formatNumber(value)}%` : unit === "px" ? `${formatNumber(value)} px` : t("common.units", { count: value }),
+    format: ([value = 0]) => unit === "%" ? `${formatNumber(value)}%` : unit === "px" ? `${formatNumber(value)} px` : t(unit === "line" ? "common.lines" : "common.units", { count: value }),
   };
 }
 

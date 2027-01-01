@@ -5,7 +5,7 @@ import type { IMenuChoice, IMenuColor, IMenuFollowing, IMenuItem, IMenuListing, 
 
 import { isDefined } from "@eoussama/core";
 import { COLOR_NAMES } from "@satd/dsl";
-import { listWords, t } from "@satd/language";
+import { inOrder, listWords, t } from "@satd/language";
 import { findPaletteColor, formatHexColor, getNamedColor, toNamedColor } from "@satd/model";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -86,7 +86,7 @@ function findOption(control: IMenuChoice, id: TNullable<string>): TNullable<IMen
  * @returns The numbers, in words
  */
 function formatNumbers(control: IMenuNumbers, values: ReadonlyArray<number>): string {
-  return control.format?.(values) ?? values.map(formatNumber).join(", ");
+  return control.format?.(values) ?? inOrder(values.map(formatNumber).join(", "));
 }
 
 /**
@@ -111,7 +111,7 @@ export function describeControl(control: TMenuControl): string {
       const values = control.read();
       const known = values.filter(value => value !== null);
 
-      return known.length === values.length ? formatNumbers(control, known) : values.map(value => value === null ? MIXED : formatNumber(value)).join(", ");
+      return known.length === values.length ? formatNumbers(control, known) : inOrder(values.map(value => value === null ? MIXED : formatNumber(value)).join(", "));
     }
 
     case EMenuControl.COLOR: {

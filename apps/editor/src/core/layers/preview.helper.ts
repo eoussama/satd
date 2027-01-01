@@ -4,7 +4,7 @@ import type { TTextKey } from "@satd/language";
 import type { ITextDraw, TSeverity } from "@satd/model";
 
 import type { ILayerGroupRow } from "../types/layer.type.ts";
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { KINDS } from "../consts/kind.const.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { getGroupTitle } from "../group/name.helper.ts";
@@ -82,7 +82,7 @@ export function getGroupMark(marked: ReadonlySet<string>, ids: ReadonlyArray<str
 export function describeGroup(row: Pick<ILayerGroupRow, "group" | "here" | "textdraws">, { hidden, locked, severity }: { readonly hidden: TGroupMark; readonly locked: TGroupMark; readonly severity: TNullable<TSeverity> }): string {
   const say = (mark: TGroupMark, all: TTextKey, some: TTextKey): string => mark === "none" ? "" : t(mark === "all" ? all : some);
 
-  return [`${getGroupTitle(row.group)} ${getGroupPreview(row.textdraws.length, row.here)}`, t(findPrefab(row.group.copy) === null ? "layers.markGroup" : "layers.markPrefab"), say(hidden, "layers.markHidden", "layers.markSomeHidden"), say(locked, "layers.markLocked", "layers.markSomeLocked"), severity === null ? "" : formatSeverity(severity).toLowerCase()].filter(part => part !== "").join(", ");
+  return joinParts([`${getGroupTitle(row.group)} ${getGroupPreview(row.textdraws.length, row.here)}`, t(findPrefab(row.group.copy) === null ? "layers.markGroup" : "layers.markPrefab"), say(hidden, "layers.markHidden", "layers.markSomeHidden"), say(locked, "layers.markLocked", "layers.markSomeLocked"), severity === null ? "" : formatSeverity(severity).toLowerCase()]);
 }
 
 /**
@@ -123,12 +123,12 @@ export interface ILayerMarks {
 export function describeLayer(textdraw: ITextDraw, marks: ILayerMarks): string {
   const { hidden, locked, severity } = marks;
 
-  return [
+  return joinParts([
     `${textdraw.name} ${getLayerPreview(textdraw)}`.trim(),
     KINDS[getTextDrawKind(textdraw)].title,
     textdraw.selectable ? t("layers.playersCanClickIt2") : "",
-    hidden ? "hidden" : "",
-    locked ? "locked" : "",
+    hidden ? t("layers.markHidden") : "",
+    locked ? t("layers.markLocked") : "",
     severity === null ? "" : formatSeverity(severity).toLowerCase(),
-  ].filter(part => part !== "").join(", ");
+  ]);
 }

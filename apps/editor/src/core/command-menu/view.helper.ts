@@ -52,7 +52,7 @@ const SCREEN_NAMES: Readonly<Record<string, ReadonlyArray<string>>> = {
 export const SCREEN_OFFERS: ReadonlyArray<IMenuOffer> = SCREEN_GROUPS.flatMap(({ shape, screens }) => screens.map(({ width, height }) => ({
   values: [width, height],
   hint: shape,
-  names: SCREEN_NAMES[formatScreen({ width, height })],
+  names: SCREEN_NAMES[`${width} × ${height}`],
 })));
 
 /**

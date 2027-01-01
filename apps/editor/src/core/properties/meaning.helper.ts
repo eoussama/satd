@@ -4,7 +4,7 @@ import type { TEdge } from "../enums/edge.enum.ts";
 import type { ITextSizeMeaning } from "../types/property.type.ts";
 import type { TShared } from "./mixed.helper.ts";
 
-import { t } from "@satd/language";
+import { getLanguage, joinParts, t } from "@satd/language";
 import { EAlignment, isTextFont } from "@satd/model";
 import { EEdge } from "../enums/edge.enum.ts";
 import { getShared, isMixed, MIXED } from "./mixed.helper.ts";
@@ -75,7 +75,7 @@ export function getTextSizeMeaning(textdraw: ITextDraw): ITextSizeMeaning {
  * @returns The name, such as "Letters, letter size X"
  */
 export function nameField(label: string, title: string): string {
-  return `${label}, ${title.charAt(0).toLowerCase()}${title.slice(1)}`;
+  return joinParts([label, `${title.charAt(0).toLocaleLowerCase(getLanguage())}${title.slice(1)}`]);
 }
 
 /**

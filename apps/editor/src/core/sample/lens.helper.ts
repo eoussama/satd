@@ -4,7 +4,7 @@ import type { IPoint } from "@satd/viewport";
 import type { ISample } from "../types/sample.type.ts";
 import type { ISampler } from "./read.helper.ts";
 
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { findPaletteColor, formatHexColor } from "@satd/model";
 import { screenToWorld, worldToScreen } from "@satd/viewport";
 import { useAnnounceStore } from "../../state/announce.state.ts";
@@ -222,7 +222,7 @@ export function followSample(parts: ILensParts): () => void {
     }
 
     rest = setTimeout(() => {
-      useAnnounceStore.getState().say([nameColor(sample), writeColor(sample), SAMPLE_WORDS[sample.kind].said(sample.name)].filter(part => part !== "").join(", "));
+      useAnnounceStore.getState().say(joinParts([nameColor(sample), writeColor(sample), SAMPLE_WORDS[sample.kind].said(sample.name)]));
     }, ANNOUNCE_REST);
   };
 

@@ -18,7 +18,7 @@ export const MENU_GROUP_TITLES: Readonly<Record<TMenuGroup, string>> = {
   [EMenuGroup.VIEW]: t("menu.view"),
   [EMenuGroup.SETTINGS]: t("menu.settings"),
   [EMenuGroup.EXPORT]: t("menu.exportOptions"),
-  [EMenuGroup.TEXTDRAWS]: "TextDraws",
+  [EMenuGroup.TEXTDRAWS]: t("common.textdrawsTitle"),
   [EMenuGroup.GROUPS]: t("menu.groups"),
   [EMenuGroup.ISSUES]: t("menu.issues"),
   [EMenuGroup.PROJECTS]: t("menu.projects"),
