@@ -1023,6 +1023,24 @@ test.describe("palettes in the command menu", () => {
     await page.keyboard.press("ControlOrMeta+z");
     expect(await readColors(page)).toEqual([GOLD]);
   });
+
+  test("gives the number of a color its room beside a palette with a long name, which the text breaks at the edge of its panel", async ({ page }) => {
+    const isCut = ({ clientWidth, scrollWidth }: { readonly clientWidth: number; readonly scrollWidth: number }): boolean => scrollWidth > clientWidth;
+
+    await keepShop(page);
+    await page.evaluate("window.__SATD__.palette.getState().put('long', { id: 'long', name: 'Los Santos Police Department and the sheriffs of Red County and Flint County', colors: [{ id: 'gold', name: 'gold', color: 0xF2C14EFF }] })");
+    await page.evaluate("window.__SATD__.document.getState().change('Color', design => ({ ...design, textdraws: design.textdraws.map(textdraw => ({ ...textdraw, useBox: true, named: { color: { palette: 'long', color: 'gold' }, boxColor: { palette: 'shop', color: 'gold' } } })) }))");
+
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("gold");
+    expect(await page.getByRole("option", { name: /^gold, Los Santos Police/ }).getByText("0xF2C14EFF").evaluate(isCut)).toBe(false);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+
+    await openText(page);
+    await expect.poll(async () => readText(page)).toContain("color: $Los_Santos_Police_Department_and_the_sheriffs_of_Red_County_and_Flint_County.gold;");
+    expect(await page.locator(".cm-scroller").evaluate(isCut)).toBe(false);
+  });
 });
 
 test.describe("a project with other colors than the browser", () => {
