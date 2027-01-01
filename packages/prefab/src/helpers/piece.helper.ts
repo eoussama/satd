@@ -48,7 +48,8 @@ export interface IPieceSettling {
 
   /**
    * @description
-   * Makes what gives a part that comes in a name and an id that are free in the document. It is asked for where one does, and not before.
+   * Makes what gives a part that comes in a name and an id that are free in the document, and takes note of each it gives.
+   * It is asked for once for all that comes in with a change, and only where something does.
    */
   readonly toNames: () => Pick<IFollowing, "nameTextDraw">;
 
@@ -151,6 +152,26 @@ function isRepainted(before: IPieceShape, after: IPieceShape): boolean {
   const followed = (Object.keys(after.named ?? {}) as Array<TPieceSetting>).filter(key => isSameNamed(before.named?.[key], after.named?.[key]));
 
   return !isSameShape(before, after) && isSameShape({ ...before, values: { ...before.values, ...Object.fromEntries(followed.map(key => [key, after.values[key]])) } }, after);
+}
+
+/**
+ * @description
+ * Have all that comes into a document with one change named by one, which knows what it gave to the first thing as it names what comes into the next
+ *
+ * @param settling - What gives names, and tells what is locked
+ * @returns The same with that
+ */
+function nameTogether(settling: IPieceSettling): IPieceSettling {
+  let names: TNullable<ReturnType<IPieceSettling["toNames"]>> = null;
+
+  return {
+    ...settling,
+    toNames: () => {
+      names ??= settling.toNames();
+
+      return names;
+    },
+  };
 }
 
 /**
@@ -442,6 +463,7 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
   }));
   const was = readStanding(before, olds, id => [...homes.values()].includes(id));
   const isRearranged = createArrangement(before, after);
+  const naming = nameTogether(settling);
   const changes = new Map<string, IStanding>();
   const repainted = new Set<string>();
 
@@ -482,7 +504,7 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
     : withMembers(after, changeGroups(toMembers(after), (member) => {
         const change = changes.get(member.group.id);
 
-        return change === undefined ? null : layAnew(member, change.piece, change.parts, repainted.has(member.group.id) ? { toNames: settling.toNames } : settling);
+        return change === undefined ? null : layAnew(member, change.piece, change.parts, repainted.has(member.group.id) ? { toNames: naming.toNames } : naming);
       }));
 }
 
@@ -498,13 +520,14 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
 export function layPieces(document: IDocument, groups: Iterable<string>, settling: IPieceSettling): IDocument {
   const meant = new Set(groups);
   const standing = readStanding(document, readHolders(document.groups), id => meant.has(id));
+  const naming = nameTogether(settling);
 
   return standing.size === 0
     ? document
     : withMembers(document, changeGroups(toMembers(document), (member) => {
         const known = standing.get(member.group.id);
 
-        return known === undefined ? null : layAnew(member, known.piece, known.parts, settling);
+        return known === undefined ? null : layAnew(member, known.piece, known.parts, naming);
       }));
 }
 
