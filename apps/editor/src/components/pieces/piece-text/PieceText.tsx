@@ -13,7 +13,7 @@ import LineField from "../../generic/line-field/LineField.tsx";
 /**
  * @description
  * The field of the text of what is ready-made: the words of a button, the title of a window, what stands in the middle of a ring. What is typed goes to all that is selected.
- * It takes the caret right after a button was put on the canvas.
+ * It takes the caret where nothing of the text is on the canvas to type into.
  *
  * @param props - What is selected, and the setting
  * @returns The rendered field
