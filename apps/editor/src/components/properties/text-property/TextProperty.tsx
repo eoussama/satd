@@ -43,7 +43,7 @@ let stays = 0;
  * Texts that differ show as Mixed, and typing then gives one text to all.
  * A box is drawn with letters that have no width, as scripts write one. What is typed into it would not show, and nothing would say why, so that is said under it.
  *
- * The field takes the caret when it is asked for from elsewhere, as a double click on a text of the canvas does, and on a sprite
+ * The field takes the caret when it is asked for from elsewhere, as Enter does on a text that cannot be typed on the canvas, and a double click on a sprite
  * while there are no textures to pick from. The whole text is selected then, as in the other fields, for what is typed to take its place:
  * most texts are a copy of another that is to say something else. An arrow key goes to an end of what was there.
  * Escape leaves the field, and the keys are the canvas's again.
