@@ -300,6 +300,19 @@ describe("the parts of something ready-made", () => {
     expect(act(round, set({ corner: 0 })).textdraws.map(({ id }) => id)).toEqual(["panel_fill", "panel_sides"]);
   });
 
+  it("should have names of their own where they come into several things at once", () => {
+    const first = make(EPieceKind.PANEL, { corner: 0 });
+    const second = renameGroup(first, "panel", { id: "other", name: "other" });
+    const before = { ...first, textdraws: [...first.textdraws, ...second.textdraws.map(textdraw => ({ ...textdraw, id: "other_fill", name: "other_fill" }))], groups: [...first.groups, ...second.groups] };
+    const values = { ...readPiece(before).piece.values, corner: 8 };
+    const after = act(before, document => ({ ...document, groups: document.groups.map(group => ({ ...group, piece: { ...group.piece!, values } })) }));
+
+    expect(after.textdraws).toHaveLength(12);
+    expect(new Set(after.textdraws.map(({ id }) => id)).size).toBe(12);
+    expect(new Set(after.textdraws.map(({ name }) => name)).size).toBe(12);
+    expect(after.textdraws.filter(({ part }) => part === "panel_top_left").map(({ id }) => id)).toEqual(["panel_top_left", "panel_top_left2"]);
+  });
+
   it("should stay away once they were taken out, until they are put back", () => {
     const before = make(EPieceKind.BUTTON);
     const out = act(before, document => settleGroups({ ...document, textdraws: document.textdraws.filter(({ id }) => id !== "button_label") }));
