@@ -81,12 +81,13 @@ function listWordColors(textdraw: ITextDraw, part: TTextRange): ReadonlyArray<TC
  *
  * @param textdraw - The TextDraw
  * @param part - Where the words start and end in its text
+ * @param colors - The colors their letters have
  * @returns The color, or null where they have several or none shows
  */
-function findWordColor(textdraw: ITextDraw, part: TTextRange): TNullable<TColor> {
-  const colors = listWordColors(textdraw, part);
+function findWordColor(textdraw: ITextDraw, part: TTextRange, colors: ReadonlyArray<TColor>): TNullable<TColor> {
+  const [first = null, ...others] = Array.from(new Set(colors));
 
-  return colors.find((color, index) => colors.indexOf(color) === index && (colors.every(other => other === color) || isGiven(textdraw, part, color))) ?? null;
+  return others.length === 0 ? first : colors.find((color, index) => colors.indexOf(color) === index && isGiven(textdraw, part, color)) ?? null;
 }
 
 /**
@@ -141,24 +142,28 @@ function describeProblem(colored: Pick<IColoredText, "length" | "problem">): str
  * @returns What it shows, or null where nothing that is selected is drawn as a letter and there is nothing to color
  */
 export function readWordColors(textdraw: ITextDraw, part: TTextRange): TNullable<IWordColors> {
-  const tried = giveShade(textdraw, part, TRIAL);
+  const colors = listWordColors(textdraw, part);
+  const isLasting = colors.length > 0 && findShade(textdraw.color) !== null;
+  // What comes after the words has its color back wherever a code writes that of the text, as most do. Only another one has to be tried.
+  const tried = isLasting ? null : giveShade(textdraw, part, TRIAL);
+  const problem = tried?.problem ?? null;
 
-  if (tried.problem === EColoringProblem.NO_LETTER) {
+  if (problem === EColoringProblem.NO_LETTER) {
     return null;
   }
 
-  const isBlocked = tried.problem === EColoringProblem.LOOSE_TILDE;
-  const color = isBlocked ? null : findWordColor(textdraw, part);
+  const isBlocked = problem === EColoringProblem.LOOSE_TILDE;
+  const color = findWordColor(textdraw, part, colors);
   const isOwn = color !== null && isSameShade(color, textdraw.color);
   const shade = color === null || isOwn ? null : findShade(color);
-  const { rest } = tried;
+  const rest = tried?.rest ?? null;
 
   return {
     own: textdraw.color,
     on: isOwn ? EWordColor.OWN : shade?.color ?? null,
     shade,
-    hasOwn: !isBlocked && giveShade(textdraw, part, null).problem !== EColoringProblem.NO_WAY_BACK,
-    note: isBlocked ? describeProblem(tried) : rest === null ? null : REST_NOTES[rest.color][rest.lighter > 0 ? 1 : 0],
+    hasOwn: isLasting || (!isBlocked && giveShade(textdraw, part, null).problem !== EColoringProblem.NO_WAY_BACK),
+    note: tried !== null && isBlocked ? describeProblem(tried) : rest === null ? null : REST_NOTES[rest.color][rest.lighter > 0 ? 1 : 0],
     isBlocked,
   };
 }
@@ -174,7 +179,7 @@ export function readWordColors(textdraw: ITextDraw, part: TTextRange): TNullable
  * @returns The text with the words in that color, or why they do not have it
  */
 export function giveWordColor(textdraw: ITextDraw, part: TTextRange, dot: TWordColor): IGivenWords {
-  const shade = dot === EWordColor.OWN ? null : getNextShade(dot, findWordColor(textdraw, part));
+  const shade = dot === EWordColor.OWN ? null : getNextShade(dot, findWordColor(textdraw, part, listWordColors(textdraw, part)));
   const colored = giveShade(textdraw, part, shade);
   const { end, problem, start, text } = colored;
 
