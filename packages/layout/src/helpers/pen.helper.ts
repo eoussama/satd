@@ -117,5 +117,6 @@ export function readCut(state: IFontState, line: ILine): TNullable<ICutLine> {
     add(last, bytes.length, bytes.length);
   }
 
-  return isCut && start < end ? { pens: readPens(state, line), start, end } : null;
+  // The glyph the game finds after the last byte can be all there is: the part is at the end of the line then, and has nothing of it.
+  return isCut && start <= end ? { pens: readPens(state, line), start, end } : null;
 }
