@@ -44,7 +44,7 @@ function go(): HTMLTextAreaElement {
   field.value = toFieldText(readText() ?? "");
   field.focus();
   field.select();
-  beginTyping("a", field, { key: `stay-${++stays}`, begun: readText() ?? "" });
+  beginTyping("a", field, `stay-${++stays}`);
 
   return field;
 }
@@ -148,6 +148,24 @@ describe("a stay in a text on the canvas", () => {
     type(next, "Item");
     next.blur();
     expect(useDocumentStore.getState().history).toMatchObject({ past: history.past, present: history.present, future: [] });
+  });
+
+  it("should keep what is typed again after an undo of the document took it away, though it is what the text said as one went in", () => {
+    const first = begin();
+
+    type(first, "Sword");
+    first.blur();
+
+    const field = go();
+
+    useDocumentStore.getState().undo();
+    expect(field.value).toBe("Item");
+
+    type(field, "Sword");
+    field.blur();
+    expect(readText()).toBe("Sword");
+    useDocumentStore.getState().undo();
+    expect(readText()).toBe("Item");
   });
 
   it("should hold the panels until the letter is on the screen, and let them go on at once as it ends", async () => {
@@ -257,7 +275,7 @@ describe("a stay in a text on the canvas", () => {
     const field = canvas.appendChild(document.createElement("textarea"));
 
     field.focus();
-    beginTyping("a", field, { key: "stay", begun: "" });
+    beginTyping("a", field, "stay");
 
     expect(useTypingStore.getState().typed).toBeNull();
     expect(document.activeElement).toBe(canvas);

@@ -1,8 +1,8 @@
 import type { TNullable } from "@eoussama/core";
-import type { ITextDraw } from "@satd/model";
+import type { IDocument, ITextDraw } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
-import type { ITextPress, ITypingStay } from "../types/typing.type.ts";
+import type { ITextPress } from "../types/typing.type.ts";
 
 import { undo } from "@satd/history";
 import { isTextFont } from "@satd/model";
@@ -50,13 +50,14 @@ let current: TNullable<{ readonly press: ITextPress; readonly end: () => void }>
 
 /**
  * @description
- * Find a TextDraw of the document
+ * Find a TextDraw of a document
  *
  * @param id - Its id
+ * @param document - The document, which is the one there is now unless given
  * @returns The TextDraw, or null when the document has none of it
  */
-function findTextDraw(id: string): TNullable<ITextDraw> {
-  return useDocumentStore.getState().history.present.state.textdraws.find(textdraw => textdraw.id === id) ?? null;
+function findTextDraw(id: string, document: IDocument = useDocumentStore.getState().history.present.state): TNullable<ITextDraw> {
+  return document.textdraws.find(textdraw => textdraw.id === id) ?? null;
 }
 
 /**
@@ -167,9 +168,9 @@ function createFollowers(): { readonly hold: () => void; readonly follow: () => 
  *
  * @param id - The id of the TextDraw
  * @param element - The field
- * @param stay - What tells this stay from all others. What was typed in the field until now is part of it.
+ * @param stay - What tells the changes of this stay from all others, for them to be one step. What was typed in the field until now is part of it.
  */
-export function beginTyping(id: string, element: HTMLTextAreaElement, stay: ITypingStay): void {
+export function beginTyping(id: string, element: HTMLTextAreaElement, stay: string): void {
   const canvas = findCanvas();
 
   current?.end();
@@ -186,13 +187,15 @@ export function beginTyping(id: string, element: HTMLTextAreaElement, stay: ITyp
 
   /**
    * @description
-   * Take the step of this stay back where the text came to what it was before it: nothing was typed in the end
+   * Take the step of this stay back where the text came to what it was before that step: nothing was typed in the end.
+   * What it was as one went in does not tell: the text may have been changed by something else since, as by an undo of the document.
    */
   const dropIdleStep = (): void => {
     const { history, take } = useDocumentStore.getState();
+    const before = undo(history);
 
-    if (history.mergeKey === stay.key && findTextDraw(id)?.text === stay.begun) {
-      take({ ...undo(history), future: [] });
+    if (history.mergeKey === stay && findTextDraw(id, before.present.state)?.text === findTextDraw(id)?.text) {
+      take({ ...before, future: [] });
     }
   };
 
@@ -227,7 +230,7 @@ export function beginTyping(id: string, element: HTMLTextAreaElement, stay: ITyp
   const field = createTypingField({
     element,
     id,
-    stay: stay.key,
+    stay,
     onType: followers.hold,
 
     onRead(): void {

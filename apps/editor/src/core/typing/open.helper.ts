@@ -1,7 +1,5 @@
 import type { ITextDraw } from "@satd/model";
 
-import type { ITypingStay } from "../types/typing.type.ts";
-
 import { ELayoutKind } from "@satd/layout";
 import { isTextFont, toChannels } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -123,10 +121,10 @@ function openField(textdraw: ITextDraw): HTMLTextAreaElement {
  *
  * @param textdraw - The TextDraw
  * @param field - Its field
- * @param stay - What tells this stay in it from all others
+ * @param stay - What tells the changes of this stay in it from all others, for them to be one step
  * @returns A promise that settles once the field is handed over or gone
  */
-async function waitForPart(textdraw: ITextDraw, field: HTMLTextAreaElement, stay: ITypingStay): Promise<void> {
+async function waitForPart(textdraw: ITextDraw, field: HTMLTextAreaElement, stay: string): Promise<void> {
   const waiting = new AbortController();
 
   const end = (): void => {
@@ -144,7 +142,7 @@ async function waitForPart(textdraw: ITextDraw, field: HTMLTextAreaElement, stay
 
   field.addEventListener("input", () => {
     field.toggleAttribute("data-settled", false);
-    useDocumentStore.getState().change(TEXT_FIELD.action, document => editTextDraws(document, [textdraw.id], toSetEdit(TEXT_FIELD, toDocumentText(field.value))), stay.key);
+    useDocumentStore.getState().change(TEXT_FIELD.action, document => editTextDraws(document, [textdraw.id], toSetEdit(TEXT_FIELD, toDocumentText(field.value))), stay);
   }, { signal: waiting.signal });
   field.addEventListener("blur", () => document.activeElement !== field && end(), { signal: waiting.signal });
 
@@ -174,7 +172,7 @@ async function waitForPart(textdraw: ITextDraw, field: HTMLTextAreaElement, stay
  */
 export function typeOn(textdraw: ITextDraw): void {
   const field = openField(textdraw);
-  const stay = { key: `canvas-text-${++stays}`, begun: textdraw.text };
+  const stay = `canvas-text-${++stays}`;
   const part = TYPING_PART.get();
 
   if (part === null) {
