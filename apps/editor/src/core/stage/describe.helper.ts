@@ -4,7 +4,7 @@ import type { IGuide } from "@satd/snap";
 import type { IScreenLayout } from "../types/layout.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { KINDS } from "../consts/kind.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { getGroupTitle } from "../group/name.helper.ts";
@@ -62,5 +62,5 @@ export function describeCanvas(state: Pick<IDocumentState, "history" | "selected
 
   const shown = [KINDS[getTextDrawKind(first)].title.toLowerCase(), getLayerPreview(first), t("stage.describe.atXY", { x: formatNumber(first.position.x), y: formatNumber(first.position.y) }), size];
 
-  return `${count} ${t("stage.nameIsSelectedShown", { name: first.name, shown: shown.filter(part => part !== "").join(", ") })}`;
+  return `${count} ${t("stage.nameIsSelectedShown", { name: first.name, shown: joinParts(shown) })}`;
 }

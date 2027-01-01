@@ -70,6 +70,7 @@ describe("dragging a tab", () => {
     await keepProject();
     closeDatabase();
     vi.useRealTimers();
+    document.documentElement.removeAttribute("dir");
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -91,6 +92,25 @@ describe("dragging a tab", () => {
     vi.advanceTimersToNextFrame();
 
     expect(scroller.scrollLeft).toBe(80);
+  });
+
+  it("should go the other way where the first tab is at the right", () => {
+    document.documentElement.dir = "rtl";
+    list.getBoundingClientRect = () => new DOMRect(VIEW - WIDTH * 5 - scroller.scrollLeft, 0, WIDTH * 5, 33);
+    Array.from(list.children).forEach((tab, index) => {
+      tab.getBoundingClientRect = () => new DOMRect(VIEW - (index + 1) * WIDTH - scroller.scrollLeft, 0, WIDTH, 33);
+    });
+
+    // The first is from 150 to 250, and the second is left of it.
+    press(0);
+    point("pointermove", 100);
+
+    expect((list.children[0] as HTMLElement).style.transform).toBe("translateX(-100px)");
+    expect((list.children[1] as HTMLElement).style.transform).toBe("translateX(100px)");
+
+    point("pointerup", 100);
+
+    expect(readTabNames()).toEqual(["two", "one", "three", "four", "five"]);
   });
 
   it("should follow the pointer that pressed the tab, and no other", () => {

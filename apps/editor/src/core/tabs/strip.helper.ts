@@ -5,6 +5,7 @@ import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { TAB_MIN_WIDTH } from "../consts/tab.const.ts";
+import { getWay } from "../utils/direction.ts";
 import { findCanvas } from "../utils/focus.ts";
 import { closeTab } from "./closing.helper.ts";
 import { goToTab } from "./going.helper.ts";
@@ -74,5 +75,6 @@ export function revealTab(scroller: HTMLElement): void {
   const left = tabs.slice(0, Math.max(0, place)).reduce((sum, tab) => sum + tab.offsetWidth, 0);
   const peek = TAB_MIN_WIDTH / 2;
 
-  scroller.scrollLeft = Math.min(left - peek, Math.max(scroller.scrollLeft, left + width + peek - scroller.clientWidth));
+  // Where the editor runs to the left, the strip starts at its right edge, and is scrolled below zero from there.
+  scroller.scrollLeft = getWay() * Math.min(left - peek, Math.max(getWay() * scroller.scrollLeft, left + width + peek - scroller.clientWidth));
 }

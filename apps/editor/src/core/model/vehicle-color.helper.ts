@@ -4,6 +4,7 @@ import type { TColor } from "@satd/model";
 import { VEHICLE_COLORS } from "@satd/catalog";
 import { getLuminance } from "../color/color.helper.ts";
 import { NO_VEHICLE_COLOR, PALETTE_COLUMNS } from "../consts/vehicle.const.ts";
+import { toReadingKey } from "../utils/direction.ts";
 
 
 
@@ -83,7 +84,7 @@ export function isLightColor(color: TColor): boolean {
  * @returns The number of the color it goes to, or null for a key that does not move
  */
 export function movePaletteColor(number: number, key: string): TNullable<number> {
-  const step = STEPS[key];
+  const step = STEPS[toReadingKey(key)];
 
   if (step === undefined) {
     return null;
