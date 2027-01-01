@@ -34,7 +34,8 @@ export function claimCopies(document: IDocument, isMeant: (id: string) => boolea
     const own = written.get(textdraw.id);
     const isSame = (field: TColorField): boolean => own?.[field] === textdraw[field] || (own?.named?.[field] !== undefined && own.named[field].color === textdraw.named?.[field]?.color);
 
-    return own === undefined ? textdraw : Object.values(EColorField).filter(isSame).reduce((next, field) => withNamedColor({ ...next, [field]: own[field] }, field, own.named?.[field]), textdraw);
+    // What is in no copy is the very one it was: as another one it would count as changed, and what is ready-made would be laid out anew.
+    return own === undefined || own === textdraw ? textdraw : Object.values(EColorField).filter(isSame).reduce((next, field) => withNamedColor({ ...next, [field]: own[field] }, field, own.named?.[field]), textdraw);
   });
 
   return settleHeld({ ...laid, textdraws }, document, settling);

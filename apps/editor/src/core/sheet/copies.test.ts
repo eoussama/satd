@@ -1,6 +1,7 @@
 import type { ISheetTyping } from "../types/sheet.type.ts";
 
 import { printSheet } from "@satd/dsl";
+import { EPieceKind } from "@satd/model";
 import { scaleNumbers, updateCopies } from "@satd/prefab";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,11 +9,13 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { nest } from "../../test/groups.ts";
+import { putPiece } from "../../test/pieces.ts";
 import { editCopies, knowPrefabs, makePrefab, revisePrefab } from "../../test/prefabs.ts";
 import { SHEET_PAUSE } from "../consts/sheet.const.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ungroupSelection } from "../group/change.helper.ts";
+import { shiftTextDraw } from "../move/move.helper.ts";
 import { followIn } from "../prefab/naming.helper.ts";
 import { addPrefab } from "../prefab/place.helper.ts";
 import { changeSelection } from "../properties/edit.helper.ts";
@@ -143,6 +146,14 @@ describe("a copy of a prefab in the text", () => {
 
       expect([back?.color, label?.text]).toEqual([0xFF0000FF, "Buy now"]);
     }
+  });
+
+  it("should leave what is ready-made beside it where the text says it is, though its edges fall on no pixel there", () => {
+    const made = putPiece(nest("a"), EPieceKind.BUTTON);
+    const moved = { ...made, textdraws: made.textdraws.map(textdraw => textdraw.part === undefined ? textdraw : shiftTextDraw(textdraw, { x: 0.15, y: 0.1 })) };
+    const document = readDocument(printSheet(editCopies(moved, PREFAB, 0)), "Answer")!;
+
+    expect(document.textdraws.map(({ name, position }) => [name, position])).toEqual(useDocumentStore.getState().history.present.state.textdraws.map(({ name, position }) => [name, position]));
   });
 
   it("should be the document it was once the text that is handed out is pasted over it", () => {
