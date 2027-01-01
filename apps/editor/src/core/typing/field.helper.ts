@@ -104,6 +104,8 @@ export function createTypingField(init: ITypingFieldInit): ITypingField {
   let isHeld = false;
   let isLent = false;
   let isPut = false;
+  // What the field held, and what was selected in it, as words were given a color.
+  let colored: TNullable<readonly [text: string, start: number, end: number]> = null;
 
   /**
    * @description
@@ -123,6 +125,7 @@ export function createTypingField(init: ITypingFieldInit): ITypingField {
       end,
       isBackward,
       composed: composed === null || composed[0] === composed[1] ? null : [toTextPlace(field.value, composed[0]), toTextPlace(field.value, composed[1])],
+      isColored: colored !== null && colored[0] === field.value && colored[1] === selectionStart && colored[2] === selectionEnd,
       isLit: true,
       isActive: document.hasFocus(),
     };
@@ -137,6 +140,7 @@ export function createTypingField(init: ITypingFieldInit): ITypingField {
     const isTyped = field.value !== value;
 
     value = field.value;
+    colored = typed.isColored ? colored : null;
 
     if (isTyped) {
       onType();
@@ -427,6 +431,7 @@ export function createTypingField(init: ITypingFieldInit): ITypingField {
       retype(field, next, toFieldPlace(next, start), toFieldPlace(next, end));
       isPut = false;
       caret = [field.selectionStart, field.selectionEnd];
+      colored = [field.value, ...caret];
       refresh();
     },
 

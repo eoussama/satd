@@ -11,6 +11,7 @@ import { readWritten } from "../typing/beside.helper.ts";
 import { traceTyped } from "../typing/caret.helper.ts";
 import { standAt } from "../typing/place.helper.ts";
 import { getRulerInsets } from "../view/camera.helper.ts";
+import { grow, strokeFrame } from "./frame-painter.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 
 
@@ -139,6 +140,27 @@ function listStretches(view: ITypingView, range: TTextRange): Array<readonly [li
 
     return [[index, Math.min(from, to), Math.max(from, to)] as const];
   });
+}
+
+/**
+ * @description
+ * Draw a frame around words that were given a color just now. A tint over them would change it.
+ *
+ * @param view - What is drawn with
+ */
+function paintColored(view: ITypingView): void {
+  const { context, frame, theme, toSpan, typed } = view;
+  const line = getLineWidth(frame.ratio);
+
+  for (const [index, start, end] of listStretches(view, [typed.start, typed.end])) {
+    const [top, bottom] = toSpan(index);
+    const rect = { x: start, y: top, width: end - start, height: bottom - top };
+
+    context.fillStyle = theme.casing;
+    strokeFrame(context, grow(rect, line * 2), line);
+    context.fillStyle = theme.select;
+    strokeFrame(context, grow(rect, line), line);
+  }
 }
 
 /**
@@ -369,7 +391,10 @@ export function paintTyping(context: CanvasRenderingContext2D, frame: IFrame, ca
   const stand = standAt(shown, typed.isBackward || written?.selected !== undefined ? typed.start : typed.end);
   const x = view.toX(stand.x);
 
-  if (typed.start !== typed.end) {
+  if (typed.start !== typed.end && typed.isColored) {
+    paintColored(view);
+  }
+  else if (typed.start !== typed.end) {
     paintSelection(view);
   }
 

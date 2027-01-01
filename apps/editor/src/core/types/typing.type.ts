@@ -140,6 +140,12 @@ export interface ITyped extends IDrawnText {
 
   /**
    * @description
+   * Whether what is selected was given a color just now, which a tint over the letters would change
+   */
+  readonly isColored: boolean;
+
+  /**
+   * @description
    * Whether the caret shows now, which comes and goes
    */
   readonly isLit: boolean;

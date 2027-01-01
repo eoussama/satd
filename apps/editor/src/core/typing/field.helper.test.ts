@@ -367,6 +367,27 @@ describe("the field behind a text that is typed on the canvas", () => {
     expect(element.hasAttribute("data-settled")).toBe(false);
   });
 
+  it("should tell that words were given a color until something else is selected or typed", () => {
+    open("one two");
+
+    const isColored = (): boolean | undefined => useTypingStore.getState().typed?.isColored;
+
+    field.select(4, 7);
+    expect(isColored()).toBe(false);
+
+    field.put("one ~y~two", 7, 10);
+    expect(isColored()).toBe(true);
+
+    field.refresh();
+    expect(isColored()).toBe(true);
+
+    field.select(7, 9);
+    expect(isColored()).toBe(false);
+
+    field.select(7, 10);
+    expect(isColored()).toBe(false);
+  });
+
   it("should know what is selected once the focus is back, though the browser selects it only after it told of that", async () => {
     open("one two three");
     field.select(4, 7);
