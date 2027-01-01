@@ -9,6 +9,7 @@ import type { IProjectSummary } from "../types/storage.type.ts";
 
 import { wait as pause } from "@eoussama/core";
 import { useCustomStore } from "../../state/custom.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -592,12 +593,14 @@ export function watchProject(delay: number = AUTOSAVE_DELAY): () => void {
 
   /**
    * @description
-   * Put the project aside and keep it at once when the page is left, with what was still being typed
+   * Put the project aside and keep it at once when the page is left, with what was still being typed and dragged.
+   * The drag ends first: the browser has the palettes as they were for as long as a color of one is dragged, and the project would be kept with another color.
    *
    * @param event - The page being left, which tells whether it may be put away for the back button
    */
   const onLeave = (event: PageTransitionEvent): void => {
     leaveField();
+    useDocumentStore.getState().commitGesture();
 
     const isAside = putAside();
 
