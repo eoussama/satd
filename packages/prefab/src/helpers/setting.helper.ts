@@ -388,11 +388,12 @@ export function dropSettings(document: IDocument): IDocument {
 
 /**
  * @description
- * Leave out of what a copy was given what its prefab has no setting for, and keep each number within what it can be
+ * Bring what a copy was given to what its prefab has settings for: each number is kept within what it can be, and what is of another kind by now is left out.
+ * What the prefab has no setting for stays and does nothing. Whoever takes one out of a prefab and brings it back, as with an undo, has taken nothing from its copies.
  *
  * @param copy - What the group of the copy says
  * @param document - The document of the prefab
- * @returns What it says then, in the order of the settings
+ * @returns What it says then, in the order of the settings, with what does nothing after that
  */
 export function keepGiven(copy: ICopy, document: IDocument): ICopy {
   const { named: _named, values, ...rest } = copy;
@@ -401,13 +402,17 @@ export function keepGiven(copy: ICopy, document: IDocument): ICopy {
     return copy;
   }
 
+  const { settings = [] } = document;
   const takers = listTakers(document);
+  const ids = new Set(settings.map(({ id }) => id));
 
-  return (document.settings ?? []).reduce<ICopy>((next, { id, kind }) => {
+  const kept = settings.reduce<ICopy>((next, { id, kind }) => {
     const own = getGiven(copy, id);
 
     return own === null || !isSettingValue(kind, own.value)
       ? next
       : withGiven(next, id, kind === EPieceValue.NUMBER ? { value: clampSetting(Number(own.value), getSettingLimits(document, takers.filter(({ setting }) => setting === id))), named: undefined } : own);
   }, rest);
+
+  return Object.keys(values).filter(id => !ids.has(id)).reduce((next, id) => withGiven(next, id, getGiven(copy, id)), kept);
 }

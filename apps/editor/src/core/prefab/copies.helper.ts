@@ -6,7 +6,7 @@ import type { listMeantByHand } from "../piece/own.helper.ts";
 import type { IKnownPrefab, ILaidBy, IMeantCopy } from "../types/prefab.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
-import { EMemberKind, readHolders } from "@satd/model";
+import { EMemberKind, findSetting, readHolders } from "@satd/model";
 import { ECopyChange, isAhead, isBehind, listChanges, makeUnique, putBack, readParts } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
@@ -128,16 +128,18 @@ export async function editOriginal(): Promise<boolean> {
 
 /**
  * @description
- * List what was changed on a copy, of the parts of it that are meant
+ * List what was changed on a copy, of the parts of it that are meant. What it was given for a setting the prefab has no longer is none that shows.
  *
  * @param document - The document
  * @param meant - The copy
  * @returns The changes. What is of the copy as a whole is only among them when all of it is meant.
  */
 export function listMeantChanges(document: IDocument, meant: IMeantCopy): ReadonlyArray<TCopyChanged> {
-  const { id, parts } = meant;
+  const { id, parts, prefab } = meant;
 
-  return listChanges(document, id).filter(change => parts === null || (change.kind === ECopyChange.FIELD && parts.has(change.part)));
+  return listChanges(document, id).filter(change => parts === null
+    ? change.kind !== ECopyChange.SETTING || findSetting(prefab.document, change.setting) !== undefined
+    : change.kind === ECopyChange.FIELD && parts.has(change.part));
 }
 
 /**

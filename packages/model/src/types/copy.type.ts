@@ -57,6 +57,7 @@ export interface ICopy {
   /**
    * @description
    * What it was given for the settings of the prefab, each by the id of the setting. It keeps those whatever the prefab has them as.
+   * One the prefab has no setting for does nothing, and is there again once that has the setting back.
    * It is left out for a copy that has all of them from the prefab.
    */
   readonly values?: TSettingValues;

@@ -185,8 +185,8 @@ describe("a setting of a prefab", () => {
   it("should leave out of a copy what it is not given for, and keep a number within what it can be", () => {
     const copy = { ...copyOf(put(createDocument({ name: "x" }), CARD), "Card"), values: { stock: 300, accent: "red", gone: 1, name: "Rifle" } };
 
-    expect(keepGiven(copy, CARD.document).values).toEqual({ name: "Rifle", stock: 100 });
-    expect(keepGiven(copy, createDocument({ name: "x" }))).not.toHaveProperty("values");
+    expect(Object.entries(keepGiven(copy, CARD.document).values ?? {})).toEqual([["name", "Rifle"], ["stock", 100], ["gone", 1]]);
+    expect(keepGiven(copy, createDocument({ name: "x" })).values).toEqual(copy.values);
     expect(createCopyContent(CARD).textdraws.every(textdraw => !("settings" in textdraw))).toBe(true);
   });
 });
