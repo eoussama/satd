@@ -3,12 +3,11 @@ import type { ICopy, IDocument, IPiece, ITextDraw } from "@satd/model";
 
 import type { IFollowing, IPrefab } from "../types/index.ts";
 
-import { EOwnField, readHolders } from "@satd/model";
+import { readHolders } from "@satd/model";
 
 import { isCopy, readParts } from "./copy.helper.ts";
-import { isSameField } from "./field.helper.ts";
 import { dropCopies } from "./hold.helper.ts";
-import { settlePieces } from "./piece.helper.ts";
+import { notePieces } from "./piece.helper.ts";
 import { placePrefab } from "./update.helper.ts";
 
 
@@ -18,7 +17,8 @@ import { placePrefab } from "./update.helper.ts";
  *
  * It is a plain group with everything in it as it is. What is ready-made in the prefab was laid out by what that says of it until then, and says it by itself from then on:
  * as the prefab had it, with what the copy was given for the settings and as large as the copy was, and with what was changed on the copy told from there.
- * Nothing that is drawn changes with that, and something of which it would is a plain group.
+ * Nothing that is drawn changes with that. Where the copy stands is another place on the pixels of the screen than where the prefab does, so what is ready-made
+ * in it is only laid out by its own place once it is changed again, which moves an edge by less than a pixel.
  */
 
 /**
@@ -109,14 +109,13 @@ function findMade(document: IDocument, groups: ReadonlySet<string>, unfollowing:
 
 /**
  * @description
- * Have things in a document that were in a copy be ready-made again
+ * Have things in a document that were in a copy be ready-made again, right where they stand and as they are
  *
  * @param document - The document, in which the copies are plain groups
  * @param made - What the things are, by the ids of their groups
- * @param following - What the document has to say to what comes into it
- * @returns The document with that, and the ids of the groups something would look other in
+ * @returns The document with that
  */
-function remake(document: IDocument, made: ReadonlyMap<string, IMadeIn>, following: IFollowing): readonly [document: IDocument, odd: ReadonlySet<string>] {
+function remake(document: IDocument, made: ReadonlyMap<string, IMadeIn>): IDocument {
   const parts = new Map([...made.values()].flatMap(({ parts: inside }) => inside.map(textdraw => [textdraw.id, textdraw] as const)));
   const groups = document.groups.map((group) => {
     const piece = made.get(group.id)?.piece;
@@ -133,15 +132,8 @@ function remake(document: IDocument, made: ReadonlyMap<string, IMadeIn>, followi
       return part === undefined ? textdraw : { ...textdraw, part, ...own === undefined ? null : { own } };
     }),
   };
-  const settled = settlePieces(before, after, { toNames: () => following });
-  const [now, ids, holders] = [new Map(settled.textdraws.map(textdraw => [textdraw.id, textdraw])), new Set(document.textdraws.map(({ id }) => id)), readHolders(groups)];
-  const isOther = (textdraw: ITextDraw): boolean => {
-    const other = now.get(textdraw.id);
 
-    return other === undefined || Object.values(EOwnField).some(field => !isSameField(textdraw, other, field));
-  };
-
-  return [settled, new Set([...document.textdraws.filter(isOther), ...settled.textdraws.filter(({ id }) => !ids.has(id))].map(({ group }) => holders.get(group ?? "") ?? ""))];
+  return notePieces(before, after);
 }
 
 /**
@@ -162,15 +154,6 @@ export function makeUnique(document: IDocument, groups: ReadonlyArray<string>, u
   }
 
   const made = findMade(document, meant, unfollowing);
-  const [settled, odd] = made.size === 0 ? [loose, new Set<string>()] : remake(loose, made, unfollowing.following);
-  const rest = new Map([...made].filter(([id]) => !odd.has(id)));
 
-  if (odd.size === 0) {
-    return settled;
-  }
-
-  // What would look other than it does is a plain group.
-  const [kept, others] = rest.size === 0 ? [loose, new Set<string>()] : remake(loose, rest, unfollowing.following);
-
-  return others.size === 0 ? kept : loose;
+  return made.size === 0 ? loose : remake(loose, made);
 }

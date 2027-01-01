@@ -294,6 +294,17 @@ describe("a copy that is to follow nothing anymore", () => {
     expect(unique.textdraws.every(({ own }) => own === undefined)).toBe(true);
   });
 
+  it("should be that wherever the copy stands on the pixels of the screen, with nothing that is drawn another", () => {
+    for (const offset of [{ x: 12.5, y: 7.3 }, { x: 97, y: -8 }, { x: 1, y: 1 }]) {
+      const moved = act(SHOP, document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.name.endsWith("2") ? moveTextDraw(textdraw, offset) : textdraw) }));
+      const unique = unfollow(act(moved, document => give(document, "Card2", "corner", 6)), "Card2");
+
+      expect(unique.groups.flatMap(({ id, piece }) => piece === undefined ? [] : [id])).toEqual(["bar2", "button2"]);
+      expect(unique.textdraws.every(({ own }) => own === undefined)).toBe(true);
+      expect(pieceOf(unique, "button2").place).toEqual({ x: Math.fround(388 + offset.x), y: Math.fround(257 + offset.y) });
+    }
+  });
+
   it("should tell what was changed on it by hand from there", () => {
     const changed = act(SHOP, document => settleGroups({
       ...document,
