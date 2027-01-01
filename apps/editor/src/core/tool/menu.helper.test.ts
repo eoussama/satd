@@ -47,6 +47,18 @@ describe("the menu of the canvas", () => {
     expect(useToolStore.getState().menu).toEqual({ x: 350, y: 150 });
   });
 
+  it("should be that of a field, and none of the canvas, in a text that is typed there", () => {
+    const field = stage.container.appendChild(document.createElement("textarea"));
+    const event = new PointerEvent("contextmenu", { button: 2, cancelable: true });
+
+    Object.defineProperties(event, { clientX: { value: 350 }, clientY: { value: 150 }, target: { value: field } });
+    openCanvasMenu(stage.container, event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(useDocumentStore.getState().selection).toEqual([]);
+    expect(useToolStore.getState().menu).toBeNull();
+  });
+
   it("should be about everything that is selected when one of it is under the pointer", () => {
     useDocumentStore.getState().select(["a", "b"]);
     open(350, 150);

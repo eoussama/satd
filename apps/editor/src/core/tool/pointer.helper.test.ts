@@ -15,10 +15,12 @@ import { useHoverStore } from "../../state/hover.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { layGuides } from "../../test/guides.ts";
 import { addSprite, key, mountStage } from "../../test/pointer.ts";
 import { runCommand } from "../commands/command.helper.ts";
+import { TYPING_PART } from "../consts/part.const.ts";
 import { SECOND_CLICK_TIME } from "../consts/stage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAsk } from "../enums/ask.enum.ts";
@@ -75,6 +77,25 @@ function position(id: string): ITextDraw["position"] | undefined {
  */
 function steps(): number {
   return useDocumentStore.getState().history.past.length;
+}
+
+/**
+ * @description
+ * Have the stage be the canvas of the page, which a text is typed on
+ */
+function beCanvas(): void {
+  stage.container.dataset.slot = "canvas";
+  stage.container.tabIndex = 0;
+}
+
+/**
+ * @description
+ * Read which text is typed right on the canvas
+ *
+ * @returns The id of the TextDraw, or nothing while none is
+ */
+function typedOn(): string | undefined {
+  return useTypingStore.getState().typed?.id;
 }
 
 describe("the pointer on the canvas", () => {
@@ -298,17 +319,32 @@ describe("the pointer on the canvas", () => {
   });
 
   describe("a double click", () => {
-    beforeEach(() => {
+    beforeEach(async () => {
+      await TYPING_PART.load();
+      beCanvas();
       useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "text", name: "text", text: "Wasted", position: { x: 100, y: 320 }, letterSize: { x: 1, y: 4 } })));
       useDocumentStore.getState().select([]);
     });
 
-    it("should edit the text it is on", () => {
+    it("should go into the text it is on", () => {
       stage.click(130, 340);
       stage.click(130, 340, { detail: 2 });
 
       expect(selected()).toEqual(["text"]);
-      expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
+      expect(typedOn()).toBe("text");
+    });
+
+    it("should be two taps of a finger too, which Firefox counts one by one", () => {
+      const tap = (time: number): void => stage.click(130, 340, { pointerType: "touch", detail: 1, time });
+
+      tap(1000);
+      tap(1900);
+      expect(typedOn()).toBeUndefined();
+
+      useDocumentStore.getState().select([]);
+      tap(5000);
+      tap(5300);
+      expect(typedOn()).toBe("text");
     });
 
     it("should edit the text that was selected, though its first click reached what lies below", () => {
@@ -325,7 +361,7 @@ describe("the pointer on the canvas", () => {
       stage.click(130, 340, { detail: 2 });
 
       expect(selected()).toEqual(["text"]);
-      expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
+      expect(typedOn()).toBe("text");
     });
 
     it("should edit the text that was reached under another, however long after", () => {
@@ -336,7 +372,7 @@ describe("the pointer on the canvas", () => {
       stage.click(130, 340, { detail: 2, time: 90_200 });
 
       expect(selected()).toEqual(["text"]);
-      expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
+      expect(typedOn()).toBe("text");
     });
 
     it("should leave hold of a text that was reached under another, for a drag to move", () => {
@@ -367,6 +403,49 @@ describe("the pointer on the canvas", () => {
         expect(selected()).toEqual([id]);
         expect(usePropertiesStore.getState().asked).toBe(what);
       }
+    });
+
+    it("should have a press in the text put the caret there, and one elsewhere end the typing and do what it does", () => {
+      stage.click(130, 340);
+      stage.click(130, 340, { detail: 2 });
+      stage.pointer("pointermove", 101, 340);
+
+      expect(useToolStore.getState().cursor).toBe("text");
+      expect(useHoverStore.getState().id).toBeNull();
+
+      stage.drag([101, 340], [160, 360]);
+
+      expect(useTypingStore.getState().typed?.start).toBe(0);
+      expect(position("text")).toEqual({ x: 100, y: 320 });
+
+      stage.click(150, 150);
+
+      expect(typedOn()).toBeUndefined();
+      expect(selected()).toEqual(["a"]);
+      expect(useToolStore.getState().cursor).toBe("move");
+    });
+
+    it("should let go of what a finger selects in the text as a second one goes down", () => {
+      stage.click(130, 340);
+      stage.click(130, 340, { detail: 2 });
+      stage.pointer("pointerdown", 101, 340, { pointerType: "touch", pointerId: 7 });
+      stage.pointer("pointerdown", 300, 300, { pointerType: "touch", pointerId: 8 });
+      stage.pointer("pointermove", 200, 340, { pointerType: "touch", pointerId: 7 });
+
+      expect(useTypingStore.getState().typed?.end).toBe(0);
+    });
+
+    it("should measure nothing with Alt held for as long as one types", () => {
+      stage.click(130, 340);
+      stage.click(130, 340, { detail: 2 });
+      stage.pointer("pointermove", 150, 150, { altKey: true });
+
+      expect(useToolStore.getState().isMeasuring).toBe(false);
+
+      (document.activeElement as HTMLElement).blur();
+      stage.pointer("pointermove", 152, 150, { altKey: true });
+
+      expect(useToolStore.getState().isMeasuring).toBe(true);
     });
 
     it("should reach the TextDraw below with a second click that is slower than a double click", () => {
@@ -1060,7 +1139,9 @@ describe("the pointer on the canvas", () => {
       expect(selected()).toEqual(["a"]);
     });
 
-    it("should have what is typed next go into a text, and into nothing else", () => {
+    it("should have what is typed next go into a text, and into nothing else", async () => {
+      await TYPING_PART.load();
+      beCanvas();
       useToolStore.getState().take(ETextDrawKind.SPRITE);
       stage.drag([20, 20], [60, 60]);
 
@@ -1069,13 +1150,12 @@ describe("the pointer on the canvas", () => {
       useToolStore.getState().take(ETextDrawKind.TEXT);
       stage.drag([20, 300], [220, 340]);
 
-      expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
+      expect(typedOn()).toBe(selected()[0]);
 
-      usePropertiesStore.getState().answer();
       useToolStore.getState().take(ETextDrawKind.TEXT);
       stage.click(20, 400);
 
-      expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
+      expect(typedOn()).toBe(selected()[0]);
     });
 
     it("should be given up on Escape, with what was selected still so, and stay taken up", () => {

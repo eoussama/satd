@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
 import { layOut } from "../../test/layout.ts";
+import { typed } from "../../test/typing.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_SCREEN } from "../consts/screen.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "../consts/view.const.ts";
@@ -34,6 +35,7 @@ const FRAME: IFrame = {
   hasHandles: true,
   distances: null,
   drag: null,
+  typing: null,
   camera: { x: -40, y: -60, zoom: 0.5 },
   screen: DEFAULT_SCREEN,
   pixels: { width: 944, height: 834 },
@@ -96,6 +98,15 @@ describe("what of the stage needs redrawing", () => {
 
     expect(findStale(FRAME, { ...FRAME, distances })).toEqual(OVERLAY);
     expect(findStale({ ...FRAME, distances }, FRAME)).toEqual(OVERLAY);
+  });
+
+  it("should be the overlay alone when a text is typed in, its caret moves, comes or goes, or the typing is over", () => {
+    const typing = typed("Item", 1);
+
+    expect(findStale(FRAME, { ...FRAME, typing })).toEqual(OVERLAY);
+    expect(findStale({ ...FRAME, typing }, { ...FRAME, typing: { ...typing, isLit: false } })).toEqual(OVERLAY);
+    expect(findStale({ ...FRAME, typing }, FRAME)).toEqual(OVERLAY);
+    expect(findStale({ ...FRAME, typing }, { ...FRAME, typing })).toEqual(NOTHING);
   });
 
   it("should be the overlay alone when the one selected TextDraw is locked or a tool is taken up, which takes its handles away", () => {
