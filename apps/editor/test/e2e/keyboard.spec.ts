@@ -378,7 +378,7 @@ test.describe("the editor without a mouse", () => {
     const canvas = page.getByRole("application", { name: "Canvas" });
 
     await canvas.focus();
-    await expectSaid(page, /Title added/);
+    await expect(page.locator("[data-slot=announcer] p").filter({ hasText: "Title added" })).toHaveCount(1);
     await press(page, "n", "Enter");
     await expect(canvasText(page)).toBeFocused();
     await expect(canvasText(page)).toHaveAccessibleDescription("Enter for a new line, Escape when you are done");
