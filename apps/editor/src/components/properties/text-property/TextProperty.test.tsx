@@ -4,14 +4,16 @@ import type { IGameService } from "../../../core/types/game.type.ts";
 
 import { undoLabel } from "@satd/history";
 import { createTextDraw, EFont } from "@satd/model";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { EAsk } from "../../../core/enums/ask.enum.ts";
+import { useAnnounceStore } from "../../../state/announce.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { usePropertiesStore } from "../../../state/properties.state.ts";
+import { useWordsStore } from "../../../state/words.state.ts";
 import { TEST_REPORT } from "../../../test/report.ts";
 import { TEST_SERVICE } from "../../../test/service.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -311,6 +313,185 @@ describe("the text property", () => {
     field(["s"]);
 
     expect(screen.getByText("As LD_SPAC:white")).toBeDefined();
+  });
+
+  describe("the dots that color the selected words", () => {
+    beforeEach(() => {
+      // What a page types is put in by the browser itself, which React does not take for something it did.
+      Object.assign(document, {
+        execCommand: (_: string, __: boolean, data: string): boolean => {
+          const input = document.activeElement as HTMLTextAreaElement;
+          const start = input.selectionStart;
+          const value = `${input.value.slice(0, start)}${data}${input.value.slice(input.selectionEnd)}`;
+
+          Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(input, value);
+          input.setSelectionRange(start + data.length, start + data.length);
+
+          return fireEvent(input, new InputEvent("input", { bubbles: true, inputType: "insertText", data }));
+        },
+      });
+    });
+
+    afterEach(() => void Reflect.deleteProperty(document, "execCommand"));
+
+    /**
+     * @description
+     * Select a part of the text in the field, as somebody would
+     *
+     * @param input - The field
+     * @param start - Where the part starts
+     * @param end - Where it ends
+     */
+    function mark(input: HTMLTextAreaElement, start: number, end: number): void {
+      act(() => {
+        input.focus();
+        input.setSelectionRange(start, end);
+        input.dispatchEvent(new Event("selectionchange", { bubbles: true }));
+      });
+    }
+
+    /**
+     * @description
+     * Render the field with what the tooltips of the dots need
+     *
+     * @param ids - The ids of the TextDraws to select
+     * @returns The field
+     */
+    function show(ids: ReadonlyArray<string>): HTMLTextAreaElement {
+      act(() => useDocumentStore.getState().select(ids));
+      render(<TooltipProvider><Selected /></TooltipProvider>);
+
+      return screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Text" });
+    }
+
+    it("should stand in place of what Enter does while some of the text is selected, and go with that and with the focus", async () => {
+      const input = show(["b"]);
+
+      expect(screen.queryByRole("toolbar")).toBeNull();
+
+      mark(input, 1, 4);
+      expect(screen.getByRole("toolbar", { name: "Color of the selected words" })).toBeDefined();
+      expect(screen.queryByText("Enter types ~n~, a new line")).toBeNull();
+      expect(screen.getByText("6 / 799")).toBeDefined();
+
+      mark(input, 2, 2);
+      expect(screen.queryByRole("toolbar")).toBeNull();
+      expect(screen.getByText("Enter types ~n~, a new line")).toBeDefined();
+
+      mark(input, 1, 4);
+      act(() => input.blur());
+      await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull());
+    });
+
+    it("should wait for the pointer that selects to be let go of", async () => {
+      const input = show(["b"]);
+
+      fireEvent.pointerDown(input);
+      mark(input, 1, 4);
+      expect(screen.queryByRole("toolbar")).toBeNull();
+
+      fireEvent.pointerUp(window);
+      await waitFor(() => expect(screen.queryByRole("toolbar")).not.toBeNull());
+    });
+
+    it("should color the words, which stay selected, as part of the step of the stay in the field, and say so", () => {
+      const input = show(["b"]);
+
+      mark(input, 0, 3);
+      fireEvent.change(input, { target: { value: "Busted now" } });
+      mark(input, 7, 10);
+
+      const before = steps();
+
+      fireEvent.click(screen.getByRole("button", { name: "Yellow" }));
+      expect(texts()[1]).toBe("Busted ~y~now");
+      expect([input.selectionStart, input.selectionEnd]).toEqual([10, 13]);
+      expect(document.activeElement).toBe(input);
+      expect(useAnnounceStore.getState().said.at(-1)?.message).toBe("The words are yellow.");
+
+      fireEvent.click(screen.getByRole("button", { name: "Yellow, lighter with each click" }));
+      expect(texts()[1]).toBe("Busted ~y~~h~now");
+      expect(steps()).toBe(before);
+    });
+
+    it("should go on with the keys from the field to the dots and back, as one stay", () => {
+      const input = show(["b"]);
+
+      mark(input, 0, 6);
+      fireEvent.click(screen.getByRole("button", { name: "Red" }));
+
+      const before = steps();
+      const red = screen.getByRole("button", { name: "Red, lighter with each click" });
+
+      act(() => red.focus());
+      fireEvent.click(red);
+      expect(texts()[1]).toBe("~r~~h~Busted");
+      expect(document.activeElement).toBe(red);
+      expect(steps()).toBe(before);
+      // The dot that has the focus says by itself what it is.
+      expect(useAnnounceStore.getState().said).toHaveLength(1);
+
+      fireEvent.keyDown(red, { key: "Escape" });
+      expect(document.activeElement).toBe(input);
+      expect([input.selectionStart, input.selectionEnd]).toEqual([6, 12]);
+    });
+
+    it("should be a place the command that colors the words leads to, for as long as they are there", () => {
+      const input = show(["b"]);
+
+      expect(useWordsStore.getState().goTo).toBeNull();
+      mark(input, 0, 6);
+      act(() => useWordsStore.getState().goTo?.());
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "The text's own color" }));
+
+      cleanup();
+      expect(useWordsStore.getState().goTo).toBeNull();
+    });
+
+    it("should say under them what the rest turns to, and why a dot did nothing", () => {
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "gold", name: "gold", text: "one two three", color: 0xF2C14EFF })));
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "long", name: "long", text: `one ${"a".repeat(793)}` })));
+
+      const input = show(["gold"]);
+
+      mark(input, 4, 7);
+
+      const note = screen.getByText("The rest turns yellow: the game has no way back to this text's own color.");
+
+      expect(screen.getByRole("toolbar").getAttribute("aria-describedby")).toBe(note.id);
+      fireEvent.click(screen.getByRole("button", { name: "Red" }));
+      expect(screen.queryByText(/^The rest/)).toBeNull();
+
+      cleanup();
+
+      const other = show(["long"]);
+
+      mark(other, 0, 3);
+      fireEvent.click(screen.getByRole("button", { name: "Red" }));
+      expect(screen.getByText("That would be 803 characters, and the game takes 799.")).toBeDefined();
+      expect(useAnnounceStore.getState().said.at(-1)?.message).toBe("That would be 803 characters, and the game takes 799.");
+      expect(other.value).toHaveLength(797);
+    });
+
+    it("should be there for several only where they say the same in the same color, and for no sprite", () => {
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "twin", name: "twin", text: "Busted" })));
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "gold", name: "gold", text: "Busted", color: 0xF2C14EFF })));
+
+      const input = show(["b", "twin"]);
+
+      mark(input, 0, 6);
+      fireEvent.click(screen.getByRole("button", { name: "Green" }));
+      expect(texts()).toEqual(["~r~Wasted", "~g~Busted", "hud:radardisc", "~g~Busted", "Busted"]);
+
+      cleanup();
+      act(() => useDocumentStore.getState().undo());
+      mark(show(["b", "gold"]), 0, 6);
+      expect(screen.queryByRole("toolbar")).toBeNull();
+
+      cleanup();
+      mark(show(["s"]), 0, 3);
+      expect(screen.queryByRole("toolbar")).toBeNull();
+    });
   });
 
   describe("the sprites of a game whose files are known", () => {
