@@ -381,6 +381,21 @@ test.describe("the reminder that a tip can be left", () => {
     await expect(reminder(page)).toHaveCount(0);
   });
 
+  test("goes as the link of the top bar is followed instead", async ({ page, context }) => {
+    await page.clock.install({ time: NOON });
+    await openEditor(page);
+    await haveUsed(page);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await download(page);
+    await waitForReminder(page);
+
+    const [tip] = await Promise.all([context.waitForEvent("page"), page.getByRole("banner").getByRole("link", { name: "Leave a tip" }).click()]);
+
+    await tip.close();
+    await page.clock.runFor(1000);
+    await expect(reminder(page)).toHaveCount(0);
+  });
+
   test("goes from one window as a tip is left from another", async ({ page, context }) => {
     const other = await context.newPage();
 

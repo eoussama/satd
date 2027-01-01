@@ -45,7 +45,7 @@ describe("the use of the editor", () => {
   });
 
   it("should have somebody reminded of a tip after it once it was of use on enough days and often enough, and not before", async () => {
-    const reminder = { remind: vi.fn() };
+    const reminder = { endReminder: vi.fn(), remind: vi.fn() };
     const load = vi.spyOn(REMINDER_PART, "load").mockResolvedValue([null, reminder]);
 
     for (let index = 1; index < TIP_DAYS; index++) {

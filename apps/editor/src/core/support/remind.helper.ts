@@ -24,6 +24,19 @@ let shown: TNullable<string> = null;
 
 /**
  * @description
+ * Take the reminder away that shows, and look for no moment for one, as somebody has the answer to it
+ */
+export function endReminder(): void {
+  giveUp();
+
+  if (shown !== null) {
+    dismissToast(shown);
+    shown = null;
+  }
+}
+
+/**
+ * @description
  * Take the reminder away once another window has the answer to it
  *
  * @param event - What another window changed of what the browser keeps
@@ -32,8 +45,7 @@ function onStorage(event: StorageEvent): void {
   const record = event.key === TIP_STORAGE_KEY ? readTip() : null;
 
   if (shown !== null && record !== null && (record.isOff || (record.tippedAt ?? 0) >= (record.shownAt ?? 0))) {
-    dismissToast(shown);
-    shown = null;
+    endReminder();
   }
 }
 

@@ -5,11 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { recordToasts } from "../../test/toasts.ts";
+import { REMINDER_PART } from "../consts/part.const.ts";
 import { TIP_STORAGE_KEY } from "../consts/storage.const.ts";
 import { NEW_TIP_RECORD, TIP_DAYS, TIP_DURATION, TIP_LOOK, TIP_PATIENCE, TIP_PAUSE, TIP_REST, TIP_USES } from "../consts/support.const.ts";
 import * as toastHelper from "../toast/toast.helper.ts";
 import { toDay } from "./due.helper.ts";
 import { remind } from "./remind.helper.ts";
+import { noteTip } from "./tip.helper.ts";
 
 
 
@@ -170,6 +172,24 @@ describe("the reminder that a tip can be left", () => {
 
     expect(open).toHaveBeenCalledExactlyOnceWith("https://to.ouss.es/tip", "_blank", "noreferrer");
     expect(read()).toMatchObject({ isOff: false, tippedAt: Date.now() });
+  });
+
+  it("should go, and not be waited for anymore, once somebody follows another way to leave a tip", async () => {
+    const dismiss = vi.spyOn(toastHelper, "dismissToast");
+
+    await REMINDER_PART.load();
+    remind();
+    vi.advanceTimersByTime(TIP_REST);
+    noteTip();
+
+    expect(dismiss).toHaveBeenCalledExactlyOnceWith(recording.toasts[0]?.id);
+
+    keep(USED);
+    remind();
+    noteTip();
+
+    expect(vi.getTimerCount()).toBe(0);
+    expect(dismiss).toHaveBeenCalledOnce();
   });
 
   it("should never come again for somebody who says so", () => {
