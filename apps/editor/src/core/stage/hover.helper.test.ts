@@ -88,6 +88,7 @@ describe("the hover of the canvas", () => {
 
     expect(useHoverStore.getState().id).toBe("text");
 
+    useDocumentStore.getState().select(["text"]);
     typeOn(toTextAim(text));
 
     expect(useHoverStore.getState().id).toBeNull();
