@@ -48,7 +48,7 @@ function PaletteStanding(props: IPaletteStandingProps): TNullable<JSX.Element> {
   return (
     <div data-slot="palette-standing" className="flex flex-wrap items-center justify-between gap-x-2 pe-3 pb-1 ps-9 text-[0.6875rem] leading-4 text-muted-foreground">
       <span id={id} className="min-w-0 text-pretty">{isOther ? "Not as in this browser." : isPrefab ? "Only in this prefab." : "Only in this project."}</span>
-      <Button variant="ghost" size="sm" className="-mx-1.5 px-1.5" onClick={onAct}>{isOther ? "Use those" : "Keep in this browser"}</Button>
+      <Button variant="ghost" size="sm" className="-mx-1.75 px-1.5" onClick={onAct}>{isOther ? "Use those" : "Keep in this browser"}</Button>
     </div>
   );
 }

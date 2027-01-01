@@ -64,7 +64,7 @@ let last: TNullable<ICalled & { readonly document: TCalledDocument; readonly set
 export function readCalled(document: TCalledDocument, settings: IExportSettings): ICalled {
   const { palettes, textdraws } = document;
 
-  if (last === null || last.document.textdraws !== textdraws || last.settings.pawn !== settings.pawn || last.settings.read !== settings.read) {
+  if (last === null || last.document.textdraws !== textdraws || last.document.palettes !== palettes || last.settings.pawn !== settings.pawn || last.settings.read !== settings.read) {
     const { code, defined, places } = writeScript(textdraws, settings, textdraws, [], palettes);
     const lines = code.split(/\r?\n/);
     const handles = Array.from(places, ([id, { start }]) => {
