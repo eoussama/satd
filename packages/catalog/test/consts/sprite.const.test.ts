@@ -42,6 +42,13 @@ describe("the sprite libraries", () => {
     expect(find("LD_SPAC")?.textures).toContain("white");
   });
 
+  it("should have all the files have where the documentation has a part of it, such as every card of a pack", () => {
+    const cards = Array.from({ length: 13 }, (_, index) => ["c", "d", "h", "s"].map(suit => `cd${index + 1}${suit}`)).flat();
+
+    expect(find("LD_POKE")?.textures).toEqual(expect.arrayContaining([...cards, "cdback"]));
+    expect(["LD_BUM", "LD_DRV", "LD_DUAL", "LD_GRAV", "LD_NONE", "LD_OTB", "LD_PLAN", "LD_POKE", "LD_SHTR"].map(name => find(name)?.textures.length)).toEqual([3, 16, 17, 22, 24, 57, 4, 61, 33]);
+  });
+
   it("should name the picture of each splash screen after its library, where the documentation slips", () => {
     expect(find("splash1")?.textures).toEqual(["splash1"]);
     expect(find("splash2")?.textures).toEqual(["splash2"]);
