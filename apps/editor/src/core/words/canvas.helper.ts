@@ -17,6 +17,7 @@ import { useWordsStore } from "../../state/words.state.ts";
 import { runCommand } from "../commands/command.helper.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { readShownText } from "../typing/caret.helper.ts";
+import { findCanvas } from "../utils/focus.ts";
 import { getRulerInsets } from "../view/camera.helper.ts";
 import { giveWordColor, readWordColors } from "./color.helper.ts";
 import { goToDots, isInDots, travel } from "./field.helper.ts";
@@ -334,6 +335,17 @@ export function pickOnCanvas(dot: TWordColor): void {
  */
 export function leaveRow(): void {
   current?.element.focus({ preventScroll: true });
+}
+
+/**
+ * @description
+ * Have the canvas move for a wheel that is turned over the row as it does beside it: the row goes along with the words, and can come under a pointer
+ * that stands still in the middle of that
+ *
+ * @param event - The turn of the wheel
+ */
+export function passWheel(event: WheelEvent): void {
+  findCanvas()?.dispatchEvent(new WheelEvent("wheel", event));
 }
 
 /**

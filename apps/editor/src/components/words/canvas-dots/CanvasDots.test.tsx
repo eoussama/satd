@@ -1,6 +1,6 @@
 import { createTextDraw } from "@satd/model";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { colorWordsCommand } from "../../../core/commands/color-words.command.ts";
 import { TYPING_PART } from "../../../core/consts/part.const.ts";
@@ -101,6 +101,16 @@ describe("the row of dots on the canvas", () => {
 
     act(() => useViewStore.getState().panBy({ x: 0, y: 2000 }));
     expect(row.hasAttribute("data-away")).toBe(true);
+  });
+
+  it("should leave a wheel that is turned over it to the canvas", async () => {
+    await begin("one two three", 4, 7);
+
+    const turned = vi.fn<(deltaY: number) => void>();
+
+    canvas.addEventListener("wheel", ({ deltaY }) => turned(deltaY));
+    fireEvent.wheel(screen.getByRole("button", { name: "Red" }), { deltaY: 40 });
+    expect(turned).toHaveBeenCalledExactlyOnceWith(40);
   });
 
   it("should go as something is typed over the words, and as only a caret is left", async () => {
