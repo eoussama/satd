@@ -13,6 +13,13 @@ export type TSheetNamer = (named: Pick<INamedColor, "color" | "palette">) => TNu
 
 /**
  * @description
+ * Tells whether a setting of a prefab is a color, or gives null where nobody knows the prefab or the setting. What a copy was given for it is a number either way,
+ * and written as a color is where it is one.
+ */
+export type TSheetColorTeller = (prefab: string, setting: string) => TNullable<boolean>;
+
+/**
+ * @description
  * A color a palette of a text defines, whether anybody can read it or not
  */
 export interface ISheetColor {

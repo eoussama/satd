@@ -24,6 +24,12 @@ export const ESheetStatementKind = {
 
   /**
    * @description
+   * The settings of a prefab, which each copy of it can have its own of
+   */
+  SETTINGS: "settings",
+
+  /**
+   * @description
    * A group, which places and dresses the rules in it
    */
   GROUP: "group",

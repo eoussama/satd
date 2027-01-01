@@ -20,6 +20,7 @@ export * from "./place.helper.ts";
 export * from "./print.helper.ts";
 export * from "./problem.helper.ts";
 export * from "./rising.helper.ts";
+export * from "./setting.helper.ts";
 export * from "./sheet.helper.ts";
 export * from "./statement.helper.ts";
 export * from "./text.helper.ts";

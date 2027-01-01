@@ -32,15 +32,15 @@ type TMember = ISheetDeclarationStatement | ISheetRuleStatement | ISheetGroupSta
 
 /**
  * @description
- * A block that is being read: a rule, a group or a palette whose closing brace has not been met yet
+ * A block that is being read: a rule, a group, a palette or the settings of a prefab whose closing brace has not been met yet
  */
 interface IOpenBlock {
 
   /**
    * @description
-   * Whether it is a rule, a group or a palette
+   * Whether it is a rule, a group, a palette or the settings of a prefab
    */
-  readonly kind: typeof ESheetStatementKind.RULE | typeof ESheetStatementKind.GROUP | typeof ESheetStatementKind.PALETTE;
+  readonly kind: typeof ESheetStatementKind.RULE | typeof ESheetStatementKind.GROUP | typeof ESheetStatementKind.PALETTE | typeof ESheetStatementKind.SETTINGS;
 
   /**
    * @description
@@ -74,7 +74,7 @@ interface IOpenBlock {
 
   /**
    * @description
-   * What a palette defines so far. Nothing else defines anything.
+   * What a palette or the settings define so far. Nothing else defines anything.
    */
   readonly definitions: Array<ISheetDefinitionStatement>;
 
@@ -87,7 +87,7 @@ interface IOpenBlock {
 
   /**
    * @description
-   * Whether it is a palette that no brace closes. It ends before the first line that is none of a palette.
+   * Whether it is a palette or the settings that no brace closes. It ends before the first line that defines nothing.
    */
   readonly isOpenEnded: boolean;
 }
@@ -528,11 +528,15 @@ function describeHead(reader: IReader, brace: number): string {
  * Say what a block is, for a message
  *
  * @param block - The block
- * @returns The rule by its name, or the group or the palette by the name it is given
+ * @returns The rule by its name, the group or the palette by the name it is given, or the settings, which have none
  */
 function describeBlock(block: IOpenBlock): string {
   if (block.kind === ESheetStatementKind.RULE) {
     return `"${block.name}"`;
+  }
+
+  if (block.kind === ESheetStatementKind.SETTINGS) {
+    return "The block of the settings";
   }
 
   const kind = block.kind === ESheetStatementKind.PALETTE ? "The palette" : "The group";
@@ -542,7 +546,7 @@ function describeBlock(block: IOpenBlock): string {
 
 /**
  * @description
- * Check if a color is defined at the piece a reading has got to
+ * Check if a color, a setting or a named value is defined at the piece a reading has got to
  *
  * @param reader - The reading
  * @returns True if a variable and a colon stand there, false otherwise
@@ -555,10 +559,10 @@ function isDefinition(reader: IReader): boolean {
 
 /**
  * @description
- * Check if a palette is closed. No block stands in one, so the next brace after the one that opens it says so.
+ * Check if a palette or the settings are closed. No block stands in them, so the next brace after the one that opens them says so.
  *
  * @param reader - The reading
- * @param brace - The place of the opening brace of the palette among the pieces
+ * @param brace - The place of the opening brace of the block among the pieces
  * @returns True if that brace closes it, false if it opens another block, or there is none
  */
 function isClosed(reader: IReader, brace: number): boolean {
@@ -574,7 +578,7 @@ function isClosed(reader: IReader, brace: number): boolean {
 /**
  * @description
  * Close the block that was opened last, and hand it to the block around it, or to the sheet.
- * A group that stands too deep is not handed on: its rules were handed on one by one. Nor is a palette that stands in a group.
+ * A group that stands too deep is not handed on: its rules were handed on one by one. Nor is a palette that stands in a group, nor are settings that do.
  *
  * @param reader - The reading
  * @param end - Where the block ends
@@ -592,9 +596,11 @@ function closeBlock(reader: IReader, end: number, closed: boolean): void {
 
   const { definitions, first, head, name, open } = block;
 
-  if (block.kind === ESheetStatementKind.PALETTE) {
+  if (block.kind === ESheetStatementKind.PALETTE || block.kind === ESheetStatementKind.SETTINGS) {
     if (reader.stack.length === 0) {
-      reader.statements.push({ kind: block.kind, name, head, open, closed, definitions, start: first.start, end });
+      const own = { head, open, closed, definitions, start: first.start, end };
+
+      reader.statements.push(block.kind === ESheetStatementKind.PALETTE ? { kind: block.kind, name, ...own } : { kind: block.kind, ...own });
     }
   }
   else if (block.kind === ESheetStatementKind.RULE) {
@@ -643,7 +649,7 @@ function closeUnclosed(reader: IReader, count: number, brace: number, isWitness:
  * A rule holds no block, so one that is open ends there, with its closing brace missing.
  * A rule is made whatever stands before its brace, named by what stands there, so that a typo in a name
  * never changes how many TextDraws a sheet has. An at-word that is none a sheet has opens a group all the same,
- * and so does the one that names the document, which takes no block. A palette stands in no group, and one that does is left out.
+ * and so does the one that names the document, which takes no block. A palette stands in no group, nor do settings, and what does is left out.
  *
  * @param reader - The reading, which is moved past the opening brace
  * @param brace - The place of the opening brace among the pieces
@@ -676,6 +682,17 @@ function openBlock(reader: IReader, brace: number): void {
     }
 
     reader.stack.push({ kind: ESheetStatementKind.PALETTE, first, name: isNamed ? name : null, head: range, open, members: [], definitions: [], isDeep: false, isOpenEnded: !isClosed(reader, brace) });
+  }
+  else if (first.kind === ESheetTokenKind.AT_WORD && textOf(reader, first) === ESheetAtWord.SETTINGS) {
+    if (head.length > 1) {
+      report(reader, ESheetProblemCode.INVALID_NAME, `${ESheetAtWord.SETTINGS} has no name: a prefab has them once. What stands behind it is not read.`, second, last.end);
+    }
+
+    if (reader.stack.length > 0) {
+      report(reader, ESheetProblemCode.MISPLACED_STATEMENT, `${ESheetAtWord.SETTINGS} stands outside every block, and this is in one. Its block was skipped.`, first);
+    }
+
+    reader.stack.push({ kind: ESheetStatementKind.SETTINGS, first, name: null, head: range, open, members: [], definitions: [], isDeep: false, isOpenEnded: !isClosed(reader, brace) });
   }
   else if (first.kind === ESheetTokenKind.AT_WORD) {
     const isNamed = head.length === 2 && isName(second);
@@ -750,17 +767,18 @@ function describeName(reader: IReader): TNullable<string> {
 
 /**
  * @description
- * Read a line of a palette, in which nothing stands but colors under their names
+ * Read a line of a palette or of the settings, in which nothing stands but colors or settings under their names
  *
  * @param reader - The reading, which is moved past the line
- * @param palette - The palette
+ * @param block - The palette or the settings
  */
-function readColor(reader: IReader, palette: IOpenBlock): void {
+function readNamed(reader: IReader, block: IOpenBlock): void {
   const token = at(reader, reader.index);
 
   if (!isDefinition(reader)) {
     const isVariable = token.kind === ESheetTokenKind.VARIABLE;
-    const message = isVariable ? `A colon is missing after ${textOf(reader, token)}.` : "Nothing stands in a palette but its colors, each as $name: #RRGGBB; on a line.";
+    const others = block.kind === ESheetStatementKind.PALETTE ? "Nothing stands in a palette but its colors, each as $name: #RRGGBB; on a line." : `Nothing stands in ${ESheetAtWord.SETTINGS} but settings, each as $name: value; on a line.`;
+    const message = isVariable ? `A colon is missing after ${textOf(reader, token)}.` : others;
 
     report(reader, isVariable ? ESheetProblemCode.EXPECTED_COLON : ESheetProblemCode.INVALID_STATEMENT, `${message} This line was skipped.`, token, skipLine(reader));
 
@@ -773,12 +791,12 @@ function readColor(reader: IReader, palette: IOpenBlock): void {
 
   const { end, values } = readValues(reader, colon);
 
-  palette.definitions.push({ kind: ESheetStatementKind.DEFINITION, word: token, values, start: token.start, end });
+  block.definitions.push({ kind: ESheetStatementKind.DEFINITION, word: token, values, start: token.start, end });
 }
 
 /**
  * @description
- * Read the statement at the piece the reading has got to, which is one that opens no block and stands in no palette:
+ * Read the statement at the piece the reading has got to, which is one that opens no block and stands in no palette and in no settings:
  * a declaration, a definition, the name of the document, or a line that is none of them
  *
  * @param reader - The reading, which is moved past the statement
@@ -828,6 +846,9 @@ function readLine(reader: IReader): void {
   }
   else if (token.kind === ESheetTokenKind.AT_WORD && written === ESheetAtWord.PALETTE) {
     report(reader, ESheetProblemCode.EXPECTED_BLOCK, `A palette opens with {, on the line of its ${ESheetAtWord.PALETTE} or first on a line after it. Its line was skipped.`, token, skipLine(reader));
+  }
+  else if (token.kind === ESheetTokenKind.AT_WORD && written === ESheetAtWord.SETTINGS) {
+    report(reader, ESheetProblemCode.EXPECTED_BLOCK, `The settings open with {, on the line of their ${ESheetAtWord.SETTINGS} or first on a line after it. Its line was skipped.`, token, skipLine(reader));
   }
   else if (token.kind === ESheetTokenKind.AT_WORD) {
     report(reader, ESheetProblemCode.UNKNOWN_AT_RULE, `${describeUnknownAtWord(written)} Its line was skipped.`, token, skipLine(reader));
@@ -886,8 +907,8 @@ function readOnce(source: string, tokens: ReadonlyArray<ISheetToken>, forced: Re
     else if (isMark(reader, token, ";")) {
       reader.index++;
     }
-    else if (block?.kind === ESheetStatementKind.PALETTE) {
-      readColor(reader, block);
+    else if (block?.kind === ESheetStatementKind.PALETTE || block?.kind === ESheetStatementKind.SETTINGS) {
+      readNamed(reader, block);
     }
     else if (brace === -1) {
       readLine(reader);
@@ -955,7 +976,7 @@ function findForcedEnds(reader: IReader): Map<number, ISheetToken> {
  * @description
  * Take a sheet apart into its statements.
  * It never throws and never stops: a line that is no statement is skipped and told, a rule that is not closed
- * ends where the next block starts, a palette that is not closed before the first line that defines no color,
+ * ends where the next block starts, a palette or the settings that are not closed before the first line that defines nothing,
  * and the end of the text closes whatever is open.
  * A group that is still open at the end of the text is read a second time with indentation as a witness:
  * it ends before the first rule or group that starts no further right than its own at-word, so that the rules

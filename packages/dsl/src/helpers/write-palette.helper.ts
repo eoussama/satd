@@ -477,7 +477,8 @@ function findMoved(source: string, outline: ISheetOutline, added: ReadonlyArray<
  */
 function rewriteUses({ moved, outline, source }: Pick<IWriting, "moved" | "outline" | "source">, now: ReadonlyArray<IPalette>, next: ReadonlyArray<IPalette>, isAligned: boolean = true): Array<ISheetChange> {
   const [before, after] = [listMeanings(now), listMeanings(next)];
-  const own = new Set(outline.definitions.map(({ name }) => name));
+  const set = outline.settings.flatMap(({ definitions }) => definitions);
+  const own = new Set([...outline.definitions, ...set].map(({ name }) => name));
   const into = new Map([...moved].map(([key, { name }]) => [name, key]));
   const taken = new Set([...own].filter(name => !into.has(name)));
   const namer = createSheetNamer(next, taken);
@@ -521,14 +522,15 @@ function rewriteUses({ moved, outline, source }: Pick<IWriting, "moved" | "outli
 
   const declarations = [...outline.rules, ...outline.groups].flatMap(block => block.declarations);
   const declared = declarations.filter(({ property }) => property !== null && COLOR_FIELDS.has(property));
-  // What is ready-made says its colors among whatever else it is set to, each with the alpha of its own behind it, if it has one.
-  const set = declarations.filter(({ property }) => property === ESheetProperty.PIECE_SETTINGS);
+  // What is ready-made says its colors among whatever else it is set to, and a copy of a prefab among what it was given, each with the alpha of its own behind it, if it has one.
+  const lines = declarations.filter(({ property }) => property === ESheetProperty.PIECE_SETTINGS || property === ESheetProperty.PREFAB_SETTINGS);
 
   return [
     ...declared.flatMap(({ values: [value, alpha] }) => rewrite(value, alpha)),
-    ...set.flatMap(({ values: settings }) => settings.flatMap((value, place) => rewrite(value, value.named?.alpha === undefined ? undefined : settings[place + 1]))),
+    ...lines.flatMap(({ values: settings }) => settings.flatMap((value, place) => rewrite(value, value.named?.alpha === undefined ? undefined : settings[place + 1]))),
     ...outline.definitions.filter(definition => !into.has(definition.name)).flatMap(({ value }) => rewrite(value)),
     ...outline.palettes.flatMap(({ definitions }) => definitions).flatMap(({ value }) => rewrite(value)),
+    ...set.flatMap(({ values: [value, alpha] }) => rewrite(value, value?.named?.alpha === undefined ? undefined : alpha)),
   ];
 }
 
@@ -563,9 +565,9 @@ function removeAll(source: string, comments: ReadonlyArray<ISheetToken>, blocks:
  * @returns What to put into the text
  */
 function insertPalette(source: string, before: TNullable<number>, block: string): ISheetChange {
-  const { outline: { definitions, groups, name, palettes, rules } } = parseSheet(source);
+  const { outline: { definitions, groups, name, palettes, rules, settings } } = parseSheet(source);
   const comments = tokenizeSheet(source).tokens.filter(token => token.kind === ESheetTokenKind.COMMENT);
-  const [first] = [...definitions, ...groups, ...palettes, ...rules].toSorted((one, other) => one.start - other.start);
+  const [first] = [...definitions, ...groups, ...palettes, ...rules, ...settings].toSorted((one, other) => one.start - other.start);
   const isUnderName = isDefined(name) && (first === undefined || name.start < first.start);
   const slot: ISheetSlot = isDefined(before) ? { after: palettes[before] ?? null, before: null } : isUnderName ? { after: name, before: null } : { after: null, before: first ?? null };
   const ending = getLineEnding(source);

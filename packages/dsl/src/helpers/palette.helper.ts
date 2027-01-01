@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, IGroup, INamedColor, IPalette, ITextDraw, TNamedColors } from "@satd/model";
+import type { IDocument, IGroup, INamedColor, IPalette, ISetting, ITextDraw, TNamedColors } from "@satd/model";
 
 import type { ISheetColor, ISheetDefinition, ISheetOutline, ISheetPalette, TSheetNamer } from "../types/index.ts";
 
@@ -92,10 +92,10 @@ export function listSheetColors(palette: ISheetPalette): Array<ISheetColor> {
 /**
  * @description
  * Tell how a text writes the colors of palettes: by the name alone where nothing else has it, and with the word of the palette in front of it otherwise.
- * A named value of the text itself has its name before any color.
+ * A named value of the text itself has its name before any color, and so has a setting of a prefab.
  *
  * @param palettes - The palettes of the text, in its order
- * @param taken - The names the text defines outside every palette, dollar sign included. None unless given.
+ * @param taken - The names the text defines outside every palette, those of the settings among them, dollar sign included. None unless given.
  * @returns What writes a color that is followed, dollar sign included, or gives null for one no palette has
  */
 export function createSheetNamer(palettes: ReadonlyArray<IPalette>, taken: ReadonlySet<string> = new Set()): TSheetNamer {
@@ -124,14 +124,14 @@ export function createSheetNamer(palettes: ReadonlyArray<IPalette>, taken: Reado
  * @param outline - What stands where in the text
  * @returns What writes a color of it, which goes by the ids the names give
  */
-export function createOutlineNamer(outline: Pick<ISheetOutline, "definitions" | "palettes">): TSheetNamer {
+export function createOutlineNamer(outline: Pick<ISheetOutline, "definitions" | "palettes" | "settings">): TSheetNamer {
   const palettes = outline.palettes.map(({ definitions, id, name }, index): IPalette => ({
     id: id ?? `\0${index}`,
     name: name ?? "",
     colors: [...new Set(id === null ? [] : definitions.map(definition => definition.name.slice(1)))].map(color => ({ id: color, name: color, color: 0 })),
   }));
 
-  return createSheetNamer(palettes, new Set(outline.definitions.map(({ name }) => name)));
+  return createSheetNamer(palettes, new Set([...outline.definitions, ...outline.settings.flatMap(({ definitions }) => definitions)].map(({ name }) => name)));
 }
 
 /**
@@ -196,18 +196,38 @@ export function relinkPalettes(document: IDocument, palettes: ReadonlyArray<IPal
     return links === null ? free : { ...free, named: links };
   });
 
-  const groups = document.groups.map((group): IGroup => {
-    if (group.piece?.named === undefined) {
-      return group;
+  /**
+   * @description
+   * Bring what some values among others follow to those ids
+   *
+   * @param holder - What has the values, as something ready-made has what it is set to, and a copy what it was given
+   * @returns The same with that, which is the very same where none follows anything
+   */
+  const relinkHolder = <T extends { readonly named?: TNamedColors<string> }>(holder: T): T => {
+    if (holder.named === undefined) {
+      return holder;
     }
 
-    const { named, ...free } = group.piece;
+    const { named, ...free } = holder;
     const links = relink(named);
 
-    return { ...group, piece: links === null ? free : { ...free, named: links } };
+    return (links === null ? free : { ...free, named: links }) as T;
+  };
+
+  const groups = document.groups.map((group): IGroup => {
+    const { copy, piece } = group;
+
+    return copy?.named === undefined && piece?.named === undefined ? group : { ...group, ...copy === undefined ? null : { copy: relinkHolder(copy) }, ...piece === undefined ? null : { piece: relinkHolder(piece) } };
   });
 
-  return { ...document, palettes, textdraws, groups };
+  const settings = document.settings?.map((setting): ISetting => {
+    const { named, ...free } = setting;
+    const link = named === undefined ? undefined : relink({ value: named })?.value;
+
+    return named === undefined ? setting : { ...free, ...link === undefined ? null : { named: link } };
+  });
+
+  return { ...document, palettes, textdraws, groups, ...settings === undefined ? null : { settings } };
 }
 
 /**
