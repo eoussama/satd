@@ -23,7 +23,7 @@ SATD, the San Andreas Textdraw Editor, is a browser editor for them. Lay a scree
 
 ## What it does
 
-- **A canvas** to pan and zoom without end, with the game's screen on it at any resolution. Texts, boxes, sprites and model previews are drawn on it or dragged onto it from the toolbox, moved, resized, aligned and spread, one or thousands at once, and catch on each other, on a grid, on the edges of the screen and on guides you drag out of the rulers. Double click a text and type right on it, in the letters and lines of the game.
+- **A canvas** to pan and zoom without end, with the game's screen on it at any resolution. Texts, boxes, sprites and model previews are drawn on it or dragged onto it from the toolbox, moved, resized, aligned and spread, one or thousands at once, and catch on each other, on a grid, on the edges of the screen and on guides you drag out of the rulers. Double click a text and type right on it, in the letters and lines of the game. Select a word of it, and a click on a dot over it gives it one of the colors the game knows within a text, with no code to type.
 - **A zoom tool.** Z zooms in where you click, and out with Alt, or Option on a Mac. A frame you drag fills the view. Hold Z for as long as you need it, and the tool you had is back.
 - **A color picker.** I, and a click on anything on the screen, gives its color to what is selected: from a TextDraw the color it was given, alpha included, and not the shade that is left of it on the screen, and from the picture behind it or the HUD the one you see.
 - **Distances.** Hold Alt, or Option on a Mac, and point at something: how far it is from what is selected, on every side, or how far that is from the edges of the screen.
