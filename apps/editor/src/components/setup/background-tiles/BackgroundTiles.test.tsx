@@ -130,9 +130,11 @@ describe("the backgrounds in the setup", () => {
     expect(read()).toEqual({ kind: EBackground.COLOR, color: DEFAULT_BACKGROUND.color });
     expect(await screen.findByRole("dialog", { name: "Background color" })).toBeDefined();
 
+    const swatches = await screen.findAllByRole("button", { name: /0x[0-9A-F]{8}$/ });
+
     expect(screen.queryByRole("slider", { name: "Alpha" })).toBeNull();
 
-    fireEvent.click(screen.getAllByRole("button", { name: /0x[0-9A-F]{8}$/ }).at(-1)!);
+    fireEvent.click(swatches.at(-1)!);
 
     expect(read()).not.toEqual({ kind: EBackground.COLOR, color: DEFAULT_BACKGROUND.color });
     expect(useViewStore.getState().background).toEqual(read());

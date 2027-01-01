@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { codeField, openText, readCode, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { addTextDraw, readTextDraws } from "./helpers/document.helper.ts";
 import { openEditor, openSettings, toast, waitUntilSaved } from "./helpers/project.helper.ts";
-import { NEVER_VISITED } from "./helpers/visit.helper.ts";
+import { goToStep, NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
 
 
@@ -689,5 +689,47 @@ test.describe("the page before the editor shows for the very first time", () => 
 
     // The tour comes after the setup, and nothing waits for it.
     expect(late.filter(name => !name.includes("/TourCard-"))).toEqual([]);
+  });
+
+  test("does not wait for the picker of a color, which a tile of the setup opens with no empty frame on a slow line, and which takes the keys as it arrives", async ({ page }) => {
+    const arrive = await holdFile(page, "ColorPicker");
+    const dialog = await visitFirst(page);
+
+    await goToStep(page, "Game");
+
+    const tile = dialog.getByRole("button", { name: "Color", exact: true });
+    const picker = page.getByRole("dialog", { name: "Background color" });
+
+    // Each frame is looked at in which there is something to be seen of it and nothing in it, or it was closed.
+    await page.evaluate(`(() => {
+      const look = () => {
+        const popup = document.querySelector("[data-slot=popover-content]");
+        const isSeen = popup !== null && popup.offsetWidth > 0 && getComputedStyle(popup).opacity > 0;
+        const line = popup?.querySelector("p");
+
+        window.wrong = (window.wrong ?? 0) + Number(isSeen && (popup.hasAttribute("data-closed") || (line && getComputedStyle(line).opacity === "0")));
+        requestAnimationFrame(look);
+      };
+
+      look();
+    })()`);
+
+    await tile.press("Enter");
+    await expect(picker.getByText("Loading")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(tile).toBeFocused();
+    await expect(picker).toHaveCount(0);
+
+    await tile.click();
+    await expect(picker.getByText("Loading")).toHaveCSS("opacity", "1");
+    await expect(picker).toHaveCSS("opacity", "1");
+    expect(await page.evaluate("window.wrong")).toBe(0);
+    arrive();
+    await expect(picker.getByRole("slider", { name: "Saturation and brightness" })).toBeFocused();
+    await expect(picker.getByText("Loading")).toHaveCount(0);
+
+    await page.keyboard.press("Escape");
+    await expect(tile).toBeFocused();
+    await expect(dialog).toBeVisible();
   });
 });
