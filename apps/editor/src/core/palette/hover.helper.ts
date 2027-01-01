@@ -175,19 +175,28 @@ export function bringHover(): void {
 
 /**
  * @description
- * Let go of what the hover color follows where the last step of the typing took its palette out of the text, or a redo of that step
+ * Let go of what the hover color follows where its palette was taken out of the text, by the last step or by one an undo or a redo goes back to.
+ * In a document that is older than what the color follows nobody took it out, and the palette is brought there.
  *
  * @param history - The history by now
  * @param before - The history before that
  */
 function leaveTakenOut(history: IHistory<IDocument>, before: IHistory<IDocument>): void {
   const { hoverColor, hoverNamed, setHoverColor } = useViewStore.getState();
-  const [origin, { state }] = [history.past.at(-1), history.present];
-  const has = (document: IDocument | undefined): boolean => document?.palettes.some(({ id }) => id === hoverNamed?.palette) === true;
+  const origin = history.past.at(-1);
+  const has = ({ state }: Pick<IHistory<IDocument>["present"], "state">): boolean => state.palettes.some(({ id }) => id === hoverNamed?.palette);
   // Another project is gone to with a history that has nothing to do with the one before.
-  const isStep = origin !== undefined && (origin.state === before.present.state || origin === before.past.at(-1));
+  const isSame = [origin?.state, history.future[0]?.state].includes(before.present.state) || (origin !== undefined && origin === before.past.at(-1));
 
-  if (isStep && isWritten(state) && !has(state) && has(before.present.state) && has(origin.state)) {
+  if (!isSame || has(history.present) || !has(before.present)) {
+    return;
+  }
+
+  const steps = [...history.past, history.present];
+  const last = steps.findLastIndex(has);
+  const taken = last === -1 ? undefined : steps[last + 1];
+
+  if (taken !== undefined && isWritten(taken.state)) {
     lost.set(useProjectStore.getState().id, { hoverColor, hoverNamed, isTakenOut: true });
     setHoverColor(hoverColor, null);
   }
