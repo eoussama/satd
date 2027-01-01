@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 
 import { CHAT_PAGE_MAX, CHAT_PAGE_MIN } from "@satd/hud";
-import { t } from "@satd/language";
+import { joinParts, t } from "@satd/language";
 import { useId, useRef } from "react";
 import { HUD_CLIENT_HINTS, HUD_CLIENT_OPTIONS, HUD_OFFERS } from "../../../core/consts/hud.const.ts";
 import { isAnyHudShown, showAllHud, showHudPart } from "../../../core/hud/parts.helper.ts";
@@ -37,7 +37,7 @@ function HudProperties(): JSX.Element {
     <section aria-labelledby={id} className="flex flex-col gap-1.5 border-b px-3 py-2.5">
       <div className="flex h-5 items-center justify-between gap-1">
         <h3 id={id} className="text-xs font-semibold">{t("common.whatTheGameShows")}</h3>
-        <Button variant="ghost" size="sm" className="-me-2.25 h-6 px-2 text-xs" aria-label={t(isShown ? "commands.hideTheWholeHud" : "commands.showTheWholeHud")} onClick={() => showAllHud(!isShown)}>{all}</Button>
+        <Button variant="ghost" size="sm" className="-me-2.25 h-6 px-2 text-xs" aria-label={joinParts([all, "HUD"])} onClick={() => showAllHud(!isShown)}>{all}</Button>
       </div>
 
       <div className="grid grid-cols-2 gap-x-5 gap-y-1.5">

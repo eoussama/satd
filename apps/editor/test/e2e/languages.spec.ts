@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { LANGUAGES } from "@satd/language";
 
+import { findFaults } from "./helpers/access.helper.ts";
 import { openPawn } from "./helpers/code.helper.ts";
 import { addTextDraw, layer } from "./helpers/document.helper.ts";
 import { openEditor, openSettings } from "./helpers/project.helper.ts";
@@ -118,6 +119,8 @@ for (const { id, name, direction } of LANGUAGES) {
   test(`should open in ${name}, with nothing that fails`, async ({ page }) => {
     const failures: Array<string> = [];
 
+    // What fades in is read as it stays.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     page.on("pageerror", error => failures.push(error.message));
     await openEditor(page);
     await page.evaluate((language) => {
@@ -131,6 +134,26 @@ for (const { id, name, direction } of LANGUAGES) {
     await expect(page.locator("html")).toHaveAttribute("dir", direction);
     await expect(page.getByRole("button", { name: await read(id, "layout.exportMenu.export") }).first()).toBeVisible();
     await expect(page.getByRole("toolbar").first()).toBeVisible();
+
+    // What a button shows is in what it is called, in each language: whoever asks for it by voice says what they see.
+    await page.keyboard.press("t");
+    await page.locator("[data-slot=canvas]").click({ position: { x: 200, y: 200 } });
+    await page.keyboard.press("Escape");
+    expect.soft(await findFaults(page), "the editor").toEqual([]);
+
+    await page.keyboard.press("Control+e");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    expect.soft(await findFaults(page), "the export").toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    await page.getByRole("banner").getByRole("button").last().click();
+
+    for (const section of await page.getByRole("dialog").getByRole("tab").all()) {
+      await section.click();
+      expect.soft(await findFaults(page), await section.innerText()).toEqual([]);
+    }
+
     expect(failures).toEqual([]);
   });
 }
