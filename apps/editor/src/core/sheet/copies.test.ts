@@ -1,7 +1,7 @@
 import type { ISheetTyping } from "../types/sheet.type.ts";
 
 import { printSheet } from "@satd/dsl";
-import { updateCopies } from "@satd/prefab";
+import { scaleNumbers, updateCopies } from "@satd/prefab";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -10,13 +10,14 @@ import { useSheetStore } from "../../state/sheet.state.ts";
 import { nest } from "../../test/groups.ts";
 import { editCopies, knowPrefabs, makePrefab, revisePrefab } from "../../test/prefabs.ts";
 import { SHEET_PAUSE } from "../consts/sheet.const.ts";
+import { insertTextDraws } from "../document/document.helper.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ungroupSelection } from "../group/change.helper.ts";
 import { followIn } from "../prefab/naming.helper.ts";
 import { addPrefab } from "../prefab/place.helper.ts";
 import { changeSelection } from "../properties/edit.helper.ts";
 import { findChange } from "./diff.helper.ts";
-import { settleSheet, typeSheet, watchSheet } from "./sync.helper.ts";
+import { readCopied, readDocument, settleSheet, typeSheet, watchSheet } from "./sync.helper.ts";
 
 
 
@@ -95,6 +96,27 @@ describe("a copy of a prefab in the text", () => {
 
     expect(text()).not.toContain("own:");
     expect(text()).toContain("text: \"Button\"");
+  });
+
+  it("should have what a chat changed in it for its own, wherever the answer comes in, and keep it as the prefab is changed", () => {
+    // The guide for AI chats has them leave the lines that say what is a copy's own.
+    const answer = text().replace("text: \"Button\"", "text: \"Buy now\"");
+    const [canvas, file] = [readCopied(answer)!, readDocument(answer, "Answer")!];
+
+    useDocumentStore.getState().open(nest());
+    typeSheet(answer, findChange(text(), answer)!, { key: null, joins: true, from: 0, to: 0 });
+    vi.advanceTimersByTime(SHEET_PAUSE);
+
+    const typed = useDocumentStore.getState().history.present.state;
+    const next = revisePrefab(PREFAB, "back", { color: 0xFF0000FF });
+
+    for (const document of [typed, file, insertTextDraws(nest(), canvas.textdraws, canvas.groups)[0]]) {
+      const updated = updateCopies(document, next, followIn(document, scaleNumbers));
+      const [back, label] = ["back", "label"].map(part => updated.textdraws.find(textdraw => textdraw.part === part));
+
+      expect(document.textdraws.filter(({ own }) => own !== undefined).map(({ own, part }) => [part, own])).toEqual([["label", ["text"]]]);
+      expect([back?.color, label?.text]).toEqual([0xFF0000FF, "Buy now"]);
+    }
   });
 
   it("should say of a part that is typed over that it is missing, and of no name on the way, and nothing once it is typed again", () => {

@@ -24,6 +24,7 @@ import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { carryOpen } from "../layers/fold.helper.ts";
 import { markWritten } from "../palette/settle.helper.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
+import { claimCopies } from "../prefab/own.helper.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
 import { findChange, findChanges } from "./diff.helper.ts";
@@ -874,6 +875,19 @@ function changeAsTyped(document: IDocument, selected: ISelected): void {
 
 /**
  * @description
+ * Have what is made after something in a document that a text says go by what its TextDraws say there, in place of what it was made after: nothing was there before
+ * that tells what was changed on it
+ *
+ * @param document - The document
+ * @param isNew - Tells by the id of its group what came in whole, which is all of it unless it is given
+ * @returns The document, in which every TextDraw is as the text says
+ */
+function claim(document: IDocument, isNew?: (group: string) => boolean): IDocument {
+  return claimCopies(claimPieces(document, isNew), isNew);
+}
+
+/**
+ * @description
  * Make the document what the text says, as a step of its history. The TextDraws of the rules the caret is in are selected with it, or the group
  * whose own line it is on, or else what is selected stays so, under the ids it has now. What is new starts shown and unlocked. What goes by another id
  * since its name was typed over keeps what the editor keeps beside it, and so does what comes back as it was when the text lost it.
@@ -932,7 +946,7 @@ function apply(said: ISheetSaid, typed: ISheetReading): void {
       const settle = (ids: ReadonlyArray<string>): Array<string> => ids.map(id => there.has(id) ? id : back.get(id) ?? id);
 
       take({ reading, document }, reading);
-      changeAsTyped(claimPieces(next, isNew), { selection: settle(picked?.selection ?? selection), selectedGroups: settle(picked?.selectedGroups ?? selectedGroups) });
+      changeAsTyped(claim(next, isNew), { selection: settle(picked?.selection ?? selection), selectedGroups: settle(picked?.selectedGroups ?? selectedGroups) });
 
       return;
     }
@@ -941,7 +955,7 @@ function apply(said: ISheetSaid, typed: ISheetReading): void {
   // A text can say what no document has, as that two rules are the same part of a copy: it is written then what the document has.
   take({ reading, document: isSaid(reading, document) ? document : { ...document, textdraws: reading.textdraws } }, reading);
 
-  changeAsTyped(claimPieces(document, isNew), picked ?? { selection: selection.map(id => renamed.get(id) ?? id), selectedGroups: selectedGroups.flatMap(id => groups.get(id) ?? []) });
+  changeAsTyped(claim(document, isNew), picked ?? { selection: selection.map(id => renamed.get(id) ?? id), selectedGroups: selectedGroups.flatMap(id => groups.get(id) ?? []) });
 }
 
 /**
@@ -1302,7 +1316,7 @@ export function readText(): string {
 export function readDocument(source: string, name: string): TNullable<IDocument> {
   const reading = readSheet(source);
 
-  return reading.rules.length === 0 && reading.faults.some(fault => fault.severity === ESeverity.ERROR) ? null : claimPieces(toDocument(reading, name)[0]);
+  return reading.rules.length === 0 && reading.faults.some(fault => fault.severity === ESeverity.ERROR) ? null : claim(toDocument(reading, name)[0]);
 }
 
 /**
@@ -1336,7 +1350,7 @@ export function readCopied(source: string): TNullable<IReadSheet> {
   }
 
   const reading = readSheet(source);
-  const { groups, palettes, textdraws } = claimPieces(toDocument(reading, "")[0]);
+  const { groups, palettes, textdraws } = claim(toDocument(reading, "")[0]);
   const isPartial = reading.faults.some(fault => fault.severity === ESeverity.ERROR);
 
   if (textdraws.length > 0) {
