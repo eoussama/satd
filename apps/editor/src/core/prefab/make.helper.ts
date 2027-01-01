@@ -27,6 +27,7 @@ import { notify } from "../toast/toast.helper.ts";
 import { createPrefabId } from "../utils/id.ts";
 import { findPrefab } from "./follow.helper.ts";
 import { toPrefabProject } from "./library.helper.ts";
+import { offerPiece } from "./setting.helper.ts";
 
 
 
@@ -152,7 +153,8 @@ async function make(): Promise<TNullable<IKnownPrefab>> {
   const plain = readPlainGroup();
   const [document, group] = plain === null ? wrap(state, taken) : [state, plain];
   const title = getGroupTitle(document.groups.find(({ id }) => id === group) ?? { name: "" });
-  const base = createPrefab(document, group, { id: createPrefabId(), name: taken.has(title) ? findFreeGroupName(taken, title) : title, now: Date.now() });
+  const made = createPrefab(document, group, { id: createPrefabId(), name: taken.has(title) ? findFreeGroupName(taken, title) : title, now: Date.now() });
+  const base = { ...made, document: offerPiece(made.document) };
   // The original opens on the screen it was made on, where it looks as it did.
   const prefab: IKnownPrefab = { ...base, customs: listShown(base.document), screen: useViewStore.getState().screen, background: null, hoverColor: null, hoverNamed: null, hidden: [], locked: [] };
   const { name } = prefab.document;
@@ -179,7 +181,7 @@ async function make(): Promise<TNullable<IKnownPrefab>> {
  * @description
  * Make a prefab of the group that is selected, or of what is, which is put in a group first. The prefab has the name of the group, or the next that is free.
  * The browser keeps it before anything changes, and nothing does when it cannot. The group is the first copy of it then, as one step,
- * and undoing that leaves the prefab where it is. Asked again before that is done, it makes no other one.
+ * and undoing that leaves the prefab where it is. One that is made of something ready-made and nothing else has what is set on that as its settings. Asked again before that is done, it makes no other one.
  *
  * @returns A promise that settles with the prefab, or with null when none was made
  */

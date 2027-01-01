@@ -1,13 +1,16 @@
 import type { TNullable } from "@eoussama/core";
+import type { IDocument, ISettingPlace } from "@satd/model";
 import type { JSX } from "react";
 
 import type { TProperty } from "../../../core/enums/property.enum.ts";
 import type { ITextDrawSectionProps } from "../../../core/types/props/textdraw-section.props.type.ts";
 
-import { isSpriteFont, isTextFont } from "@satd/model";
+import { ESettingField, isSpriteFont, isTextFont } from "@satd/model";
 import { EVEN_WIDTHS_FIELD, KIND_COLOR_FIELDS } from "../../../core/consts/fields.const.ts";
 import { EProperty } from "../../../core/enums/property.enum.ts";
+import { listPlaces } from "../../../core/prefab/setting.helper.ts";
 import { getSectionReason, getSharedIgnoredReason } from "../../../core/properties/ignored.helper.ts";
+import PrefabSettingButton from "../../prefabs/prefab-setting-button/PrefabSettingButton.tsx";
 import AlignmentProperty from "../alignment-property/AlignmentProperty.tsx";
 import ColorProperty from "../color-property/ColorProperty.tsx";
 import FontProperty from "../font-property/FontProperty.tsx";
@@ -23,6 +26,8 @@ import ToggleProperty from "../toggle-property/ToggleProperty.tsx";
  * @description
  * The section of what the selected texts say and how it is written: the text, the font, how large the letters are, the side they are aligned to and their color.
  * With several selected the text stands last: they are given one font far more often than one text.
+ *
+ * In a prefab the button at the heading lets each copy have its own text.
  *
  * A box is a text that says nothing. How large its letters are is how tall it is, which stands with its place,
  * and whether they are all as wide stands here, with the rest of what it does not show.
@@ -47,8 +52,17 @@ function TextSection(props: ITextDrawSectionProps): JSX.Element {
    */
   const ignored = (property: TProperty): TNullable<string> => reason === null ? getSharedIgnoredReason(property, textdraws) : null;
 
+  /**
+   * @description
+   * Tell which of the texts can be a setting of the prefab they are in. One that says nothing is a box, and is none unless it takes one already.
+   *
+   * @param document - The document of the prefab
+   * @returns Where they are
+   */
+  const listTexts = (document: IDocument): ReadonlyArray<ISettingPlace> => listPlaces(document, textdraws.filter(({ font, settings }) => isTextFont(font) && (!isBox || settings?.text !== undefined)), ESettingField.TEXT);
+
   return (
-    <PropertySection title="Text" ignored={reason}>
+    <PropertySection title="Text" ignored={reason} action={<PrefabSettingButton title="Text" toPlaces={listTexts} />}>
       {hasText && textdraws.length === 1 && <TextProperty textdraws={textdraws} />}
       {hasFont && <FontProperty textdraws={textdraws} />}
       {!isBox && <LettersProperty textdraws={textdraws} ignored={ignored(EProperty.LETTER_SIZE)} />}
