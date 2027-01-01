@@ -991,12 +991,12 @@ test.describe("a letter on the canvas, among 2,304 TextDraws", () => {
     await expect.poll(async () => readCaret(page)).toEqual([0, 5]);
     await expect(page.locator("[data-slot=typing-status]")).toBeVisible();
 
-    // What is another on the page is listed from a letter to the frame it is drawn in. The field itself goes along with the caret,
-    // and a field with a number that follows a drag writes what it says already, which is no change.
+    // What is another on the page is listed from a letter to the frame it is drawn in. The field itself goes along with the caret, the row of dots
+    // is put out of sight with the words it was for, and a field with a number that follows a drag writes what it says already, which is no change.
     await page.evaluate(`(() => {
       const field = document.querySelector("[data-slot=canvas-text]");
       const list = records => records
-        .filter(({ attributeName, oldValue, target, type }) => target !== field && (type !== "attributes" || target.getAttribute(attributeName) !== oldValue))
+        .filter(({ attributeName, oldValue, target, type }) => target !== field && (type !== "attributes" || target.dataset.slot !== "canvas-dots") && (type !== "attributes" || target.getAttribute(attributeName) !== oldValue))
         .map(({ target, type }) => type + " of " + (target.outerHTML ?? target.textContent).slice(0, 120));
       const observer = new MutationObserver(records => changed.push(...list(records)));
       let changed = [];
