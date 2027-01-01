@@ -8,7 +8,7 @@ import type { IReadSheet, ISheetDraft, ISheetReading, ISheetSaid, ISheetTyping, 
 import type { ITabWork } from "../types/tab.type.ts";
 
 import { isDefined, wait } from "@eoussama/core";
-import { applySheetChanges, findLineEnd, findLineStart, isSameSheetNames, parseSheet, printSheet, printSheetPalette, renameSheetColors } from "@satd/dsl";
+import { applySheetChanges, findLineEnd, findLineStart, isSameSheetNames, parseSheet, printSheetPalette, renameSheetColors } from "@satd/dsl";
 import { ESeverity, isSamePalette } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -33,6 +33,7 @@ import { loseColors, matchPalettes } from "./palettes.helper.ts";
 import { findPicked, findPickedGroups } from "./place.helper.ts";
 import { followSheet, readSheet, rereadSheet } from "./reading.helper.ts";
 import { isAlike } from "./same.helper.ts";
+import { printText } from "./settings.helper.ts";
 import { forgetTyped, noteTyped, shareTyped } from "./sharing.helper.ts";
 import { writeSteps } from "./writing.helper.ts";
 
@@ -51,6 +52,7 @@ import { writeSteps } from "./writing.helper.ts";
  *   What the user deletes whole leaves nothing wrong behind, and goes at once.
  * - A line that says which prefab a group is a copy of, what it is that is ready-made, or which part of either something is, is taken once the caret has left it. Half of it says that
  *   something is another part, or that a copy is none, and all the lines that go by that would be written anew under the caret.
+ * - So is a line of the settings of a prefab, by which everything that takes the setting goes.
  * - So is the name of a color of a palette, or of the palette, that is typed over: half of it is another color, and nothing follows that.
  *   What is written with the old name gets the new one with it, in the same step (carryNames).
  * - In a document of hundreds of TextDraws a letter shows first, and the canvas goes along right after it.
@@ -70,9 +72,9 @@ const STATEMENTS = /(?:[^";{}]|"(?:\\.|[^"\\])*"?)+/g;
 
 /**
  * @description
- * A statement that says which prefab a group is a copy of, what it is that is ready-made, or which part of either something is
+ * A statement that says which prefab a group is a copy of and what it was given, what it is that is ready-made, or which part of either something is
  */
-const OF_COPY = /^\s*(?:part|prefab|piece(?:-[a-z]+)?)\s*:/;
+const OF_COPY = /^\s*(?:part|prefab(?:-settings)?|piece(?:-[a-z]+)?)\s*:/;
 
 /**
  * @description
@@ -328,6 +330,16 @@ function readPresent(): IDocument {
 
 /**
  * @description
+ * Check if the project that is on is a prefab, whose text has its settings
+ *
+ * @returns True if it is, false otherwise
+ */
+function isPrefab(): boolean {
+  return useProjectStore.getState().prefab !== null;
+}
+
+/**
+ * @description
  * Check if a drag goes on, which has the document change with every move of the pointer
  *
  * @returns True if one does, false otherwise
@@ -365,7 +377,7 @@ function start(): void {
   forgetTyped();
 
   if (kept === null) {
-    take({ reading: readSheet(printSheet(document)), document }, null);
+    take({ reading: readSheet(printText(document)), document }, null);
 
     return;
   }
@@ -387,7 +399,7 @@ function start(): void {
     return;
   }
 
-  const written = drain(writeSteps(typed, toDocument(typed, document.name, null, document.palettes)[0], document, typed));
+  const written = drain(writeSteps(typed, toDocument(typed, document.name, null, document.palettes, { isPrefab: isPrefab() })[0], document, typed));
 
   // A copy of a project has another name than its text gives it, and nothing is wrong with that.
   const isCopy = isSaid(typed, { ...document, name: typed.name ?? document.name });
@@ -493,7 +505,7 @@ function write(budget: number): boolean {
 
   // Only its guides are others, or a palette it does not have, which the text says nothing of: it is the text of this document as well,
   // with whatever is typed and still waits.
-  if (said.document.textdraws === document.textdraws && said.document.groups === document.groups && said.document.name === document.name && isSamePalettes(said.document.palettes, document.palettes)) {
+  if (said.document.textdraws === document.textdraws && said.document.groups === document.groups && said.document.settings === document.settings && said.document.name === document.name && isSamePalettes(said.document.palettes, document.palettes)) {
     const own = texts.get(said.document);
 
     if (own !== undefined) {
@@ -518,7 +530,7 @@ function write(budget: number): boolean {
   if (job?.document !== document) {
     // What was typed and not taken yet is the text by now. The document went on without it, and is what counts.
     const own = draft === null ? null : draft.reading ?? readSheet(draft.source);
-    const from = own === null ? said : { reading: own, document: toDocument(own, document.name, said)[0] };
+    const from = own === null ? said : { reading: own, document: toDocument(own, document.name, said, said.document.palettes, { isPrefab: isPrefab() })[0] };
 
     resting = giveUp(resting);
     stopShowing();
@@ -670,10 +682,7 @@ function isTypingOfCopy(said: ISheetSaid, draft: ISheetDraft, place: number): bo
     return false;
   }
 
-  // All that was typed over, and what is between that and the caret: it is one line where nothing of it ends one.
-  const typed = `${before.slice(change.start, change.end)}${source.slice(Math.min(change.start, place), Math.max(change.start + change.text.length, place))}`;
-
-  return !typed.includes("\n") && isInStatement(before, change.start, OF_COPY);
+  return !listTyped(before, source, change, place).includes("\n") && isInStatement(before, change.start, OF_COPY);
 }
 
 /**
@@ -706,9 +715,39 @@ function isTypingOfName(said: ISheetSaid, source: string, place: number): boolea
   }
 
   const isOver = (start: number, end: number): boolean => change.start <= end && change.end >= start;
-  const typed = `${before.slice(change.start, change.end)}${source.slice(Math.min(change.start, place), Math.max(change.start + change.text.length, place))}`;
 
-  return !typed.includes("\n") && listNames(said.reading).some(({ end, start }) => isOver(start, end));
+  return !listTyped(before, source, change, place).includes("\n") && listNames(said.reading).some(({ end, start }) => isOver(start, end));
+}
+
+/**
+ * @description
+ * Check if a caret is still in the line of a setting of a prefab that was typed over. Half of its name is another setting, and half of its value is given to everything
+ * that takes it. A line that goes or comes whole is taken at once.
+ *
+ * @param said - What the text said as it was taken last
+ * @param source - The text now
+ * @param place - Where the caret is
+ * @returns True if it is, false otherwise
+ */
+function isTypingOfSetting(said: ISheetSaid, source: string, place: number): boolean {
+  const { settings, source: before } = said.reading;
+  const change = settings.length === 0 || !isPrefab() ? null : findChange(before, source);
+
+  return change !== null && !listTyped(before, source, change, place).includes("\n") && settings.some(({ end, start }) => change.start > start && change.start < end);
+}
+
+/**
+ * @description
+ * Take all that was typed over, and what is between that and the caret: it is one line where nothing of it ends one
+ *
+ * @param before - The text before
+ * @param source - The text now
+ * @param change - What is another in it
+ * @param place - Where the caret is
+ * @returns What was there and what is there now, one after the other
+ */
+function listTyped(before: string, source: string, change: ISheetChange, place: number): string {
+  return `${before.slice(change.start, change.end)}${source.slice(Math.min(change.start, place), Math.max(change.start + change.text.length, place))}`;
 }
 
 /**
@@ -746,7 +785,7 @@ function isTypedOver(said: ISheetSaid, source: string): boolean {
  * @returns True if it does, false otherwise
  */
 function isWaitingForCaret(said: ISheetSaid, draft: ISheetDraft, place: number): boolean {
-  return isTypingOfCopy(said, draft, place) || isTypingOfName(said, draft.source, place);
+  return isTypingOfCopy(said, draft, place) || isTypingOfName(said, draft.source, place) || isTypingOfSetting(said, draft.source, place);
 }
 
 /**
@@ -843,9 +882,9 @@ function changeAsTyped(document: IDocument, selected: ISelected): void {
  */
 function apply(said: ISheetSaid, typed: ISheetReading): void {
   const { selectedGroups, selection } = useDocumentStore.getState();
-  const [made, places] = toDocument(typed, said.document.name, said, said.document.palettes, { lost: lostColors, isTypedOver: isTypedOver(said, typed.source) });
+  const [made, places] = toDocument(typed, said.document.name, said, said.document.palettes, { lost: lostColors, isPrefab: isPrefab(), isTypedOver: isTypedOver(said, typed.source) });
   const reading = carryNames(said, typed, made);
-  const [document, pairs] = reading === typed ? [made, places] : toDocument(reading, said.document.name, said, made.palettes, { lost: lostColors });
+  const [document, pairs] = reading === typed ? [made, places] : toDocument(reading, said.document.name, said, made.palettes, { lost: lostColors, isPrefab: isPrefab() });
   const known = listIds(said.document);
   const renamed = new Map<string, string>();
   const fresh: Array<string> = [];
@@ -1227,7 +1266,7 @@ export async function settleTextAside(aside: ITabWork): Promise<void> {
  */
 export function bringText(source: string, document: IDocument): TNullable<string> {
   const said = readSheet(source);
-  const { reading, typed } = drain(writeSteps(said, toDocument(said, document.name, null, document.palettes)[0], document, said));
+  const { reading, typed } = drain(writeSteps(said, toDocument(said, document.name, null, document.palettes, { isPrefab: document.settings !== undefined })[0], document, said));
 
   return typed === null ? null : reading.source;
 }
@@ -1240,7 +1279,7 @@ export function bringText(source: string, document: IDocument): TNullable<string
  */
 export function readText(): string {
   if (useSheetStore.getState().said === null && useSheetStore.getState().kept === null) {
-    return printSheet(readPresent());
+    return printText(readPresent());
   }
 
   settleSheet();

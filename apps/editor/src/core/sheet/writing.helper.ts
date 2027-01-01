@@ -3,7 +3,7 @@ import type { ISheetChange, ISheetDeclaration, ISheetOutline, ISheetRange, IShee
 import type { IDocument, IGroup, IPalette, ITextDraw, TMember } from "@satd/model";
 
 import type { ISheetDetachment, ISheetFragment, ISheetLine, ISheetPart, ISheetPatch, ISheetReading, ISheetWritten } from "../types/sheet.type.ts";
-import type { ISheetLink } from "./palettes.helper.ts";
+import type { IPairing, ISheetLink } from "./palettes.helper.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import {
@@ -29,22 +29,23 @@ import {
   isSameSheetCopy,
   isSameSheetNames,
   parseSheet,
-  printSheet,
   removeSheetDeclaration,
   removeSheetRule,
   toDerivedId,
   tokenizeSheet,
   writeSheetCopies,
   writeSheetPalettes,
+  writeSheetSettingsBlock,
 } from "@satd/dsl";
 import { EMemberKind, toMembers } from "@satd/model";
 import { isSaid, noteWritten, toDocument } from "./document.helper.ts";
 import { createFragment, toNaming } from "./fragment.helper.ts";
 import { isSameNesting, pairGroups } from "./groups.helper.ts";
 import { readIndentUnit } from "./indent.helper.ts";
-import { createLink, isSaidPalettes, matchPalettes } from "./palettes.helper.ts";
+import { createLink, isSaidPalettes, linkSetting, matchPalettes } from "./palettes.helper.ts";
 import { followSheet, patchSheet, readSheet, toPart } from "./reading.helper.ts";
-import { isAlike, isFollowingAlike, isSamePart, isSameTextDraw } from "./same.helper.ts";
+import { isAlike, isFollowingAlike, isSamePart, isSameTextDraw, isTakingAlike } from "./same.helper.ts";
+import { isSaidSettings, printText, tellColor } from "./settings.helper.ts";
 
 
 
@@ -55,7 +56,7 @@ import { isAlike, isFollowingAlike, isSamePart, isSameTextDraw } from "./same.he
  * has its rule handed to editSheet by itself (fragment.helper.ts says why), and a rule that comes, goes or moves is put in and taken out
  * by the functions editSheet does it with. Many TextDraws are written at once here, where the package takes one edit after the other.
  * The palettes are written before anything else, by writeSheetPalettes of the package, and with them every name that goes by one: most rules
- * say what they are to say then. Where a document has groups, they and the order come next, by arrangeSheet of the package, all of them at once.
+ * say what they are to say then. So are the settings of a prefab, by writeSheetSettingsBlock. Where a document has groups, they and the order come next, by arrangeSheet of the package, all of them at once.
  * It is checked as the package checks it: the new text has to say the document, or all of it is printed anew.
  *
  * It is written step by step, a rule in each, so that whoever has thousands to write can let the browser breathe in between.
@@ -140,16 +141,16 @@ interface IRuleWritten {
 /**
  * @description
  * Find the fields of a TextDraw that are other than another has them. Which group it is in is no field: that is said by where its rule stands.
- * What its colors follow is one field, which is given whole.
+ * What its colors follow is one field, which is given whole, and so are the settings of a prefab it takes.
  *
  * @param before - The other TextDraw
  * @param after - The TextDraw
  * @returns The fields, or null when there are none
  */
 function findFields(before: ITextDraw, after: ITextDraw): TNullable<TSheetSetFields> {
-  const isFollowing = isFollowingAlike(before, after);
+  const [isFollowing, isTaking] = [isFollowingAlike(before, after), isTakingAlike(before, after)];
 
-  if (isAlike(before, after) && isSamePart(before, after) && isFollowing) {
+  if (isAlike(before, after) && isSamePart(before, after) && isFollowing && isTaking) {
     return null;
   }
 
@@ -160,12 +161,12 @@ function findFields(before: ITextDraw, after: ITextDraw): TNullable<TSheetSetFie
     return typeof value === "object" && value !== null && typeof old === "object" && old !== null ? !isSame(old, value as object) : old !== value;
   })) as Partial<T>;
 
-  const { group: _group, id: _id, name: _name, named = {}, own, part, preview, ...fields } = after;
-  const { group: _around, id: _old, name: _was, named: _known, own: _own, part: _part, preview: known, ...values } = before;
+  const { group: _group, id: _id, name: _name, named = {}, own, part, preview, settings = {}, ...fields } = after;
+  const { group: _around, id: _old, name: _was, named: _known, own: _own, part: _part, preview: known, settings: _settings, ...values } = before;
   const changed = pick(known, preview);
 
   // What is a part of nothing says nothing of that, which its lines are taken out for.
-  const found = { ...pick(values, fields), ...!isFollowing && { named }, ...part !== undefined && !isSamePart(before, after) && { part, own }, ...Object.keys(changed).length > 0 && { preview: changed } };
+  const found = { ...pick(values, fields), ...!isFollowing && { named }, ...!isTaking && { settings }, ...part !== undefined && !isSamePart(before, after) && { part, own }, ...Object.keys(changed).length > 0 && { preview: changed } };
 
   return Object.keys(found).length === 0 ? null : found;
 }
@@ -231,7 +232,7 @@ function identify(fragment: ISheetFragment, rule: ISheetRule, wanted: IWanted, u
  * @returns The rule after that, or null when it cannot be written in place
  */
 function writeRule(reading: ISheetReading, group: TNullable<number>, source: string, wanted: IWanted, unit: string, indent: string = ""): TNullable<IRuleWritten> {
-  const frame = { unit, indent, lent: wanted.isOpen ? "\n}" : "", isFollowing: wanted.textdraw.named !== undefined };
+  const frame = { unit, indent, lent: wanted.isOpen ? "\n}" : "", isFollowing: wanted.textdraw.named !== undefined || wanted.textdraw.settings !== undefined };
   let fragment = createFragment(reading, group, source, frame);
   let sheet = parseSheet(fragment.source);
   let written = source;
@@ -352,6 +353,7 @@ function toOutline(reading: ISheetReading): ISheetOutline {
     // A named value, a palette and the name of the document go above what is grouped around them, and that takes no more than where they stand either.
     definitions: reading.statements.map(range => ({ ...range, name: "", value: null, holds: null })),
     palettes: [],
+    settings: [],
     name: null,
   };
 }
@@ -799,7 +801,7 @@ function writeCopies(reading: ISheetReading, document: Pick<IDocument, "groups" 
   }
 
   const link = createLink(reading.palettes, matchPalettes(reading.palettes, document.palettes));
-  const groups = document.groups.map(({ piece, ...group }): IGroup => piece === undefined ? group : { ...group, piece: link.toText(piece) });
+  const groups = document.groups.map(({ copy, piece, ...group }): IGroup => ({ ...group, ...copy === undefined ? null : { copy: link.toText(copy) }, ...piece === undefined ? null : { piece: link.toText(piece) } }));
   const wanted = new Map(groups.map(group => [group.id, group]));
 
   // What a group is set to is read again only where it is to be another: that is one line, and all of the text can be long.
@@ -811,7 +813,7 @@ function writeCopies(reading: ISheetReading, document: Pick<IDocument, "groups" 
       : { ...cluster, declarations: reading.groups[index]?.declarations.map((line, place) => line.property === ESheetProperty.PIECE_SETTINGS ? readSettings(reading, line) : cluster.declarations[place]).filter(isDefined) ?? [] };
   });
 
-  return writeSheetCopies(reading.source, { ...toNaming(reading), groups: clusters }, { groups }, readIndentUnit(reading.source));
+  return writeSheetCopies(reading.source, { ...toNaming(reading), groups: clusters }, { groups }, readIndentUnit(reading.source), tellColor);
 }
 
 /**
@@ -903,6 +905,18 @@ interface IPainted {
 
 /**
  * @description
+ * Tell of a document that is written whether it is a prefab: one of the two has settings. Where neither has any there is nothing to tell them by, and nothing to write.
+ *
+ * @param before - The document the text says
+ * @param after - The document it is to say
+ * @returns What is known of how the text came to say what it does
+ */
+function toPairing(before: IDocument, after: IDocument): IPairing {
+  return { isPrefab: before.settings !== undefined || after.settings !== undefined };
+}
+
+/**
+ * @description
  * Write the palettes of a document into a text, with every name that goes by one of them. The rules stay as they are but for those names.
  *
  * @param reading - What the text says
@@ -921,7 +935,7 @@ function writePalettes(reading: ISheetReading, before: IDocument, after: IDocume
   }
 
   if (isSaidPalettes(reading.palettes, palettes)) {
-    return { reading, document: toDocument(reading, before.name, { reading, document: before }, palettes)[0], changes: [] };
+    return { reading, document: toDocument(reading, before.name, { reading, document: before }, palettes, toPairing(before, after))[0], changes: [] };
   }
 
   // Only where names are others does it take what is written in every rule.
@@ -932,8 +946,36 @@ function writePalettes(reading: ISheetReading, before: IDocument, after: IDocume
   const next = followSheet(reading, applySheetChanges(source, changes), changes);
 
   return isSaidPalettes(next.palettes, palettes)
-    ? { reading: next, document: toDocument(next, before.name, { reading, document: before }, palettes)[0], changes }
+    ? { reading: next, document: toDocument(next, before.name, { reading, document: before }, palettes, toPairing(before, after))[0], changes }
     : null;
+}
+
+/**
+ * @description
+ * Write the settings of a prefab into a text that has its palettes already, and the value each had where one that is gone is named. The rules stay as they are but for that.
+ *
+ * @param source - The text there was before its palettes were written
+ * @param painted - The text, and the document it says
+ * @param after - The document it is to say
+ * @param isPrefab - Whether that is a prefab
+ * @returns The text after that, which is the very one it was where it has the settings already
+ */
+function writeSettings(source: string, painted: IPainted, after: IDocument, isPrefab: boolean): IPainted {
+  const { changes, document, reading } = painted;
+  const link = createLink(reading.palettes, matchPalettes(reading.palettes, after.palettes));
+  const settings = after.settings?.map(setting => linkSetting(setting, link.toText)) ?? [];
+  const isGone = document.settings?.some(({ id }) => settings.every(setting => setting.id !== id)) === true;
+
+  if (!isPrefab || (!isGone && isSaidSettings(reading, settings))) {
+    return painted;
+  }
+
+  const own = writeSheetSettingsBlock(reading.source, parseSheet(reading.source).outline, document.settings ?? [], { settings }, readIndentUnit(reading.source));
+  const next = followSheet(reading, applySheetChanges(reading.source, own), own);
+
+  return own.length === 0
+    ? painted
+    : { reading: next, document: toDocument(next, document.name, { reading, document }, after.palettes, { isPrefab, isTypedOver: false })[0], changes: changes.length === 0 ? own : composeSheetChanges(source, changes, own) };
 }
 
 /**
@@ -951,7 +993,8 @@ function writePalettes(reading: ISheetReading, before: IDocument, after: IDocume
 export function* writeSteps(reading: ISheetReading, before: IDocument, after: IDocument, typed: TNullable<ISheetReading>, touched: ReadonlySet<string> = new Set()): Generator<void, ISheetWritten> {
   const pairs = pairTextDraws(before.textdraws, after.textdraws);
   const known = followIds(typed, before.textdraws, after.textdraws, pairs);
-  const painted = writePalettes(reading, before, after, pairs);
+  const colored = writePalettes(reading, before, after, pairs);
+  const painted = colored === null ? null : writeSettings(reading.source, colored, after, toPairing(before, after).isPrefab === true);
   let written = null;
 
   if (painted !== null) {
@@ -966,7 +1009,7 @@ export function* writeSteps(reading: ISheetReading, before: IDocument, after: ID
     return { ...written, changes: painted.changes.length === 0 ? written.changes : composeSheetChanges(reading.source, painted.changes, written.changes), typed: known, reprinted: false };
   }
 
-  const printed = printSheet(after);
+  const printed = printText(after);
 
   return { reading: readSheet(printed), changes: [{ start: 0, end: reading.source.length, text: printed }], typed: known, detached: [], reprinted: true };
 }
@@ -1014,7 +1057,7 @@ function* writeMembers(reading: ISheetReading, before: IDocument, after: IDocume
 
   yield;
 
-  const [now] = toDocument(next, before.name, { reading, document: before });
+  const [now] = toDocument(next, before.name, { reading, document: before }, before.palettes, toPairing(before, after));
   const own = yield* writeWithCopies(next, { ...change, before: now.textdraws, pairs: pairs.map((_, index) => index), moved: new Set() });
 
   return own === null ? null : { ...own, changes: composeSheetChanges(source, arranged.changes, own.changes) };
