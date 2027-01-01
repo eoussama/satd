@@ -478,6 +478,7 @@ test.describe("the parts of the editor that show only once they are opened", () 
     // Nor what is pressed while it says so.
     await page.keyboard.press("Enter");
     await expect(field).toBeEditable();
+    test.skip(!await asksAgain(page), "This browser asks for a file once");
     await page.unroute("**/assets/ModelBrowser-*.js");
     await page.unroute(WORKER_FILE);
     await picker.getByRole("button", { name: "Try again" }).click();
