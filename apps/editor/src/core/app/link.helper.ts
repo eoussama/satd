@@ -36,9 +36,14 @@ export function hasNetwork(): boolean {
  * Open a page on the web in a tab of its own, as a click on a link to it does, unless there is no network
  *
  * @param url - Where the page is
+ * @returns True if it was opened, false where there is no network
  */
-export function openPage(url: string): void {
-  if (hasNetwork()) {
+export function openPage(url: string): boolean {
+  const isReachable = hasNetwork();
+
+  if (isReachable) {
     window.open(url, "_blank", "noreferrer");
   }
+
+  return isReachable;
 }

@@ -13,8 +13,7 @@ describe("the pages on the web", () => {
   it("should open in a tab of their own", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
 
-    openPage("https://example.com");
-
+    expect(openPage("https://example.com")).toBe(true);
     expect(open).toHaveBeenCalledWith("https://example.com", "_blank", "noreferrer");
   });
 
@@ -22,8 +21,8 @@ describe("the pages on the web", () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
 
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    openPage("https://example.com");
 
+    expect(openPage("https://example.com")).toBe(false);
     expect(open).not.toHaveBeenCalled();
     expect(notify).toHaveBeenCalledTimes(1);
     expect(hasNetwork()).toBe(false);

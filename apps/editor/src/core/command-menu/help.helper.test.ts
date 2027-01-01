@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useAppStore } from "../../state/app.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { findRow } from "../../test/menu.ts";
-import { REFERENCE_LINKS, REPOSITORY_URL } from "../consts/about.const.ts";
+import { REFERENCE_LINKS, REPOSITORY_URL, TIP_URL } from "../consts/about.const.ts";
+import { TIP_STORAGE_KEY } from "../consts/storage.const.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { listHelpItems } from "./help.helper.ts";
 
@@ -19,6 +20,15 @@ describe("the help in the command menu", () => {
 
     expect(open).toHaveBeenCalledWith(REPOSITORY_URL, "_blank", "noreferrer");
     expect(listHelpItems().map(item => item.title)).toEqual(expect.arrayContaining([...REFERENCE_LINKS.map(link => link.title), "Leave a tip", "Sponsor on GitHub", "MIT License"]));
+  });
+
+  it("should open the page a tip is left on, and have that noted", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+
+    findRow(listHelpItems(), "help:tip").run?.();
+
+    expect(open).toHaveBeenCalledWith(TIP_URL, "_blank", "noreferrer");
+    expect(localStorage.getItem(TIP_STORAGE_KEY)).toContain("tippedAt");
   });
 
   it("should lead to what is said of the editor, with its version", () => {

@@ -2,7 +2,8 @@ import type { JSX } from "react";
 
 import { Coffee, HandHeart, Heart } from "lucide-react";
 
-import { SPONSOR_URL, TIP_URL } from "../../../core/consts/about.const.ts";
+import { SPONSOR_URL } from "../../../core/consts/about.const.ts";
+import TipLink from "../../generic/tip-link/TipLink.tsx";
 import WebLink from "../../generic/web-link/WebLink.tsx";
 import { DropdownMenuLinkItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "../../ui/dropdown-menu.tsx";
 
@@ -24,7 +25,7 @@ function SupportMenu(): JSX.Element {
       </DropdownMenuSubTrigger>
 
       <DropdownMenuSubContent className="min-w-44">
-        <DropdownMenuLinkItem render={<WebLink href={TIP_URL} />}>
+        <DropdownMenuLinkItem render={<TipLink />}>
           <Coffee />
           Leave a tip
         </DropdownMenuLinkItem>
