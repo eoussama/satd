@@ -12,9 +12,10 @@ import { shiftPart, tidyNumber } from "./place.helper.ts";
 
 /**
  * @description
- * The fields that say where something is and how large, or what those numbers mean
+ * The fields that say where something is and how large, or what those numbers mean. How many lines a text has is among the last:
+ * the letters of a copy that is larger or smaller are sized for its box to hold them.
  */
-const SHAPE: ReadonlySet<TOwnField> = new Set<TOwnField>([EOwnField.POSITION, EOwnField.LETTER_SIZE, EOwnField.TEXT_SIZE, EOwnField.ALIGNMENT, EOwnField.FONT]);
+const SHAPE: ReadonlySet<TOwnField> = new Set<TOwnField>([EOwnField.POSITION, EOwnField.LETTER_SIZE, EOwnField.TEXT_SIZE, EOwnField.ALIGNMENT, EOwnField.FONT, EOwnField.TEXT, EOwnField.USE_BOX, EOwnField.PROPORTIONAL]);
 
 /**
  * @description

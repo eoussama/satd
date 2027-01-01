@@ -35,6 +35,12 @@ describe("the versions of a prefab", () => {
     expect(countVersion(MARK, BEFORE, { ...BEFORE, groups: [], textdraws: BEFORE.textdraws.map(textdraw => ({ ...textdraw, group: null })) }, 200)).toEqual({ ...MARK, version: 200 });
   });
 
+  it("should be one in which places changed for whatever has a text come to other lines, which the letters of a larger copy are sized by", () => {
+    for (const change of [{ text: "More words than there were" }, { useBox: true }, { proportional: false }]) {
+      expect(countVersion(MARK, BEFORE, edit(BEFORE, "a", change), 200)).toEqual({ ...MARK, version: 200, shaped: 200 });
+    }
+  });
+
   it("should be the same one for a name, and for nothing", () => {
     expect(countVersion(MARK, BEFORE, BEFORE, 200)).toEqual(MARK);
     expect(countVersion(MARK, BEFORE, edit({ ...BEFORE, name: "Other" }, "a", { name: "other" }), 200)).toEqual(MARK);
