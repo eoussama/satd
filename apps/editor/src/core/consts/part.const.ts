@@ -231,6 +231,12 @@ export const PALETTE_SECTION_PART = createPart(async () => {
 
 /**
  * @description
+ * The settings of a prefab among the properties on its tab, while nothing is selected
+ */
+export const PREFAB_SETTINGS_PART = createPart(async () => import("../../components/prefabs/prefab-settings/PrefabSettings.tsx"));
+
+/**
+ * @description
  * What the command menu holds, with everything it lists, which is made ready to be searched as it arrives.
  * It finds the models by the names of the catalog and changes the colors of palettes, so both are there first.
  */
@@ -290,6 +296,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   CATALOG_PART,
   PALETTES_PART,
   PALETTE_SECTION_PART,
+  PREFAB_SETTINGS_PART,
   NAMES_PART,
   SETTINGS_PART,
   MENU_PART,
