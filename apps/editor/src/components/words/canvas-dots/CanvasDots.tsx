@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { FocusEvent, JSX } from "react";
 
 import { useId, useLayoutEffect, useState } from "react";
-import { blurRow, holdRow, leaveRow, passWheel, pickOnCanvas, placeRow, travelOnCanvas } from "../../../core/words/canvas.helper.ts";
+import { blurRow, holdRow, leaveRow, letRowGo, passWheel, pickOnCanvas, placeRow, travelOnCanvas } from "../../../core/words/canvas.helper.ts";
 import { useWordsStore } from "../../../state/words.state.ts";
 import ColorDots from "../color-dots/ColorDots.tsx";
 
@@ -46,6 +46,7 @@ function CanvasDots(): TNullable<JSX.Element> {
       data-away=""
       className="absolute top-0 left-0 z-15 flex w-max flex-col rounded-xl border border-edge bg-popover p-0.75 text-popover-foreground data-away:pointer-events-none data-away:opacity-0"
       onPointerEnter={readSide}
+      onPointerLeave={letRowGo}
       onFocus={readSide}
       onBlur={(event: FocusEvent<HTMLDivElement>) => blurRow(event.relatedTarget)}
       onMouseDown={event => event.preventDefault()}

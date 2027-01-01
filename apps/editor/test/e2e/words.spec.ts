@@ -188,6 +188,28 @@ test.describe("the words that are selected on the canvas", () => {
     await expect.poll(async () => readFirst(page)).toBe("one two three");
   });
 
+  test("keep the dot under the pointer as a part of a word goes to another line with its color, and have the row back over them once the pointer leaves it", async ({ page }) => {
+    await setText(page, "Buy the pistol for one hundred dollars", { position: { x: 150, y: 120 }, letterSize: { x: 0.5, y: 2.2 }, textSize: { x: 380, y: 0 } });
+    await enterAt(page, 23, 3);
+
+    const { x, y } = (await dot(page, "r").boundingBox())!;
+
+    await page.mouse.move(x + 12, y + 12);
+
+    // The game ends a word at a code: what is colored goes up to the line before.
+    for (const text of ["Buy the pistol for one ~r~hun~w~dred dollars", "Buy the pistol for one ~r~~h~hun~w~dred dollars"]) {
+      await page.mouse.down();
+      await page.mouse.up();
+      await expect.poll(async () => readFirst(page)).toBe(text);
+      await expect(dot(page, "r")).toHaveAttribute("aria-pressed", "true");
+      expect(await dot(page, "r").boundingBox()).toMatchObject({ x, y });
+    }
+
+    await expect(canvasText(page)).toBeFocused();
+    await page.mouse.move(x + 12, y + 120);
+    await expect.poll(async () => (await dot(page, "r").boundingBox())!.x).toBeGreaterThan(x + 100);
+  });
+
   test("are never selected together with half a code by an undo, for what is typed then to leave the codes whole", async ({ page }) => {
     await setText(page, "one two three");
     await enterAt(page, 4, 3);
