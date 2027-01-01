@@ -182,7 +182,7 @@ test.describe("the command menu", () => {
 
       await page.getByRole("button", { name: "Edit", exact: true }).click();
       // The menu has the keys a moment after it shows.
-      await expect.poll(async () => page.evaluate(() => document.activeElement?.closest("[role=menu]") !== null)).toBe(true);
+      await expect.poll(async () => page.evaluate<boolean>("document.activeElement?.closest('[role=menu]') !== null")).toBe(true);
       await page.keyboard.press("End");
       await expect(page.getByRole("menuitem").last()).toBeFocused();
       await expect(page.getByRole("menuitem").last()).toBeDisabled();
