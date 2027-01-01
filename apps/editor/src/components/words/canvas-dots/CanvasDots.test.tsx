@@ -1,0 +1,169 @@
+import { createTextDraw } from "@satd/model";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { addTextDraw } from "../../../core/document/document.helper.ts";
+import { beginTyping } from "../../../core/typing/session.helper.ts";
+import { useAnnounceStore } from "../../../state/announce.state.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
+import { useTypingStore } from "../../../state/typing.state.ts";
+import { useViewStore } from "../../../state/view.state.ts";
+import { useWordsStore } from "../../../state/words.state.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
+import CanvasDots from "./CanvasDots.tsx";
+
+
+
+let canvas: HTMLElement;
+let stays = 0;
+
+/**
+ * @description
+ * Type a text on the canvas, with a part of it selected
+ *
+ * @param text - What it says
+ * @param start - Where the part starts
+ * @param end - Where it ends
+ * @param color - The color of the text, white unless given
+ * @returns The field behind it, once the row is there
+ */
+async function begin(text: string, start: number, end: number, color: number = 0xE1E1E1FF): Promise<HTMLTextAreaElement> {
+  const field = canvas.appendChild(document.createElement("textarea"));
+
+  render(<TooltipProvider><CanvasDots /></TooltipProvider>);
+
+  act(() => {
+    useDocumentStore.getState().change("Add", document => addTextDraw(document, createTextDraw({ id: "a", name: "title", text, color, position: { x: 100, y: 150 }, textSize: { x: 1280, y: 1280 } })), null, ["a"]);
+    field.value = text;
+    field.focus();
+    field.setSelectionRange(start, end);
+    beginTyping("a", field, `dots-${++stays}`);
+  });
+
+  await screen.findByRole("toolbar");
+
+  return field;
+}
+
+/**
+ * @description
+ * Read what the document says
+ *
+ * @returns The text
+ */
+function readText(): string | undefined {
+  return useDocumentStore.getState().history.present.state.textdraws[0]?.text;
+}
+
+describe("the row of dots on the canvas", () => {
+  beforeEach(() => {
+    canvas = document.body.appendChild(document.createElement("main"));
+    canvas.dataset.slot = "canvas";
+    canvas.tabIndex = 0;
+    useViewStore.setState({ screen: { width: 640, height: 448 }, camera: { x: 0, y: 0, zoom: 1 }, stage: { x: 0, y: 0, width: 1000, height: 800 } });
+  });
+
+  afterEach(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    canvas.remove();
+  });
+
+  it("should color the words, which stay selected with the keys where they are, as part of the one step of the stay", async () => {
+    const field = await begin("one two three", 4, 7);
+    const before = useDocumentStore.getState().history.past.length;
+
+    fireEvent.click(screen.getByRole("button", { name: "Yellow" }));
+    expect(readText()).toBe("one ~y~two ~w~three");
+    expect(useTypingStore.getState().typed).toMatchObject({ start: 7, end: 10 });
+    expect(document.activeElement).toBe(field);
+    expect(useAnnounceStore.getState().said.at(-1)?.message).toBe("The words are yellow.");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Yellow, lighter with each click" }));
+    expect(readText()).toBe("one ~y~~h~two ~w~three");
+    expect(useDocumentStore.getState().history.past).toHaveLength(before + 1);
+  });
+
+  it("should stand over the words, go along as the canvas is moved, and be out of sight while they are", async () => {
+    await begin("one two three", 4, 7);
+
+    const row = screen.getByRole("toolbar").parentElement!;
+    const first = row.style.transform;
+
+    expect(first).toMatch(/^translate\(\d+px, \d+px\)$/);
+    expect(row.hasAttribute("data-away")).toBe(false);
+    expect(row.dataset.side).toBe("top");
+
+    act(() => useViewStore.getState().panBy({ x: 40, y: 30 }));
+    expect(row.style.transform).not.toBe(first);
+
+    act(() => useViewStore.getState().panBy({ x: 0, y: 2000 }));
+    expect(row.hasAttribute("data-away")).toBe(true);
+  });
+
+  it("should go as something is typed over the words, and as only a caret is left", async () => {
+    const field = await begin("one two three", 4, 7);
+
+    act(() => {
+      field.setRangeText("2", 4, 7, "end");
+      field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: "2" }));
+    });
+    await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull());
+    expect(useWordsStore.getState().goTo).toBeNull();
+  });
+
+  it("should have the keys for as long as somebody goes along it, and give them back to the text", async () => {
+    const field = await begin("one two three", 4, 7);
+
+    act(() => useWordsStore.getState().goTo?.());
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "The text's own color" }));
+    expect(useTypingStore.getState().typed).not.toBeNull();
+
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+    fireEvent.click(document.activeElement!);
+    expect(readText()).toBe("one ~r~two ~w~three");
+    expect(document.activeElement).toBe(await screen.findByRole("button", { name: "Red, lighter with each click" }));
+    expect(useAnnounceStore.getState().said).toEqual([]);
+
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(document.activeElement).toBe(field);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([7, 10]);
+    expect(useTypingStore.getState().typed).not.toBeNull();
+  });
+
+  it("should end the typing as the focus goes on from it to something else", async () => {
+    await begin("one two three", 4, 7);
+
+    act(() => useWordsStore.getState().goTo?.());
+    act(() => canvas.focus());
+    expect(useTypingStore.getState().typed).toBeNull();
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    expect(useWordsStore.getState().goTo).toBeNull();
+  });
+
+  it("should say what the rest turns to, and why a dot did nothing", async () => {
+    await begin("one two three", 4, 7, 0xF2C14EFF);
+
+    const note = screen.getByText("The rest turns yellow: the game has no way back to this text's own color.");
+
+    expect(screen.getByRole("toolbar").getAttribute("aria-describedby")).toBe(note.id);
+    expect(screen.getAllByRole("button").every(button => button.tabIndex === -1)).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Red" }));
+    await waitFor(() => expect(screen.queryByText(/^The rest/)).toBeNull());
+  });
+
+  it("should leave a text as it is that would be longer than the game takes one", async () => {
+    const text = `one ${"a".repeat(793)}`;
+
+    await begin(text, 0, 3);
+    fireEvent.click(screen.getByRole("button", { name: "Red" }));
+    expect(screen.getByText("That would be 803 characters, and the game takes 799.")).toBeDefined();
+    expect(readText()).toBe(text);
+  });
+
+  it("should take the focus from nothing where it is pressed beside a dot", async () => {
+    await begin("one two three", 4, 7);
+
+    expect(fireEvent.mouseDown(screen.getByRole("toolbar").parentElement!)).toBe(false);
+  });
+});

@@ -341,6 +341,29 @@ describe("the field behind a text that is typed on the canvas", () => {
     expect(element.hasAttribute("data-settled")).toBe(true);
   });
 
+  it("should take a text that is put in it as if it were typed, in one change, with a part of it selected and the canvas where it is", () => {
+    open("one~n~two three");
+
+    const heard = vi.fn();
+    const { camera } = useViewStore.getState();
+
+    // The words are out of view: whoever gives them a color is not taken to them.
+    useViewStore.getState().panBy({ x: 0, y: -3000 });
+
+    const moved = useViewStore.getState().camera;
+
+    element.addEventListener("input", heard);
+    field.put("one~n~~y~two ~w~three", 9, 12);
+
+    expect(moved).not.toEqual(camera);
+    expect(useViewStore.getState().camera).toBe(moved);
+    expect(heard).toHaveBeenCalledOnce();
+    expect([element.value, readCaret()]).toEqual(["one\n~y~two ~w~three", [9, 12]]);
+    expect([element.selectionStart, element.selectionEnd]).toEqual([7, 10]);
+    expect(readText()).toBe("one~n~~y~two ~w~three");
+    expect(element.hasAttribute("data-settled")).toBe(false);
+  });
+
   it("should lie under the pointer until the browser has opened its menu there, with what was selected selected", async () => {
     open("A~r~B");
     field.select(0, 1);

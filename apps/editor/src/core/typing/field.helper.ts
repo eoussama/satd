@@ -12,6 +12,7 @@ import { MENU_FIELD_SIZE, MENU_FIELD_TIME } from "../consts/typing.const.ts";
 import { editTextDraws, toSetEdit } from "../properties/edit.helper.ts";
 import { changeAtOnce } from "../utils/at-once.ts";
 import { getPlatform } from "../utils/platform.ts";
+import { retype } from "../words/field.helper.ts";
 import { toDocumentText, toFieldPlace, toFieldText, toTextPlace } from "./break.helper.ts";
 import { placeField, readShownText, revealCaret } from "./caret.helper.ts";
 import { toDrawn } from "./drawn.helper.ts";
@@ -103,6 +104,7 @@ export function createTypingField(init: ITypingFieldInit): ITypingField {
   let composed: TNullable<TTextRange> = null;
   let isHeld = false;
   let isLent = false;
+  let isPut = false;
 
   /**
    * @description
@@ -172,7 +174,7 @@ export function createTypingField(init: ITypingFieldInit): ITypingField {
     const isSame = selectionStart === caret[0] && selectionEnd === caret[1];
 
     // What the browser has typed by now is heard of by itself.
-    if (isLent || isSame || field.value !== value || document.activeElement !== field) {
+    if (isLent || isPut || isSame || field.value !== value || document.activeElement !== field) {
       return;
     }
 
@@ -254,7 +256,7 @@ export function createTypingField(init: ITypingFieldInit): ITypingField {
   const onBeforeInput = (event: InputEvent): void => {
     const { data, inputType } = event;
 
-    if (event.isComposing || event.defaultPrevented) {
+    if (event.isComposing || event.defaultPrevented || isPut) {
       return;
     }
 
@@ -314,8 +316,12 @@ export function createTypingField(init: ITypingFieldInit): ITypingField {
     caret = [field.selectionStart, field.selectionEnd];
     goal = null;
     field.toggleAttribute("data-settled", false);
-    refresh();
-    revealCaret();
+
+    // What is put in it is selected once it is there, and the canvas stays where it is.
+    if (!isPut) {
+      refresh();
+      revealCaret();
+    }
   };
 
   /**
@@ -410,6 +416,16 @@ export function createTypingField(init: ITypingFieldInit): ITypingField {
     },
 
     select,
+
+    put(text: string, start: number, end: number): void {
+      const next = toFieldText(text);
+
+      isPut = true;
+      retype(field, next, toFieldPlace(next, start), toFieldPlace(next, end));
+      isPut = false;
+      caret = [field.selectionStart, field.selectionEnd];
+      refresh();
+    },
 
     lend(place: IPoint): void {
       const { selectionDirection, selectionEnd, selectionStart } = field;

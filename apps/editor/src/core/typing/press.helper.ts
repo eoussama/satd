@@ -204,6 +204,7 @@ export function createTextPress(field: ITypingField, canvas: HTMLElement): IText
   return {
     press,
     isOver,
+    isSelecting: () => selecting !== null,
 
     release(): void {
       selecting = null;
