@@ -20,7 +20,7 @@ describe("the menu of what exports", () => {
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
 
     expect(screen.getAllByRole("menuitem").map(item => item.textContent?.replace(/(Ctrl|Alt|Shift).*$/, ""))).toEqual([
-      "Copy the Pawn code",
+      "Copy as Pawn",
       "Export to Pawn…",
       "Export as a picture…",
       "Save as text…",
@@ -32,10 +32,10 @@ describe("the menu of what exports", () => {
     render(<ExportMenu />);
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
 
-    expect(screen.getByRole("menuitem", { name: /^Copy the Pawn code/ }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("menuitem", { name: /^Copy as Pawn/ }).getAttribute("aria-disabled")).toBe("true");
 
     act(() => addNewTextDraw(ETextDrawKind.TEXT));
-    expect(screen.getByRole("menuitem", { name: /^Copy the Pawn code/ }).getAttribute("aria-disabled")).not.toBe("true");
+    expect(screen.getByRole("menuitem", { name: /^Copy as Pawn/ }).getAttribute("aria-disabled")).not.toBe("true");
 
     fireEvent.click(screen.getByRole("menuitem", { name: /^Export to Pawn/ }));
     expect(useDialogStore.getState().dialog).toBe(EDialog.EXPORT_PAWN);
