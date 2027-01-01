@@ -10,9 +10,9 @@ import { ESpriteSource } from "../enums/index.ts";
  * They are those the page TextDraw Sprites of the open.mp documentation lists, with its spelling, and two it leaves out:
  * LD_SPAC, whose white is the plain rectangle the open.mp library recommends, and particle. The names of the textures
  * of those two were read in the stock files of the game.
- * The page is shorter than the files. LD_POKE has 54 textures more, LD_OTB four, LD_PLAN and LD_SHTR three,
- * and LD_BUM, LD_DRV, LD_GRAV and LD_NONE one each, by the stock files of the game. So the libraries of the player's
- * own folder are the better list where there is one. The page names the one texture of splash1 and of splash2
+ * The page is shorter than the files: it has 7 of the 61 textures of LD_POKE, whose cards it leaves out, and lacks 17 of eight other libraries.
+ * Those are here by the names they have in the stock files of the game, the ones of LD_DUAL as two other tools read them there.
+ * What a player has changed in their own folder no list can know, so the libraries of that folder are the better list where there is one. The page names the one texture of splash1 and of splash2
  * after a texture of samaps, under pictures that say otherwise. It is splash1 and splash2.
  */
 export const SPRITE_LIBRARIES: ReadonlyArray<ISpriteLibrary> = [
@@ -23,17 +23,17 @@ export const SPRITE_LIBRARIES: ReadonlyArray<ISpriteLibrary> = [
   { name: "intro3", source: ESpriteSource.FILE, textures: ["intro3"] },
   { name: "intro4", source: ESpriteSource.FILE, textures: ["intro4"] },
   { name: "LD_BEAT", source: ESpriteSource.FILE, textures: ["chit", "circle", "cring", "cross", "down", "downl", "downr", "left", "right", "square", "triang", "up", "upl", "upr"] },
-  { name: "LD_BUM", source: ESpriteSource.FILE, textures: ["bum1", "bum2"] },
+  { name: "LD_BUM", source: ESpriteSource.FILE, textures: ["blkdot", "bum1", "bum2"] },
   { name: "LD_CARD", source: ESpriteSource.FILE, textures: ["cd10c", "cd10d", "cd10h", "cd10s", "cd11c", "cd11d", "cd11h", "cd11s", "cd12c", "cd12d", "cd12h", "cd12s", "cd13c", "cd13d", "cd13h", "cd13s", "cd1c", "cd1d", "cd1h", "cd1s", "cd2c", "cd2d", "cd2h", "cd2s", "cd3c", "cd3d", "cd3h", "cd3s", "cd4c", "cd4d", "cd4h", "cd4s", "cd5c", "cd5d", "cd5h", "cd5s", "cd6c", "cd6d", "cd6h", "cd6s", "cd7c", "cd7d", "cd7h", "cd7s", "cd8c", "cd8d", "cd8h", "cd8s", "cd9c", "cd9d", "cd9h", "cd9s", "cdback"] },
   { name: "LD_CHAT", source: ESpriteSource.FILE, textures: ["badchat", "dpad_64", "dpad_lr", "goodcha", "thumbdn", "thumbup"] },
-  { name: "LD_DRV", source: ESpriteSource.FILE, textures: ["brboat", "brfly", "bronze", "goboat", "gold", "golfly", "naward", "nawtxt", "ribb", "ribbw", "silboat", "silfly", "silver", "tvbase", "tvcorn"] },
-  { name: "LD_DUAL", source: ESpriteSource.FILE, textures: ["backgnd", "dark", "DUALITY", "ex1", "ex2", "ex3", "ex4", "Health", "layer", "light", "power", "rockshp", "shoot", "thrustG"] },
-  { name: "LD_GRAV", source: ESpriteSource.FILE, textures: ["bee1", "bee2", "beea", "bumble", "exitw", "exity", "flwr", "flwra", "ghost", "hiscorew", "hiscorey", "hive", "hon", "leaf", "playw", "playy", "sky", "thorn", "timer", "tvl", "tvr"] },
-  { name: "LD_NONE", source: ESpriteSource.FILE, textures: ["explm01", "explm02", "explm03", "explm04", "explm05", "explm06", "explm07", "explm08", "explm09", "explm10", "explm11", "explm12", "force", "light", "ship", "ship2", "ship3", "shoot", "shpnorm", "shpwarp", "thrust", "title", "warp"] },
-  { name: "LD_OTB", source: ESpriteSource.FILE, textures: ["bckgrnd", "bride1", "bride2", "bride3", "bride4", "bride5", "bride6", "bride7", "bride8", "bushes", "fen", "gride1", "gride2", "gride3", "gride4", "gride5", "gride6", "gride7", "gride8", "hrs1", "hrs2", "hrs3", "hrs4", "hrs5", "hrs6", "hrs7", "hrs8", "pole2", "pride1", "pride2", "pride3", "pride4", "pride5", "pride6", "pride7", "pride8", "rride1", "rride2", "rride3", "rride4", "rride5", "rride6", "rride7", "rride8", "trees", "yride1", "yride2", "yride3", "yride4", "yride5", "yride6", "yride7", "yride8"] },
+  { name: "LD_DRV", source: ESpriteSource.FILE, textures: ["blkdot", "brboat", "brfly", "bronze", "goboat", "gold", "golfly", "naward", "nawtxt", "ribb", "ribbw", "silboat", "silfly", "silver", "tvbase", "tvcorn"] },
+  { name: "LD_DUAL", source: ESpriteSource.FILE, textures: ["backgnd", "black", "dark", "DUALITY", "ex1", "ex2", "ex3", "ex4", "Health", "layer", "light", "power", "rockshp", "shoot", "thrustG", "tvcorn", "white"] },
+  { name: "LD_GRAV", source: ESpriteSource.FILE, textures: ["bee1", "bee2", "beea", "bumble", "exitw", "exity", "flwr", "flwra", "ghost", "hiscorew", "hiscorey", "hive", "hon", "leaf", "playw", "playy", "sky", "thorn", "timer", "tvcorn", "tvl", "tvr"] },
+  { name: "LD_NONE", source: ESpriteSource.FILE, textures: ["explm01", "explm02", "explm03", "explm04", "explm05", "explm06", "explm07", "explm08", "explm09", "explm10", "explm11", "explm12", "force", "light", "ship", "ship2", "ship3", "shoot", "shpnorm", "shpwarp", "thrust", "title", "tvcorn", "warp"] },
+  { name: "LD_OTB", source: ESpriteSource.FILE, textures: ["bckgrnd", "blue", "bride1", "bride2", "bride3", "bride4", "bride5", "bride6", "bride7", "bride8", "bushes", "fen", "gride1", "gride2", "gride3", "gride4", "gride5", "gride6", "gride7", "gride8", "hrs1", "hrs2", "hrs3", "hrs4", "hrs5", "hrs6", "hrs7", "hrs8", "pole2", "pride1", "pride2", "pride3", "pride4", "pride5", "pride6", "pride7", "pride8", "rride1", "rride2", "rride3", "rride4", "rride5", "rride6", "rride7", "rride8", "trees", "tvcorn", "tvl", "tvr", "yride1", "yride2", "yride3", "yride4", "yride5", "yride6", "yride7", "yride8"] },
   { name: "LD_OTB2", source: ESpriteSource.FILE, textures: ["backbet", "butnA", "butnAo", "butnB", "butnBo", "butnC", "Ric1", "Ric2", "Ric3", "Ric4", "Ric5"] },
-  { name: "LD_PLAN", source: ESpriteSource.FILE, textures: ["AirLogo"] },
-  { name: "LD_POKE", source: ESpriteSource.FILE, textures: ["addcoin", "backcyan", "backred", "deal", "holdmid", "holdoff", "holdon"] },
+  { name: "LD_PLAN", source: ESpriteSource.FILE, textures: ["AirLogo", "blkdot", "tvbase", "tvcorn"] },
+  { name: "LD_POKE", source: ESpriteSource.FILE, textures: ["addcoin", "backcyan", "backred", "cd10c", "cd10d", "cd10h", "cd10s", "cd11c", "cd11d", "cd11h", "cd11s", "cd12c", "cd12d", "cd12h", "cd12s", "cd13c", "cd13d", "cd13h", "cd13s", "cd1c", "cd1d", "cd1h", "cd1s", "cd2c", "cd2d", "cd2h", "cd2s", "cd3c", "cd3d", "cd3h", "cd3s", "cd4c", "cd4d", "cd4h", "cd4s", "cd5c", "cd5d", "cd5h", "cd5s", "cd6c", "cd6d", "cd6h", "cd6s", "cd7c", "cd7d", "cd7h", "cd7s", "cd8c", "cd8d", "cd8h", "cd8s", "cd9c", "cd9d", "cd9h", "cd9s", "cdback", "deal", "holdmid", "holdoff", "holdon", "tvcorn"] },
   { name: "LD_POOL", source: ESpriteSource.FILE, textures: ["ball", "nib"] },
   { name: "LD_RACE", source: ESpriteSource.FILE, textures: ["race00", "race01", "race02", "race03", "race04", "race05", "race06", "race07", "race08", "race09", "race10", "race11", "race12"] },
   { name: "LD_RCE1", source: ESpriteSource.FILE, textures: ["race00", "race01", "race02", "race03", "race04", "race05"] },
@@ -42,7 +42,7 @@ export const SPRITE_LIBRARIES: ReadonlyArray<ISpriteLibrary> = [
   { name: "LD_RCE4", source: ESpriteSource.FILE, textures: ["race18", "race19", "race20", "race21", "race22", "race23"] },
   { name: "LD_RCE5", source: ESpriteSource.FILE, textures: ["race24"] },
   { name: "LD_ROUL", source: ESpriteSource.FILE, textures: ["roulbla", "roulgre", "roulred"] },
-  { name: "LD_SHTR", source: ESpriteSource.FILE, textures: ["bstars", "cbarl", "cbarm", "cbarr", "ex1", "ex2", "ex3", "ex4", "fire", "fstar", "hbarl", "hbarm", "hbarr", "hi_a", "hi_b", "hi_c", "kami", "nmef", "pa", "pm2", "pm3", "ps1", "ps2", "ps3", "ship", "splsh", "ufo", "un_a", "un_b", "un_c"] },
+  { name: "LD_SHTR", source: ESpriteSource.FILE, textures: ["bstars", "cbarl", "cbarm", "cbarr", "ex1", "ex2", "ex3", "ex4", "fire", "fstar", "hbarl", "hbarm", "hbarr", "hi_a", "hi_b", "hi_c", "kami", "nmef", "pa", "pm2", "pm3", "ps1", "ps2", "ps3", "ship", "splsh", "tvcorn", "tvl", "tvr", "ufo", "un_a", "un_b", "un_c"] },
   { name: "LD_SLOT", source: ESpriteSource.FILE, textures: ["bar1_o", "bar2_o", "bell", "cherry", "grapes", "r_69"] },
   { name: "LD_SPAC", source: ESpriteSource.FILE, textures: ["white", "tvcorn", "thrustG", "shoot", "rockshp", "power", "light", "layer", "Health", "ex4", "ex3", "ex2", "ex1", "DUALITY", "dark", "black", "backgnd"] },
   { name: "LD_TATT", source: ESpriteSource.FILE, textures: ["10ls", "10ls2", "10ls3", "10ls4", "10ls5", "10og", "10weed", "11dice", "11dice2", "11ggift", "11grov2", "11grov3", "11grove", "11jail", "12angel", "12bndit", "12cross", "12dager", "12maybr", "12myfac", "4rip", "4spider", "4weed", "5cross", "5cross2", "5cross3", "5gun", "6africa", "6aztec", "6clown", "6crown", "7cross", "7cross2", "7cross3", "7mary", "8gun", "8poker", "8sa", "8sa2", "8sa3", "8santos", "8westsd", "9bullt", "9crown", "9gun", "9gun2", "9homby", "9rasta"] },
