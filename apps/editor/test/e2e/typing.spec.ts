@@ -142,10 +142,12 @@ test.describe("typing right on the canvas", () => {
 
   test("takes typing back with an undo while one types, and has it again", async ({ page }) => {
     await setText(page, "Item");
-    await goIn(page);
-    await page.keyboard.type("Sword");
 
     const steps = await readSteps(page);
+
+    await goIn(page);
+    await page.keyboard.type("Sword");
+    expect(await readSteps(page)).toBe(steps + 1);
 
     await expect.poll(async () => {
       await press(page, "ControlOrMeta+z");
@@ -156,6 +158,7 @@ test.describe("typing right on the canvas", () => {
 
     await press(page, shortcut("Control+y", "Meta+Shift+z"));
     await expect.poll(async () => readFirst(page)).not.toBe("Item");
+    expect(await readSteps(page)).toBe(steps + 1);
   });
 
   test("makes no step where nothing was typed in the end, and leaves an undo to the document until something is", async ({ page }) => {

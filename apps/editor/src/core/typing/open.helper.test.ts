@@ -1,11 +1,15 @@
 import type { TTextDrawInit } from "@satd/model";
+import type { TPieceGroup } from "@satd/prefab";
 
-import { createTextDraw, EFont } from "@satd/model";
+import { invariant } from "@eoussama/core";
+import { createTextDraw, EFont, EPieceKind } from "@satd/model";
+import { isPiece } from "@satd/prefab";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useTypingStore } from "../../state/typing.state.ts";
+import { editPiece } from "../../test/pieces.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { TYPING_PART } from "../consts/part.const.ts";
 import { TYPING_HELP_ID } from "../consts/typing.const.ts";
@@ -13,6 +17,7 @@ import { addTextDraw } from "../document/document.helper.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { EPartFailure } from "../enums/part-failure.enum.ts";
 import { PartError } from "../errors/part.error.ts";
+import { toPieceAim, toTextAim } from "./aim.helper.ts";
 import { canTypeOn, typeOn } from "./open.helper.ts";
 
 
@@ -30,7 +35,7 @@ function open(text: string = "Item"): HTMLTextAreaElement {
   const textdraw = createTextDraw({ id: "a", name: "title", text });
 
   useDocumentStore.getState().change("Add", document => addTextDraw(document, textdraw), null, ["a"]);
-  typeOn(textdraw);
+  typeOn(toTextAim(textdraw));
 
   const field = canvas.querySelector("textarea");
 
@@ -143,7 +148,7 @@ describe("a text that is gone into on the canvas", () => {
 
       type(field, "Sw");
       arrive();
-      await vi.waitFor(() => expect(beginTyping).toHaveBeenCalledExactlyOnceWith("a", field, useDocumentStore.getState().history.mergeKey));
+      await vi.waitFor(() => expect(beginTyping).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: "title" }), field, useDocumentStore.getState().history.mergeKey));
 
       // From then on leaving it is for that to take note of.
       field.blur();
@@ -163,6 +168,31 @@ describe("a text that is gone into on the canvas", () => {
       expect(readText()).toBe("Sword");
       await vi.waitFor(() => expect(field.isConnected).toBe(false));
       expect(JSON.stringify(toasts)).toContain("Typing on the canvas could not be loaded.");
+    });
+  });
+
+  describe("something ready-made", () => {
+    it("should go on in the field of its text where what shows it cannot be loaded, which a ring has once it says something else than how full it is", async () => {
+      vi.spyOn(TYPING_PART, "load").mockResolvedValue([new PartError(EPartFailure.UNREACHED), null]);
+
+      for (const [value, asked] of [[null, null], ["HP", EAsk.TEXT]] as const) {
+        editPiece(EPieceKind.RADIAL);
+
+        const { state } = useDocumentStore.getState().history.present;
+        const aim = toPieceAim(state, state.groups.find(isPiece) as TPieceGroup, new Set());
+
+        invariant(aim, "The ring has no text");
+        typeOn(aim);
+
+        const field = document.activeElement as HTMLTextAreaElement;
+
+        if (value !== null) {
+          type(field, value);
+        }
+
+        await vi.waitFor(() => expect(field.isConnected).toBe(false));
+        expect(usePropertiesStore.getState().asked).toBe(asked);
+      }
     });
   });
 

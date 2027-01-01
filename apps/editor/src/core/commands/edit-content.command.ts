@@ -17,6 +17,7 @@ import { readPieces } from "../piece/read.helper.ts";
 import { listPieceFields } from "../piece/value.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { isDrawTool } from "../tool/kind.helper.ts";
+import { toTextAim } from "../typing/aim.helper.ts";
 import { canTypeOn, typeOn } from "../typing/open.helper.ts";
 import { addDrawn } from "./create.helper.ts";
 
@@ -91,7 +92,7 @@ export const editContentCommand: ICommand = {
     }
 
     if (ask === EAsk.TEXT && textdraw !== undefined && canTypeOn(textdraw)) {
-      typeOn(textdraw);
+      typeOn(toTextAim(textdraw));
 
       return;
     }

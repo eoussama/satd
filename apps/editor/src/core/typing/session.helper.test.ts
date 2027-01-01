@@ -1,4 +1,12 @@
-import { createTextDraw } from "@satd/model";
+import type { TNullable } from "@eoussama/core";
+import type { ITextDraw } from "@satd/model";
+import type { TPieceGroup } from "@satd/prefab";
+
+import type { ITypingAim } from "../types/typing.type.ts";
+
+import { invariant } from "@eoussama/core";
+import { createTextDraw, EPieceKind } from "@satd/model";
+import { isPiece } from "@satd/prefab";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAnnounceStore } from "../../state/announce.state.ts";
@@ -7,10 +15,12 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { editPiece, readSaid, readTextDraw } from "../../test/pieces.ts";
 import { findLastFocus } from "../command-menu/field.helper.ts";
 import { CARET_BLINK } from "../consts/typing.const.ts";
 import { addTextDraw, removeTextDraws } from "../document/document.helper.ts";
 import { editTextDraws } from "../properties/edit.helper.ts";
+import { toPieceAim, toTextAim } from "./aim.helper.ts";
 import { toFieldText } from "./break.helper.ts";
 import { beginTyping, isOverText, pressText, releaseText } from "./session.helper.ts";
 
@@ -34,17 +44,39 @@ function begin(text: string = "Item"): HTMLTextAreaElement {
 
 /**
  * @description
+ * Find the text in the document
+ *
+ * @returns The TextDraw
+ */
+function findText(): ITextDraw {
+  return useDocumentStore.getState().history.present.state.textdraws.find(({ id }) => id === "a") ?? createTextDraw({ id: "a", name: "title" });
+}
+
+/**
+ * @description
  * Go into the text that is there
  *
  * @returns The field behind it
  */
 function go(): HTMLTextAreaElement {
+  return goInto(toTextAim(findText()));
+}
+
+/**
+ * @description
+ * Go into a text
+ *
+ * @param aim - The text
+ * @returns The field behind it
+ */
+function goInto(aim: TNullable<ITypingAim>): HTMLTextAreaElement {
   const field = canvas.appendChild(document.createElement("textarea"));
 
-  field.value = toFieldText(readText() ?? "");
+  invariant(aim, "There is no text to go into");
+  field.value = toFieldText(aim.textdraw.text);
   field.focus();
   field.select();
-  beginTyping("a", field, `stay-${++stays}`);
+  beginTyping(aim, field, `stay-${++stays}`);
 
   return field;
 }
@@ -148,6 +180,30 @@ describe("a stay in a text on the canvas", () => {
     type(next, "Item");
     next.blur();
     expect(useDocumentStore.getState().history).toMatchObject({ past: history.past, present: history.present, future: [] });
+  });
+
+  it("should take its step back as soon as the text is what it was, with all that hung on it: a ring says how full it is again", () => {
+    editPiece(EPieceKind.RADIAL);
+
+    const { history } = useDocumentStore.getState();
+    const field = goInto(toPieceAim(history.present.state, history.present.state.groups.find(isPiece) as TPieceGroup, new Set()));
+
+    type(field, "60% hp");
+    expect(readSaid().values).toMatchObject({ "text": "60% hp", "text-kind": "own" });
+    expect(readTextDraw("radial_label").text).toBe("60% hp");
+    expect(useTypingStore.getState().typed?.text).toBe("60% hp");
+
+    type(field, "60%");
+    expect(useDocumentStore.getState().history.present).toBe(history.present);
+    expect(readSaid().values["text-kind"]).toBe("percent");
+
+    // It is a step again with the next letter.
+    type(field, "HP");
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    expect(readSaid().values).toMatchObject({ "text": "HP", "text-kind": "own" });
+    expect(useDocumentStore.getState().history.past).toHaveLength(history.past.length + 1);
+    expect(useDocumentStore.getState().selectedGroups).toEqual(["radial"]);
+    expect(useAnnounceStore.getState().said.at(-1)?.message).toBe("Done typing. radial is selected.");
   });
 
   it("should keep what is typed again after an undo of the document took it away, though it is what the text said as one went in", () => {
@@ -310,7 +366,7 @@ describe("a stay in a text on the canvas", () => {
     const field = canvas.appendChild(document.createElement("textarea"));
 
     field.focus();
-    beginTyping("a", field, "stay");
+    beginTyping(toTextAim(findText()), field, "stay");
 
     expect(useTypingStore.getState().typed).toBeNull();
     expect(document.activeElement).toBe(canvas);
