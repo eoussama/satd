@@ -72,6 +72,16 @@ export const DISTANCES_PART = createPart(async () => {
 
 /**
  * @description
+ * What a text is typed with right on the canvas, and what draws its caret, what is selected in it and its codes
+ */
+export const TYPING_PART = createPart(async () => {
+  const [session, painter] = await Promise.all([import("../typing/session.helper.ts"), import("../stage/typing-painter.helper.ts")]);
+
+  return { ...session, ...painter };
+});
+
+/**
+ * @description
  * What a color is picked with beside its field: the area, the sliders and the colors of the game
  */
 export const COLORS_PART = createPart(async () => import("../../components/generic/color-picker/ColorPicker.tsx"));
@@ -246,6 +256,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   ENGINE_PART,
   GUIDE_PART,
   GAME_VIEW_PART,
+  TYPING_PART,
   COLORS_PART,
   DISTANCES_PART,
   SAMPLE_PART,

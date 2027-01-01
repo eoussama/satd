@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { describeUnknown, findNearest, showHidden } from "./describe.helper.ts";
+import { describeUnknown, findNearest, showCharacter, showHidden } from "./describe.helper.ts";
 
 
+
+describe("a character that is shown to be read", () => {
+  it("should be itself, and its number where it does not show", () => {
+    expect(["\u{1F642}", "\u00E9", "\u200B", "\u00A0"].map(showCharacter)).toEqual(["\u{1F642}", "\u00E9", "U+200B", "U+00A0"]);
+  });
+});
 
 describe("what comes nearest to a character the game does not have", () => {
   it("should be the letter without its accent, the letters it is made of, or the plain sign", () => {

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { EAlignment, EFont, EScope } from "@satd/model";
 
 import { readPawn } from "./helpers/code.helper.ts";
-import { canvasToWindow, layer, layerAction, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { canvasText, canvasToWindow, layer, layerAction, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, openSettings } from "./helpers/project.helper.ts";
 import { readCamera, readStage, readStageCursor } from "./helpers/stores.helper.ts";
 import { clickCanvas, dragCanvas, findCursor, readPlaces, readTextDraw, showUnits } from "./helpers/tool.helper.ts";
@@ -492,27 +492,27 @@ test.describe("the tools of the canvas", () => {
 
     await page.mouse.dblclick(x, y);
 
-    await expect(property(page, "Text")).toBeFocused();
+    await expect(canvasText(page)).toBeFocused();
 
     await page.keyboard.press("End");
     await page.keyboard.type(" there");
     await page.keyboard.press("Escape");
 
-    await expect(property(page, "Text")).not.toBeFocused();
+    await expect(canvasText(page)).toHaveCount(0);
     expect((await readTextDraw(page, "Title")).text).toBe("Hello there");
     expect(await readSelection(page)).toEqual(["Title"]);
 
     await page.keyboard.press("ControlOrMeta+d");
     await page.keyboard.press("Enter");
 
-    await expect(property(page, "Text")).toBeFocused();
+    await expect(canvasText(page)).toBeFocused();
 
     await page.keyboard.type("Goodbye");
 
     expect((await readTextDraws(page)).map(textdraw => textdraw.text)).toEqual(["Hello there", "Goodbye"]);
   });
 
-  test("brings the text of what is double clicked into view, however far down the properties are scrolled", async ({ page }) => {
+  test("brings the text of what is hidden on the canvas into view, however far down the properties are scrolled", async ({ page }) => {
     await setTextDraws(page, [{ name: "Title", text: "Hello", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 } }]);
 
     const { x, y } = await canvasToWindow(page, { x: 110, y: 115 });
@@ -523,7 +523,9 @@ test.describe("the tools of the canvas", () => {
 
     await expect(property(page, "Text")).not.toBeInViewport();
 
-    await page.mouse.dblclick(x, y);
+    await page.evaluate("window.__SATD__.document.getState().setHidden(['Title'], true)");
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("Enter");
 
     await expect(property(page, "Text")).toBeFocused();
     await expect(property(page, "Text")).toBeInViewport({ ratio: 1 });
@@ -602,7 +604,7 @@ test.describe("the tools of the canvas", () => {
     await page.keyboard.press("t");
     await page.keyboard.press("Enter");
 
-    await expect(property(page, "Text")).toBeFocused();
+    await expect(canvasText(page)).toBeFocused();
 
     await page.keyboard.type("Speed");
 
