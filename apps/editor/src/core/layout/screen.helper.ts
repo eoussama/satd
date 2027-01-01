@@ -7,6 +7,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
+import { readShownDocument } from "../typing/shown.helper.ts";
 import { isSameSize } from "../view/screen.helper.ts";
 import { createLayouter } from "./layouter.helper.ts";
 
@@ -41,14 +42,15 @@ keepWithTab("layout", {
  * has the layout of what the stores hold now. It is worked out once for each change, however many read it:
  * while the TextDraws, what is hidden, the widths and the screen stay as they were, the same layout comes back.
  * This is where everything that asks where a TextDraw is gets its answer from.
+ * A text that is typed on the canvas is laid out as it is drawn then, without a code that is only begun.
  *
  * @returns The layout of the document as it is now
  */
 export function readScreenLayout(): IScreenLayout {
-  const { history, hidden } = useDocumentStore.getState();
+  const { hidden } = useDocumentStore.getState();
   const { screen } = useViewStore.getState();
   const { data } = useGameStore.getState();
-  const { textdraws } = history.present.state;
+  const { textdraws } = readShownDocument();
 
   if (last === null || last.textdraws !== textdraws || last.hidden !== hidden || last.layout.data !== data || !isSameSize(last.layout.screen, screen)) {
     last = { textdraws, hidden, layout: layouter.layout(textdraws, hidden, data, screen) };

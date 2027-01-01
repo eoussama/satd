@@ -24,6 +24,7 @@ import { EViewMode } from "../enums/view-mode.enum.ts";
 import { getGuides } from "../guide/keep.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { isDrawTool } from "../tool/kind.helper.ts";
+import { readShownDocument } from "../typing/shown.helper.ts";
 import { onceChanged } from "../utils/at-once.ts";
 import { getViewMode } from "../view/mode.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
@@ -173,7 +174,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     const { game: known, revision } = useGameStore.getState();
 
     return {
-      document: history.present.state,
+      document: readShownDocument(),
       hidden,
       layout: readScreenLayout(),
       mode: getViewMode(options, known !== null, webgl),
