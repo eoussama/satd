@@ -7,7 +7,7 @@ import type { IExportSettings } from "../types/export.type.ts";
 
 import { isObject, tryCatch } from "@eoussama/core";
 import { formatShortcut } from "@satd/keymap";
-import { createDocument, dropUnusedPalettes, getMemberDepth, listGroupsAround, toMembers } from "@satd/model";
+import { createDocument, dropUnusedPalettes, findSetting, getMemberDepth, listGroupsAround, toMembers, withSettings } from "@satd/model";
 import { dropSettings, settlePieces, settleSettings, shiftCopies, trackCopies } from "@satd/prefab";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
@@ -74,9 +74,9 @@ const PASTE_KEYS: IShortcut = { mod: true, alt: false, shift: false, key: "v" };
 
 /**
  * @description
- * What is copied and pasted of a document: TextDraws, the groups that go with them, and the palettes their colors follow
+ * What is copied and pasted of a document: TextDraws, the groups that go with them, the palettes their colors follow, and the settings of a prefab they take
  */
-type TContent = Pick<IDocument, "groups" | "palettes" | "textdraws">;
+type TContent = Pick<IDocument, "groups" | "palettes" | "settings" | "textdraws">;
 
 /**
  * @description
@@ -214,9 +214,11 @@ export function readPastePlace(): TNullable<IPoint> {
 function insertPasted(content: TContent, text: string, place: TNullable<IPoint>, name: TNullable<string> = null): void {
   const isOwn = copied !== null && copied.text === text && copied.project === useProjectStore.getState().id;
   // What takes a setting of a prefab goes on taking it there. Anywhere else, one of the same name is another one.
-  const { groups, palettes, textdraws } = isOwn ? content : dropSettings(createDocument({ name: "", ...content }));
+  const { groups, palettes, settings = [], textdraws } = isOwn ? content : dropSettings(createDocument({ name: "", ...content }));
   const { history, change } = useDocumentStore.getState();
-  const document = takeName(history.present.state, name);
+  const named = takeName(history.present.state, name);
+  // A setting went with the last thing that took it, as that was cut, and comes back with it.
+  const document = withSettings(named, [...named.settings ?? [], ...settings.filter(({ id }) => findSetting(named, id) === undefined)]);
   const offset = place === null ? { x: 0, y: 0 } : centerOn(textdraws, place, groups);
   const moved = textdraws.map(textdraw => shiftTextDraw(textdraw, offset));
   const free = findFreeOffset(document.textdraws.map(textdraw => textdraw.position), moved.map(textdraw => textdraw.position), 0);
