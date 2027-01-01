@@ -5,8 +5,8 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-import { notices } from "./config/notices.ts";
 import { listPage } from "./config/groups.ts";
+import { notices } from "./config/notices.ts";
 import { preload } from "./config/preload.ts";
 import { serviceWorker } from "./config/service-worker.ts";
 import { TEXTS_NAME } from "./src/core/consts/worker.const.ts";
