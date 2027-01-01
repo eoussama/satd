@@ -1,7 +1,5 @@
 import type { ITextDraw } from "@satd/model";
 
-import type { ITypingStay } from "../types/typing.type.ts";
-
 import { ELayoutKind } from "@satd/layout";
 import { isTextFont, toChannels } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -87,6 +85,27 @@ export function removeField(field: HTMLTextAreaElement): void {
 
 /**
  * @description
+ * Keep the key that asked for a field from typing in it for as long as it is still down: what it repeats would take the place of all that is selected
+ *
+ * @param field - The field
+ */
+function passHeldKey(field: HTMLTextAreaElement): void {
+  const passing = new AbortController();
+
+  field.addEventListener("keydown", (event) => {
+    if (event.repeat) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    else {
+      passing.abort();
+    }
+  }, { signal: passing.signal });
+  field.addEventListener("keyup", () => passing.abort(), { signal: passing.signal });
+}
+
+/**
+ * @description
  * Make the field of a text on the canvas, which has the focus and all of the text selected, as the area in the properties has it:
  * most texts are a copy of another that is to say something else
  *
@@ -109,6 +128,7 @@ function openField(textdraw: ITextDraw): HTMLTextAreaElement {
     field.setAttribute(name, value);
   }
 
+  passHeldKey(field);
   findCanvas()?.append(field);
   field.focus({ preventScroll: true });
   field.select();
@@ -123,10 +143,10 @@ function openField(textdraw: ITextDraw): HTMLTextAreaElement {
  *
  * @param textdraw - The TextDraw
  * @param field - Its field
- * @param stay - What tells this stay in it from all others
+ * @param stay - What tells the changes of this stay in it from all others, for them to be one step
  * @returns A promise that settles once the field is handed over or gone
  */
-async function waitForPart(textdraw: ITextDraw, field: HTMLTextAreaElement, stay: ITypingStay): Promise<void> {
+async function waitForPart(textdraw: ITextDraw, field: HTMLTextAreaElement, stay: string): Promise<void> {
   const waiting = new AbortController();
 
   const end = (): void => {
@@ -144,7 +164,7 @@ async function waitForPart(textdraw: ITextDraw, field: HTMLTextAreaElement, stay
 
   field.addEventListener("input", () => {
     field.toggleAttribute("data-settled", false);
-    useDocumentStore.getState().change(TEXT_FIELD.action, document => editTextDraws(document, [textdraw.id], toSetEdit(TEXT_FIELD, toDocumentText(field.value))), stay.key);
+    useDocumentStore.getState().change(TEXT_FIELD.action, document => editTextDraws(document, [textdraw.id], toSetEdit(TEXT_FIELD, toDocumentText(field.value))), stay);
   }, { signal: waiting.signal });
   field.addEventListener("blur", () => document.activeElement !== field && end(), { signal: waiting.signal });
 
@@ -174,7 +194,7 @@ async function waitForPart(textdraw: ITextDraw, field: HTMLTextAreaElement, stay
  */
 export function typeOn(textdraw: ITextDraw): void {
   const field = openField(textdraw);
-  const stay = { key: `canvas-text-${++stays}`, begun: textdraw.text };
+  const stay = `canvas-text-${++stays}`;
   const part = TYPING_PART.get();
 
   if (part === null) {

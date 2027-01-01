@@ -96,6 +96,21 @@ describe("a text that is gone into on the canvas", () => {
       expect(field.hasAttribute("data-settled")).toBe(false);
     });
 
+    it("should have nothing of a key that asked for it and is still down, until it is let go of or another is pressed", () => {
+      vi.spyOn(TYPING_PART, "load").mockReturnValue(new Promise(() => {}));
+
+      const press = (field: HTMLTextAreaElement, key: string, repeat: boolean): boolean => field.dispatchEvent(new KeyboardEvent("keydown", { key, repeat, cancelable: true }));
+      const field = open();
+
+      expect([press(field, "Enter", true), press(field, "Enter", true)]).toEqual([false, false]);
+      field.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter" }));
+      expect([press(field, "Enter", false), press(field, "Enter", true)]).toEqual([true, true]);
+
+      const next = open();
+
+      expect([press(next, "Enter", true), press(next, "a", false), press(next, "a", true)]).toEqual([false, true, true]);
+    });
+
     it("should have the text say what is typed until then, as one step, and leave it with a key", async () => {
       vi.spyOn(TYPING_PART, "load").mockReturnValue(new Promise(() => {}));
 
@@ -126,7 +141,7 @@ describe("a text that is gone into on the canvas", () => {
 
       type(field, "Sw");
       arrive();
-      await vi.waitFor(() => expect(beginTyping).toHaveBeenCalledExactlyOnceWith("a", field, { key: useDocumentStore.getState().history.mergeKey, begun: "Item" }));
+      await vi.waitFor(() => expect(beginTyping).toHaveBeenCalledExactlyOnceWith("a", field, useDocumentStore.getState().history.mergeKey));
 
       // From then on leaving it is for that to take note of.
       field.blur();

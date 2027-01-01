@@ -394,12 +394,13 @@ export function createTypingField(init: ITypingFieldInit): ITypingField {
     take(text: string): void {
       const [start, end] = caret;
 
-      // Nothing is put in the field of an input method that is not done: what it composes comes after this.
+      value = toFieldText(text);
+
+      // Nothing is put in the field of an input method that is not done. What the field holds in the end is what is typed, and goes into the document then.
       if (composed !== null) {
         return;
       }
 
-      value = toFieldText(text);
       field.value = value;
       // What was typed before cannot be undone in the field anymore.
       field.toggleAttribute("data-settled", true);

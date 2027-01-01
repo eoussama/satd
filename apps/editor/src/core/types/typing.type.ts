@@ -258,25 +258,6 @@ export interface IWritten {
 
 /**
  * @description
- * One stay in a text, from the moment it is gone into until it is left
- */
-export interface ITypingStay {
-
-  /**
-   * @description
-   * What tells its changes of the document from all others, for them to be one step
-   */
-  readonly key: string;
-
-  /**
-   * @description
-   * What the text said before it
-   */
-  readonly begun: string;
-}
-
-/**
- * @description
  * The field behind the text that is typed on the canvas, which has the keyboard and which nobody sees. Places are those of the text of the document.
  */
 export interface ITypingField {

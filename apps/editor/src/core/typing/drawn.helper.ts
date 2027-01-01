@@ -207,7 +207,7 @@ export function toDrawn(value: string, caret: number): IDrawnText {
     ...stray.map(([start, end]): ITypedCode => ({ start, end, kind: null, color: null, isBreak: false, isStray: true })),
   ].sort((first, second) => first.start - second.start);
 
-  const keys = codes.filter(({ start }) => /^~k/i.test(text.slice(start, start + 2)));
+  const keys = codes.filter(({ isStray, start }) => !isStray && /^~k/i.test(text.slice(start, start + 2)));
   const order = (): void => {
     cuts.sort((first, second) => first[0] - second[0]);
   };
