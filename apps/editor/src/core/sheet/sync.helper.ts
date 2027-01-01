@@ -24,7 +24,7 @@ import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { carryOpen } from "../layers/fold.helper.ts";
 import { markWritten } from "../palette/settle.helper.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
-import { claimCopies } from "../prefab/claim.helper.ts";
+import { claimCopies, withNewestVersions, withVersionsOf } from "../prefab/claim.helper.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
 import { findChange, findChanges } from "./diff.helper.ts";
@@ -965,7 +965,7 @@ function apply(said: ISheetSaid, typed: ISheetReading): void {
       const settle = (ids: ReadonlyArray<string>): Array<string> => ids.map(id => there.has(id) ? id : back.get(id) ?? id);
 
       take({ reading, document }, reading);
-      changeAsTyped(claim(next, isNew), { selection: settle(picked?.selection ?? selection), selectedGroups: settle(picked?.selectedGroups ?? selectedGroups) });
+      changeAsTyped(claim(withVersionsOf(said.document, next, new Map([...groups.keys()].map(id => [id, id]))), isNew), { selection: settle(picked?.selection ?? selection), selectedGroups: settle(picked?.selectedGroups ?? selectedGroups) });
 
       return;
     }
@@ -974,7 +974,7 @@ function apply(said: ISheetSaid, typed: ISheetReading): void {
   // A text can say what no document has, as that two rules are the same part of a copy: it is written then what the document has.
   take({ reading, document: isSaid(reading, document) ? document : { ...document, textdraws: reading.textdraws } }, reading);
 
-  changeAsTyped(claim(document, isNew), picked ?? { selection: selection.map(id => renamed.get(id) ?? id), selectedGroups: selectedGroups.flatMap(id => groups.get(id) ?? []) });
+  changeAsTyped(claim(withVersionsOf(said.document, document, groups), isNew), picked ?? { selection: selection.map(id => renamed.get(id) ?? id), selectedGroups: selectedGroups.flatMap(id => groups.get(id) ?? []) });
 }
 
 /**
@@ -1310,18 +1310,27 @@ export function bringText(source: string, document: IDocument): TNullable<string
 
 /**
  * @description
- * Read the text of the document as it is now, with what was typed in it and what was done on the canvas. A document that has none is printed.
+ * Read the text of the document as it is now to hand it out, with what was typed in it and what was done on the canvas. A document that has none is printed.
+ * A copy of a prefab that is as that is now says so in it, whatever version it was left in.
  *
  * @returns The text
  */
 export function readText(): string {
   if (useSheetStore.getState().said === null && useSheetStore.getState().kept === null) {
-    return printText(readPresent());
+    return printText(withNewestVersions(readPresent()));
   }
 
   settleSheet();
 
-  return useSheetStore.getState().said?.reading.source ?? "";
+  const { said, typed } = useSheetStore.getState();
+
+  if (said === null) {
+    return "";
+  }
+
+  const handed = withNewestVersions(said.document);
+
+  return handed === said.document ? said.reading.source : drain(writeSteps(said.reading, said.document, handed, typed)).reading.source;
 }
 
 /**

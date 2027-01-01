@@ -17,7 +17,7 @@ import { followIn } from "../prefab/naming.helper.ts";
 import { addPrefab } from "../prefab/place.helper.ts";
 import { changeSelection } from "../properties/edit.helper.ts";
 import { findChange } from "./diff.helper.ts";
-import { readCopied, readDocument, settleSheet, typeSheet, watchSheet } from "./sync.helper.ts";
+import { readCopied, readDocument, readText, settleSheet, typeSheet, watchSheet } from "./sync.helper.ts";
 
 
 
@@ -117,6 +117,45 @@ describe("a copy of a prefab in the text", () => {
       expect(document.textdraws.filter(({ own }) => own !== undefined).map(({ own, part }) => [part, own])).toEqual([["label", ["text"]]]);
       expect([back?.color, label?.text]).toEqual([0xFF0000FF, "Buy now"]);
     }
+  });
+
+  it("should be handed out as of the version the prefab is in where that left it as it is, so that what a chat changed in it stays its own wherever the answer comes in", () => {
+    // Nothing of a copy is other as the prefab is given a setting, and it goes on saying that it is of the version before.
+    const next = revisePrefab(PREFAB, "label", {});
+
+    knowPrefabs(next);
+
+    expect(text()).toContain("  prefab-version: 1000;\n");
+    expect(readText()).toBe(text().replace("prefab-version: 1000;", "prefab-version: 2000;"));
+
+    const answer = readText().replace("text: \"Button\"", "text: \"Buy now\"");
+    const [canvas, file] = [readCopied(answer)!, readDocument(answer, "Answer")!];
+
+    typeSheet(answer, findChange(text(), answer)!, { key: null, joins: true, from: 0, to: 0 });
+    vi.advanceTimersByTime(SHEET_PAUSE);
+
+    const typed = useDocumentStore.getState().history.present.state;
+    const red = revisePrefab(next, "back", { color: 0xFF0000FF });
+
+    for (const document of [typed, file, insertTextDraws(nest(), canvas.textdraws, canvas.groups)[0]]) {
+      const updated = updateCopies(document, red, followIn(document, scaleNumbers));
+      const [back, label] = ["back", "label"].map(part => updated.textdraws.find(textdraw => textdraw.part === part));
+
+      expect([back?.color, label?.text]).toEqual([0xFF0000FF, "Buy now"]);
+    }
+  });
+
+  it("should be the document it was once the text that is handed out is pasted over it", () => {
+    knowPrefabs(revisePrefab(PREFAB, "label", {}));
+
+    const { state } = useDocumentStore.getState().history.present;
+    const handed = readText();
+
+    typeSheet(handed, findChange(text(), handed)!, { key: null, joins: true, from: 0, to: 0 });
+    vi.advanceTimersByTime(SHEET_PAUSE);
+
+    expect(useDocumentStore.getState().history.present.state.groups).toEqual(state.groups);
+    expect(text()).toContain("  prefab-version: 1000;\n");
   });
 
   it("should have what a chat changed in it written as its own where the answer is opened as a file, and say nothing of that, since nothing was wrong with the file", () => {
