@@ -27,7 +27,7 @@ import { isInDots } from "../words/field.helper.ts";
 import { forgetWidths, placeField, revealCaret } from "./caret.helper.ts";
 import { createTypingField } from "./field.helper.ts";
 import { describeTyping } from "./hint.helper.ts";
-import { holdsLineEnd, removeField } from "./open.helper.ts";
+import { canTypeOn, holdsLineEnd, removeField, typeOn } from "./open.helper.ts";
 import { createTextPress } from "./press.helper.ts";
 import { readShownDocument } from "./shown.helper.ts";
 
@@ -274,7 +274,20 @@ export function beginTyping(aim: ITypingAim, element: HTMLTextAreaElement, stay:
   });
 
   const press = createTextPress(field, canvas);
-  const unfollow = followWords({ field, element, press, onLeave: leaveFor });
+
+  /**
+   * @description
+   * Go into the text again once it was left for a menu, where it is still there
+   */
+  const reopen = (): void => {
+    const textdraw = findTextDraw(id);
+
+    if (textdraw !== null && canTypeOn(textdraw)) {
+      typeOn({ ...aim, textdraw });
+    }
+  };
+
+  const unfollow = followWords({ field, element, press, reopen, onLeave: leaveFor });
 
   /**
    * @description

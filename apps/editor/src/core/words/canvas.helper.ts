@@ -14,8 +14,6 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { useWordsStore } from "../../state/words.state.ts";
-import { runCommand } from "../commands/command.helper.ts";
-import { ECommand } from "../enums/command.enum.ts";
 import { readShownText } from "../typing/caret.helper.ts";
 import { findCanvas } from "../utils/focus.ts";
 import { getRulerInsets } from "../view/camera.helper.ts";
@@ -53,6 +51,12 @@ interface IFollowInit {
    * What the pointer does in the text
    */
   readonly press: Pick<ITextPress, "isSelecting">;
+
+  /**
+   * @description
+   * Goes into the text again once it was left for a menu
+   */
+  readonly reopen: () => void;
 
   /**
    * @description
@@ -333,7 +337,7 @@ export function followWords(init: IFollowInit): (heir?: TNullable<EventTarget>) 
 
     // The menu takes the focus, and with that the typing is over. What is chosen in it goes into the text again, with the same words.
     const goBack = (): void => {
-      runCommand(ECommand.EDIT_CONTENT);
+      init.reopen();
 
       if (useTypingStore.getState().typed?.id === left.id && current !== null) {
         const { field, update: updateNow } = current;
