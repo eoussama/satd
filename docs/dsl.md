@@ -597,7 +597,7 @@ What the group says:
 
 Each rule says with `part` which part it is, and with `own` what of it was changed by hand, as in a [copy of a prefab](#copies-of-a-prefab). What a rule does not say there is worked out from what the group says, and nothing else is.
 
-- This package reads and writes these lines, and lays nothing out. What a sheet says of a group and what its rules say are each read as they are written, whether or not they go together. The editor brings them together once either is changed.
+- This package reads and writes these lines, and lays nothing out. What a sheet says of a group and what its rules say are each read as they are written, whether or not they go together. The editor brings them together once either is changed. Of what comes in with a text, as with the answer of an AI chat, it takes the rules at their word.
 - A setting that the kind does not have is read and says nothing. One that nothing has is reported, and so is a value the setting does not take. Neither sets anything.
 - The text of a setting is written as a text, a color as a color, and one of a few words as a text, such as `"direction" "up"`. The word alone is read too.
 - A color can be one of a [palette](#palettes), and follows it, as anywhere else: `"color" $gold "corner" 6`, or `"color" $gold 128 "corner" 6` with an alpha of its own. The parts that have the color say so by themselves.
