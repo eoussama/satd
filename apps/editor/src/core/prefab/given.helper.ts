@@ -123,5 +123,5 @@ export function takeBackGiven(copies: ReadonlyArray<IMeantCopy>, setting: string
  * @returns True if one was, false otherwise
  */
 export function hasGiven(copies: ReadonlyArray<IMeantCopy>): boolean {
-  return copies.some(({ copy, parts }) => parts === null && copy.values !== undefined);
+  return copies.some(({ copy, parts, prefab }) => parts === null && prefab.document.settings?.some(({ id }) => getGiven(copy, id) !== null) === true);
 }

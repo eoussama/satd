@@ -116,12 +116,15 @@ describe("what a copy is given for a setting", () => {
     expect(find(follow(given, revise(document => takeSetting(document, [onTextDraw("price", "color")], undefined))), "price2").color).toBe(0xF2C14EFF);
   });
 
-  it("should be gone with the setting, and be what the prefab has again", () => {
+  it("should do nothing once the prefab has no such setting, and be there again as that has it back", () => {
     const given = act(SHOP, document => give(give(document, "Card2", "stock", 10), "Card2", "accent", 0xFF0000FF));
     const after = follow(given, revise(document => removeSetting(document, "stock")));
+    const back = follow(after, { ...CARD, version: 3000, shaped: 3000 });
 
-    expect(copyOf(after, "Card2").values).toEqual({ accent: 0xFF0000FF });
     expect(find(after, "bar_fill2").textSize).toEqual(find(SHOP, "bar_fill2").textSize);
+    expect(find(after, "price2").color).toBe(0xFF0000FF);
+    expect(find(back, "bar_fill2").textSize).toEqual(find(given, "bar_fill2").textSize);
+    expect(copyOf(back, "Card2").values).toEqual({ accent: 0xFF0000FF, stock: 10 });
   });
 
   it("should not be told to be other than the prefab, nor be as that is called otherwise", () => {
