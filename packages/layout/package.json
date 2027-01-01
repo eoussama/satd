@@ -17,5 +17,8 @@
     "@eoussama/core": "^0.1.2",
     "@satd/fonts": "workspace:*",
     "@satd/model": "workspace:*"
+  },
+  "devDependencies": {
+    "@satd/language": "workspace:*"
   }
 }

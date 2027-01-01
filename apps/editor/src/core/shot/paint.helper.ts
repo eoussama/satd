@@ -9,7 +9,7 @@ import { invariant } from "@eoussama/core";
 import { t } from "@satd/language";
 import { toChannels } from "@satd/model";
 import { compositeSurface, createSurface, paintDisplayList, toPlainPixels } from "@satd/raster";
-import { getCover } from "../background/scene.helper.ts";
+import { getCover } from "../background/cover.helper.ts";
 import { CHECKER_SIZE } from "../consts/checker.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { givesBack } from "../utils/pixels.ts";

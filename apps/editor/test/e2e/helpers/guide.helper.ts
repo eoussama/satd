@@ -4,7 +4,7 @@ import type { IPoint } from "@satd/viewport";
 import type { IPressOptions } from "./tool.helper.ts";
 
 import { canvasToWindow } from "./document.helper.ts";
-import { readStage } from "./stores.helper.ts";
+import { readStage, waitForStores } from "./stores.helper.ts";
 
 
 
@@ -72,5 +72,7 @@ export async function pullGuide(page: Page, ruler: "left" | "top", to: IPoint, o
  * @returns The axis and the place of each, such as "x 320", in the order they were made
  */
 export async function readGuides(page: Page): Promise<Array<string>> {
+  await waitForStores(page);
+
   return page.evaluate<Array<string>>("window.__SATD__.readGuides().map(({ axis, position }) => axis + ' ' + position)");
 }

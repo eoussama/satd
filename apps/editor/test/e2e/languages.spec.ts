@@ -1,32 +1,17 @@
 import type { Page } from "@playwright/test";
 import type { TLanguage } from "@satd/language";
 
-import { readFile } from "node:fs/promises";
-
 import { expect, test } from "@playwright/test";
 import { LANGUAGES } from "@satd/language";
 
 import { findFaults } from "./helpers/access.helper.ts";
 import { openPawn } from "./helpers/code.helper.ts";
 import { addTextDraw, layer } from "./helpers/document.helper.ts";
+import { readText } from "./helpers/language.helper.ts";
 import { openEditor, openSettings } from "./helpers/project.helper.ts";
 import { NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
 
-
-/**
- * @description
- * Read what a language calls something
- *
- * @param language - The language
- * @param key - What its texts have it under
- * @returns A promise that settles with the text
- */
-async function read(language: TLanguage, key: string): Promise<string> {
-  const texts = JSON.parse(await readFile(new URL(`../../../../packages/language/src/texts/${language}.json`, import.meta.url), "utf8")) as Record<string, string>;
-
-  return texts[key] ?? "";
-}
 
 /**
  * @description
@@ -51,7 +36,7 @@ test.describe("a browser the editor was never in", () => {
     await page.goto("/");
 
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-    await expect(page.getByRole("dialog", { name: await read("fr", "setup.setUpSatd") })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: await readText("fr", "setup.setUpSatd") })).toBeVisible();
   });
 });
 
@@ -71,10 +56,10 @@ test("should be changed in the settings, which stay open, and leave the project 
   await openSettings(page, "Editor");
   await change(page, "English", "Deutsch", "de");
 
-  await expect(page.getByRole("dialog").getByRole("heading", { name: await read("de", "settings.editorSettings.appearance") })).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: await readText("de", "settings.editorSettings.appearance") })).toBeVisible();
 
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: await read("de", "layout.exportMenu.export") }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: await readText("de", "layout.exportMenu.export") }).first()).toBeVisible();
   await expect(layer(page, "TextDraw1")).toBeVisible();
 
   // It is kept for the next time.
@@ -132,7 +117,7 @@ for (const { id, name, direction } of LANGUAGES) {
 
     await expect(page.locator("html")).toHaveAttribute("lang", id);
     await expect(page.locator("html")).toHaveAttribute("dir", direction);
-    await expect(page.getByRole("button", { name: await read(id, "layout.exportMenu.export") }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: await readText(id, "layout.exportMenu.export") }).first()).toBeVisible();
     await expect(page.getByRole("toolbar").first()).toBeVisible();
 
     // What a button shows is in what it is called, in each language: whoever asks for it by voice says what they see.
@@ -151,7 +136,7 @@ for (const { id, name, direction } of LANGUAGES) {
 
     for (const section of await page.getByRole("dialog").getByRole("tab").all()) {
       await section.click();
-      expect.soft(await findFaults(page), await section.innerText()).toEqual([]);
+      expect.soft(await findFaults(page), await section.textContent() ?? "").toEqual([]);
     }
 
     expect(failures).toEqual([]);

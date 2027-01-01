@@ -16,7 +16,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useHudStore } from "../../state/hud.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { getCover } from "../background/scene.helper.ts";
+import { getCover } from "../background/cover.helper.ts";
 import { toCssColor } from "../color/color.helper.ts";
 import { HUD_OFFERS } from "../consts/hud.const.ts";
 import { LENS_PIXELS } from "../consts/lens.const.ts";

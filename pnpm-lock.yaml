@@ -477,6 +477,10 @@ importers:
       '@satd/model':
         specifier: workspace:*
         version: link:../model
+    devDependencies:
+      '@satd/language':
+        specifier: workspace:*
+        version: link:../language
 
   packages/model:
     dependencies:

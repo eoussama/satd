@@ -31,7 +31,7 @@ import { useTabsStore } from "../../state/tabs.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { useWordsStore } from "../../state/words.state.ts";
-import { MENU_GROUP_LIMITS, MENU_GROUP_TITLES, MENU_GROUP_WEIGHTS, MENU_OPEN_SHOWN, MENU_RECENT_SHOWN } from "../consts/menu.const.ts";
+import { MENU_FILLERS, MENU_GROUP_LIMITS, MENU_GROUP_TITLES, MENU_GROUP_WEIGHTS, MENU_OPEN_SHOWN, MENU_RECENT_SHOWN } from "../consts/menu.const.ts";
 import { PIECE_KINDS } from "../consts/piece.const.ts";
 import { SETTINGS_SECTIONS } from "../consts/settings-section.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -447,11 +447,12 @@ function readTyped(text: string): Array<IScoredItem> {
   const words = trimmed.split(/\s+/);
   const found: Array<IScoredItem> = [];
 
+  // "Rename the project" is no other name than "Rename project". What ends the name is never left out: it may be the first word of a text.
   for (const control of listControls()) {
     const weight = MENU_GROUP_WEIGHTS[control.group] + (control.weight ?? 0);
 
     for (let count = Math.min(words.length - 1, NAME_WORDS); count > 0; count--) {
-      const share = scoreNames([control.title, ...control.words?.split(/\s*,\s*/) ?? []], toSearch(words.slice(0, count).join(" ")));
+      const share = scoreNames([control.title, ...control.words?.split(/\s*,\s*/) ?? []], toSearch(words.slice(0, count).filter((word, index) => index === count - 1 || !MENU_FILLERS.has(word.toLowerCase())).join(" ")));
       // What is typed after the name is kept as it is typed, for a text to have its spaces and its capitals.
       const rest = share === 0 ? "" : trimmed.replace(new RegExp(`^(?:\\S+\\s+){${count}}`), "");
       const items = rest === "" ? [] : readTypedValue(control, rest);

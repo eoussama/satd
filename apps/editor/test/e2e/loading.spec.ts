@@ -642,7 +642,7 @@ test.describe("the parts of the editor that show only once they are opened", () 
  * @returns A promise that settles with the files
  */
 async function listAskedLate(page: Page, shown: string, part: string): Promise<ReadonlyArray<string>> {
-  const arrive = await holdFile(page, "index");
+  const arrive = await holdFile(page, "editor");
   const listAhead = async (): Promise<ReadonlyArray<string>> => page.evaluate("[...document.querySelectorAll('script[src], link[rel=modulepreload]')].map(asked => asked.src || asked.href)");
 
   await page.addInitScript(`new MutationObserver((_, observer) => {
@@ -668,7 +668,7 @@ test.describe("the page before the editor shows", () => {
   });
 
   test("shows its mark once that takes a while, and lets the editor take its place", async ({ page }) => {
-    const arrive = await holdFile(page, "index");
+    const arrive = await holdFile(page, "editor");
 
     await page.goto("/", { waitUntil: "commit" });
 
