@@ -185,7 +185,8 @@ function listSettings(declaration: ISheetDeclaration): TNullable<ReadonlyArray<I
       return null;
     }
 
-    const isOwn = value.named?.alpha !== undefined;
+    // That of a setting of a prefab stands where the setting is defined.
+    const isOwn = value.named?.alpha !== undefined && value.setting === undefined;
 
     settings.push({ name: String(name.value), value, end: isOwn ? alpha?.end ?? value.end : value.end });
     place += isOwn ? 1 : 0;

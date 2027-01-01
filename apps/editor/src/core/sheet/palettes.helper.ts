@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { ISheetPalette } from "@satd/dsl";
-import type { INamedColor, IPalette, IPaletteColor, IPiece, ITextDraw } from "@satd/model";
+import type { ICopy, INamedColor, IPalette, IPaletteColor, IPiece, ISetting, ITextDraw } from "@satd/model";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { listSheetColors, toDerivedId } from "@satd/dsl";
@@ -215,9 +215,9 @@ export function isSaidPalettes(written: TWrittenPalettes, palettes: ReadonlyArra
 
 /**
  * @description
- * Something whose colors can follow one of a palette, as a TextDraw does, and what is ready-made with the colors it is set to
+ * Something whose colors can follow one of a palette, as a TextDraw does, what is ready-made with the colors it is set to, and a copy of a prefab with those it was given
  */
-type TFollowing = Pick<IPiece, "named"> | Pick<ITextDraw, "named">;
+type TFollowing = Pick<ICopy, "named"> | Pick<IPiece, "named"> | Pick<ITextDraw, "named">;
 
 /**
  * @description
@@ -318,4 +318,24 @@ export function loseColors(lost: ReadonlyArray<IPalette>, before: ReadonlyArray<
 
     return [...all.filter(other => other !== known), { ...palette, colors: [...gone, ...others] }];
   }, lost);
+}
+
+/**
+ * @description
+ * Bring a setting of a prefab from a text to its document, or back
+ *
+ * @param setting - The setting
+ * @param bring - The way to go, as what brings a TextDraw there
+ * @returns The setting, which is the very one it was where it follows nothing
+ */
+export function linkSetting(setting: ISetting, bring: ISheetLink["toDocument"]): ISetting {
+  const { named, ...free } = setting;
+
+  if (named === undefined) {
+    return setting;
+  }
+
+  const link = bring<Pick<ICopy, "named">>({ named: { value: named } }).named?.value;
+
+  return { ...free, ...link === undefined ? null : { named: link } };
 }

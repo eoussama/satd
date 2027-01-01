@@ -5,7 +5,7 @@ import type { ISheetOutline, TSheetNamer } from "@satd/dsl";
 import type { ISheetFragment, ISheetFrame, ISheetHeld, ISheetReading } from "../types/sheet.type.ts";
 
 import { isNil } from "@eoussama/core";
-import { createOutlineNamer, ESheetAtWord, ESheetValueKind, formatSheetColor, formatSheetName, formatSheetNamed, formatSheetNumber, formatSheetText, SHEET_INDENT } from "@satd/dsl";
+import { createOutlineNamer, ESheetAtWord, ESheetValueKind, formatSheetColor, formatSheetName, formatSheetNamed, formatSheetNumber, formatSheetSetting, formatSheetText, SHEET_INDENT } from "@satd/dsl";
 
 
 
@@ -52,10 +52,10 @@ export function listGroupsAround(reading: ISheetReading, group: TNullable<number
  * @param reading - What the text says
  * @returns The outline, as far as names go
  */
-export function toNaming(reading: Pick<ISheetReading, "palettes" | "variables">): Pick<ISheetOutline, "definitions" | "palettes"> {
-  const { palettes, variables } = reading;
+export function toNaming(reading: Pick<ISheetReading, "palettes" | "settings" | "variables">): Pick<ISheetOutline, "definitions" | "palettes" | "settings"> {
+  const { palettes, settings, variables } = reading;
 
-  return { palettes, definitions: Array.from(variables.keys(), name => ({ name, value: null, holds: null, start: 0, end: 0 })) };
+  return { palettes, settings, definitions: Array.from(variables.keys(), name => ({ name, value: null, holds: null, start: 0, end: 0 })) };
 }
 
 /**
@@ -70,6 +70,10 @@ export function toNaming(reading: Pick<ISheetReading, "palettes" | "variables">)
 function writeDefinition(name: string, held: TNullable<ISheetHeld>, namer: TSheetNamer = () => null): string {
   if (isNil(held)) {
     return `${name}:;`;
+  }
+
+  if (held.setting !== undefined) {
+    return `${name}: $${held.setting};`;
   }
 
   if (held.named !== undefined) {
@@ -112,32 +116,49 @@ function writePalettes(reading: ISheetReading): Array<string> {
 
 /**
  * @description
+ * Write the settings of a prefab, each as it is held. One that cannot be read is written with no value, for its name to mean what it does in the text.
+ *
+ * @param reading - What the text says
+ * @param namer - What writes the colors of the palettes
+ * @returns The block, or nothing where the text has none
+ */
+function writeSettings(reading: ISheetReading, namer: TSheetNamer): Array<string> {
+  const definitions = reading.settings.flatMap(block => block.definitions);
+
+  return definitions.length === 0 ? [] : [[`${ESheetAtWord.SETTINGS} {`, ...definitions.map(({ name, setting }) => setting === null ? `${name}:;` : formatSheetSetting(setting, namer)), "}"].join("
+")];
+}
+
+/**
+ * @description
  * Write the definitions of the named values a part of a text uses. When it uses one that nothing defines, all of them are written:
  * the package then looks for the one that was meant among them. The palettes are written all or none, since what a name means goes by all of them,
- * and with them each named value that takes its name from a color.
+ * and with them each named value that takes its name from a color. So are the settings of a prefab.
  *
  * @param reading - What the text says
  * @param used - The part, with what its groups share
- * @param isFollowing - Whether something is written into the part that follows a color of a palette
+ * @param isFollowing - Whether something is written into the part that follows a color of a palette or takes a setting
  * @returns The definitions
  */
 function writeDefinitions(reading: ISheetReading, used: string, isFollowing: boolean): Array<string> {
-  const { palettes, variables } = reading;
+  const { palettes, settings, variables } = reading;
   const names = [...new Set(used.match(VARIABLE))];
   const isKnown = names.every(name => variables.has(name));
+  const isSet = settings.length > 0 && (isFollowing || !isKnown || names.some(name => variables.get(name)?.setting !== undefined || settings.some(({ definitions }) => definitions.some(definition => definition.name === name))));
   // One that holds nothing can be meant to be a color of a palette, which is told otherwise than in a text that has none.
-  const isPainted = palettes.length > 0 && (isFollowing || !isKnown || names.some(name => isNil(variables.get(name)) || variables.get(name)?.named !== undefined));
+  const isPainted = palettes.length > 0 && (isFollowing || isSet || !isKnown || names.some(name => isNil(variables.get(name)) || variables.get(name)?.named !== undefined));
 
   if (!isPainted) {
-    return [...variables].filter(([name]) => !isKnown || names.includes(name)).map(([name, held]) => writeDefinition(name, held));
+    return [...isSet ? writeSettings(reading, () => null) : [], ...[...variables].filter(([name]) => !isKnown || names.includes(name)).map(([name, held]) => writeDefinition(name, held))];
   }
 
   const colors = new Set(palettes.flatMap(({ definitions }) => definitions.map(({ name }) => name)));
   const others = new Set(palettes.flatMap(({ definitions, word }) => definitions.map(({ name }) => `$${word}.${name.slice(1)}`)));
-  const isDefined = names.every(name => variables.has(name) || colors.has(name) || others.has(name));
+  const defined = new Set(settings.flatMap(({ definitions }) => definitions.map(({ name }) => name)));
+  const isDefined = names.every(name => variables.has(name) || defined.has(name) || colors.has(name) || others.has(name));
   const namer = createOutlineNamer(toNaming(reading));
 
-  return [...writePalettes(reading), ...[...variables].filter(([name]) => !isDefined || names.includes(name) || colors.has(name)).map(([name, held]) => writeDefinition(name, held, namer))];
+  return [...writePalettes(reading), ...isSet ? writeSettings(reading, namer) : [], ...[...variables].filter(([name]) => !isDefined || names.includes(name) || colors.has(name)).map(([name, held]) => writeDefinition(name, held, namer))];
 }
 
 /**
@@ -151,7 +172,7 @@ function writeDefinitions(reading: ISheetReading, used: string, isFollowing: boo
  * @param frame.unit - What the sheet indents by
  * @param frame.indent - What the line the part starts on is indented by
  * @param frame.lent - What is written after the part
- * @param frame.isFollowing - Whether something is written into the part that follows a color of a palette
+ * @param frame.isFollowing - Whether something is written into the part that follows a color of a palette or takes a setting
  * @returns The part with what it depends on around it
  */
 export function createFragment(reading: ISheetReading, group: TNullable<number>, part: string, { unit = SHEET_INDENT, indent = "", lent = "", isFollowing = false }: ISheetFrame = {}): ISheetFragment {
