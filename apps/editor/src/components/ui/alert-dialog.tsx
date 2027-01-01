@@ -2,6 +2,7 @@ import type * as React from "react";
 
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { stayInside } from "@/core/dialog/focus.helper";
 import { cn } from "@/core/utils/cn";
 import { usePopupFocus } from "@/hooks/popup-focus.hook";
 
@@ -28,6 +29,7 @@ function AlertDialogOverlay({
         "fixed inset-0 isolate z-50 bg-veil transition-opacity duration-100 data-ending-style:opacity-0 data-starting-style:opacity-0",
         className,
       )}
+      onMouseDown={stayInside}
       {...props}
     />
   );

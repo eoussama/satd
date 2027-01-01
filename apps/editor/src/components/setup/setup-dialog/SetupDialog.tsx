@@ -1,4 +1,4 @@
-import type { JSX, MouseEvent } from "react";
+import type { JSX } from "react";
 
 import { findLastFocus } from "../../../core/command-menu/field.helper.ts";
 import { SETUP_PART } from "../../../core/consts/part.const.ts";
@@ -11,16 +11,6 @@ import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import { Dialog, DialogContent } from "../../ui/dialog.tsx";
 
 
-
-/**
- * @description
- * Leave the focus where it is as something beside the dialog is clicked. It would be on nothing otherwise, and a letter that is typed then is a shortcut of the editor behind.
- *
- * @param event - The button of the mouse going down
- */
-function keepFocus(event: MouseEvent): void {
-  event.preventDefault();
-}
 
 /**
  * @description
@@ -54,7 +44,6 @@ function SetupDialog(): JSX.Element {
         finalFocus={findNext}
         showCloseButton={false}
         overlayClassName="bg-veil/[50%]"
-        overlayProps={{ onMouseDown: keepFocus }}
         className="flex h-145 max-sm:h-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[35rem]"
       >
         <LoadedPart part={SETUP_PART} what="The setup" props={{}} />
