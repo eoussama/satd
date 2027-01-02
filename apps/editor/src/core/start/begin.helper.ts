@@ -2,8 +2,11 @@ import type { IProject } from "../types/project.type.ts";
 
 import { useProjectStore } from "../../state/project.state.ts";
 import { copyPicture } from "../background/picture.helper.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { showAndKeep } from "../project/show.helper.ts";
+import { deletePicture } from "../storage/pictures.helper.ts";
 import { endWork } from "../tabs/show.helper.ts";
+import { findWork } from "../tabs/work.helper.ts";
 import { findCanvas } from "../utils/focus.ts";
 import { isAtStart } from "./shown.helper.ts";
 
@@ -23,12 +26,21 @@ export async function beginWith(id: string, project: IProject, picture?: string)
   // Whoever went elsewhere meanwhile, or put the start page away, has begun something else, which is not to be lost.
   const isWaiting = (): boolean => useProjectStore.getState().id === id && isAtStart();
 
-  if (picture !== undefined && isWaiting()) {
-    await copyPicture(picture, id);
-  }
-
   if (!isWaiting()) {
     return false;
+  }
+
+  if (picture !== undefined) {
+    await copyPicture(picture, id);
+
+    if (!isWaiting()) {
+      // It is none of what was begun in place of this, unless that lies over a picture of its own by now.
+      if (findWork(id)?.view.background.kind !== EBackground.PICTURE) {
+        await deletePicture(id);
+      }
+
+      return false;
+    }
   }
 
   endWork();
