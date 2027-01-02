@@ -41,24 +41,38 @@ function listFolders(): string {
 
 /**
  * @description
- * Open a link in the browser of the person. A link that holds a whole screen is longer than Windows hands a program, so a page that leads on to it is opened,
- * which is in a folder only the person can read and is gone after a minute.
+ * Write a page that leads on to a link, in a folder only the person can read, which is gone after a minute
  *
  * @param link - The link, which is made of letters that mean nothing in a page
- * @param patience - How long what opens it may take to say that it cannot, in milliseconds
- * @returns A promise that settles with whether a browser was asked to open it
+ * @returns A promise that settles with the path of the page
  */
-export async function openInBrowser(link: string, patience: number = PATIENCE): Promise<boolean> {
+async function writePage(link: string): Promise<string> {
   const folder = await mkdtemp(join(tmpdir(), "satd-"));
   const page = join(folder, "screen.html");
-  const [program, ...given] = OPENERS[platform()] ?? ["xdg-open"];
 
   await writeFile(page, `<!doctype html><meta charset="utf-8"><title>SATD</title><script>location.replace(${JSON.stringify(link).replaceAll("<", "\\u003C")})</script>`, { mode: 0o600 });
   setTimeout(() => void rm(folder, { recursive: true, force: true }), KEPT).unref();
   process.once("exit", () => rmSync(folder, { recursive: true, force: true }));
 
+  return page;
+}
+
+/**
+ * @description
+ * Open a link in the browser of the person. One that holds a whole screen is longer than Windows hands what opens it, which gets a page that leads on to it.
+ * The other systems take it as it is, and a browser of theirs that is shut in, as the one Ubuntu comes with, could not read such a page.
+ *
+ * @param link - The link
+ * @param patience - How long what opens it may take to say that it cannot, in milliseconds
+ * @returns A promise that settles with whether a browser was asked to open it
+ */
+export async function openInBrowser(link: string, patience: number = PATIENCE): Promise<boolean> {
+  const isWindows = platform() === "win32";
+  const [program, ...given] = OPENERS[platform()] ?? ["xdg-open"];
+  const target = isWindows ? await writePage(link) : link;
+
   return new Promise((settle) => {
-    const opener = spawn(program, [...given, page], { detached: platform() !== "win32", stdio: "ignore", windowsHide: true, env: { ...process.env, PATH: listFolders() } });
+    const opener = spawn(program, [...given, target], { detached: !isWindows, stdio: "ignore", windowsHide: true, env: { ...process.env, PATH: listFolders() } });
 
     opener.once("error", () => settle(false));
     opener.once("exit", code => settle(code === 0));

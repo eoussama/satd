@@ -41,7 +41,7 @@ describe.runIf(platform() === "linux")("openInBrowser", () => {
   });
 
   it("should tell whether the system opened it", async () => {
-    await standIn("test -s \"$1\"");
+    await standIn("test \"$1\" = https://satd.ouss.es/#screen=1a");
     await expect(openInBrowser("https://satd.ouss.es/#screen=1a")).resolves.toBe(true);
 
     await standIn("exit 3");
