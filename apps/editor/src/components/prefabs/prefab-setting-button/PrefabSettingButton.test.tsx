@@ -118,6 +118,24 @@ describe("the button that lets each copy have its own", () => {
     expect(screen.getByRole("button", { name: "Let each copy have its own color: Color" })).toBeDefined();
   });
 
+  it("should take the name and stay open while somebody is in another window, and take the next one too", async () => {
+    show(onPiece("bar", "full"));
+
+    const readField = (): HTMLInputElement => screen.getByRole<HTMLInputElement>("textbox", { name: "Name of the setting" });
+
+    await open();
+    await waitFor(() => expect(document.activeElement).toBe(readField()));
+
+    // The field that had the focus is still the active one as the window loses it.
+    for (const name of ["Left", "Ammo"]) {
+      fireEvent.change(readField(), { target: { value: name } });
+      fireEvent.blur(readField());
+      expect(settings()).toContain(name);
+      expect(screen.getByRole("dialog")).toBeDefined();
+      await waitFor(() => expect(document.activeElement).toBe(readField()));
+    }
+  });
+
   it("should keep the name it had where Escape is pressed", async () => {
     show(onTextDraw("price", "color"));
 
