@@ -514,15 +514,15 @@ export async function putBackground(id: string, background: IBackground): Promis
  * so the toast offers to put back what lay behind the TextDraws before, a picture that was kept included.
  *
  * @param file - The picture
- * @returns A promise that settles with whether the picture shows
+ * @returns A promise that settles once the picture shows, or was refused
  */
-export async function dropPicture(file: File): Promise<boolean> {
+export async function dropPicture(file: File): Promise<void> {
   const { id } = useProjectStore.getState();
   const { background } = useViewStore.getState();
   const before = await readOwnPicture(id);
 
   if (!await layPicture(file)) {
-    return false;
+    return;
   }
 
   /**
@@ -537,8 +537,6 @@ export async function dropPicture(file: File): Promise<boolean> {
   };
 
   notify(t("background.nameLiesBehindTheTextdrawsNow", { name: file.name }), { action: { label: t("common.undo"), run: () => void putBack() } });
-
-  return true;
 }
 
 /**
