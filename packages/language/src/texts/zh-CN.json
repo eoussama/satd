@@ -1053,6 +1053,7 @@
   "dsl.namesAreOneNameDefinedTwice": "{before} 和 {name} 是同一个名称，在此调色板中定义了两次。以后面的定义为准。",
   "dsl.nothingAboveDefinesName": "上面没有任何地方定义 {name}。",
   "dsl.nothingDefinesName": "没有任何地方定义 {name}。",
+  "dsl.nothingOfThisGroupIsDrawn": "这个组的任何内容都不会绘制。现成组件需要同时具备全部三个属性：piece（例如 \"panel 1\"）、piece-place 和 piece-screen。",
   "dsl.nothingReadyMadeHasASetting": "现成的组件里没有名为 \"{name}\" 的设置。",
   "dsl.nothingReadyMadeHasASettingNearest": "现成的组件里没有名为 \"{name}\" 的设置。你是想写 \"{nearest}\" 吗？",
   "dsl.nothingStandsInAPaletteButIts": "调色板里只能写它的颜色，每行一个，格式为 $name: #RRGGBB;。",

@@ -1053,6 +1053,7 @@
   "dsl.namesAreOneNameDefinedTwice": "{before} i {name} su isto ime, koje je u ovoj paleti definisano dvaput. Vrijedi kasnija definicija.",
   "dsl.nothingAboveDefinesName": "Ništa iznad ne definiše {name}.",
   "dsl.nothingDefinesName": "Ništa ne definiše {name}.",
+  "dsl.nothingOfThisGroupIsDrawn": "Ništa od ove grupe se ne crta. Gotovom elementu trebaju sva tri svojstva: piece (npr. \"panel 1\"), piece-place i piece-screen.",
   "dsl.nothingReadyMadeHasASetting": "Nijedan gotov element nema postavku „{name}”.",
   "dsl.nothingReadyMadeHasASettingNearest": "Nijedan gotov element nema postavku „{name}”. Da li ste mislili na „{nearest}”?",
   "dsl.nothingStandsInAPaletteButIts": "U paleti stoje samo njene boje, svaka kao $name: #RRGGBB; u svojoj liniji.",

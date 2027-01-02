@@ -1053,6 +1053,7 @@
   "dsl.namesAreOneNameDefinedTwice": "{before} و {name} یک نام‌اند که در این پالت دو بار تعریف شده است. تعریف دوم به حساب می‌آید.",
   "dsl.nothingAboveDefinesName": "هیچ‌چیز بالاتر {name} را تعریف نمی‌کند.",
   "dsl.nothingDefinesName": "هیچ‌چیز {name} را تعریف نمی‌کند.",
+  "dsl.nothingOfThisGroupIsDrawn": "هیچ بخشی از این گروه کشیده نمی‌شود. مورد آماده به هر سه ویژگی نیاز دارد: piece (مانند ⁦\"panel 1\"⁩)، piece-place و piece-screen.",
   "dsl.nothingReadyMadeHasASetting": "هیچ مورد آماده‌ای تنظیمی به نام «{name}» ندارد.",
   "dsl.nothingReadyMadeHasASettingNearest": "هیچ مورد آماده‌ای تنظیمی به نام «{name}» ندارد. منظورتان «{nearest}» بود؟",
   "dsl.nothingStandsInAPaletteButIts": "در پالت رنگ فقط رنگ‌هایش می‌آیند، هر کدام به‌صورت ⁦$name: #RRGGBB;⁩ در یک سطر.",

@@ -1053,6 +1053,7 @@
   "dsl.namesAreOneNameDefinedTwice": "{before} y {name} son el mismo nombre, definido dos veces en esta paleta. Cuenta la última definición.",
   "dsl.nothingAboveDefinesName": "Nada anterior define {name}.",
   "dsl.nothingDefinesName": "Nada define {name}.",
+  "dsl.nothingOfThisGroupIsDrawn": "No se dibuja nada de este grupo. Lo predefinido necesita las tres propiedades: piece (por ejemplo, \"panel 1\"), piece-place y piece-screen.",
   "dsl.nothingReadyMadeHasASetting": "Nada predefinido tiene un ajuste llamado “{name}”.",
   "dsl.nothingReadyMadeHasASettingNearest": "Nada predefinido tiene un ajuste llamado “{name}”. ¿Querías decir “{nearest}”?",
   "dsl.nothingStandsInAPaletteButIts": "En una paleta solo van sus colores, cada uno como $name: #RRGGBB; en una línea.",

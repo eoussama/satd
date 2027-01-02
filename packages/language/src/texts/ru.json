@@ -1053,6 +1053,7 @@
   "dsl.namesAreOneNameDefinedTwice": "{before} и {name} — это одно имя, и оно дважды задаётся в этой палитре. Действует то, что ниже.",
   "dsl.nothingAboveDefinesName": "{name} нигде выше не задаётся.",
   "dsl.nothingDefinesName": "{name} нигде не задаётся.",
+  "dsl.nothingOfThisGroupIsDrawn": "Из этой группы ничего не рисуется. Готовой группе нужны все три свойства: piece (например, \"panel 1\"), piece-place и piece-screen.",
   "dsl.nothingReadyMadeHasASetting": "Ни у чего готового нет настройки с названием \"{name}\".",
   "dsl.nothingReadyMadeHasASettingNearest": "Ни у чего готового нет настройки с названием \"{name}\". Возможно, вы имели в виду \"{nearest}\"?",
   "dsl.nothingStandsInAPaletteButIts": "В палитре пишут только её цвета, каждый в виде $name: #RRGGBB; на строке.",

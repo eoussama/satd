@@ -1053,6 +1053,7 @@
   "dsl.namesAreOneNameDefinedTwice": "{before} et {name} sont un seul et même nom, défini deux fois dans cette palette. La dernière définition l’emporte.",
   "dsl.nothingAboveDefinesName": "Rien plus haut ne définit {name}.",
   "dsl.nothingDefinesName": "Rien ne définit {name}.",
+  "dsl.nothingOfThisGroupIsDrawn": "Rien de ce groupe n’est dessiné. Un élément prêt à l’emploi a besoin des trois propriétés : piece (par exemple \"panel 1\"), piece-place et piece-screen.",
   "dsl.nothingReadyMadeHasASetting": "Aucun élément prêt à l’emploi n’a de paramètre appelé « {name} ».",
   "dsl.nothingReadyMadeHasASettingNearest": "Aucun élément prêt à l’emploi n’a de paramètre appelé « {name} ». Vouliez-vous dire « {nearest} » ?",
   "dsl.nothingStandsInAPaletteButIts": "Une palette ne contient que ses couleurs, chacune écrite $name: #RRGGBB; sur une ligne.",

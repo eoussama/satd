@@ -2,9 +2,8 @@ import type { ISheet } from "@satd/dsl";
 
 import type { IReadScreen, IScreenSource } from "../types/index.ts";
 
-import { ESheetProperty, parseSheet } from "@satd/dsl";
+import { parseSheet } from "@satd/dsl";
 import { blankPartNames, unfoldSheet } from "@satd/link";
-import { ESeverity } from "@satd/model";
 import { toMeantSheet } from "@satd/plain";
 import { findTextFile, readTextFile, toFullPath, writeTextFile } from "./file.helper.ts";
 
@@ -40,20 +39,13 @@ export function parseScreen(given: string): IReadScreen {
   const plain = blankPartNames(source);
   const { document, outline, problems } = parseSheet(plain);
   const text = unfoldSheet(source);
-  const lost = outline.groups
-    .filter(({ declarations, piece, rules }) => piece === undefined && rules.length === 0 && declarations.some(({ property }) => property === ESheetProperty.PIECE))
-    .map(({ start }) => {
-      const before = source.slice(0, start).split("\n");
-
-      return { line: before.length, column: (before.at(-1) ?? "").length + 1, severity: ESeverity.ERROR, message: "Nothing of this group is drawn. It has to say `piece`, such as \"panel 1\", `piece-place` and `piece-screen`." };
-    });
 
   return {
     source,
     text,
     isScreen: saysScreen(outline),
     document: text === plain ? document : parseSheet(text).document,
-    problems: [...problems, ...lost],
+    problems,
   };
 }
 

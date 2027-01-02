@@ -1053,6 +1053,7 @@
   "dsl.namesAreOneNameDefinedTwice": "{before} e {name} sono lo stesso nome, definito due volte in questa tavolozza. Vale l'ultima definizione.",
   "dsl.nothingAboveDefinesName": "Più sopra niente definisce {name}.",
   "dsl.nothingDefinesName": "Niente definisce {name}.",
+  "dsl.nothingOfThisGroupIsDrawn": "Di questo gruppo non viene disegnato niente. Ciò che è già pronto ha bisogno di tutte e tre le proprietà: piece (per esempio \"panel 1\"), piece-place e piece-screen.",
   "dsl.nothingReadyMadeHasASetting": "Niente di già pronto ha un'impostazione chiamata \"{name}\".",
   "dsl.nothingReadyMadeHasASettingNearest": "Niente di già pronto ha un'impostazione chiamata \"{name}\". Intendevi \"{nearest}\"?",
   "dsl.nothingStandsInAPaletteButIts": "In una tavolozza ci sono solo i suoi colori, ciascuno su una riga come $name: #RRGGBB;.",

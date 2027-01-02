@@ -1053,6 +1053,7 @@
   "dsl.namesAreOneNameDefinedTwice": "{before} i {name} to jedna nazwa, która ma w tej palecie dwie definicje. Liczy się późniejsza.",
   "dsl.nothingAboveDefinesName": "Nic powyżej nie definiuje {name}.",
   "dsl.nothingDefinesName": "Nic nie definiuje {name}.",
+  "dsl.nothingOfThisGroupIsDrawn": "Nic z tej grupy nie jest rysowane. Gotowy element wymaga wszystkich trzech właściwości: piece (na przykład \"panel 1\"), piece-place i piece-screen.",
   "dsl.nothingReadyMadeHasASetting": "Żaden gotowy element nie ma ustawienia „{name}”.",
   "dsl.nothingReadyMadeHasASettingNearest": "Żaden gotowy element nie ma ustawienia „{name}”. Czy chodziło o „{nearest}”?",
   "dsl.nothingStandsInAPaletteButIts": "W palecie mogą stać tylko jej kolory, każdy jako $name: #RRGGBB; w wierszu.",

@@ -1053,6 +1053,7 @@
   "dsl.namesAreOneNameDefinedTwice": "{before} و{name} اسم واحد، وهو معرَّف مرتين في هذه اللوحة. يُعتمد التعريف الأخير.",
   "dsl.nothingAboveDefinesName": "لا شيء في الأعلى يعرّف {name}.",
   "dsl.nothingDefinesName": "لا شيء يعرّف {name}.",
+  "dsl.nothingOfThisGroupIsDrawn": "لا يُرسم أي شيء من هذه المجموعة. يحتاج العنصر الجاهز إلى الخصائص الثلاث كلها: piece (مثل ⁦\"panel 1\"⁩) و piece-place و piece-screen.",
   "dsl.nothingReadyMadeHasASetting": "لا يوجد في العناصر الجاهزة إعداد باسم \"{name}\".",
   "dsl.nothingReadyMadeHasASettingNearest": "لا يوجد في العناصر الجاهزة إعداد باسم \"{name}\". هل تقصد \"{nearest}\"؟",
   "dsl.nothingStandsInAPaletteButIts": "لا يوجد في لوحة الألوان سوى ألوانها، كل لون على سطر بالشكل ⁦$name: #RRGGBB;⁩ لا غير.",

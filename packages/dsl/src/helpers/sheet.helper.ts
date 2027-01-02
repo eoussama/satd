@@ -1445,6 +1445,12 @@ function readRule(state: IState, statement: ISheetRuleStatement, frames: Readonl
 
 /**
  * @description
+ * What a group has to say for something ready-made to be drawn of it
+ */
+const WHOLE_PIECE: ReadonlyArray<string> = [ESheetProperty.PIECE, ESheetProperty.PIECE_PLACE, ESheetProperty.PIECE_SCREEN];
+
+/**
+ * @description
  * Read a group, and the rules and the groups in it.
  * Its origin places its rules, what it says of itself as a copy of a prefab is its own, and every other declaration of it is shared by them.
  *
@@ -1476,6 +1482,14 @@ function readGroup(state: IState, statement: ISheetGroupStatement, frames: Reado
   });
 
   readBlocks(state, members, [...frames, { index, origin, written, followed }]);
+
+  // What it is made of can be written out in it, and is what counts then. What is there and wrong is told of by itself.
+  const said = statements.find(({ word }) => WHOLE_PIECE.includes(textOf(state, word)));
+  const isWhole = WHOLE_PIECE.every(name => declarations.some(({ property }) => property === name));
+
+  if (said !== undefined && !isWhole && state.groups[index]?.rules.length === 0) {
+    report(state, ESheetProblemCode.INCOMPLETE_PIECE, t("dsl.nothingOfThisGroupIsDrawn"), said.word);
+  }
 }
 
 /**
