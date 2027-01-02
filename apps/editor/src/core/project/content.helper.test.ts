@@ -3,6 +3,7 @@ import type { IPrefabMark } from "@satd/prefab";
 import type { IPawnSettings } from "../types/export.type.ts";
 import type { IProject } from "../types/project.type.ts";
 
+import { parseSheet } from "@satd/dsl";
 import { createDocument, createTextDraw } from "@satd/model";
 import { EPawnTarget } from "@satd/pawn";
 import { EAxis } from "@satd/snap";
@@ -56,6 +57,19 @@ describe("what a project holds", () => {
   });
 
   describe("held against another", () => {
+    it("should be the same whatever its palettes go by, and another one as soon as a color is", () => {
+      const sheet = "@palette Main {\n  $accent: #3D8BFFFF;\n}\n\nbuy {\n  text: \"Buy\";\n  color: $accent;\n}\n";
+      const read = (id: string, text: string = sheet) => {
+        const { document } = parseSheet(text);
+        const [palette] = document.palettes;
+
+        return createProject(JSON.parse(JSON.stringify(document).replaceAll(JSON.stringify(palette?.id), JSON.stringify(id))) as typeof document);
+      };
+
+      expect(isSameProject(read("1930aceddaac"), read("22965c982f42"))).toBe(true);
+      expect(isSameProject(read("1930aceddaac"), read("22965c982f42", sheet.replace("#3D8BFFFF", "#3D8BFF80")))).toBe(false);
+    });
+
     it("should be the same wherever it is looked at from", () => {
       const first = createProject(DOCUMENT, { camera: { x: 1, y: 2, zoom: 3 }, screen: { width: 1280, height: 720 } });
       const second = createProject(DOCUMENT, { screen: { width: 1280, height: 720 } });
