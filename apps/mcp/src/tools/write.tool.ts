@@ -27,6 +27,7 @@ export const writeTool = createTool({
     ...SIZE,
   }),
   isReading: false,
+  isReplacing: true,
   run: async ({ file, height, text, width }, game) => {
     if (text.trim() === "") {
       throw new Error("Give the whole screen as `text`: it is what is written into the file. To see a file that is there, use look_at_screen.");

@@ -41,8 +41,8 @@ export function createServer(openGame: () => Promise<IGameSource>): McpServer {
   const server = new McpServer({ name: "satd", title: "SATD", version, websiteUrl: "https://satd.ouss.es" }, { instructions: INSTRUCTIONS });
   let game: Promise<IGameSource> | undefined;
 
-  for (const { description, input, isReading, name, run, title } of TOOLS) {
-    server.registerTool(name, { title, description, inputSchema: input, annotations: { title, readOnlyHint: isReading, destructiveHint: false, openWorldHint: false } }, async (given) => {
+  for (const { description, input, isReading, isReplacing = false, name, run, title } of TOOLS) {
+    server.registerTool(name, { title, description, inputSchema: input, annotations: { title, readOnlyHint: isReading, destructiveHint: isReplacing, openWorldHint: false } }, async (given) => {
       try {
         game ??= openGame();
 

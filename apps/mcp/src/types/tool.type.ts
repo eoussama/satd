@@ -43,6 +43,12 @@ export interface ITool<TInput extends z.ZodObject = z.ZodObject> {
 
   /**
    * @description
+   * Whether it can write over a file that is there, which AI apps ask the person about first. It does not unless given.
+   */
+  readonly isReplacing?: boolean;
+
+  /**
+   * @description
    * Do it
    *
    * @param given - What the AI gives it

@@ -26,6 +26,7 @@ export const exportTool = createTool({
     over: z.boolean().default(false).describe("Whether the file may be written over. Say true only for one that holds nothing but code this tool made."),
   }),
   isReading: false,
+  isReplacing: true,
   run: async (given) => {
     const { document } = await readScreen(given);
 

@@ -100,7 +100,7 @@ describe("the built server", () => {
     const { tools } = await ask<{ readonly tools: ReadonlyArray<{ readonly name: string; readonly inputSchema: unknown; readonly annotations: unknown }> }>("tools/list");
 
     expect(tools.map(({ name }) => name)).toEqual(["get_guide", "start_from_template", "write_screen", "look_at_screen", "check_screen", "measure_text", "compare_with_picture", "find", "export_pawn", "import_pawn", "open_in_editor"]);
-    expect(tools[2]).toMatchObject({ inputSchema: { type: "object", required: ["file"] }, annotations: { readOnlyHint: false, destructiveHint: false } });
+    expect(tools[2]).toMatchObject({ inputSchema: { type: "object", required: ["file"] }, annotations: { readOnlyHint: false, destructiveHint: true } });
     // All of it is read by the AI before every talk, so it is kept short.
     expect(JSON.stringify(tools).length).toBeLessThan(15_000);
   });
