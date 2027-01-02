@@ -40,7 +40,8 @@ export interface IPasswordDialogProps {
    * Goes on with the password, in the very press that asks for it
    *
    * @param password - The password
+   * @param isAsked - Tells whether the dialog still asks, as what is done with a password takes a while and the user can give up meanwhile
    * @returns A promise that settles with what is wrong with the password, or with null once all is done and the dialog is closed
    */
-  onSubmit: (password: string) => Promise<TNullable<string>>;
+  onSubmit: (password: string, isAsked: () => boolean) => Promise<TNullable<string>>;
 }

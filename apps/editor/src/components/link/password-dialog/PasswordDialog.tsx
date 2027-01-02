@@ -4,7 +4,7 @@ import type { FormEvent, JSX } from "react";
 import type { IPasswordDialogProps } from "../../../core/types/props/password-dialog.props.type.ts";
 
 import { t } from "@satd/language";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { findLastFocus } from "../../../core/command-menu/field.helper.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
@@ -27,18 +27,21 @@ function PasswordDialog(props: IPasswordDialogProps): JSX.Element {
   const [password, setPassword] = useState("");
   const [problem, setProblem] = useState<TNullable<string>>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const roundRef = useRef(0);
   const close = (): void => useDialogStore.getState().closeDialog();
 
   /**
    * @description
-   * Forget what was typed once the dialog is gone
+   * Forget what was typed once the dialog is gone, and what comes of it
    *
    * @param isShown - Whether it shows
    */
   const forget = (isShown: boolean): void => {
     if (!isShown) {
+      roundRef.current++;
       setPassword("");
       setProblem(null);
+      setIsBusy(false);
     }
   };
 
@@ -55,8 +58,11 @@ function PasswordDialog(props: IPasswordDialogProps): JSX.Element {
       return;
     }
 
+    const round = roundRef.current;
+    const isAsked = (): boolean => roundRef.current === round && useDialogStore.getState().dialog === dialog;
+
     setIsBusy(true);
-    void onSubmit(password).then(setProblem).finally(() => setIsBusy(false));
+    void onSubmit(password, isAsked).then(said => isAsked() && setProblem(said)).finally(() => roundRef.current === round && setIsBusy(false));
   };
 
   return (

@@ -92,11 +92,16 @@ export async function openLinked(address: string): Promise<void> {
  *
  * @param screen - The screen
  * @param password - What was typed
- * @returns A promise that settles with whether that is the password. The screen shows by then, and the dialog that asked is gone.
+ * @param isAsked - Tells whether it is still to open once the password was tried, which it always is unless given
+ * @returns A promise that settles with whether that is the password. The screen shows by then, and the dialog that asked is gone. Nothing is said of a password nobody asks about anymore.
  */
-export async function unlockScreen(screen: IPackedScreen, password: string): Promise<boolean> {
+export async function unlockScreen(screen: IPackedScreen, password: string, isAsked: () => boolean = () => true): Promise<boolean> {
   const links = await askForPart(LINK_PART, t("link.whatOpensLinks"));
   const opened: TNullable<TResult<LinkError, string>> = await links?.openLink(screen, password) ?? null;
+
+  if (!isAsked()) {
+    return true;
+  }
 
   if (opened?.[0]?.problem === ELinkProblem.WRONG_PASSWORD) {
     return false;
