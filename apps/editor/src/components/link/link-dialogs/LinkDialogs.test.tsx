@@ -119,4 +119,23 @@ describe("the dialogs of a link with a password", () => {
       expect(clipboard.text).toBe("");
     }
   });
+
+  it("should go on asking for the screen of another link that comes while the password of the first is tried", async () => {
+    const [first, second] = await Promise.all(["Vault", "Safe"].map(async name => readLink(await createLockedLink("https://satd.ouss.es/", `@name "${name}"\na { text: "b"; }`, "open sesame"))[1]));
+
+    act(() => {
+      useLinkStore.getState().hold(first!);
+      useDialogStore.getState().openDialog(EDialog.OPEN_LINK);
+    });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "open sesame" } });
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    act(() => useLinkStore.getState().hold(second!));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Open" }).getAttribute("aria-disabled")).not.toBe("true"));
+
+    expect(useDialogStore.getState().dialog).toBe(EDialog.OPEN_LINK);
+    expect(useDocumentStore.getState().history.present.state.name).toBe("Bank");
+
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    await waitFor(() => expect(useDocumentStore.getState().history.present.state.name).toBe("Safe"));
+  });
 });

@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
 import { t } from "@satd/language";
@@ -20,6 +21,20 @@ import PasswordDialog from "../password-dialog/PasswordDialog.tsx";
 function LinkDialogs(): JSX.Element {
   const locked = useLinkStore(state => state.locked);
 
+  /**
+   * @description
+   * Open the screen that waits with what was typed, unless the dialog is closed or another screen waits by the time that was tried
+   *
+   * @param password - What was typed
+   * @param isAsked - Tells whether the dialog still asks
+   * @returns A promise that settles with what is wrong with the password, or with null
+   */
+  const unlock = async (password: string, isAsked: () => boolean): Promise<TNullable<string>> => {
+    const isOpened = locked === null || await unlockScreen(locked, password, () => isAsked() && useLinkStore.getState().locked === locked);
+
+    return isOpened ? null : t("link.thatIsNotThePassword");
+  };
+
   return (
     <>
       <PasswordDialog dialog={EDialog.LOCK_LINK} title={t("link.copyLinkWithAPassword")} description={t("link.itOpensWithThePasswordOnly")} onSubmit={async (password, isAsked) => copyLockedLink(password, isAsked).then(() => null)}>
@@ -27,7 +42,7 @@ function LinkDialogs(): JSX.Element {
         {t("link.copyLink")}
       </PasswordDialog>
 
-      <PasswordDialog dialog={EDialog.OPEN_LINK} title={t("link.thisScreenIsLocked")} description={t("link.whoeverSentItHasThePassword")} onSubmit={async (password, isAsked) => locked === null || await unlockScreen(locked, password, isAsked) ? null : t("link.thatIsNotThePassword")}>
+      <PasswordDialog dialog={EDialog.OPEN_LINK} title={t("link.thisScreenIsLocked")} description={t("link.whoeverSentItHasThePassword")} onSubmit={unlock}>
         {t("common.open")}
       </PasswordDialog>
     </>
