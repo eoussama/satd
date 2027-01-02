@@ -10,10 +10,12 @@ import { isAtStart } from "./shown.helper.ts";
 /**
  * @description
  * Put the start page away, for the project under it to show as it is. Nothing happens where it does not show.
+ *
+ * @param id - The id of the project, which is the one that is on unless given
  */
-export function leaveStart(): void {
-  if (isAtStart()) {
-    useTabsStore.getState().change(useProjectStore.getState().id, { isStart: undefined });
+export function leaveStart(id: string = useProjectStore.getState().id): void {
+  if (isAtStart(id)) {
+    useTabsStore.getState().change(id, { isStart: undefined });
     keepTabs();
   }
 }

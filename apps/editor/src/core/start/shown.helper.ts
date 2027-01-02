@@ -11,11 +11,10 @@ import { useTabsStore } from "../../state/tabs.state.ts";
  * @description
  * Check if the start page shows: the tab that is on has a new project nobody did anything with, and asks how to begin it
  *
+ * @param id - The id of the project, for whether its tab shows that once it is on, which is the one that is on unless given
  * @returns True if it does, false while a project shows
  */
-export function isAtStart(): boolean {
-  const { id } = useProjectStore.getState();
-
+export function isAtStart(id: string = useProjectStore.getState().id): boolean {
   return useTabsStore.getState().tabs.some(tab => tab.id === id && tab.isStart === true);
 }
 

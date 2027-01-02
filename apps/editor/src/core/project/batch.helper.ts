@@ -15,7 +15,6 @@ import { describeFileError } from "../file/problem.helper.ts";
 import { isScriptFile, openScriptFile } from "../import/source.helper.ts";
 import { takePrefabText } from "../prefab/take.helper.ts";
 import { isSheetFile, nameByText, readSheetFile, showText } from "../sheet/open.helper.ts";
-import { leaveStart } from "../start/leave.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { joinNames } from "../utils/names.ts";
@@ -198,10 +197,7 @@ export async function openFiles(handed: ReadonlyArray<IHandedFile>): Promise<voi
   const left = [...pictures.filter(file => file !== picture), ...scripts.filter(file => file !== script)].map(({ file }) => file.name);
 
   if (picture !== undefined) {
-    // It lies behind a project then, which is begun with that.
-    if (await dropPicture(picture.file)) {
-      leaveStart();
-    }
+    await dropPicture(picture.file);
   }
 
   if (script !== undefined) {

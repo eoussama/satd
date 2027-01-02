@@ -186,7 +186,7 @@ describe("the picture a project is laid over", () => {
 
       // The other project is opened as the browser decodes the picture.
       vi.mocked(createImageBitmap).mockImplementationOnce(async () => {
-        useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false, isPinned: false }]);
+        useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false, isPinned: false, isStart: true }]);
         useProjectStore.getState().open("two");
 
         return { width: 640, height: 448, close: () => {} };
@@ -199,6 +199,8 @@ describe("the picture a project is laid over", () => {
       expect((await readPicture("one"))[1]).toEqual(RECORD);
       expect((await readPicture("two"))[1]).toBeNull();
       expect(findWork("one")).toMatchObject({ picture: { name: "server.png" }, view: { background: { kind: EBackground.PICTURE } } });
+      // The project is begun with that.
+      expect(useTabsStore.getState().tabs.map(({ isStart }) => isStart)).toEqual([undefined]);
     });
 
     it("should be the one that was chosen last, however long one before it is read", async () => {
