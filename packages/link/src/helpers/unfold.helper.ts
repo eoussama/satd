@@ -1,7 +1,7 @@
 import type { ISheetChange, ISheetGroup } from "@satd/dsl";
 
-import { applySheetChanges, createOutlineNamer, getIndent, parseSheet, printSheetRule, SHEET_INDENT } from "@satd/dsl";
-import { moveTextDraw } from "@satd/model";
+import { applySheetChanges, createOutlineNamer, ESheetProperty, ESheetPropertyKind, formatSheetValue, getIndent, parseSheet, printSheetRule, SHEET_INDENT } from "@satd/dsl";
+import { moveTextDraw, toFloat32 } from "@satd/model";
 import { layParts, NAMES_PROPERTY, PART_MARK, readAround } from "./parts.helper.ts";
 
 
@@ -45,7 +45,7 @@ function chooseNames(group: ISheetGroup, kind: string, taken: ReadonlySet<string
  * @description
  * Write out what comes ready-made in a text that only says what it is: a group that says so and has no TextDraw in it gets those it is made of, at the end of it.
  * So a text can have a panel with round corners in four lines, as a link does and as an AI chat does best. Everything else stays as it is written.
- * A group that has anything in it is as whoever wrote it meant it to be.
+ * A group that has anything in it is as whoever wrote it meant it to be. What is in a group with an origin is placed from there, as anything in it is.
  *
  * @param text - The text
  * @returns The text with all of its TextDraws, which is the very one that was given where nothing is left out
@@ -69,7 +69,11 @@ export function unfoldSheet(text: string): string {
 
     const { offset, shared } = readAround(outline, group);
     const said = NAMES.exec(text.slice(start, end));
-    const parts = layParts(piece, said?.[1] ?? chooseNames(group, piece.kind, taken)).map(textdraw => moveTextDraw(textdraw, { x: -offset.x, y: -offset.y }));
+    const isMoved = offset.x !== 0 || offset.y !== 0;
+    // Written by hand it is placed as everything in its group is, from the origins around it. Once it is laid out, its line has its place on the screen.
+    const place = isMoved ? { x: toFloat32(piece.place.x + offset.x), y: toFloat32(piece.place.y + offset.y) } : piece.place;
+    const line = group.declarations.findLast(({ property }) => property === ESheetProperty.PIECE_PLACE);
+    const parts = layParts({ ...piece, place }, said?.[1] ?? chooseNames(group, piece.kind, taken)).map(textdraw => moveTextDraw(textdraw, { x: -offset.x, y: -offset.y }));
     const indent = getIndent(text, start);
     const lines = parts.map(part => printSheetRule(part, part.id, namer, shared).map(line => `${indent}${SHEET_INDENT}${line}`).join("\n"));
     const close = closed ? text.lastIndexOf("}", end - 1) : end;
@@ -80,6 +84,10 @@ export function unfoldSheet(text: string): string {
 
       // It goes with the break before it, and what stands behind it on its line stays.
       changes.push({ start: text.slice(0, at).trimEnd().length, end: at + said[0].length, text: "" });
+    }
+
+    if (isMoved && line !== undefined) {
+      changes.push({ start: line.start, end: line.end, text: `${ESheetProperty.PIECE_PLACE}: ${[place.x, place.y, piece.size.x, piece.size.y].map(value => formatSheetValue(ESheetPropertyKind.FLOAT, value)).join(" ")};` });
     }
 
     parts.forEach(({ name }) => taken.add(name));

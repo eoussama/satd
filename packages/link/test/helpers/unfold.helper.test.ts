@@ -58,11 +58,20 @@ describe("unfoldSheet", () => {
     expect(read(write("buy", "  piece-without: \"button_label\";\n")).textdraws.map(({ name }) => name)).toEqual(["buy_fill"]);
   });
 
-  it("should lay it out where the group says it is, whatever is shared around it", () => {
-    const around = `@group shop {\n  origin: 50 20;\n  color: red;\n  font: 2;\n  shadow: 3;\n\n${write("buy")}\n}\n`;
-    const plain = read(write("buy"));
+  it("should place it from the origins around it, as anything else in a group is, and lay it out whatever is shared there", () => {
+    const around = `@group shop {\n  origin: 50 20;\n  color: red;\n  font: 2;\n  shadow: 3;\n\n${write("buy", "  origin: 0 10;\n")}\n}\n`;
+    const plain = read(write("buy").replace("200 140 80 24", "250 170 80 24"));
 
     expect(read(around).textdraws.map(textdraw => ({ ...textdraw }))).toEqual(plain.textdraws);
+    expect(read(around).groups.at(-1)?.piece).toEqual(plain.groups[0]?.piece);
+    expect(unfoldSheet(around)).toContain("  piece-place: 250 170 80 24;\n");
+  });
+
+  it("should write the place it works out where that is a sum from an origin, and leave it as it is written where there is none", () => {
+    const sum = write("buy").replace("200 140 80 24", "$left (100 + 40) 80 24");
+
+    expect(unfoldSheet(`$left: 200;\n${sum}`)).toContain("piece-place: $left (100 + 40) 80 24;");
+    expect(unfoldSheet(`$left: 200;\n@group a { origin: 10 0; ${sum} }`)).toContain("piece-place: 210 140 80 24;");
   });
 
   it("should follow the palettes of the text", () => {
