@@ -88,7 +88,7 @@ export function findModels(words: string): ReadonlyArray<IGameThing> {
 
 /**
  * @description
- * Find the colors that have a name, and the paint numbers of vehicles
+ * Find the colors that have a name, and the paint numbers of vehicles, which are found by their number and by what they are
  *
  * @param words - What is looked for
  * @returns The colors
@@ -98,6 +98,6 @@ export function findColors(words: string): ReadonlyArray<IGameThing> {
 
   return [
     ...NAMED_COLORS.filter(({ name }) => wanted.every(word => name.toLowerCase().includes(word))).map(({ color, name }) => ({ value: formatSheetColor(color), about: name })),
-    ...wanted.length > 0 ? [] : VEHICLE_COLORS.map((color, index) => ({ value: String(index), about: `vehicle paint ${formatSheetColor(color)}` })),
+    ...VEHICLE_COLORS.map((color, index) => ({ value: String(index), about: `vehicle paint ${formatSheetColor(color)}` })).filter(({ about, value }) => wanted.every(word => word === value || about.toLowerCase().includes(word))),
   ];
 }
