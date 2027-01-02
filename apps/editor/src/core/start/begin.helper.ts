@@ -2,9 +2,7 @@ import type { IProject } from "../types/project.type.ts";
 
 import { useProjectStore } from "../../state/project.state.ts";
 import { copyPicture } from "../background/picture.helper.ts";
-import { announceUnkept } from "../project/failure.helper.ts";
-import { showProject } from "../project/session.helper.ts";
-import { writeProject } from "../storage/projects.helper.ts";
+import { showKept } from "../project/show.helper.ts";
 import { endWork } from "../tabs/show.helper.ts";
 import { findCanvas } from "../utils/focus.ts";
 import { isAtStart } from "./shown.helper.ts";
@@ -25,39 +23,21 @@ export async function beginWith(id: string, project: IProject, picture?: string)
   // Whoever went elsewhere meanwhile, or put the start page away, has begun something else, which is not to be lost.
   const isWaiting = (): boolean => useProjectStore.getState().id === id && isAtStart();
 
+  if (picture !== undefined && isWaiting()) {
+    await copyPicture(picture, id);
+  }
+
   if (!isWaiting()) {
     return false;
   }
 
   endWork();
 
-  if (picture !== undefined) {
-    await copyPicture(picture, id);
-
-    if (!isWaiting()) {
-      return false;
-    }
-  }
-
-  const [error, summary] = await writeProject(id, project, Date.now());
-
-  if (!isWaiting()) {
-    return false;
-  }
-
-  if (summary !== null) {
-    useProjectStore.getState().keep(summary, null);
-  }
-
-  showProject(id, project);
-
-  // It is there to work on all the same, and is tried again.
-  if (error !== null) {
-    announceUnkept(error.failure, id);
-  }
+  const kept = showKept(id, project);
 
   // The canvas is there once the page is gone, which React sees to first.
   requestAnimationFrame(() => findCanvas()?.focus({ preventScroll: true }));
+  await kept;
 
   return true;
 }

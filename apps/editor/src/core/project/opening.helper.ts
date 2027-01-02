@@ -15,18 +15,15 @@ import { EAnswer } from "../enums/answer.enum.ts";
 import { isSheetFile } from "../sheet/open.helper.ts";
 import { hasProject, readProjectRecord, toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { addTab } from "../tabs/going.helper.ts";
-import { changeKeeping, findWork, noteKept } from "../tabs/work.helper.ts";
+import { changeKeeping, findWork } from "../tabs/work.helper.ts";
 import { dismissToast, notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
 import { claimProject } from "../window/claim.helper.ts";
 import { holdProject } from "../window/hold.helper.ts";
 import { isSameProject } from "./content.helper.ts";
-import { announceUnkept } from "./failure.helper.ts";
 import { findKnownProject } from "./known.helper.ts";
 import { bringProjectBack, switchProject } from "./manage.helper.ts";
-import { readProjectMark } from "./mark.helper.ts";
-import { showProject } from "./session.helper.ts";
-import { snapshotProject } from "./snapshot.helper.ts";
+import { showKept } from "./show.helper.ts";
 import { keepTie, toFileTie, toProjectFile } from "./tie.helper.ts";
 import { createVersionQuestion } from "./versions.helper.ts";
 
@@ -58,36 +55,6 @@ async function chooseId(filed: IFiledProject): Promise<string> {
  */
 function tieTo(file: IOpenedFile, project: IProject): TNullable<IFileTie> {
   return isSheetFile(file.name) ? null : toFileTie(file, project);
-}
-
-/**
- * @description
- * Show the project of a file under an id, tied to the file, and keep it at once and not at its first change:
- * it is someone's work, already
- *
- * @param id - The id of the project
- * @param project - The project the file holds
- * @param tie - What ties the two, or null when nothing does
- * @returns A promise that settles once the browser has kept the project, or was said not to have
- */
-async function showFiled(id: string, project: IProject, tie: TNullable<IFileTie>): Promise<void> {
-  showProject(id, project, tie);
-
-  // What the project holds is noted before the browser is asked, so that what changes while the browser writes is still to be kept.
-  const mark = readProjectMark();
-  const [error, summary] = await writeProject(id, snapshotProject(), Date.now());
-
-  if (error === null) {
-    noteKept(summary, mark);
-  }
-  else {
-    announceUnkept(error.failure, id);
-  }
-
-  // It is tied to the file whether the browser keeps it or not: another project that is open and was tied to it no longer is.
-  if (tie !== null) {
-    await keepTie(id, tie);
-  }
 }
 
 /**
@@ -138,7 +105,7 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
   const [, kept] = isLoaded ? [null, null] : await readProjectRecord(id);
   const record = kept ?? toProjectRecord(id, known.project, known.changedAt);
 
-  await showFiled(id, project, toFileTie(file, project));
+  await showKept(id, project, toFileTie(file, project));
 
   const { history } = useDocumentStore.getState();
   const since = useProjectStore.getState().projects.find(listed => listed.id === id)?.updatedAt ?? null;
@@ -190,7 +157,7 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
       return showFile(file, filed);
     }
 
-    await showFiled(id, filed.project, tie);
+    await showKept(id, filed.project, tie);
 
     return true;
   }
@@ -222,7 +189,7 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
     return false;
   }
 
-  await showFiled(createId(), filed.project, tie);
+  await showKept(createId(), filed.project, tie);
 
   return true;
 }

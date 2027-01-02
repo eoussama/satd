@@ -1,10 +1,9 @@
 import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
-
 import type { TAnswer } from "../enums/answer.enum.ts";
+
 import { createDocument, createTextDraw } from "@satd/model";
 import { EPawnTarget } from "@satd/pawn";
 import { TEMPLATES } from "@satd/template";
-
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -21,13 +20,12 @@ import { addTextDraw } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
-import { listPlain } from "../prefab/plain.helper.ts";
+import { listPlain, listTemplates } from "../project/kind.helper.ts";
 import { restoreSession, showStart, startProject } from "../project/session.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { parseTabs, readTabs } from "../tabs/record.helper.ts";
 import { isUntouched } from "../tabs/show.helper.ts";
 import { beginEmpty, leaveStart, watchStart } from "./leave.helper.ts";
-import { listTemplates } from "./list.helper.ts";
 import { beginOwn, removeTemplate, renameTemplate, saveAsTemplate } from "./own.helper.ts";
 import { removeSavedPalette, renameSavedPalette } from "./palette.helper.ts";
 import { getTemplatePicture } from "./picture.helper.ts";

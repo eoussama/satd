@@ -12,7 +12,7 @@ import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { openScriptFile } from "../import/source.helper.ts";
-import { listPlain } from "../prefab/plain.helper.ts";
+import { listPlain } from "../project/kind.helper.ts";
 import { duplicateProject, removeProject, switchProject } from "../project/manage.helper.ts";
 import { renameProject, toProjectWord } from "../project/rename.helper.ts";
 import { formatAge, formatCount } from "../project/time.helper.ts";

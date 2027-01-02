@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-
-import { listPlain } from "./plain.helper.ts";
+import { listPlain } from "./kind.helper.ts";
 
 
 

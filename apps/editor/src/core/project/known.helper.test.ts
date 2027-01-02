@@ -3,7 +3,6 @@ import type { IOpenedFile } from "../types/file.type.ts";
 
 import { createDocument, createTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { FakeFileHandle } from "../../test/file.ts";
