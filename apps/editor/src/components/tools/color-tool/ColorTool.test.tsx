@@ -1,7 +1,7 @@
 import type { ITestStage } from "../../../test/pointer.ts";
 import { act, render, waitFor } from "@testing-library/react";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SAMPLE_PART } from "../../../core/consts/part.const.ts";
 import { EStageTool } from "../../../core/enums/stage-tool.enum.ts";
@@ -81,6 +81,24 @@ describe("the magnifier of the color picker", () => {
     expect(readTint()).toBe(0xF2C14E80);
     expect(useToolStore.getState().tool).toBeNull();
     expect(document.querySelector("[data-slot=color-lens]")).toBeNull();
+  });
+
+  it("should take the color of a click that comes before what reads the screen is there, and none once the tool was put down by then", async () => {
+    const get = vi.spyOn(SAMPLE_PART, "get").mockReturnValue(null);
+    const before = readTint();
+
+    act(() => toggleColorTool());
+    act(() => stage.click(110, 110));
+    act(() => toggleColorTool());
+    await act(async () => SAMPLE_PART.load());
+    expect(readTint()).toBe(before);
+
+    act(() => toggleColorTool());
+    act(() => stage.click(110, 110));
+    expect(readTint()).toBe(before);
+    await waitFor(() => expect(readTint()).toBe(0xF2C14E80));
+    expect(useToolStore.getState().tool).toBeNull();
+    get.mockRestore();
   });
 
   it("should point where a finger is, take the color where it is lifted, and give up on a second one", () => {
