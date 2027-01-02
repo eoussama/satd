@@ -61,6 +61,17 @@ describe("decodePng", () => {
     }
   });
 
+  it("should read one with a few bytes behind its rows, as some programs leave them", async () => {
+    const pixels = Uint8Array.from({ length: 9 * 7 * 4 }, (_, index) => index * 37 % 256);
+    const file = Buffer.from(writeInTurns(9, 7, pixels, await encodePng(9, 7, pixels)));
+    const length = file.readUInt32BE(33);
+    const padded = Buffer.concat([file.subarray(0, 41 + length), Buffer.from([1, 0, 1]), file.subarray(41 + length)]);
+
+    padded.writeUInt32BE(length + 3, 33);
+
+    expect(await decodePng(Uint8Array.from(padded))).toEqual({ width: 9, height: 7, pixels });
+  });
+
   it("should refuse one that is cut off, damaged or none at all", async () => {
     const file = await encodePng(40, 40, Uint8Array.from({ length: 6400 }, (_, index) => index * 73 % 251));
 

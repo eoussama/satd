@@ -146,7 +146,8 @@ function readHeader(data: Uint8Array): IHeader {
 
 /**
  * @description
- * Take the rows out of the compression. What comes out is counted on the way, so that no small file fills the memory.
+ * Take the rows out of the compression. What comes out is counted on the way, so that no small file fills the memory,
+ * and nothing is read behind the last of them, where some programs leave a few bytes that are no compression.
  *
  * @param compressed - What the file holds
  * @param length - How many bytes the rows take
@@ -159,9 +160,15 @@ async function decompress(compressed: Uint8Array<ArrayBuffer>, length: number): 
   let filled = 0;
 
   try {
-    for (let part = await reader.read(); !part.done && filled < length; part = await reader.read()) {
-      rows.set(part.value.subarray(0, length - filled), filled);
-      filled += part.value.length;
+    while (filled < length) {
+      const { done, value } = await reader.read();
+
+      if (done) {
+        break;
+      }
+
+      rows.set(value.subarray(0, length - filled), filled);
+      filled += value.length;
     }
   }
   catch (cause) {
@@ -172,7 +179,7 @@ async function decompress(compressed: Uint8Array<ArrayBuffer>, length: number): 
     throw new PictureError("The PNG is cut off.");
   }
 
-  await reader.cancel();
+  await reader.cancel().catch(() => {});
 
   return rows;
 }
