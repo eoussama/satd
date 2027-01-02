@@ -63,7 +63,6 @@ function PrefabSettingPage(props: IPrefabSettingPageProps): JSX.Element {
           : (
               <>
                 <PrefabSettingName
-                  key={taken.name}
                   title={t("prefabs.nameOfTheSetting")}
                   name={taken.name}
                   onName={(name, isLeft) => {

@@ -2,7 +2,7 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 
 import type { IPrefabSettingNameProps } from "../../../core/types/props/prefab-setting-name.props.type.ts";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { toPlainName } from "../../../core/character/plain.helper.ts";
 import { isFieldLeft } from "../../../core/command-menu/field.helper.ts";
 import { isFieldEnter, isShortcutPress } from "../../../core/utils/keyboard.ts";
@@ -21,6 +21,14 @@ import { Input } from "../../ui/input.tsx";
 function PrefabSettingName(props: IPrefabSettingNameProps): JSX.Element {
   const { title, name, isAsked = false, onType, onName } = props;
   const isDoneRef = useRef(false);
+  const ref = useRef<HTMLInputElement>(null);
+
+  // One that stays once it gave a name shows what the setting is called with it.
+  useEffect(() => {
+    if (ref.current !== null) {
+      ref.current.value = name;
+    }
+  }, [name]);
 
   /**
    * @description
@@ -33,6 +41,25 @@ function PrefabSettingName(props: IPrefabSettingNameProps): JSX.Element {
     if (!isDoneRef.current) {
       isDoneRef.current = true;
       onName(toPlainName(text).trim(), isLeft);
+    }
+  };
+
+  /**
+   * @description
+   * Give the name as the field is left. In what opens beside a field that closes nothing, and the field can be typed in again:
+   * the focus is gone as well while somebody is in another window, and back in the field with this one.
+   *
+   * @param event - The event the field is told by
+   */
+  const onBlur = (event: FocusEvent<HTMLInputElement>): void => {
+    if (isAsked) {
+      close(event.currentTarget.value, isFieldLeft(event));
+    }
+    else if (!isDoneRef.current) {
+      const text = toPlainName(event.currentTarget.value).trim();
+
+      event.currentTarget.value = text === "" ? name : text;
+      onName(text, true);
     }
   };
 
@@ -67,6 +94,7 @@ function PrefabSettingName(props: IPrefabSettingNameProps): JSX.Element {
 
   return (
     <Input
+      ref={ref}
       autoFocus={isAsked}
       aria-label={title}
       spellCheck={false}
@@ -80,7 +108,7 @@ function PrefabSettingName(props: IPrefabSettingNameProps): JSX.Element {
         event.currentTarget.select();
       }}
       onChange={(event: ChangeEvent<HTMLInputElement>) => onType?.(event.currentTarget.value)}
-      onBlur={onType === undefined ? (event: FocusEvent<HTMLInputElement>) => close(event.currentTarget.value, isFieldLeft(event)) : undefined}
+      onBlur={onType === undefined ? onBlur : undefined}
       onKeyDown={onKeyDown}
     />
   );
