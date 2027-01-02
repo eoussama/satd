@@ -5,7 +5,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { createProjectFile } from "../../test/file.ts";
-import { PROJECT_STORAGE_KEY, TABS_STORAGE_KEY } from "../consts/storage.const.ts";
+import { PROJECT_STORAGE_KEY, TABS_STORAGE_KEY } from "../consts/storage-prefix.const.ts";
 import { renameDocument } from "../document/document.helper.ts";
 import { EAway } from "../enums/away.enum.ts";
 import { keepTabs, parseTabs, readTabs } from "./record.helper.ts";

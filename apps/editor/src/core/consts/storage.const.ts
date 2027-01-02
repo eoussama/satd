@@ -86,20 +86,6 @@ export const DATABASE_TIMEOUT = 4000;
 
 /**
  * @description
- * The key the id of the project that is open is kept under, for the editor to open with: for each window by itself, which a reload
- * brings back to its own project, and for the browser as a whole, which a new window opens with
- */
-export const PROJECT_STORAGE_KEY = "satd.project";
-
-/**
- * @description
- * The key the tabs of a window are kept under, for the editor to open with them again: for each window by itself, and for the browser as a whole,
- * as the project that is open is. Which of them is on is what that says.
- */
-export const TABS_STORAGE_KEY = "satd.tabs";
-
-/**
- * @description
  * The key it is kept under in a window that it is to open with an empty project the next time it loads, beside those that were open
  */
 export const EMPTY_STORAGE_KEY = "satd.empty";

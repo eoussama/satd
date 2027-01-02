@@ -188,6 +188,8 @@ describe("export_pawn and import_pawn", () => {
 
     await expect(use("import_pawn", { script: into, into: back })).resolves.toMatchObject({ text: expect.stringContaining("16 TextDraws.") as string });
     await expect(readFile(back, "utf8")).resolves.toMatch(/bank_title \{\n(?! {2}id:)/);
+    // Some AI apps give something for everything they could give.
+    await expect(use("import_pawn", { code: "", script: into, into: "" })).resolves.toMatchObject({ text: expect.stringContaining("bank_title {") as string });
   });
 
   it("should give the code itself where no file is named, for SA-MP too", async () => {
@@ -197,6 +199,7 @@ describe("export_pawn and import_pawn", () => {
 
   it("should say what is missing where there is no code, or nothing in it", async () => {
     await expect(use("import_pawn", {})).rejects.toThrow("Give the code as `code`");
+    await expect(use("import_pawn", { code: "", script: "", into: "" })).rejects.toThrow("Give the code as `code`");
     await expect(use("import_pawn", { code: "main() {}" })).rejects.toThrow("No TextDraw is created");
   });
 });

@@ -53,16 +53,10 @@ const HARMLESS: ReadonlySet<string> = new Set(["sizeof", "tagof", "defined", "fl
 
 /**
  * @description
- * What a string looks like in which no reader sees the start of a comment, or its end somewhere else. Of what is not ASCII it has what alphabets of 8 bits have:
- * a program that takes code off the clipboard for those makes a quote of what only looks like one, and a backslash of half a letter of a larger alphabet or of a yen.
+ * What a string and a constant of one character look like in which no reader sees the start of a comment, or its end somewhere else.
+ * They are of ASCII alone: which bytes any other letter becomes is up to the program the code is pasted into, and some make a quote of one or a backslash of half of it.
  */
-const STRING = /^"(?:(?!["*/\\])[\u0020-\u007E]|[\u00A1-\u00A4\u00A6-\u00FF]|(?=[\u0100-\u0E7F])(?:[\p{Ll}\p{Lu}\p{Lt}\p{Lo}\p{N}]|(?![\u0300-\u036F])\p{M})|\\["A-Za-z0-9]|\/(?!\*)|\*(?!\/))*"$/u;
-
-/**
- * @description
- * What a constant of one character looks like, which is none a comment or a string can be seen in
- */
-const CHARACTER = /^'(?:(?!["'*/\\])[\u0020-\u007E]|\\[A-Z0-9])'$/i;
+const [STRING, CHARACTER] = [/^"(?:(?!["*/\\])[\u0020-\u007E]|\\["A-Z0-9]|\/(?!\*)|\*(?!\/))*"$/i, /^'(?:(?!["'*/\\])[\u0020-\u007E]|\\[A-Z0-9])'$/i];
 
 /**
  * @description

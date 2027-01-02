@@ -112,6 +112,26 @@ describe("what a project from a file has of its script", () => {
     expect(takeForeign(given, { ...first, editor: { ...first.editor, export: { ...first.editor.export!, pawn: { ...first.editor.export!.pawn, declarations: false } } } })[0].editor.export?.pawn.declarations).toBe(false);
   });
 
+  it("should be declared where nothing is known of a script as well, by whatever name its variables have", () => {
+    const undeclared = (project: IProject): IProject => ({ ...project, editor: { ...project.editor, export: { ...DEFAULT_EXPORT_SETTINGS, ...project.editor.export, pawn: { ...DEFAULT_EXPORT_SETTINGS.pawn, declarations: false } } } });
+    const isDeclared = (project: IProject, known: IProject | null = null): boolean | undefined => takeForeign(project, known)[0].editor.export?.pawn.declarations;
+    const file = undeclared(make({}));
+    const renamed = { ...file, document: { ...file.document, textdraws: file.document.textdraws.map(textdraw => ({ ...textdraw, name: `${textdraw.name}Admin` })) } };
+    const moved = { ...file, document: { ...file.document, textdraws: file.document.textdraws.map(textdraw => ({ ...textdraw, position: { x: 4, y: 4 } })) } };
+
+    expect(isDeclared(file)).toBe(true);
+    expect(isDeclared(file, make({}))).toBe(true);
+    expect([file, moved, renamed].map(project => isDeclared(project, file))).toEqual([false, false, true]);
+  });
+
+  it("should keep together in a variable nobody declares only what can be declared with it", () => {
+    const keep = (handle: string, players: ReadonlyArray<number>): IReadTextDraw => ({ setters: [], arguments: {}, home: { ...HOME, handle, players, declaration: null } });
+    const taken = (...given: ReadonlyArray<IReadTextDraw>): Array<string | undefined> => Object.values(takeForeign(make(Object.fromEntries(given.map((textdraw, index) => ["abc"[index] ?? "", textdraw]))))[0].editor.export?.read ?? {}).map(({ home }) => home?.handle);
+
+    expect(taken(keep("hud[3]", []), keep("hud[1]", []), keep("hud[playerid]", [0]))).toEqual(["hud[3]", "hud[1]", undefined]);
+    expect(taken(keep("hud[playerid][3]", [0]), keep("hud[2]", []), keep("bar[000003]", []))).toEqual(["hud[playerid][3]", undefined, undefined]);
+  });
+
   it("should be as it stands where the project of this browser has the very same", () => {
     const own = { a: { setters: [], arguments: { "position.x": { source: "HUD_X  +  '/'", value: 4 } }, home: { ...HOME, handle: "gTitle[GetSlot(playerid)]" } } };
 

@@ -5,7 +5,7 @@ import type { ITab, ITabRecord, ITabsRecord } from "../types/tab.type.ts";
 import { isObject } from "@eoussama/core";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
-import { PROJECT_STORAGE_KEY, TABS_STORAGE_KEY } from "../consts/storage.const.ts";
+import { PROJECT_STORAGE_KEY, TABS_STORAGE_KEY } from "../consts/storage-prefix.const.ts";
 import { EStorageArea } from "../enums/storage-area.enum.ts";
 import { isFileBehind, isProjectKept } from "../project/snapshot.helper.ts";
 import { readStorage, writeStorage } from "../storage/storage.helper.ts";

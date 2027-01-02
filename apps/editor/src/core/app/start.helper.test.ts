@@ -14,7 +14,7 @@ import { TEST_REPORT } from "../../test/report.ts";
 import { START_WAIT } from "../consts/loading.const.ts";
 import { PARTS } from "../consts/part.const.ts";
 import * as parts from "../consts/part.const.ts";
-import { PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
+import { PROJECT_STORAGE_KEY } from "../consts/storage-prefix.const.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { restoreGame } from "../game/game.helper.ts";

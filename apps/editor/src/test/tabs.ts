@@ -2,7 +2,7 @@ import type { IDocument } from "@satd/model";
 import type { IFakeIndexedDb } from "./indexeddb.ts";
 
 import { createDocument, createTextDraw } from "@satd/model";
-import { PROJECT_STORAGE_KEY, TABS_STORAGE_KEY } from "../core/consts/storage.const.ts";
+import { PROJECT_STORAGE_KEY, TABS_STORAGE_KEY } from "../core/consts/storage-prefix.const.ts";
 import { addTextDraw } from "../core/document/document.helper.ts";
 import { createProject } from "../core/project/project.helper.ts";
 import { restoreSession, showProject } from "../core/project/session.helper.ts";

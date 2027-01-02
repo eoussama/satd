@@ -4,7 +4,8 @@ import { createDocument, createTextDraw } from "@satd/model";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DATABASE_NAME, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../../../core/consts/storage.const.ts";
+import { PROJECT_STORAGE_KEY } from "../../../core/consts/storage-prefix.const.ts";
+import { DATABASE_NAME, PROJECTS_STORE } from "../../../core/consts/storage.const.ts";
 import { keepProject } from "../../../core/project/autosave.helper.ts";
 import { createProject } from "../../../core/project/project.helper.ts";
 import { restoreSession } from "../../../core/project/session.helper.ts";

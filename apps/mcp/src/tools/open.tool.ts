@@ -18,7 +18,7 @@ export const openTool = createTool({
   description: "Open a screen in SATD, the editor in the person's browser, where they can see it, change it by hand and export it. You also get its link, which holds the whole screen and can be sent to anyone: nothing is uploaded. What they change there does not come back by itself. They save it as text from its Export menu.",
   input: z.object({
     ...SOURCE,
-    password: z.string().min(1).optional().describe("A password without which the link does not open. Only when the person asks for one. Nobody can find it out later."),
+    password: z.string().optional().describe("A password without which the link does not open. Only when the person asks for one. Nobody can find it out later."),
     browser: z.boolean().default(true).describe("Whether the browser is opened. Say false when the person only wants the link."),
   }),
   isReading: false,
