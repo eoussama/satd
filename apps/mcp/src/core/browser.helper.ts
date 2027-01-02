@@ -1,0 +1,44 @@
+import { execFile } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { platform, tmpdir } from "node:os";
+import { join } from "node:path";
+import process from "node:process";
+
+
+
+/**
+ * @description
+ * How long the page that leads on is kept for the browser to read, in milliseconds
+ */
+const KEPT = 60_000;
+
+/**
+ * @description
+ * What opens a file in the browser on each system
+ */
+const OPENERS: Readonly<Partial<Record<NodeJS.Platform, readonly [program: string, ...given: ReadonlyArray<string>]>>> = {
+  darwin: ["open"],
+  win32: ["rundll32.exe", "url.dll,FileProtocolHandler"],
+};
+
+/**
+ * @description
+ * Open a link in the browser of the person. A link that holds a whole screen is longer than Windows hands a program, so a page that leads on to it is opened,
+ * which is in a folder only the person can read and is gone after a minute.
+ *
+ * @param link - The link, which is made of letters that mean nothing in a page
+ * @returns A promise that settles with whether a browser was asked to open it
+ */
+export async function openInBrowser(link: string): Promise<boolean> {
+  const folder = await mkdtemp(join(tmpdir(), "satd-"));
+  const page = join(folder, "screen.html");
+  const [program, ...given] = OPENERS[platform()] ?? ["xdg-open"];
+
+  await writeFile(page, `<!doctype html><meta charset="utf-8"><title>SATD</title><script>location.replace(${JSON.stringify(link).replaceAll("<", "\\u003C")})</script>`, { mode: 0o600 });
+  setTimeout(() => void rm(folder, { recursive: true, force: true }), KEPT).unref();
+  process.once("exit", () => void rm(folder, { recursive: true, force: true }));
+
+  return new Promise((settle) => {
+    execFile(program, [...given, page], error => settle(error === null));
+  });
+}
