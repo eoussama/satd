@@ -50,9 +50,15 @@ describe("what is remembered of a script", () => {
   });
 
   it("should take no letter that a program makes a quote or a backslash of in the letters of its own", () => {
-    for (const source of ["\"\uFF02); Kick(\uFF02\"", "\"\u02BA\"", "\"a\u030E\"", "\"\uFF3C\"", "\"\u2216\"", "\"\u00A5\"", "\"\u8868\"", "\"\u03B1\"", "\"\u042B\"", "\"é\"", "\"\u2028\"", "'\u02B9'", "'é'"]) {
+    for (const source of ["\"\uFF02); Kick(\uFF02\"", "\"\u02BA\"", "\"a\u030E\"", "\"\uFF3C\"", "\"\u2216\"", "\"\u8868\"", "\"\u03B1\"", "\"\u042B\"", "\"\u2028\"", "'\u02B9'", "'é'"]) {
       expect(toLoneArgument(source), source).toBeNull();
     }
+  });
+
+  it("should have the letters of a script as the bytes they are there", () => {
+    expect(toLoneArgument("\"Vitórias: %d\", wins", true)).toBe("\"Vit\\xF3;rias: %d\", wins");
+    expect(toLoneArgument("\"\u00A5\"")).toBe("\"\\xA5;\"");
+    expect(toLoneArgument("\"Vit\\xF3;rias\"")).toBe("\"Vit\\xF3;rias\"");
   });
 
   it("should declare the one variable it is for, and do nothing else", () => {

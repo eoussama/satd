@@ -3,6 +3,7 @@ import type { IPawnToken } from "../types/index.ts";
 
 import { DECLARATORS } from "../consts/index.ts";
 import { EPawnTokenKind } from "../enums/index.ts";
+import { toCp1252Byte } from "./encoding.helper.ts";
 import { splitHandle } from "./home.helper.ts";
 import { findPartners, partnerAt, splitAtCommas } from "./syntax.helper.ts";
 import { tokenize } from "./token.helper.ts";
@@ -54,7 +55,8 @@ const HARMLESS: ReadonlySet<string> = new Set(["sizeof", "tagof", "defined", "fl
 /**
  * @description
  * What a string and a constant of one character look like in which no reader sees the start of a comment, or its end somewhere else.
- * They are of ASCII alone: which bytes any other letter becomes is up to the program the code is pasted into, and some make a quote of one or a backslash of half of it.
+ * They are of ASCII alone, as they are once their other letters are escaped: which bytes any other letter becomes is up to the program the code is pasted into,
+ * and some make a quote of one or a backslash of half of it.
  */
 const [STRING, CHARACTER] = [/^"(?:(?!["*/\\])[\u0020-\u007E]|\\["A-Z0-9]|\/(?!\*)|\*(?!\/))*"$/i, /^'(?:(?!["'*/\\])[\u0020-\u007E]|\\[A-Z0-9])'$/i];
 
@@ -166,13 +168,29 @@ function write(tokens: ReadonlyArray<IPawnToken>, hasLines: boolean): string {
 
 /**
  * @description
+ * Write the letters of a string that are not of ASCII as the bytes they are in a script, which each is read as wherever the code goes
+ *
+ * @param text - The string, with its quotes
+ * @returns The string with those escaped that are one byte there. Any other stays, which no script has.
+ */
+function toEscaped(text: string): string {
+  return text.replaceAll(/\P{ASCII}/gu, (letter) => {
+    const byte = toCp1252Byte(letter);
+
+    return byte === null ? letter : `\\x${byte.toString(16).toUpperCase()};`;
+  });
+}
+
+/**
+ * @description
  * Read a piece of code from anywhere as what an argument is made of
  *
  * @param source - The code
  * @returns Its pieces, or none where it is cut off, has a bracket without its partner, or has anything in it an argument does not have
  */
 function readPlain(source: string): ReadonlyArray<IPawnToken> {
-  const { issues, tokens } = tokenize(source);
+  const { issues, tokens: read } = tokenize(source);
+  const tokens = read.map((token): IPawnToken => token.kind === EPawnTokenKind.STRING ? { ...token, text: toEscaped(token.text) } : token);
   const partners = findPartners(tokens);
   const isPaired = tokens.every(({ kind, text }, index) => kind !== EPawnTokenKind.PUNCTUATOR || !/^[()[\]{}]$/.test(text) || partnerAt(partners, index) !== -1);
 
