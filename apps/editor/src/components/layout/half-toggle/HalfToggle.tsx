@@ -53,7 +53,7 @@ function HalfToggle(props: IHalfToggleProps): JSX.Element {
           />
         )}
       >
-        {isOpen ? <ChevronDown /> : <ChevronRight />}
+        {isOpen ? <ChevronDown /> : <ChevronRight className="rtl:-scale-x-100" />}
       </TooltipTrigger>
 
       <TooltipContent align="end" className={isCramped ? "h-auto flex-col items-start gap-1 py-1" : undefined}>

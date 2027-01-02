@@ -87,7 +87,7 @@ function MenuRow(props: IMenuRowProps): JSX.Element {
             )}
             {isSwitch && (
               <span data-slot="menu-switch" data-on={isOn || undefined} className="flex h-4 w-7 shrink-0 items-center rounded-full border border-transparent bg-track data-on:bg-primary-fill">
-                <span className={cn("block size-3 rounded-full", isOn ? "translate-x-[0.8125rem] bg-primary-foreground" : "translate-x-px bg-knob")} />
+                <span className={cn("block size-3 rounded-full", isOn ? "translate-x-[0.8125rem] bg-primary-foreground rtl:-translate-x-[0.8125rem]" : "translate-x-px bg-knob rtl:-translate-x-px")} />
               </span>
             )}
             {chosen && <Check className="size-3.5 shrink-0 text-foreground" />}
@@ -95,7 +95,7 @@ function MenuRow(props: IMenuRowProps): JSX.Element {
         )}
         {" "}
         {shortcut !== undefined && shortcut !== null && <Kbd className={cn("shrink-0", active && "bg-background/50")}>{shortcut}</Kbd>}
-        {problem === null && item.open !== undefined && <ChevronRight className="size-3.5 shrink-0" />}
+        {problem === null && item.open !== undefined && <ChevronRight className="size-3.5 shrink-0 rtl:-scale-x-100" />}
       </span>
     </div>
   );

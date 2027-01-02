@@ -117,7 +117,7 @@ function EditItems(props: IEditItemsProps): JSX.Element {
               )}
 
               <CommandMenuItem command={ECommand.SELECT_INSIDE}>
-                <CornerDownRight />
+                <CornerDownRight className="rtl:-scale-x-100" />
               </CommandMenuItem>
             </>
           )

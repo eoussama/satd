@@ -98,6 +98,31 @@ test("should run from the right in Arabic, but for the canvas and the code", asy
   await edge.focus();
   await page.keyboard.press("ArrowRight");
   await expect.poll(width).toBeGreaterThan(first);
+
+  const before = await width();
+  const at = await edge.boundingBox();
+
+  await page.mouse.move(at!.x + at!.width / 2, at!.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(at!.x + at!.width / 2 + 40, at!.y + 200, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(width).toBeCloseTo(before + 40, 0);
+
+  // The knob of a switch in the command menu stays in it, on or off.
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("المساطر");
+
+  const mark = page.locator("[data-slot=menu-switch]").first();
+
+  await expect(mark).toBeVisible();
+
+  const outside = await mark.evaluate((track) => {
+    const [around, knob] = [track.getBoundingClientRect(), track.firstElementChild!.getBoundingClientRect()];
+
+    return Math.max(around.left - knob.left, knob.right - around.right);
+  });
+
+  expect(outside).toBeLessThanOrEqual(0);
 });
 
 for (const { id, name, direction } of LANGUAGES) {
