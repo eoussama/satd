@@ -1,4 +1,5 @@
 import type { EditorState, Extension } from "@codemirror/state";
+import type { TNullable } from "@eoussama/core";
 
 import { Prec } from "@codemirror/state";
 import { EditorView, ViewPlugin } from "@codemirror/view";
@@ -26,7 +27,7 @@ export interface IPlainOptions {
    * Tell what is meant by code that is pasted or dropped
    *
    * @param text - The code, as it came in
-   * @param state - The field, as it was before
+   * @param state - The field, as it was before, with the caret where the code goes
    * @returns The code that is meant
    */
   readonly toPasted: (text: string, state: EditorState) => string;
@@ -140,5 +141,24 @@ export function createPlainInput(options: IPlainOptions): Extension {
     return true;
   });
 
-  return [composing, Prec.highest(typing), EditorView.clipboardInputFilter.of(options.toPasted)];
+  let dropped: TNullable<number> = null;
+
+  // What is dropped goes where the pointer is, and the caret goes there only after it.
+  const dropping = EditorView.domEventHandlers({
+    drop: ({ clientX, clientY, dataTransfer }, view) => {
+      dropped = (dataTransfer?.getData("Text") ?? "") === "" ? null : view.posAtCoords({ x: clientX, y: clientY }, false);
+
+      return false;
+    },
+  });
+
+  const pasting = EditorView.clipboardInputFilter.of((text, state) => {
+    const at = dropped;
+
+    dropped = null;
+
+    return options.toPasted(text, at === null ? state : state.update({ selection: { anchor: at } }).state);
+  });
+
+  return [composing, Prec.highest(typing), dropping, pasting];
 }

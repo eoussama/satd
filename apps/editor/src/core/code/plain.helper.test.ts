@@ -174,6 +174,27 @@ describe("what comes into a field of code", () => {
       expect(paste("title\u00A0{\n\u00A0\u00A0text: \u201CIt\u2019s\u201D;\n}")).toBe("title {\n  text: \"It's\";\n}");
     });
 
+    it("should be what is meant where it is dropped, and not where the caret is", () => {
+      const places: Array<number> = [];
+
+      open("a { } // |", createPlainInput({ toTyped: text => text, toPasted: (_, { selection }) => {
+        places.push(selection.main.from);
+
+        // Nothing of it goes into the field, which has no pointer here.
+        return "";
+      } }));
+      vi.spyOn(view, "posAtCoords").mockReturnValue(2);
+
+      const drop = (text: string): boolean => view.contentDOM.dispatchEvent(Object.assign(new MouseEvent("drop", { bubbles: true, cancelable: true }), { dataTransfer: { getData: () => text, files: [] } }));
+
+      drop("b");
+      paste("c");
+      drop("");
+      paste("d");
+
+      expect(places).toEqual([2, 9, 9]);
+    });
+
     it("should not end the text it is pasted in", () => {
       open("a { text: \"|\"; }");
 
