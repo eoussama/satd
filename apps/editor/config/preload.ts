@@ -160,7 +160,7 @@ export function writePreload(shown: ReadonlyArray<string>, start: ReadonlyArray<
         const isKnown = Object.keys(localStorage).some(key => key.startsWith(${JSON.stringify(STORAGE_PREFIX)}));
         const id = read(${JSON.stringify(PROJECT_STORAGE_KEY)});
         const { tabs = [] } = read(${JSON.stringify(TABS_STORAGE_KEY)}) ?? {};
-        const isStart = !location.hash.startsWith(${JSON.stringify(LINK_START)}) && (tabs.length === 0 || tabs.some(tab => tab.id === id && tab.isStart === true));
+        const isStart = !location.hash.startsWith(${JSON.stringify(LINK_START)}) && (id === null || tabs.some(tab => tab.id === id && tab.isStart === true));
 
         for (const file of (isKnown ? isStart ? ${page} : ${project} : ${never}).concat(texts[lang] ?? texts[Object.keys(texts).find(tag => tag.split("-")[0] === lang.split("-")[0]) ?? "en"])) {
           document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", crossOrigin: "", href: file }));

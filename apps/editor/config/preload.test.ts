@@ -103,6 +103,7 @@ describe("what the page asks for along with the editor", () => {
 
     expect(run({ "satd.settings": {} })).toEqual(["./assets/d.js", "./en.js"]);
     expect(run({ "satd.project": "b", "satd.tabs": { tabs } })).toEqual(["./assets/d.js", "./en.js"]);
+    expect(run({ "satd.project": "a" })).toEqual(["./assets/a.js", "./assets/b.js", "./en.js"]);
     expect(run({ "satd.project": "a", "satd.tabs": { tabs } })).toEqual(["./assets/a.js", "./assets/b.js", "./en.js"]);
     expect(run({ "satd.project": "b", "satd.tabs": { tabs } }, "en", "#screen=1abc")).toEqual(["./assets/a.js", "./assets/b.js", "./en.js"]);
   });
