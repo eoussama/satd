@@ -80,7 +80,9 @@ export async function prepareEditor(): Promise<void> {
 
   await restoreSession();
 
-  const shown = game.then(async () => Promise.all(listShown(isFirst).map(async part => part.load())));
+  // What the start page is made of goes by nothing of the game, and can be asked for along with it.
+  const known = isAtStart() ? Promise.resolve() : game;
+  const shown = known.then(async () => Promise.all(listShown(isFirst).map(async part => part.load())));
 
-  await Promise.race([Promise.all([shown, isFirst ? offerSetup(() => isLate) : null]), late]);
+  await Promise.race([Promise.all([game, shown, isFirst ? offerSetup(() => isLate) : null]), late]);
 }

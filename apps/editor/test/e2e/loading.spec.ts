@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { codeField, openText, readCode, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { addTextDraw, readTextDraws } from "./helpers/document.helper.ts";
 import { openEditor, openSettings, toast, waitUntilSaved } from "./helpers/project.helper.ts";
-import { goToStep, NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
+import { goToStep, NEVER_VISITED, VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
 
 
@@ -678,6 +678,17 @@ test.describe("the page before the editor shows", () => {
     arrive();
     await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
     await expect(mark).toHaveCount(0);
+  });
+});
+
+test.describe("the page before the start page shows", () => {
+  test.use({ storageState: NEVER_VISITED });
+
+  test("asks for what that is made of along with the editor, and for none of it only once that runs", async ({ page }) => {
+    // The browser was asked how the editor is to start, and has no project yet.
+    await page.addInitScript(`localStorage.setItem(${JSON.stringify(VISITED.name)}, ${JSON.stringify(VISITED.value)})`);
+
+    expect(await listAskedLate(page, "header", "StartTemplates")).toEqual([]);
   });
 });
 
