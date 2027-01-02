@@ -84,8 +84,9 @@ export function getMaxPanelWidth(settings: ISettings, panel: TPanel, windowWidth
  *
  * @param settings - The settings, which tell how the side panel was left
  * @param windowWidth - How wide the window is, in CSS pixels
+ * @param taken - How much of that the help takes at the other side of the stage, in CSS pixels, nothing unless given
  * @returns True if both can be open, false if the one has to give way to the other
  */
-export function hasRoomForBoth(settings: ISettings, windowWidth: number): boolean {
-  return MIDDLE_MIN_WIDTH + SHEET_PANEL_WIDTHS.min + getLeastSide(settings) <= windowWidth;
+export function hasRoomForBoth(settings: ISettings, windowWidth: number, taken: number = 0): boolean {
+  return MIDDLE_MIN_WIDTH + SHEET_PANEL_WIDTHS.min + getLeastSide(settings) + taken <= windowWidth;
 }
