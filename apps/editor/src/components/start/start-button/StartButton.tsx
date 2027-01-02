@@ -44,7 +44,7 @@ function StartButton(props: IStartButtonProps): JSX.Element {
 
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium">{title}</span>
-        <span className="truncate text-xs text-muted-foreground">{note}</span>
+        <span className="line-clamp-2 text-xs text-pretty text-muted-foreground">{note}</span>
       </span>
 
       {keys !== null && <Kbd>{keys}</Kbd>}

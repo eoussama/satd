@@ -30,7 +30,7 @@ function TemplateTile(props: ITemplateTileProps): JSX.Element {
 
       <span className="flex min-w-0 flex-col px-3 py-2">
         <span className="truncate text-sm font-medium">{words?.title}</span>
-        <span className="truncate text-xs text-muted-foreground">{words?.note}</span>
+        <span className="line-clamp-2 text-xs text-pretty text-muted-foreground">{words?.note}</span>
       </span>
     </button>
   );
