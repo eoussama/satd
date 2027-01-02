@@ -18,7 +18,7 @@ export interface ISavedMenuProps {
    * @description
    * The button that opens it, for the keys to go back to
    */
-  readonly buttonRef?: Ref<HTMLButtonElement>;
+  readonly buttonRef: Ref<HTMLButtonElement>;
 
   /**
    * @description

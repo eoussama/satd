@@ -11,14 +11,14 @@ import { EPaletteStanding } from "../../../core/enums/palette-standing.enum.ts";
 import { readPalettesPart } from "../../../core/palette/add.helper.ts";
 import { copyPalette } from "../../../core/palette/copy.helper.ts";
 import { toPaletteId } from "../../../core/palette/entry.helper.ts";
-import { addShownColor } from "../../../core/palette/section.helper.ts";
+import { addShownColor, givePaletteName } from "../../../core/palette/section.helper.ts";
 import { usePaletteListStore } from "../../../state/palette-list.state.ts";
+import NameField from "../../generic/name-field/NameField.tsx";
 import { Button } from "../../ui/button.tsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../../ui/dropdown-menu.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import ColorDot from "../color-dot/ColorDot.tsx";
 import PaletteEntry from "../palette-entry/PaletteEntry.tsx";
-import PaletteName from "../palette-name/PaletteName.tsx";
 import PaletteStanding from "../palette-standing/PaletteStanding.tsx";
 
 
@@ -94,7 +94,15 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
           ? (
               <>
                 <span className="size-6 shrink-0" />
-                <PaletteName palette={palette} onClose={onNamed} />
+                <NameField
+                  name={name}
+                  label={t("palettes.nameOfThePalette")}
+                  className="min-w-0 flex-1 font-medium"
+                  onClose={(text, isLeft) => {
+                    givePaletteName(palette, text);
+                    onNamed(isLeft);
+                  }}
+                />
               </>
             )
           : (

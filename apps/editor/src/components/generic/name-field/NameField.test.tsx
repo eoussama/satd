@@ -1,19 +1,16 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { renamePrefab } from "../../../core/prefab/manage.helper.ts";
-import PrefabName from "./PrefabName.tsx";
+import NameField from "./NameField.tsx";
 
 
 
 const onClose = vi.fn();
 
-vi.mock("../../../core/prefab/manage.helper.ts", () => ({ renamePrefab: vi.fn(async () => true) }));
-
-describe("the field a prefab is renamed in", () => {
+describe("the field something is renamed in", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    render(<PrefabName id="p1" name="Card" onClose={onClose} />);
+    render(<NameField name="Card" label="Prefab name" onClose={onClose} />);
     fireEvent.change(screen.getByRole("textbox", { name: "Prefab name" }), { target: { value: "Button" } });
   });
 
@@ -21,15 +18,13 @@ describe("the field a prefab is renamed in", () => {
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
     fireEvent.blur(screen.getByRole("textbox"));
 
-    expect(renamePrefab).toHaveBeenCalledExactlyOnceWith("p1", "Button");
-    expect(onClose).toHaveBeenCalledExactlyOnceWith(false);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("Button", false);
   });
 
   it("should give it as the field is left, and say that the focus went elsewhere", () => {
     act(() => screen.getByRole("textbox").blur());
 
-    expect(renamePrefab).toHaveBeenCalledExactlyOnceWith("p1", "Button");
-    expect(onClose).toHaveBeenCalledExactlyOnceWith(true);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("Button", true);
   });
 
   it("should keep the name with Escape, and leave Enter to an input method that is composing", () => {
@@ -37,7 +32,7 @@ describe("the field a prefab is renamed in", () => {
     expect(onClose).not.toHaveBeenCalled();
 
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
-    expect(renamePrefab).toHaveBeenCalledExactlyOnceWith("p1", "");
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("", false);
   });
 
   it("should keep its keys from what it is in, but for what can be a shortcut of the editor", () => {

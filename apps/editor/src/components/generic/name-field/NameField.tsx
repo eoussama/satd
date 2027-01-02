@@ -1,40 +1,39 @@
 import type { FocusEvent, JSX, KeyboardEvent } from "react";
 
-import type { IPrefabNameProps } from "../../../core/types/props/prefab-name.props.type.ts";
+import type { INameFieldProps } from "../../../core/types/props/name-field.props.type.ts";
 
-import { t } from "@satd/language";
 import { useRef } from "react";
 import { isFieldLeft } from "../../../core/command-menu/field.helper.ts";
-import { renamePrefab } from "../../../core/prefab/manage.helper.ts";
+import { cn } from "../../../core/utils/cn.ts";
 import { isFieldEnter, isShortcutPress } from "../../../core/utils/keyboard.ts";
+import { reveal } from "../../../core/utils/reveal.ts";
 import { Input } from "../../ui/input.tsx";
 
 
 
 /**
  * @description
- * The field a prefab is given another name with, in the place of its name. Enter and leaving it give the name, and Escape keeps the one it has,
- * as an empty one does.
+ * The field something in a list is given another name with, in the place of its name. It opens with the whole name selected, so that typing replaces it.
+ * Enter and leaving the field keep what was typed, and Escape gives up on it. Any text is a name but an empty one.
  *
- * @param props - The prefab name props
+ * @param props - The name field props
  * @returns The rendered field
  */
-function PrefabName(props: IPrefabNameProps): JSX.Element {
-  const { id, name, onClose } = props;
+function NameField(props: INameFieldProps): JSX.Element {
+  const { name, label, className, onClose } = props;
   const isDoneRef = useRef(false);
 
   /**
    * @description
-   * Give the name that was typed, or keep the one there is, once
+   * End the renaming once: the field loses the focus as it goes away, which would otherwise end it a second time
    *
-   * @param typed - What was typed, or an empty text to keep the name
-   * @param isLeft - Whether the field was left for something else, which has the focus now
+   * @param text - What was typed, nothing to keep the name there is
+   * @param isLeft - Whether the field was left for something else
    */
-  const close = (typed: string, isLeft: boolean): void => {
+  const close = (text: string, isLeft: boolean): void => {
     if (!isDoneRef.current) {
       isDoneRef.current = true;
-      void renamePrefab(id, typed);
-      onClose(isLeft);
+      onClose(text, isLeft);
     }
   };
 
@@ -62,12 +61,15 @@ function PrefabName(props: IPrefabNameProps): JSX.Element {
 
   return (
     <Input
+      ref={reveal}
       autoFocus
-      aria-label={t("common.prefabName")}
+      aria-label={label}
+      dir="auto"
       spellCheck={false}
       autoComplete="off"
+      data-free-name=""
       defaultValue={name}
-      className="h-6 px-1.5 text-xs"
+      className={cn("h-6 px-1.5 text-xs", className)}
       onFocus={(event: FocusEvent<HTMLInputElement>) => event.currentTarget.select()}
       onBlur={(event: FocusEvent<HTMLInputElement>) => close(event.currentTarget.value, isFieldLeft(event))}
       onKeyDown={onKeyDown}
@@ -75,4 +77,4 @@ function PrefabName(props: IPrefabNameProps): JSX.Element {
   );
 }
 
-export default PrefabName;
+export default NameField;

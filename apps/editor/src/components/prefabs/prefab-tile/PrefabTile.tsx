@@ -7,13 +7,13 @@ import { ClipboardCopy, Component, Ellipsis, FileDown, PencilLine, Trash2 } from
 import { useRef, useState } from "react";
 import { editPrefab } from "../../../core/prefab/copies.helper.ts";
 import { copyPrefab, savePrefab } from "../../../core/prefab/file.helper.ts";
-import { removePrefab } from "../../../core/prefab/manage.helper.ts";
+import { removePrefab, renamePrefab } from "../../../core/prefab/manage.helper.ts";
 import { explainUnplaceable } from "../../../core/prefab/own.helper.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
+import NameField from "../../generic/name-field/NameField.tsx";
 import { Button } from "../../ui/button.tsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../../ui/dropdown-menu.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
-import PrefabName from "../prefab-name/PrefabName.tsx";
 import PutTile from "../put-tile/PutTile.tsx";
 
 
@@ -53,10 +53,11 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
 
       {isRenaming && (
         <div className="absolute inset-e-6.5 bottom-4 inset-s-0.5">
-          <PrefabName
-            id={id}
+          <NameField
             name={name}
-            onClose={(isLeft) => {
+            label={t("common.prefabName")}
+            onClose={(text, isLeft) => {
+              void renamePrefab(id, text);
               setIsRenaming(false);
 
               if (!isLeft) {
