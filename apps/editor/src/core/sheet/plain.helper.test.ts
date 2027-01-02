@@ -62,6 +62,13 @@ describe("what is meant by what is pasted in the text of a document", () => {
     expect(toPastedSheet(answer, open("a { text: \"|\"; }"))).toBe(answer);
   });
 
+  it("should have written out what a chat only says the kind of", () => {
+    const button = "@group buy {\n  piece: button 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n}\n";
+
+    expect(toPastedSheet(`Here:\n\`\`\`text\n${button}\`\`\``, open("|"))).toContain("buy_label {");
+    expect(toPastedSheet(button, open("// |"))).toBe(button);
+  });
+
   it("should stay in the text it is pasted in, and be whole rules anywhere else", () => {
     expect(toPastedSheet("say \u201Chi\u201D", open("a { text: \"|\"; }"))).toBe("say \\\"hi\\\"");
     expect(toPastedSheet("a\u00A0{ text: \u201Chi\u201D; }", open("|"))).toBe("a { text: \"hi\"; }");
