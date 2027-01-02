@@ -4,12 +4,12 @@ import type { ISavedTemplateProps } from "../../../core/types/props/saved-templa
 
 import { t } from "@satd/language";
 import { FileDown, FilePlus, PencilLine, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
 import { getBackdrop } from "../../../core/background/backdrop.helper.ts";
 import { formatCount } from "../../../core/project/time.helper.ts";
 import { beginOwn, removeTemplate, renameTemplate, saveTemplate } from "../../../core/start/own.helper.ts";
 import { useScreenPicture } from "../../../hooks/document-picture.hook.ts";
 import { useKeptProject } from "../../../hooks/kept-project.hook.ts";
+import { useRenaming } from "../../../hooks/renaming.hook.ts";
 import NameField from "../../generic/name-field/NameField.tsx";
 import { DropdownMenuItem, DropdownMenuSeparator } from "../../ui/dropdown-menu.tsx";
 import SavedMenu from "../saved-menu/SavedMenu.tsx";
@@ -29,8 +29,7 @@ function SavedTemplate(props: ISavedTemplateProps): JSX.Element {
   const { count, name } = template;
   const [ref, kept] = useKeptProject<HTMLDivElement>(template);
   const canvasRef = useScreenPicture(kept?.document ?? null);
-  const menuRef = useRef<HTMLButtonElement>(null);
-  const [isRenaming, setIsRenaming] = useState(false);
+  const { begin, isRenaming, menuRef, onClose } = useRenaming(text => void renameTemplate(template, text));
 
   return (
     <div ref={ref} data-slot="saved-template" className="relative flex min-w-0 flex-col overflow-hidden rounded-lg border bg-panel transition-colors hover:border-muted-foreground">
@@ -45,14 +44,7 @@ function SavedTemplate(props: ISavedTemplateProps): JSX.Element {
                 <NameField
                   name={name}
                   label={t("start.nameOfTheTemplate")}
-                  onClose={(next, isLeft) => {
-                    setIsRenaming(false);
-                    void renameTemplate(template, next);
-
-                    if (!isLeft) {
-                      menuRef.current?.focus();
-                    }
-                  }}
+                  onClose={onClose}
                 />
               )
             : <span dir="auto" title={name} className="truncate text-sm font-medium">{name}</span>}
@@ -65,7 +57,7 @@ function SavedTemplate(props: ISavedTemplateProps): JSX.Element {
             {t("start.use")}
           </DropdownMenuItem>
 
-          <DropdownMenuItem onClick={() => setIsRenaming(true)}>
+          <DropdownMenuItem onClick={begin}>
             <PencilLine />
             {t("common.rename")}
           </DropdownMenuItem>

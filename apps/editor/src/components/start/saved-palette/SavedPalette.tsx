@@ -4,8 +4,8 @@ import type { ISavedPaletteProps } from "../../../core/types/props/saved-palette
 
 import { t } from "@satd/language";
 import { PencilLine, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
 import { removeSavedPalette, renameSavedPalette } from "../../../core/start/palette.helper.ts";
+import { useRenaming } from "../../../hooks/renaming.hook.ts";
 import NameField from "../../generic/name-field/NameField.tsx";
 import ColorDot from "../../palettes/color-dot/ColorDot.tsx";
 import { DropdownMenuItem, DropdownMenuSeparator } from "../../ui/dropdown-menu.tsx";
@@ -30,8 +30,7 @@ const DOTS = 8;
 function SavedPalette(props: ISavedPaletteProps): JSX.Element {
   const { palette } = props;
   const { colors, name } = palette;
-  const menuRef = useRef<HTMLButtonElement>(null);
-  const [isRenaming, setIsRenaming] = useState(false);
+  const { begin, isRenaming, menuRef, onClose } = useRenaming(text => renameSavedPalette(palette, text));
 
   return (
     <div data-slot="saved-palette" className="flex h-11 items-center gap-3 border-b pe-1.5 ps-3 last:border-b-0">
@@ -46,14 +45,7 @@ function SavedPalette(props: ISavedPaletteProps): JSX.Element {
               <NameField
                 name={name}
                 label={t("palettes.nameOfThePalette")}
-                onClose={(next, isLeft) => {
-                  setIsRenaming(false);
-                  renameSavedPalette(palette, next);
-
-                  if (!isLeft) {
-                    menuRef.current?.focus();
-                  }
-                }}
+                onClose={onClose}
               />
             )
           : <span dir="auto" title={name} className="block truncate text-sm font-medium">{name}</span>}
@@ -62,7 +54,7 @@ function SavedPalette(props: ISavedPaletteProps): JSX.Element {
       <span className="shrink-0 text-xs text-muted-foreground tabular-nums max-sm:hidden">{t("common.colors", { count: colors.length })}</span>
 
       <SavedMenu name={name} buttonRef={menuRef}>
-        <DropdownMenuItem onClick={() => setIsRenaming(true)}>
+        <DropdownMenuItem onClick={begin}>
           <PencilLine />
           {t("common.rename")}
         </DropdownMenuItem>

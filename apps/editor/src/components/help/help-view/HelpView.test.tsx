@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-
 import { HELP_ENTRIES } from "../../../core/consts/help-entry.const.ts";
 import { HELP_PAGES } from "../../../core/consts/help.const.ts";
 import { EHelpKind } from "../../../core/enums/help-kind.enum.ts";
@@ -115,7 +114,7 @@ describe("the help", () => {
   it.each(HELP_ENTRIES.map(({ id, kind }) => [id, kind] as const))("should show every page of %s", async (id, kind) => {
     mount(id);
 
-    for (const { title } of HELP_PAGES[id]!) {
+    for (const { title } of HELP_PAGES[id]) {
       expect(screen.getByRole("complementary").textContent).not.toMatch(/\[\[|\]\]/);
 
       if (kind === EHelpKind.TUTORIAL) {
