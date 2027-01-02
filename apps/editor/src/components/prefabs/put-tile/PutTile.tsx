@@ -6,7 +6,7 @@ import { PREFAB_PICTURE_SIZE } from "../../../core/consts/prefab.const.ts";
 import { getGroupPreview } from "../../../core/layers/preview.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
-import { usePutPicture } from "../../../hooks/put-picture.hook.ts";
+import { usePutPicture } from "../../../hooks/document-picture.hook.ts";
 
 
 

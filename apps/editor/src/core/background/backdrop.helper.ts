@@ -3,10 +3,8 @@ import type { CSSProperties } from "react";
 import type { IBackground } from "../types/background.type.ts";
 
 import { toCssColor } from "../color/color.helper.ts";
-import { SCENE_FOLDER, SCENES } from "../consts/scene.const.ts";
-import { EBackground } from "../enums/background.enum.ts";
 import { getScreenColor } from "../view/background.helper.ts";
-import { getSceneThumbnail } from "./scene.helper.ts";
+import { findScene, getScenePicture, getSceneThumbnail, getShownScene } from "./scene.helper.ts";
 
 
 
@@ -24,7 +22,7 @@ export function getBackdrop(background: TNullable<IBackground>, isLarge: boolean
     return {};
   }
 
-  const scene = background.kind === EBackground.PICTURE ? SCENES.find(({ name }) => name === background.scene) : undefined;
+  const scene = findScene(getShownScene(background) ?? "");
 
-  return scene === undefined ? { backgroundColor: toCssColor(getScreenColor(background)) } : { backgroundImage: `url(${isLarge ? `${SCENE_FOLDER}/${scene.name}.webp` : getSceneThumbnail(scene)})` };
+  return scene === null ? { backgroundColor: toCssColor(getScreenColor(background)) } : { backgroundImage: `url(${isLarge ? getScenePicture(scene) : getSceneThumbnail(scene)})` };
 }

@@ -1,18 +1,21 @@
 import type { IDocument } from "@satd/model";
-import type { ISize } from "@satd/viewport";
+import type { IRect, ISize } from "@satd/viewport";
 
 import type { IContentFrame } from "../types/frame.type.ts";
+import type { IShotInit } from "../types/shot.type.ts";
 
 import { CANVAS_WIDTH } from "@satd/model";
 import { useGameStore } from "../../state/game.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { PREFAB_PICTURE_SIZE } from "../consts/prefab.const.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { createLayouter } from "../layout/layouter.helper.ts";
 import { takeShot } from "../shot/shot.helper.ts";
 import { createOutlinePainter } from "../stage/outline-painter.helper.ts";
 import { readStageTheme } from "../stage/theme.helper.ts";
 import { getJointBounds } from "../textdraw/joint.helper.ts";
+import { createQueue } from "../utils/queue.ts";
 import { getScreenRect } from "../view/units.helper.ts";
 
 
@@ -72,39 +75,74 @@ function paintOutline(canvas: HTMLCanvasElement, document: IDocument, size: ISiz
 
 /**
  * @description
- * Draw a small picture of a prefab, or of something ready-made: as the game draws it where the user's game is known, and in outline otherwise, or where it could not be painted
- *
- * @param canvas - The canvas to draw on, which is given its size
- * @param document - What is in it
- * @param size - How large the picture is, in CSS pixels
- * @param signal - Told when the picture is no longer wanted
- * @returns A promise that settles once the picture is drawn, or is no longer wanted
+ * How many pictures are painted at a time. Each takes a thread of its own, and a page of projects asks for dozens at once.
  */
-export async function paintPicture(canvas: HTMLCanvasElement, document: IDocument, size: ISize, signal: AbortSignal): Promise<void> {
-  const ratio = Math.max(1, devicePixelRatio);
+const MOST_AT_ONCE = 3;
 
-  paintOutline(canvas, document, size, ratio);
+/**
+ * @description
+ * Has the pictures wait for one another
+ */
+const inQueue = createQueue(MOST_AT_ONCE);
 
+/**
+ * @description
+ * Draw what the game draws over an outline, where the user's game is known. The outline stays where it could not be painted.
+ *
+ * @param canvas - The canvas, which has its size
+ * @param init - What the game is to draw
+ * @param signal - Told when the picture is no longer wanted
+ * @param toPlace - Tells where on the canvas the picture goes, in its pixels
+ * @returns A promise that settles once it is drawn, or is no longer wanted
+ */
+async function paintShot(canvas: HTMLCanvasElement, init: Pick<IShotInit, "around" | "document" | "scale">, signal: AbortSignal, toPlace: (image: ISize) => IRect): Promise<void> {
   if (useGameStore.getState().game === null) {
     return;
   }
 
-  const image = await takeShot({ scale: null, background: false, hud: false, around: document.textdraws.map(({ id }) => id), document }, signal).then(async shot => createImageBitmap(shot.file)).catch(() => null);
+  const image = await inQueue(async () => {
+    signal.throwIfAborted();
+
+    const { file } = await takeShot({ ...init, background: false, hud: false }, signal);
+
+    return createImageBitmap(file);
+  }).catch(() => null);
   const context = canvas.getContext("2d");
 
   if (signal.aborted || image === null || context === null) {
     return;
   }
 
-  // Nothing is shown larger than it is on the screen, where it would only be blurred.
-  const scale = Math.min(ratio, (canvas.width - MARGIN * 2 * ratio) / image.width, (canvas.height - MARGIN * 2 * ratio) / image.height);
-  const [width, height] = [image.width * scale, image.height * scale];
+  const { height, width, x, y } = toPlace(image);
 
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.globalAlpha = 1;
   context.clearRect(0, 0, canvas.width, canvas.height);
   context.imageSmoothingQuality = "high";
-  context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+  context.drawImage(image, x, y, width, height);
+}
+
+/**
+ * @description
+ * Draw a small picture of a prefab, or of something ready-made: as the game draws it where the user's game is known, and in outline otherwise, or where it could not be painted
+ *
+ * @param canvas - The canvas to draw on, which is given its size
+ * @param document - What is in it
+ * @param signal - Told when the picture is no longer wanted
+ * @returns A promise that settles once the picture is drawn, or is no longer wanted
+ */
+export async function paintPicture(canvas: HTMLCanvasElement, document: IDocument, signal: AbortSignal): Promise<void> {
+  const ratio = Math.max(1, devicePixelRatio);
+
+  paintOutline(canvas, document, PREFAB_PICTURE_SIZE, ratio);
+
+  await paintShot(canvas, { scale: null, around: document.textdraws.map(({ id }) => id), document }, signal, (image) => {
+    // Nothing is shown larger than it is on the screen, where it would only be blurred.
+    const scale = Math.min(ratio, (canvas.width - MARGIN * 2 * ratio) / image.width, (canvas.height - MARGIN * 2 * ratio) / image.height);
+    const [width, height] = [image.width * scale, image.height * scale];
+
+    return { x: (canvas.width - width) / 2, y: (canvas.height - height) / 2, width, height };
+  });
 }
 
 /**
@@ -119,27 +157,12 @@ export async function paintPicture(canvas: HTMLCanvasElement, document: IDocumen
  */
 export async function paintScreen(canvas: HTMLCanvasElement, document: IDocument, signal: AbortSignal): Promise<void> {
   const { clientHeight: height, clientWidth: width } = canvas;
-
   const ratio = Math.max(1, devicePixelRatio);
 
   paintOutline(canvas, document, { width, height }, ratio, true);
 
-  if (useGameStore.getState().game === null) {
-    return;
-  }
-
   // It is painted larger than it shows, up to that of a usual screen: what is round, and small letters, come out smooth then.
   const scale = Math.min(Math.max(Math.ceil(width * ratio * 2 / CANVAS_WIDTH), 2), 3);
-  const image = await takeShot({ scale, background: false, hud: false, around: null, document }, signal).then(async shot => createImageBitmap(shot.file)).catch(() => null);
-  const context = canvas.getContext("2d");
 
-  if (signal.aborted || image === null || context === null) {
-    return;
-  }
-
-  context.setTransform(1, 0, 0, 1, 0, 0);
-  context.globalAlpha = 1;
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  context.imageSmoothingQuality = "high";
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  await paintShot(canvas, { scale, around: null, document }, signal, () => ({ x: 0, y: 0, width: canvas.width, height: canvas.height }));
 }

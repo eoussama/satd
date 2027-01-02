@@ -1,9 +1,9 @@
 import type { RefObject } from "react";
 
 import { useEffect, useRef, useState } from "react";
-import { THUMBNAIL_MARGIN } from "../core/consts/sprite.const.ts";
 import { readThumbnail } from "../core/game/libraries.helper.ts";
 import { paintThumbnail } from "../core/sprite/thumbnail.helper.ts";
+import { onceNear } from "../core/utils/near.ts";
 
 
 
@@ -49,26 +49,11 @@ export function useThumbnail(library: string, texture: string): readonly [ref: R
       }
     };
 
-    if (typeof IntersectionObserver === "undefined") {
-      void load();
-
-      return () => {
-        stopped = true;
-      };
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        observer.disconnect();
-        void load();
-      }
-    }, { rootMargin: THUMBNAIL_MARGIN });
-
-    observer.observe(canvas);
+    const stop = onceNear(canvas, () => void load());
 
     return () => {
       stopped = true;
-      observer.disconnect();
+      stop();
     };
   }, [library, texture]);
 
