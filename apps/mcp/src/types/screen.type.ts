@@ -42,7 +42,7 @@ export interface IReadScreen {
 
   /**
    * @description
-   * Whether the text says anything of a screen at all, be it wrong, and is no other text
+   * Whether the text says anything of a screen that the language knows, be the rest of it wrong, and is no other text
    */
   readonly isScreen: boolean;
 

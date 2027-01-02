@@ -1,4 +1,6 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import type { TNullable } from "@eoussama/core";
+
+import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, resolve } from "node:path";
 import process from "node:process";
 import { decodeFile } from "@satd/plain";
@@ -30,19 +32,28 @@ export function toFullPath(path: string): string {
 
 /**
  * @description
- * Hold a path to the kinds of files a tool is for, so that it can be used for no others
+ * Hold a path to the kinds of files a tool is for, so that it can be used for no others. A link is held to what it leads to:
+ * a project can have come from anybody, and a link in it can be called what it is not.
  *
  * @param path - The path
  * @param kinds - What the names of those files end with
- * @returns The whole path
- * @throws {Error} When the file is of another kind, which the message says
+ * @returns A promise that settles with the whole path, or rejects when the file is of another kind
  */
-function toPathOf(path: string, kinds: ReadonlyArray<string>): string {
-  if (!kinds.includes(extname(path).toLowerCase())) {
+async function toPathOf(path: string, kinds: ReadonlyArray<string>): Promise<string> {
+  const full = toFullPath(path);
+  const isOfKind = (one: string): boolean => kinds.includes(extname(one).toLowerCase());
+
+  if (!isOfKind(full)) {
     throw new Error(`${path} is not a ${kinds.join(" or ")} file.`);
   }
 
-  return toFullPath(path);
+  const isLink = await lstat(full).then(found => found.isSymbolicLink(), () => false);
+
+  if (isLink && !isOfKind(await realpath(full).catch(() => ""))) {
+    throw new Error(`${full} is a link to something else than a ${kinds.join(" or ")} file, so it is left alone.`);
+  }
+
+  return full;
 }
 
 /**
@@ -54,7 +65,7 @@ function toPathOf(path: string, kinds: ReadonlyArray<string>): string {
  * @returns A promise that settles with the bytes
  */
 export async function readBytes(path: string, kinds: ReadonlyArray<string>): Promise<Uint8Array> {
-  const full = toPathOf(path, kinds);
+  const full = await toPathOf(path, kinds);
 
   return readFile(full).catch((error: NodeJS.ErrnoException) => {
     throw new Error(error.code === NOT_THERE ? `There is no file at ${full}.` : `${full} cannot be read: ${error.message}`, { cause: error });
@@ -75,6 +86,24 @@ export async function readTextFile(path: string, kinds: ReadonlyArray<string>): 
 
 /**
  * @description
+ * Read a file of text where there is one
+ *
+ * @param path - The path
+ * @param kinds - What the names of the files end with that are read
+ * @returns A promise that settles with the text, or with null where there is no file. It rejects where there is one that cannot be read.
+ */
+export async function findTextFile(path: string, kinds: ReadonlyArray<string>): Promise<TNullable<string>> {
+  return readTextFile(path, kinds).catch((error: Error) => {
+    if ((error.cause as NodeJS.ErrnoException | undefined)?.code === NOT_THERE) {
+      return null;
+    }
+
+    throw error;
+  });
+}
+
+/**
+ * @description
  * Write a file of text, with its folder where there is none
  *
  * @param path - The path
@@ -84,7 +113,7 @@ export async function readTextFile(path: string, kinds: ReadonlyArray<string>): 
  * @returns A promise that settles with the whole path, or rejects where the file cannot be written, or is there and is to stay
  */
 export async function writeTextFile(path: string, text: string, kinds: ReadonlyArray<string>, isOver?: boolean): Promise<string> {
-  const full = toPathOf(path, kinds);
+  const full = await toPathOf(path, kinds);
 
   try {
     await mkdir(dirname(full), { recursive: true });

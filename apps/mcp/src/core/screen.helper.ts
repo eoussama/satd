@@ -4,7 +4,7 @@ import { ESheetProperty, parseSheet } from "@satd/dsl";
 import { blankPartNames, unfoldSheet } from "@satd/link";
 import { ESeverity } from "@satd/model";
 import { toMeantSheet } from "@satd/plain";
-import { readTextFile, toFullPath, writeTextFile } from "./file.helper.ts";
+import { findTextFile, readTextFile, toFullPath, writeTextFile } from "./file.helper.ts";
 
 
 
@@ -38,7 +38,7 @@ export function parseScreen(given: string): IReadScreen {
   return {
     source,
     text,
-    isScreen: outline.rules.length + outline.groups.length + outline.palettes.length > 0,
+    isScreen: outline.palettes.length > 0 || [...outline.rules, ...outline.groups].some(({ declarations }) => declarations.some(({ property }) => property !== null)),
     document: text === plain ? document : parseSheet(text).document,
     problems: [...problems, ...lost],
   };
@@ -74,9 +74,9 @@ export async function readScreen(source: IScreenSource): Promise<IReadScreen> {
  * @returns A promise that settles with the whole path, or rejects where the file stays as it is
  */
 export async function writeScreen(path: string, screen: IReadScreen): Promise<string> {
-  const old = await readTextFile(path, KINDS).catch(() => "");
+  const old = await findTextFile(path, KINDS);
 
-  if (old.trim() !== "" && !parseScreen(old).isScreen) {
+  if (old !== null && old.trim() !== "" && !parseScreen(old).isScreen) {
     throw new Error(`${toFullPath(path)} is there already and holds no screen, so it stays as it is. Write to another file.`);
   }
 

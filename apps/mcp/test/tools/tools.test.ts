@@ -57,6 +57,13 @@ describe("the tools", () => {
 });
 
 describe("write_screen", () => {
+  it("should write nothing where the text is no screen, and say what is wrong with it", async () => {
+    const file = join(await mkdtemp(join(tmpdir(), "satd-tools-")), "shop.tds");
+
+    await expect(use("write_screen", { file, text: "a { txt: \"x\"; }" })).rejects.toThrow(/^That is no screen, so nothing was written[\s\S]*There is no property "txt"/);
+    await expect(readFile(file)).rejects.toThrow("ENOENT");
+  });
+
   it("should write the screen as it was written, say what is wrong and show it", async () => {
     const file = join(folder, "new/shop.tds");
     const { picture, text } = await use("write_screen", { file, text: `${BANK}\nlast { txt: "x"; }` });

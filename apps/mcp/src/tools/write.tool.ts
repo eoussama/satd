@@ -1,10 +1,17 @@
 import * as z from "zod/v4";
+import { checkScreen, writeFindings } from "../core/check.helper.ts";
 import { showScreen } from "../core/look.helper.ts";
 import { SIZE } from "../core/schema.helper.ts";
 import { parseScreen, writeScreen } from "../core/screen.helper.ts";
 import { createTool } from "./create.helper.ts";
 
 
+
+/**
+ * @description
+ * How much is told of what is wrong with a text that is no screen
+ */
+const MOST = 10;
 
 /**
  * @description
@@ -28,7 +35,7 @@ export const writeTool = createTool({
     const screen = parseScreen(text);
 
     if (!screen.isScreen) {
-      throw new Error("That is no screen, so nothing was written. Read get_guide for how one is written.");
+      throw new Error(`That is no screen, so nothing was written. Read get_guide for how one is written.\n\n${writeFindings(checkScreen(screen, game).slice(0, MOST))}`);
     }
 
     const path = await writeScreen(file, screen);

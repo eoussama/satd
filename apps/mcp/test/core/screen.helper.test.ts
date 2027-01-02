@@ -44,7 +44,7 @@ describe("parseScreen", () => {
 
   it("should tell a screen from any other text, also one of which nothing is drawn", () => {
     expect([BANK, "@group card { piece: panel 1; }", "@palette Main { $gold: #F2C14E; }"].map(text => parseScreen(text).isScreen)).toEqual([true, true, true]);
-    expect(["", "My notes of today."].map(text => parseScreen(text).isScreen)).toEqual([false, false]);
+    expect(["", "My notes of today.", "my notes { todo }", "public OnGameModeInit()\n{\n\treturn 1;\n}\n", "{ \"name\": \"satd\" }"].map(text => parseScreen(text).isScreen)).toEqual([false, false, false, false, false]);
   });
 });
 
