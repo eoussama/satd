@@ -3,7 +3,7 @@ import type { TResult } from "@eoussama/core";
 import type { TNamedKey, TPlatform } from "../enums/index.ts";
 import type { IShortcut } from "../types/index.ts";
 
-import { t } from "@satd/language";
+import { inOrder, t } from "@satd/language";
 import { ENamedKey, EPlatform } from "../enums/index.ts";
 import { isKey, isNamedKey, isSymbolKey } from "./key.helper.ts";
 
@@ -194,6 +194,7 @@ export function serializeShortcut(shortcut: IShortcut): string {
  * Apple's platforms write symbols with nothing between them, the modifiers in the order Option, Shift, Command: ⌥⇧⌘Z.
  * The others write names joined by +, the modifiers in the order Ctrl, Alt, Shift: Ctrl+Alt+Shift+Z.
  * A letter or a function key is written in upper case, and a named key as the platform calls it.
+ * The keys stand in that order where the language runs to the left as well, which would show ⌘K as K⌘.
  *
  * @param shortcut - The shortcut to write
  * @param platform - The kind of platform the shortcut is shown on
@@ -204,5 +205,5 @@ export function formatShortcut(shortcut: IShortcut, platform: TPlatform): string
   const held = writing.modifiers.filter(([modifier]) => shortcut[modifier]).map(([, text]) => text);
   const key = isNamedKey(shortcut.key) ? writing.keys[shortcut.key] : shortcut.key.toUpperCase();
 
-  return [...held, key].join(writing.separator);
+  return inOrder([...held, key].join(writing.separator));
 }
