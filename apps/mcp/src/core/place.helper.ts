@@ -87,8 +87,9 @@ export function placeAll(document: IDocument, game: IGameSource, screen: ISize =
   return textdraws.map(({ textdraw }): IPlaced => {
     const layout = layouts.get(textdraw.id) ?? null;
 
+    // The client makes nothing of a text that is too long, or of a picture past the last it has room for. What is wrong with it is told by itself, and not that it is elsewhere.
     if (layout === null) {
-      return { textdraw, letters: null, isLost: true, surface: null, fill: 0, bounds: null, clickable: null };
+      return { textdraw, letters: null, isLost: false, surface: null, fill: 0, bounds: null, clickable: null };
     }
 
     const clickable = textdraw.selectable ? toPlace(layout.clickArea) : null;
@@ -122,7 +123,7 @@ export function placeAll(document: IDocument, game: IGameSource, screen: ISize =
     const bounds = toPlace(layout.rectangle);
     const isPlain = layout.kind === ELayoutKind.SPRITE && /^ld_spac:white$/i.test(textdraw.text);
 
-    return { textdraw, letters: null, isLost: bounds === null, surface: isPlain ? bounds : null, fill: textdraw.color, bounds, clickable };
+    return { textdraw, letters: null, isLost: false, surface: isPlain ? bounds : null, fill: textdraw.color, bounds, clickable };
   });
 }
 
