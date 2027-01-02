@@ -91,7 +91,7 @@ describe("the functions a gamemode calls", () => {
     expect(code).toContain("\tSelectTextDraw(playerid, 0x6B8C32FF);\n");
     expect(code).toContain("\tCancelSelectTextDraw(playerid);\n");
     expect(code).toContain("stock ClickShop(playerid, Text:clickedid)\n");
-    expect(code).toContain("\t\t// The Escape key\n\t\treturn HideShop(playerid);\n\t}\n");
+    expect(code).toContain("\n\n\t\treturn HideShop(playerid);\n\t}\n");
     expect(code).toContain("\tif (clickedid == buy)\n\t{\n\t\tSendClientMessage(playerid, -1, \"buy\");\n\t\treturn 1;\n\t}\n");
     expect(code).toContain("stock ClickPlayerShop(playerid, PlayerText:playertextid)\n");
     expect(code).toContain("\tif (playertextid == slot[playerid])\n");
@@ -105,14 +105,12 @@ describe("the functions a gamemode calls", () => {
     expect(code).toContain([
       "\tif (clickedid == Text:INVALID_TEXT_DRAW)",
       "\t{",
-      "\t\t// Another screen was hidden, which took the pointer away from this one too",
       "\t\tif (GetPVarInt(playerid, \"PointerTaken\") != 0 && GetPVarInt(playerid, \"PointerTaken\") - GetTickCount() > 0)",
       "\t\t{",
       "\t\t\tSelectTextDraw(playerid, 0x6B8C32FF);",
       "\t\t\treturn 1;",
       "\t\t}",
       "",
-      "\t\t// The Escape key",
       "\t\treturn HideShop(playerid);",
       "\t}",
       "",
@@ -135,6 +133,8 @@ describe("the functions a gamemode calls", () => {
 
     expect(code).toContain("// Shows it to a player. Nothing has to be called before.\nstock ShowShop(playerid)");
     expect(code).toContain("// What a click does. Call it in OnPlayerClickTextDraw: if (ClickShop(playerid, clickedid)) return 1;\nstock ClickShop(");
+    expect(code).toContain("\t\t// The Escape key\n");
+    expect(exportPawn([make("buy", { selectable: true })], { functions: true, functionName: "Shop", gamemode: true, comments: false }).code).not.toContain("//");
   });
 
   it("should be the same for either server, with the color as the rest of the code has it", () => {

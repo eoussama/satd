@@ -1,6 +1,6 @@
-import { createTextDraw, EIssueCode, ESeverity, isVariableName, RESERVED_NAMES } from "@satd/model";
+import { createTextDraw, EIssueCode, EScope, ESeverity, isVariableName, RESERVED_NAMES } from "@satd/model";
 import { describe, expect, it } from "vitest";
-import { findNameIssues, INCLUDE_NAMES, isIncludeName, MAX_NAME_LENGTH, toOwnName, withOwnNames } from "../../src/index.ts";
+import { DEFAULT_EXPORT_OPTIONS, exportPawn, findNameIssues, INCLUDE_NAMES, isIncludeName, MAX_NAME_LENGTH, withOwnNames, withOwnOptions } from "../../src/index.ts";
 
 
 
@@ -24,18 +24,35 @@ describe("the names the includes of a script have", () => {
   });
 });
 
+/**
+ * @description
+ * Name TextDraws so that their code compiles
+ *
+ * @param names - What they are called
+ * @returns What each is called in the code
+ */
+function rename(...names: ReadonlyArray<string>): Array<string> {
+  return withOwnNames(names.map((name, index) => createTextDraw({ id: `${index}`, name }))).textdraws.map(({ name }) => name);
+}
+
 describe("a name of its own", () => {
   it("should be the name as it is, unless the includes have it", () => {
-    expect(toOwnName("clock")).toBe("clock");
-    expect(toOwnName("my clock")).toBe("my clock");
-    expect(toOwnName("main")).toBe("main_");
+    expect(rename("clock", "my clock", "main")).toEqual(["clock", "my clock", "main_"]);
   });
 
-  it("should be numbered when another variable has it, and fit what the compiler keeps of a name", () => {
+  it("should fit what the compiler keeps of a name", () => {
     const longest = [...INCLUDE_NAMES].find(name => name.length === MAX_NAME_LENGTH) ?? "";
 
-    expect(toOwnName("main", new Set(["main_"]))).toBe("main__2");
-    expect(toOwnName(longest)).toBe(`${longest.slice(0, MAX_NAME_LENGTH - 1)}_`);
+    expect(rename(longest)).toEqual([`${longest.slice(0, MAX_NAME_LENGTH - 1)}_`]);
+  });
+
+  it("should be one the functions have as they are written, which is cut where it is long", () => {
+    const textdraws = [createTextDraw({ id: "a", name: "a", scope: EScope.PLAYER })];
+    const name = (functionName: string): string => withOwnOptions({ ...DEFAULT_EXPORT_OPTIONS, functions: true, gamemode: true, functionName }, textdraws).names.functionName;
+    const { code } = exportPawn(textdraws, { functions: true, gamemode: true, functionName: name("PlayerNameTagForPlayer") });
+
+    expect(["Shop", "Dialog"].map(name)).toEqual(["Shop", "Dialog_"]);
+    expect([...code.matchAll(/^stock (\w+)/gm)].map(([, one = ""]) => one).filter(one => INCLUDE_NAMES.has(one) || one.length > MAX_NAME_LENGTH)).toEqual([]);
   });
 
   it("should be given to the TextDraws that need one, and told of each", () => {

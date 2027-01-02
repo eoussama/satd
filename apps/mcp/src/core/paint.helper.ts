@@ -23,16 +23,12 @@ const GROUND: readonly [number, number, number] = [104, 102, 84];
  * @description
  * Tell which pixels of a screen a part of the canvas takes
  *
- * @param area - The part, in units of the canvas, or nothing for all of it
- * @param width - How many pixels wide the screen is
- * @param height - How many pixels high it is
+ * @param area - The part, in units of the canvas
+ * @param screen - How large the screen is, in pixels
  * @returns Those pixels, one at least
  */
-function toPart(area: IArea | undefined, width: number, height: number): IPart {
-  if (area === undefined) {
-    return { x: 0, y: 0, width, height };
-  }
-
+export function toPart(area: IArea, screen: ISize): IPart {
+  const { height, width } = screen;
   const x = Math.max(0, Math.min(width - 1, Math.floor(area.x * width / CANVAS_WIDTH)));
   const y = Math.max(0, Math.min(height - 1, Math.floor(area.y * height / CANVAS_HEIGHT)));
   const right = Math.max(x + 1, Math.min(width, Math.ceil((area.x + area.width) * width / CANVAS_WIDTH)));
@@ -108,8 +104,7 @@ export function layScreen(document: IDocument, game: IGameSource, screen: ISize)
  * @returns A promise that settles with the picture
  */
 export async function paintScreen(document: IDocument, game: IGameSource, init: IPaintInit): Promise<IPaintedScreen> {
-  const { area, behind, height, width } = init;
-  const part = init.part ?? toPart(area, width, height);
+  const { behind, height, width, part = { x: 0, y: 0, width, height } } = init;
   const { list } = layScreen(document, game, { width, height });
   const { notes, textures } = await game.draw(list);
   // Of a part no more is painted than that, and its pixels are the very ones the whole screen has there.

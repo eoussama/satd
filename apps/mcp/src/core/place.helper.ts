@@ -5,7 +5,7 @@ import type { IPart } from "@satd/picture";
 
 import type { IArea, IGameSource, IPlaced, ISize, ISurface } from "../types/index.ts";
 
-import { CELL_HEIGHT, LETTER_ROWS } from "@satd/fonts";
+import { CELL_HEIGHT, decodeText, LETTER_ROWS } from "@satd/fonts";
 import { ELayoutKind, normalizeRectangle } from "@satd/layout";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, EPieceKind, EPieceSetting, isTextFont, readHolders } from "@satd/model";
 import { layScreen } from "./paint.helper.ts";
@@ -100,12 +100,12 @@ export function placeAll(document: IDocument, game: IGameSource, screen: ISize =
         const { bottom, left, right, top } = line === null ? { bottom: 0, left: 0, right: 0, top: 0 } : normalizeRectangle(line);
         const pens = extent.cuts[index]?.pens ?? [];
 
-        return line === null ? [] : [{ top, bottom, left: Math.min(left, ...pens), right: Math.max(right, ...pens) }];
+        return line === null ? [] : [{ top, bottom, left: Math.min(left, ...pens), right: Math.max(right, ...pens), bytes: layout.lines[index]?.bytes ?? [] }];
       });
       // A line is as high as the cell a letter is cut from, and a letter leaves a part of that free above and below it.
       const [first, last] = [lines[0], lines.at(-1)];
       const rows = LETTER_ROWS[isTextFont(textdraw.font) ? textdraw.font : 1];
-      const end = textdraw.font !== 2 && BELOW.test(textdraw.text.split(/~n~/i).at(-1)?.replaceAll(/~[^~]*~/g, "") ?? "") ? rows.below : rows.base;
+      const end = textdraw.font !== 2 && BELOW.test(decodeText(last?.bytes ?? []).replaceAll(/~[^~]*~/g, "")) ? rows.below : rows.base;
       const letters = first === undefined || last === undefined
         ? null
         : toPlace({

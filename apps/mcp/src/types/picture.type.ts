@@ -68,12 +68,6 @@ export interface IPaintInit extends ISize {
    * @description
    * The part of the screen that is wanted, all of it unless given
    */
-  readonly area?: IArea | undefined;
-
-  /**
-   * @description
-   * The same in whole pixels of the screen, for who knows those. It counts before `area`.
-   */
   readonly part?: IPart | undefined;
 }
 

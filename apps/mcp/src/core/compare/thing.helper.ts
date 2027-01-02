@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IDocument, ITextDraw, TTextFont } from "@satd/model";
 import type { IPart } from "@satd/picture";
 
-import type { ICompared, IFound, ILights, IPlaced, IThing, IView } from "../../types/index.ts";
+import type { IArea, ICompared, IFound, ILights, IPlaced, IView, TThing } from "../../types/index.ts";
 
 import { isTextFont, toChannels } from "@satd/model";
 import { ALIKE, ALIKE_ROUGH, CLEARLY, EXACT, ROUGH } from "../../consts/index.ts";
@@ -42,6 +42,12 @@ const WHOLE = 40;
 
 /**
  * @description
+ * How close something is to what the picture has in its place, and what to change
+ */
+type TJudged = Pick<ICompared, "hints" | "score">;
+
+/**
+ * @description
  * Gets another font a text is more like the picture in, than it is in its own
  */
 export type TFindFont = (textdraw: ITextDraw, spot: IPart, best: number) => Promise<TNullable<TTextFont>>;
@@ -54,20 +60,22 @@ export type TFindFont = (textdraw: ITextDraw, spot: IPart, best: number) => Prom
  * @param placed - Its TextDraws with their places
  * @returns All of that, in the order of drawing. What comes ready-made is one thing, with its text another.
  */
-export function listThings(document: IDocument, placed: ReadonlyArray<IPlaced>): ReadonlyArray<IThing> {
+export function listThings(document: IDocument, placed: ReadonlyArray<IPlaced>): ReadonlyArray<TThing> {
   const surfaces = listSurfaces(document, placed);
   const made = new Set(surfaces.flatMap(({ parts }) => parts.size > 1 ? [...parts] : []));
+  const plain = surfaces.map(({ area, name, order }) => [order, { kind: "plain", name, area }] as const);
+  const others = placed.flatMap(({ bounds, letters, surface, textdraw }, order): Array<readonly [order: number, thing: TThing]> => {
+    const { font, id, name } = textdraw;
 
-  return [
-    ...surfaces.map(({ area, name, order }): IThing => ({ name, area, order, text: null, isPlain: true })),
-    ...placed.flatMap(({ bounds, letters, surface, textdraw }, order): Array<IThing> => {
-      if (letters !== null && isTextFont(textdraw.font)) {
-        return [{ name: textdraw.name, area: letters, order: order + 0.5, text: textdraw, isPlain: false }];
-      }
+    // A text is drawn after the box it has itself.
+    if (letters !== null && isTextFont(font)) {
+      return [[order + 0.5, { kind: "text", name, area: letters, text: textdraw }]];
+    }
 
-      return surface !== null || bounds === null || made.has(textdraw.id) ? [] : [{ name: textdraw.name, area: bounds, order, text: null, isPlain: false }];
-    }),
-  ].toSorted((first, second) => first.order - second.order);
+    return surface !== null || bounds === null || made.has(id) ? [] : [[order, { kind: "figure", name, area: bounds }]];
+  });
+
+  return [...plain, ...others].toSorted(([first], [second]) => first - second).map(([, thing]) => thing);
 }
 
 /**
@@ -75,27 +83,26 @@ export function listThings(document: IDocument, placed: ReadonlyArray<IPlaced>):
  * Hold a rectangle of one color against the picture: where its edges are, and which color it has
  *
  * @param view - The screen and the picture
- * @param thing - The rectangle
- * @param spot - Where it is
+ * @param area - Where the rectangle is, in units of the canvas
+ * @param spot - The same in pixels
  * @param isOwn - Tells of a pixel whether nothing lies over the rectangle there
  * @returns How close it is, and what to change
  */
-export function comparePlain(view: IView, thing: IThing, spot: IPart, isOwn: (pixel: number) => boolean): ICompared {
-  const { area, name } = thing;
+export function comparePlain(view: IView, area: IArea, spot: IPart, isOwn: (pixel: number) => boolean): TJudged {
   const { most, share: seen } = compareColors(view, spot, { x: 0, y: 0 }, isOwn);
   // Nothing is wrong with what lies whole under something else.
   const share = seen ?? 1;
 
   // An edge is known by how light the rectangle is beside it, so one of another color has none to go by.
   if (isOffColor(most)) {
-    return { name, area, score: share * 0.35 + share * 0.65, hints: [describeColor(most)], isMissed: false };
+    return { score: share, hints: [describeColor(most)] };
   }
 
   const edges = findEdges(view, area);
   const told = Object.values(edges).filter(by => by !== null);
   const pattern = told.length === 0 ? share : told.filter(by => Math.abs(by) < EXACT).length / told.length;
 
-  return { name, area, score: pattern * 0.35 + share * 0.65, hints: describeEdges(area, edges), isMissed: false };
+  return { score: pattern * 0.35 + share * 0.65, hints: describeEdges(area, edges) };
 }
 
 /**
@@ -129,27 +136,22 @@ function ratePattern(found: TNullable<IFound>, share: number, isRight: boolean):
  * Hold a picture of the game or a model against the picture
  *
  * @param view - The screen and the picture
- * @param thing - What it is
  * @param spot - Where it is
  * @param isOwn - Tells of a pixel whether nothing lies over it there
  * @returns How close it is, and what to change
  */
-export function compareFigure(view: IView, thing: IThing, spot: IPart, isOwn: (pixel: number) => boolean): ICompared {
-  const { area, name } = thing;
+export function compareFigure(view: IView, spot: IPart, isOwn: (pixel: number) => boolean): TJudged {
   const found = lookAround(cutView(view, spot), spot, view.lights.other);
   const isThere = found !== null && found.best >= ALIKE;
   const isElsewhere = isThere && found.best > found.here + BETTER;
   const share = compareColors(view, spot, isElsewhere ? found : { x: 0, y: 0 }, isOwn).share ?? 1;
 
   return {
-    name,
-    area,
     score: ratePattern(found, share, isThere && share >= SAME && !isElsewhere) * 0.35 + share * 0.65,
     hints: [
       ...isElsewhere ? tellMove(view, found, EXACT) : [],
       ...!isThere && share < SAME ? ["The picture shows something else there, or it is farther away than it was looked for."] : [],
     ],
-    isMissed: false,
   };
 }
 
@@ -158,23 +160,23 @@ export function compareFigure(view: IView, thing: IThing, spot: IPart, isOwn: (p
  * Hold a text against the picture: where it is, how large its letters are, in which font and which color
  *
  * @param view - The screen and the picture
- * @param thing - What it is
+ * @param area - Where its letters are, in units of the canvas
  * @param text - The text
- * @param spot - Where it is
+ * @param spot - The same in pixels
  * @param findFont - Gets another font it is more like the picture in, or null for it not to be looked for in any other size or font, which takes a while
- * @returns A promise that settles with how close it is, and what to change
+ * @returns A promise that settles with how close it is, what to change, and whether the picture has nothing like it, in no size and no font
  */
-export async function compareText(view: IView, thing: IThing, text: ITextDraw, spot: IPart, findFont: TNullable<TFindFont>): Promise<ICompared> {
-  const { area, name } = thing;
+export async function compareText(view: IView, area: IArea, text: ITextDraw, spot: IPart, findFont: TNullable<TFindFont>): Promise<TJudged & { readonly isMissed: boolean }> {
   const { dark, isReal, light, lights } = view;
   const own: ILights = cutView(view, spot);
   const found = lookAround(own, spot, lights.other);
   const best = found?.best ?? 0;
   const isThere = found !== null && best >= (isReal ? ALIKE : ALIKE_ROUGH);
   const isElsewhere = isThere && best > found.here + BETTER;
-  const isDoubtful = found === null || best < SURE;
-  const factors = isDoubtful && findFont !== null ? findFactors(own, spot, lights.other, Math.max(best, ALIKE) + CLEARLY) : null;
-  const font = isDoubtful && findFont !== null && factors === null && isReal ? await findFont(text, spot, best) : null;
+  const isDoubtful = best < SURE;
+  const search = isDoubtful ? findFont : null;
+  const factors = search === null ? null : findFactors(own, spot, lights.other, Math.max(best, ALIKE) + CLEARLY);
+  const font = search === null || factors !== null || !isReal ? null : await search(text, spot, best);
   const isOther = factors !== null || font !== null;
   const { alpha, blue, green, red } = toChannels(text.color);
   // The pixels count that are whole letters, which have its color, as far as nothing shines through it.
@@ -190,8 +192,6 @@ export async function compareText(view: IView, thing: IThing, text: ITextDraw, s
   const isSame = isThere && share >= SAME;
 
   return {
-    name,
-    area,
     score: ratePattern(found, share, isSame && !isElsewhere) * 0.65 + share * 0.35,
     hints: [
       ...isElsewhere ? tellMove(view, found, isReal ? EXACT : ROUGH) : [],

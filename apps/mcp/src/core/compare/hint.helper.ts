@@ -1,11 +1,12 @@
 import type { TNullable } from "@eoussama/core";
 import type { IVector2, TColor } from "@satd/model";
 
-import type { IArea, IColorsCompared, TChannels, TEdges } from "../../types/index.ts";
+import type { IArea, TChannels, TColorPair, TEdges } from "../../types/index.ts";
 
 import { formatSheetColor } from "@satd/dsl";
 import { toChannels, toColor } from "@satd/model";
 import { EXACT } from "../../consts/index.ts";
+import { writeNumber } from "../number.helper.ts";
 
 
 
@@ -29,7 +30,7 @@ function toHalf(units: number): string {
  * @returns The color, such as #1A2B3C
  */
 function toHex(channels: TChannels, alpha: number = 255): string {
-  const [red, green, blue] = channels.map(channel => Math.max(0, Math.min(255, Math.round(channel)))) as unknown as TChannels;
+  const [red, green, blue] = channels;
   const color = formatSheetColor(toColor({ red, green, blue, alpha }));
 
   return alpha === 255 ? color.slice(0, -2) : color;
@@ -64,9 +65,9 @@ export function describeMove(x: number, y: number, least: number): ReadonlyArray
  * @returns The sentence, or none where both are right
  */
 function describeWay(way: string, names: readonly [string, string], places: readonly [number, number], offs: readonly [TNullable<number>, TNullable<number>]): ReadonlyArray<string> {
-  const [first, second] = offs.map(by => by !== null && Math.abs(by) >= EXACT ? by : null);
-  const isFirst = first !== null && first !== undefined;
-  const isSecond = second !== null && second !== undefined;
+  const [first, second] = offs;
+  const isFirst = first !== null && Math.abs(first) >= EXACT;
+  const isSecond = second !== null && Math.abs(second) >= EXACT;
 
   if (isFirst && isSecond) {
     return [`In the picture it goes from ${toHalf(places[0] + first)} to ${toHalf(places[1] + second)} ${way}, and here from ${toHalf(places[0])} to ${toHalf(places[1])}.`];
@@ -100,7 +101,7 @@ export function describeEdges(area: IArea, edges: TEdges): ReadonlyArray<string>
  * @param most - The color it has on the screen, and that one
  * @returns The sentence
  */
-export function describeColor(most: NonNullable<IColorsCompared["most"]>): string {
+export function describeColor(most: TColorPair): string {
   const [own, there] = most;
 
   return `Its color is ${toHex(there)} in the picture, and ${toHex(own)} here.`;
@@ -114,7 +115,7 @@ export function describeColor(most: NonNullable<IColorsCompared["most"]>): strin
  * @param color - The color of the text, which its letters are a little darker than
  * @returns The sentence, with what to write
  */
-export function describeInk(most: NonNullable<IColorsCompared["most"]>, color: TColor): string {
+export function describeInk(most: TColorPair, color: TColor): string {
   const [own, there] = most;
   const { alpha, blue, green, red } = toChannels(color);
   const mended: TChannels = [red + there[0] - own[0], green + there[1] - own[1], blue + there[2] - own[2]];
@@ -131,5 +132,5 @@ export function describeInk(most: NonNullable<IColorsCompared["most"]>, color: T
  * @returns The sentence, with what to write
  */
 export function describeSize(size: IVector2, factors: readonly [across: number, down: number]): string {
-  return `Its letters have another size in the picture: about letter-size: ${[size.x * factors[0], size.y * factors[1]].map(value => Math.round(value * 1000) / 1000).join(" ")};`;
+  return `Its letters have another size in the picture: about letter-size: ${[size.x * factors[0], size.y * factors[1]].map(value => writeNumber(value, 3)).join(" ")};`;
 }

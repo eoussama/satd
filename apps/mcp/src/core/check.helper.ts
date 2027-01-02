@@ -3,8 +3,10 @@ import type { ITextDraw } from "@satd/model";
 import type { IArea, IFinding, IGameSource, IPlaced, IReadScreen, ISurface } from "../types/index.ts";
 
 import { encodeText, toSentTextDraw } from "@satd/fonts";
-import { CANVAS_HEIGHT, CANVAS_WIDTH, EAlignment, ESeverity, getLuminance, isTextFont, toChannels, validateDocument } from "@satd/model";
+import { CANVAS_HEIGHT, CANVAS_WIDTH, EAlignment, ESeverity, getLuminance, isClickedAround, isTextFont, toChannels, validateDocument } from "@satd/model";
+import { findNameIssues } from "@satd/pawn";
 import { HUD_AREAS, SMALL_SCREEN } from "../consts/index.ts";
+import { writeNumber } from "./number.helper.ts";
 import { listSurfaces, placeAll, shareArea } from "./place.helper.ts";
 
 
@@ -53,17 +55,6 @@ const MOST = 12;
 
 /**
  * @description
- * Write a length the way a person would
- *
- * @param units - The length, in units of the canvas
- * @returns The length, with no more than one decimal
- */
-function write(units: number): string {
-  return String(Math.round(units * 10) / 10);
-}
-
-/**
- * @description
  * A text with what it is laid on
  */
 interface ILaid {
@@ -109,7 +100,7 @@ function warn(name: string, message: string): IFinding {
  * @returns The finding
  */
 function tellLost(name: string, x: number, y: number): IFinding {
-  return { severity: "error", name, message: `It is off the screen, which is ${CANVAS_WIDTH} wide and ${CANVAS_HEIGHT} high: it is at ${write(x)}, ${write(y)}.` };
+  return { severity: "error", name, message: `It is off the screen, which is ${CANVAS_WIDTH} wide and ${CANVAS_HEIGHT} high: it is at ${writeNumber(x)}, ${writeNumber(y)}.` };
 }
 
 /**
@@ -163,7 +154,7 @@ function findUnder(textdraw: ITextDraw, letters: IArea, order: number, grounds: 
 function listOver(inner: IArea, outer: IArea): Array<string> {
   return ([["left", outer.x - inner.x], ["right", inner.x + inner.width - outer.x - outer.width], ["top", outer.y - inner.y], ["bottom", inner.y + inner.height - outer.y - outer.height]] as const)
     .filter(([, by]) => by > TOLERANCE)
-    .map(([edge, by]) => `${write(by)} units over its ${edge} edge`);
+    .map(([edge, by]) => `${writeNumber(by)} units over its ${edge} edge`);
 }
 
 /**
@@ -185,7 +176,7 @@ function listNear(textdraw: ITextDraw, letters: IArea, area: IArea): Array<strin
     ["bottom", hasHeight, area.y + area.height - letters.y - letters.height],
   ] as const;
 
-  return room.filter(([, isMeant, by]) => isMeant && by < LEAST_ROOM).map(([edge, , by]) => `${write(Math.max(0, by))} units from the ${edge} edge`);
+  return room.filter(([, isMeant, by]) => isMeant && by < LEAST_ROOM).map(([edge, , by]) => `${writeNumber(Math.max(0, by))} units from the ${edge} edge`);
 }
 
 /**
@@ -226,9 +217,9 @@ function checkTexts(laid: ReadonlyArray<ILaid>): Array<IFinding> {
     const isSolid = toChannels(under.fill).alpha >= 160 && toChannels(textdraw.color).alpha >= 120;
 
     return [
-      ...over.length === 0 ? [] : [warn(textdraw.name, `The text runs ${over.join(" and ")} (${under.name}). It is ${write(letters.width)} wide and ${write(letters.height)} high, and there is room for ${write(under.area.width)} by ${write(under.area.height)}.`)],
+      ...over.length === 0 ? [] : [warn(textdraw.name, `The text runs ${over.join(" and ")} (${under.name}). It is ${writeNumber(letters.width)} wide and ${writeNumber(letters.height)} high, and there is room for ${writeNumber(under.area.width)} by ${writeNumber(under.area.height)}.`)],
       ...near.length === 0 ? [] : [warn(textdraw.name, `The text is only ${near.join(" and ")} of ${under.name}. 8 to 12 look right.`)],
-      ...isSolid && contrast < LEAST_CONTRAST ? [warn(textdraw.name, `The text is hardly seen on ${under.name}: the two colors are about as light as one another (${write(contrast)} to 1).`)] : [],
+      ...isSolid && contrast < LEAST_CONTRAST ? [warn(textdraw.name, `The text is hardly seen on ${under.name}: the two colors are about as light as one another (${writeNumber(contrast)} to 1).`)] : [],
     ];
   });
 }
@@ -251,7 +242,7 @@ function checkOverlaps(placed: ReadonlyArray<IPlaced>): Array<IFinding> {
 
     return isMeant || shared.width <= TOLERANCE * 1.5 || shared.height <= TOLERANCE * 1.5 || share < 0.08
       ? []
-      : [warn(other.textdraw.name, `It lies over the text of ${textdraw.name}: the two share ${write(shared.width)} by ${write(shared.height)} units.`)];
+      : [warn(other.textdraw.name, `It lies over the text of ${textdraw.name}: the two share ${writeNumber(shared.width)} by ${writeNumber(shared.height)} units.`)];
   }));
 }
 
@@ -307,10 +298,16 @@ function checkClicks(placed: ReadonlyArray<IPlaced>): Array<IFinding> {
   const clickables = placed.flatMap(({ clickable, textdraw }) => textdraw.selectable ? [{ clickable, textdraw }] : []);
 
   return clickables.flatMap(({ clickable, textdraw }, index): Array<IFinding> => {
-    if (clickable === null || clickable.width < LEAST_CLICK || clickable.height < LEAST_CLICK) {
-      const size = clickable === null ? "nothing" : `${write(clickable.width)} by ${write(clickable.height)} units`;
+    const meaning = `Its text-size says how much it is: ${isTextFont(textdraw.font) ? "for centered text the height and then the width, for left aligned text the right edge and then the height" : "its width and its height"}.`;
 
-      return [warn(textdraw.name, `Players can click ${size} of it, which is hard to hit. Its text-size says how much it is: ${isTextFont(textdraw.font) ? "for centered text the height and then the width, for left aligned text the right edge and then the height" : "its width and its height"}.`)];
+    if (isClickedAround(textdraw)) {
+      return [warn(textdraw.name, `Players click it all over the screen, for it has no text-size of its own, and nothing else can be clicked then. ${meaning}`)];
+    }
+
+    if (clickable === null || clickable.width < LEAST_CLICK || clickable.height < LEAST_CLICK) {
+      const size = clickable === null ? "nothing" : `${writeNumber(clickable.width)} by ${writeNumber(clickable.height)} units`;
+
+      return [warn(textdraw.name, `Players can click ${size} of it, which is hard to hit. ${meaning}`)];
     }
 
     const other = clickables.slice(index + 1).find(({ clickable: next }) => next !== null && shareArea(clickable, next).width > 2 && shareArea(clickable, next).height > 2);
@@ -380,7 +377,7 @@ export function checkScreen(screen: IReadScreen, game: IGameSource): ReadonlyArr
   });
   const told = [
     ...problems.map(({ column, line, message, severity }) => ({ severity, name: null, message: `Line ${line}, column ${column}: ${message}` })),
-    ...validateDocument({ ...document, textdraws: document.textdraws.map(toSentTextDraw) }).map(({ message, severity, textdrawId }) => ({ severity, name: names.get(textdrawId ?? "") ?? null, message })),
+    ...[...validateDocument({ ...document, textdraws: document.textdraws.map(toSentTextDraw) }), ...findNameIssues(document.textdraws)].map(({ message, severity, textdrawId }) => ({ severity, name: names.get(textdrawId ?? "") ?? null, message })),
   ];
   const findings: ReadonlyArray<IFinding> = [
     ...told.map((finding): IFinding => ({ ...finding, severity: finding.severity === ESeverity.ERROR ? "error" : "warning" })),

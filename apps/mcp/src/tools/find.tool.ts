@@ -4,7 +4,7 @@ import type { IGameSource } from "../types/index.ts";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, createDocument, createTextDraw, EAlignment } from "@satd/model";
 import * as z from "zod/v4";
 import { findColors, findModels, findPictures } from "../core/find.helper.ts";
-import { paintScreen } from "../core/paint.helper.ts";
+import { paintScreen, toPart } from "../core/paint.helper.ts";
 import { createTool } from "./create.helper.ts";
 
 
@@ -44,11 +44,12 @@ async function showFound(found: ReadonlyArray<IGameThing>, isModel: boolean, gam
   });
   const rows = Math.ceil(Math.min(found.length, SHOWN) / COLUMNS);
 
+  const size = { width: CANVAS_WIDTH * 2, height: CANVAS_HEIGHT * 2 };
+
   return paintScreen(createDocument({ name: "found", textdraws }), game, {
-    width: CANVAS_WIDTH * 2,
-    height: CANVAS_HEIGHT * 2,
+    ...size,
     behind: { width: 1, height: 1, pixels: Uint8Array.of(70, 78, 92, 255) },
-    area: { x: 0, y: 0, width: CANVAS_WIDTH, height: Math.min(CANVAS_HEIGHT, rows * CELL.height) },
+    part: toPart({ x: 0, y: 0, width: CANVAS_WIDTH, height: Math.min(CANVAS_HEIGHT, rows * CELL.height) }, size),
   });
 }
 

@@ -87,6 +87,7 @@ export function cutView(view: IView, spot: IPart): ILights {
  * @returns From -1 to 1, or null where one of the two is all of one light, or the part is not all in the picture
  */
 export function getLikeness(own: ILights, other: ILights, x: number, y: number, step: number): TNullable<number> {
+  // This is gone through millions of times for a picture, so nothing in it makes an array.
   let [count, sumOwn, sumOther, squareOwn, squareOther, product] = [0, 0, 0, 0, 0, 0];
 
   if (x < 0 || y < 0 || x + own.width > other.width || y + own.height > other.height) {
@@ -94,10 +95,12 @@ export function getLikeness(own: ILights, other: ILights, x: number, y: number, 
   }
 
   for (let row = 0; row < own.height; row += step) {
-    const [from, to] = [row * own.width, (y + row) * other.width + x];
+    const from = row * own.width;
+    const to = (y + row) * other.width + x;
 
     for (let column = 0; column < own.width; column += step) {
-      const [a, b] = [own.values[from + column] ?? 0, other.values[to + column] ?? 0];
+      const a = own.values[from + column] ?? 0;
+      const b = other.values[to + column] ?? 0;
 
       count++;
       sumOwn += a;

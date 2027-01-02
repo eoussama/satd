@@ -1,6 +1,7 @@
 import { TEMPLATES } from "@satd/template";
 import { describe, expect, it } from "vitest";
 import { checkScreen, writeFindings } from "../../src/core/check.helper.ts";
+import { placeAll } from "../../src/core/place.helper.ts";
 import { parseScreen } from "../../src/core/screen.helper.ts";
 import { BANK, STAND_IN } from "../builders/screen.builder.ts";
 
@@ -83,7 +84,20 @@ describe("checkScreen", () => {
 
   it("should tell of what is hard to click, and of two that share a place", () => {
     expect(check("a { text: \"Buy\"; position: 320 200; alignment: center; text-size: 3 80; selectable: true; }")).toEqual([expect.stringMatching(/^warning a: Players can click [\d.]+ by [\d.]+ units of it, which is hard to hit/)]);
+    expect(check("a { text: \"Buy\"; position: 320 200; selectable: true; }\nb { text: \"Sell\"; position: 320 300; text-size: 400 20; selectable: true; }")).toEqual([expect.stringMatching(/^warning a: Players click it all over the screen, for it has no text-size of its own/)]);
     expect(check("a { text: \"Buy\"; position: 300 200; text-size: 380 20; selectable: true; }\nb { text: \"Sell\"; position: 340 210; text-size: 420 20; selectable: true; }")).toEqual([expect.stringMatching(/^warning a: What can be clicked of it lies under that of b/)]);
+  });
+
+  it("should say of a name that the includes of a script have it", () => {
+    expect(check("main { text: \"x\"; position: 320 200; }")).toEqual([expect.stringMatching(/^error main: /)]);
+  });
+
+  it("should measure the last line as the game draws it, where a text wraps and where it ends in a break", () => {
+    const [wrapped, broken, plain] = placeAll(parseScreen("a { text: \"buying guns is ok for all men\"; position: 320 100; text-size: 430 0; letter-size: 0.4 2; }\nb { text: \"gun~n~\"; position: 320 200; letter-size: 0.4 2; }\nc { text: \"men\"; position: 320 200; letter-size: 0.4 2; }").document, STAND_IN);
+    const end = (placed = plain): number => ((placed?.letters?.y ?? 0) + (placed?.letters?.height ?? 0) - (placed?.textdraw.position.y ?? 0)) % 18;
+
+    expect(end(broken)).toBeGreaterThan(end(plain) + 1);
+    expect(end(wrapped)).toBeCloseTo(end(plain), 1);
   });
 
   it("should note what it lies over that the game shows, and that alone", () => {

@@ -2,7 +2,8 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw, TTextFont } from "@satd/model";
 import type { IPart, IReadPicture } from "@satd/picture";
 
-import type { IArea, ICompared, IComparison, IGameSource, IReadScreen, ISize, IThing, IView } from "../../types/index.ts";
+import type { IArea, ICompared, IComparison, IGameSource, ILights, IReadScreen, ISize, IView, TThing } from "../../types/index.ts";
+import type { TFindFont } from "./thing.helper.ts";
 
 import { CANVAS_HEIGHT, CANVAS_WIDTH, createDocument } from "@satd/model";
 import { ALIKE, CLEARLY } from "../../consts/index.ts";
@@ -42,7 +43,8 @@ const MOST_MISSED = 4;
  * @description
  * What lies behind the screen where it is painted to be held against the picture: nothing but black, and nothing but white
  */
-const [BLACK, WHITE] = [0, 255].map((value): IReadPicture => ({ width: 1, height: 1, pixels: Uint8Array.of(value, value, value, 255) }));
+const BLACK: IReadPicture = { width: 1, height: 1, pixels: Uint8Array.of(0, 0, 0, 255) };
+const WHITE: IReadPicture = { width: 1, height: 1, pixels: Uint8Array.of(255, 255, 255, 255) };
 
 /**
  * @description
@@ -67,12 +69,6 @@ interface IShot {
    * How many of them become one while the two are held against one another
    */
   readonly factor: number;
-
-  /**
-   * @description
-   * What of the canvas it shows
-   */
-  readonly shown: IArea;
 }
 
 /**
@@ -84,7 +80,7 @@ interface IShot {
  * @param picture - How large it is
  * @returns Where the thing stands among them, for each pixel, and -1 where there is none
  */
-function markOwners(things: ReadonlyArray<IThing>, shown: IArea, picture: ISize): Int32Array {
+function markOwners(things: ReadonlyArray<TThing>, shown: IArea, picture: ISize): Int32Array {
   const owners = new Int32Array(picture.width * picture.height).fill(-1);
 
   for (const [index, { area }] of things.entries()) {
@@ -111,17 +107,18 @@ function markOwners(things: ReadonlyArray<IThing>, shown: IArea, picture: ISize)
  * @returns A promise that settles with the font, or null where it is none
  */
 async function findFont(view: IView, shot: IShot, game: IGameSource, textdraw: ITextDraw, spot: IPart, best: number): Promise<TNullable<TTextFont>> {
-  const { factor, part, shown, size } = shot;
+  const { factor, part, size } = shot;
   let [like, other]: [number, TNullable<TTextFont>] = [Math.max(best, ALIKE) + CLEARLY, null];
 
   for (const font of ([0, 1, 2, 3] as const).filter(one => one !== textdraw.font)) {
     const lone = createDocument({ name: "font", textdraws: [{ ...textdraw, font }] });
     const [placed] = placeAll(lone, game, size);
-    const wide = (placed?.letters ? toSpot(placed.letters, shown, view.other, 2) : null) ?? spot;
+    const wide = (placed?.letters ? toSpot(placed.letters, view.shown, view.other, 2) : null) ?? spot;
     // No more is painted than what is looked at.
     const own = { x: part.x + wide.x * factor, y: part.y + wide.y * factor, width: wide.width * factor, height: wide.height * factor };
-    const [dark, light] = await Promise.all([BLACK, WHITE].map(async behind => toLights(makeSmaller(await paintScreen(lone, game, { ...size, behind, part: own }), factor))));
-    const found = dark === undefined || light === undefined ? null : lookAround(layLights(dark, light, cutLights(view.lights.other, wide)), wide, view.lights.other);
+    const look = async (behind: IReadPicture): Promise<ILights> => toLights(makeSmaller(await paintScreen(lone, game, { ...size, behind, part: own }), factor));
+    const [dark, light] = await Promise.all([look(BLACK), look(WHITE)]);
+    const found = lookAround(layLights(dark, light, cutLights(view.lights.other, wide)), wide, view.lights.other);
 
     if (found !== null && found.best > like) {
       [like, other] = [found.best, font];
@@ -170,23 +167,26 @@ export async function compareScreen(screen: IReadScreen, reference: IReadPicture
   const things = listThings(document, placeAll(document, game, size));
   const owners = markOwners(things, shown, other);
   const compared: Array<ICompared> = [];
+  let missed = 0;
 
   for (const [index, thing] of things.entries()) {
-    const { area, isPlain, text } = thing;
-    const spot = toSpot(area, shown, other, text === null ? 4 : 2);
+    const { area, name } = thing;
+    const spot = toSpot(area, shown, other, thing.kind === "text" ? 2 : 4);
     const isOwn = (pixel: number): boolean => owners[pixel] === index;
 
     if (spot === null) {
       continue;
     }
 
-    if (text !== null) {
-      const isHopeless = compared.filter(({ isMissed }) => isMissed).length >= MOST_MISSED;
+    if (thing.kind === "text") {
+      const search: TFindFont = async (...given) => findFont(view, { size, part, factor }, game, ...given);
+      const { isMissed, ...judged } = await compareText(view, area, thing.text, spot, missed < MOST_MISSED ? search : null);
 
-      compared.push(await compareText(view, thing, text, spot, isHopeless ? null : async (...given) => findFont(view, { size, part, factor, shown }, game, ...given)));
+      missed += isMissed ? 1 : 0;
+      compared.push({ name, area, ...judged });
     }
     else {
-      compared.push(isPlain ? comparePlain(view, thing, spot, isOwn) : compareFigure(view, thing, spot, isOwn));
+      compared.push({ name, area, ...thing.kind === "plain" ? comparePlain(view, area, spot, isOwn) : compareFigure(view, spot, isOwn) });
     }
   }
 

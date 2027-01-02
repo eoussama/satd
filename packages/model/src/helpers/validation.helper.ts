@@ -6,13 +6,14 @@ import { isDefined, isNil } from "@eoussama/core";
 import { t } from "@satd/language";
 
 import {
+  DEFAULT_TEXTDRAW,
   MAX_GLOBAL_TEXTDRAWS,
   MAX_KEY_TOKEN_TEXT_LENGTH,
   MAX_PLAYER_TEXTDRAWS,
   MAX_SPRITE_LIBRARY_LENGTH,
   MAX_SPRITE_TEXT_LENGTH,
-  MAX_TEXT_LENGTH,
   MAX_TEXTURES,
+  MAX_TEXT_LENGTH,
   MAX_TILDE_CODE_LENGTH,
 } from "../consts/index.ts";
 import { EIssueCode, EKeyAction, EScope } from "../enums/index.ts";
@@ -365,6 +366,22 @@ function validateSprite(textdraw: ITextDraw): Array<IIssue> {
   }
 
   return issues;
+}
+
+/**
+ * @description
+ * Check if a player clicks a text far beside where it shows. The game takes the place a text is clicked in from its text size alone, and not from its letters or its box
+ * (docs/rendering/selection.md). The size a TextDraw starts with is twice as wide and more than twice as high as the screen,
+ * so with either number of it left, a text takes the clicks that are meant for others, and nothing shows it.
+ * A sprite and a model preview are as large as they are clicked, which is seen.
+ *
+ * @param textdraw - The TextDraw
+ * @returns True if it is clicked all over the screen, false otherwise
+ */
+export function isClickedAround(textdraw: ITextDraw): boolean {
+  const { font, selectable, textSize } = textdraw;
+
+  return selectable && isTextFont(font) && (textSize.x === DEFAULT_TEXTDRAW.textSize.x || textSize.y === DEFAULT_TEXTDRAW.textSize.y);
 }
 
 /**

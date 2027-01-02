@@ -1,6 +1,7 @@
+import type { TNullable } from "@eoussama/core";
 import type { IPart } from "@satd/picture";
 
-import type { IColorsCompared, IView, TChannels } from "../../types/index.ts";
+import type { IColorsCompared, IView, TChannels, TColorPair } from "../../types/index.ts";
 
 
 
@@ -58,20 +59,26 @@ export function compareColors(view: IView, spot: IPart, moved: Readonly<Record<"
   const theres = [0, 1, 2].map(() => new Uint32Array(256));
   let [right, count, certain] = [0, 0, 0];
 
+  // This is gone through for every pixel, so nothing in it makes an array.
   for (let y = spot.y; y < spot.y + spot.height; y++) {
     for (let x = spot.x; x < spot.x + spot.width; x++) {
       const pixel = y * dark.width + x;
-      const [toX, toY] = [x + moved.x, y + moved.y];
+      const toX = x + moved.x;
+      const toY = y + moved.y;
 
       if (!isMeant(pixel) || toX < 0 || toY < 0 || toX >= other.width || toY >= other.height) {
         continue;
       }
 
-      const [from, to] = [pixel * 4, (toY * other.width + toX) * 4];
-      let [off, shine] = [0, 0];
+      const from = pixel * 4;
+      const to = (toY * other.width + toX) * 4;
+      let off = 0;
+      let shine = 0;
 
       for (let channel = 0; channel < 3; channel++) {
-        const [low, high, there] = [dark.pixels[from + channel] ?? 0, light.pixels[from + channel] ?? 0, other.pixels[to + channel] ?? 0];
+        const low = dark.pixels[from + channel] ?? 0;
+        const high = light.pixels[from + channel] ?? 0;
+        const there = other.pixels[to + channel] ?? 0;
 
         off = Math.max(off, low - there, there - high);
         shine = Math.max(shine, high - low);
@@ -80,17 +87,21 @@ export function compareColors(view: IView, spot: IPart, moved: Readonly<Record<"
       count++;
       right += Math.max(0, 1 - off / ALL_WRONG);
 
-      if (shine < SHINE) {
-        certain++;
+      if (shine >= SHINE) {
+        continue;
+      }
 
-        for (let channel = 0; channel < 3; channel++) {
-          const [own, there] = [owns[channel], theres[channel]];
-          const [both, seen] = [(dark.pixels[from + channel] ?? 0) + (light.pixels[from + channel] ?? 0), other.pixels[to + channel] ?? 0];
+      certain++;
 
-          if (own !== undefined && there !== undefined) {
-            own[both] = (own[both] ?? 0) + 1;
-            there[seen] = (there[seen] ?? 0) + 1;
-          }
+      for (let channel = 0; channel < 3; channel++) {
+        const own = owns[channel];
+        const there = theres[channel];
+        const both = (dark.pixels[from + channel] ?? 0) + (light.pixels[from + channel] ?? 0);
+        const seen = other.pixels[to + channel] ?? 0;
+
+        if (own !== undefined && there !== undefined) {
+          own[both] = (own[both] ?? 0) + 1;
+          there[seen] = (there[seen] ?? 0) + 1;
         }
       }
     }
@@ -111,6 +122,6 @@ export function compareColors(view: IView, spot: IPart, moved: Readonly<Record<"
  * @param most - The color it has on the screen and the one it has in the picture, or null where that is not known
  * @returns True if it has, false otherwise
  */
-export function isOffColor(most: IColorsCompared["most"]): most is NonNullable<IColorsCompared["most"]> {
+export function isOffColor(most: TNullable<TColorPair>): most is TColorPair {
   return most !== null && most[0].some((channel, index) => Math.abs(channel - (most[1][index] ?? 0)) > OFF_COLOR);
 }

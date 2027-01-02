@@ -1,3 +1,5 @@
+import type { ISheet } from "@satd/dsl";
+
 import type { IReadScreen, IScreenSource } from "../types/index.ts";
 
 import { ESheetProperty, parseSheet } from "@satd/dsl";
@@ -13,6 +15,17 @@ import { findTextFile, readTextFile, toFullPath, writeTextFile } from "./file.he
  * What the name of a file ends with that a screen is written into
  */
 const KINDS: ReadonlyArray<string> = [".tds"];
+
+/**
+ * @description
+ * Check if a text says anything of a screen that the language knows, be the rest of it wrong, and is no other text
+ *
+ * @param outline - Where everything in the text stands
+ * @returns True if it does, false otherwise
+ */
+function saysScreen(outline: ISheet["outline"]): boolean {
+  return outline.palettes.length > 0 || [...outline.rules, ...outline.groups].some(({ declarations }) => declarations.some(({ property }) => property !== null));
+}
 
 /**
  * @description
@@ -38,7 +51,7 @@ export function parseScreen(given: string): IReadScreen {
   return {
     source,
     text,
-    isScreen: outline.palettes.length > 0 || [...outline.rules, ...outline.groups].some(({ declarations }) => declarations.some(({ property }) => property !== null)),
+    isScreen: saysScreen(outline),
     document: text === plain ? document : parseSheet(text).document,
     problems: [...problems, ...lost],
   };
@@ -76,7 +89,7 @@ export async function readScreen(source: IScreenSource): Promise<IReadScreen> {
 export async function writeScreen(path: string, screen: IReadScreen): Promise<string> {
   const old = await findTextFile(path, KINDS);
 
-  if (old !== null && old.trim() !== "" && !parseScreen(old).isScreen) {
+  if (old !== null && old.trim() !== "" && !saysScreen(parseSheet(blankPartNames(toMeantSheet(old))).outline)) {
     throw new Error(`${toFullPath(path)} is there already and holds no screen, so it stays as it is. Write to another file.`);
   }
 

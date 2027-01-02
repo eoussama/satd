@@ -99,6 +99,7 @@ describe("the model", () => {
       "getSettingKind",
       "getSettingLimits",
       "groupMembers",
+      "isClickedAround",
       "isColorName",
       "isDrawnWith",
       "isHolder",

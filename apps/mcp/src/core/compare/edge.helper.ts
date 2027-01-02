@@ -94,7 +94,7 @@ function findEdge(view: IView, area: IArea, isUpright: boolean, isEnd: boolean):
   for (let by = -EDGE_REACH; by <= EDGE_REACH; by++) {
     const there = getStep(by);
 
-    if (by === -EDGE_REACH || there > best) {
+    if (there > best) {
       [found, best] = [by, there];
     }
   }
