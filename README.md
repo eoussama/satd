@@ -54,7 +54,7 @@ To see a screen as players do, give it the folder GTA San Andreas is installed i
 ## What it never does
 
 - It sends nothing anywhere. There is no server behind it, no account and no tracking: your projects, your settings and what it reads of the game stay in your browser. So does the count of how much you used it, by which it reminds you now and then that you can leave a tip, until you tell it not to.
-- It ships no file made by Rockstar Games, whole or in part, and fetches none: no font, no sprite and no model. Five pictures of the game that others took come with it as backgrounds. They are in [a folder of their own](apps/editor/public/backgrounds), which says whose they are.
+- It ships no file made by Rockstar Games, whole or in part, and fetches none: no font, no sprite and no model. Five pictures of the game that others took come with it as backgrounds. They are in [a folder of their own](apps/editor/public/backgrounds), which says whose they are. The pictures of its templates have letters and icons of the game on them, and are in [a folder of their own](apps/editor/public/templates) too.
 - It changes nothing in the folder of your game, and needs no plugin on your server.
 
 ## Packages
@@ -66,6 +66,7 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 | [`@satd/model`](packages/model)       | What a TextDraw is: its properties, in the game's own units                                                                                                               |
 | [`@satd/piece`](packages/piece)       | What comes ready-made, such as a button with round corners or a progress bar: which TextDraws make it at any place, in any size and with any settings                     |
 | [`@satd/prefab`](packages/prefab)     | Groups that are saved to be put again and again, and what comes ready-made: how a copy of one follows it, and what of a group stays its own                               |
+| [`@satd/template`](packages/template) | Whole screens to begin a project with, such as a login and a shop, each with a palette of its own                                                                         |
 | [`@satd/fonts`](packages/fonts)       | The game's two font sheets as data: the glyph a byte draws in each font, how wide it is, and where it is on the sheet                                                     |
 | [`@satd/layout`](packages/layout)     | Where the game puts a TextDraw on a screen, and in what order it paints a screen of them: lines, glyphs, boxes, click areas and the display list, by the game's own rules |
 | [`@satd/raster`](packages/raster)     | What the game puts on the screen, pixel for pixel: a display list painted into an image by the rules of its Direct3D 9 pass, and which color is on top at a pixel         |
@@ -129,4 +130,4 @@ SATD is free and open source. If you find it useful, you can [support its develo
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details. The five backgrounds in [`apps/editor/public/backgrounds`](apps/editor/public/backgrounds) are not under it: they show GTA San Andreas, which belongs to Rockstar Games and Take-Two Interactive, and are there for non-commercial use. SATD has nothing to do with either company. The work of others that is in the editor, and the licenses it is under, are listed in the editor itself, in the about section of the settings.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details. The five backgrounds in [`apps/editor/public/backgrounds`](apps/editor/public/backgrounds) and the pictures of the templates in [`apps/editor/public/templates`](apps/editor/public/templates) are not under it: they show GTA San Andreas, or letters and icons of it, which belongs to Rockstar Games and Take-Two Interactive, and are there for non-commercial use. SATD has nothing to do with either company. The work of others that is in the editor, and the licenses it is under, are listed in the editor itself, in the about section of the settings.

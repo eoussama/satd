@@ -6,21 +6,18 @@ import { t } from "@satd/language";
 import { EFont } from "@satd/model";
 import { readTemplate } from "@satd/template";
 import { useId, useMemo, useState } from "react";
-import { getBackdrop } from "../../../core/background/backdrop.helper.ts";
 import { toCssColor } from "../../../core/color/color.helper.ts";
-import { DEFAULT_BACKGROUND } from "../../../core/consts/background.const.ts";
 import { TARGET_CHOICES } from "../../../core/consts/target.const.ts";
 import { TEMPLATE_COLORS, TEMPLATE_WORDS } from "../../../core/consts/template.const.ts";
-import { EBackground } from "../../../core/enums/background.enum.ts";
 import { beginTemplate } from "../../../core/start/template.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
-import { useScreenPicture } from "../../../hooks/screen-picture.hook.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { Input } from "../../ui/input.tsx";
 import { ToggleGroup, ToggleGroupItem } from "../../ui/toggle-group.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+import TemplatePicture from "../template-picture/TemplatePicture.tsx";
 
 
 
@@ -34,13 +31,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  */
 function TemplateView(props: ITemplateViewProps): JSX.Element {
   const { template } = props;
-  const { colors, functionName, id, scene } = template;
+  const { colors, functionName, id } = template;
   const words = TEMPLATE_WORDS[id];
   const [name, setName] = useState(words?.title ?? "");
   const [color, setColor] = useState(colors[0]);
   const [target, setTarget] = useState(useSettingsStore.getState().settings.editor.server);
-  const document = useMemo(() => readTemplate(template, color), [template, color]);
-  const canvasRef = useScreenPicture(document);
+  const document = useMemo(() => readTemplate(template), [template]);
   const nameId = useId();
   const colorId = useId();
   const serverId = useId();
@@ -60,9 +56,7 @@ function TemplateView(props: ITemplateViewProps): JSX.Element {
   return (
     <form className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_17rem] overflow-y-auto max-md:grid-cols-1" onSubmit={onSubmit}>
       <div className="flex flex-col border-e bg-stage max-md:border-e-0">
-        <div className="aspect-video w-full bg-screen bg-cover bg-center forced-color-adjust-none" style={getBackdrop({ ...DEFAULT_BACKGROUND, kind: EBackground.PICTURE, scene }, true)}>
-          <canvas ref={canvasRef} role="img" aria-label={t("start.nameAsItLooksInTheGame", { name: words?.title ?? "" })} className="block size-full" />
-        </div>
+        <TemplatePicture template={template} color={color} label={t("start.nameAsItLooksInTheGame", { name: words?.title ?? "" })} isLarge />
 
         <div className="flex flex-col gap-1.5 border-t bg-panel px-4 py-3">
           <h3 className="text-xs font-semibold">{t("start.inYourGamemode")}</h3>

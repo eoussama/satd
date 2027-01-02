@@ -39,7 +39,7 @@ function settings(pawn: Partial<IExportSettings["pawn"]> = {}): IExportSettings 
 
 describe("the options code is written with", () => {
   it("should be the package's own until something is asked for", () => {
-    expect({ ...toExportOptions(DEFAULT_EXPORT_SETTINGS, []), taken: [] }).toEqual(DEFAULT_EXPORT_OPTIONS);
+    expect({ ...toExportOptions(DEFAULT_EXPORT_SETTINGS, []), taken: [], hoverColor: DEFAULT_EXPORT_OPTIONS.hoverColor }).toEqual(DEFAULT_EXPORT_OPTIONS);
   });
 
   it("should each go over to the package as it is", () => {
@@ -54,6 +54,7 @@ describe("the options code is written with", () => {
       declarations: false,
       functions: true,
       functionName: "Hud",
+      gamemode: true,
       comments: false,
       floatStyle: EFloatStyle.FIXED,
       decimals: 5,
@@ -63,7 +64,7 @@ describe("the options code is written with", () => {
       lineEnding: ELineEnding.CRLF,
     };
 
-    expect(Object.keys(asked).sort()).toEqual(Object.keys(DEFAULT_EXPORT_OPTIONS).filter(key => !["defines", "design", "explicit", "groups", "homes", "named", "pieces", "taken", "verbatim"].includes(key)).sort());
+    expect(Object.keys(asked).sort()).toEqual(Object.keys(DEFAULT_EXPORT_OPTIONS).filter(key => !["defines", "design", "explicit", "groups", "homes", "hoverColor", "named", "pieces", "taken", "verbatim"].includes(key)).sort());
     expect(toExportOptions({ ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, ...asked } }, [LOGO])).toMatchObject(asked);
     expect(toExportOptions(DEFAULT_EXPORT_SETTINGS, [LOGO])).not.toHaveProperty("keepsArguments");
   });

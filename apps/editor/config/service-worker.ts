@@ -24,10 +24,10 @@ const UNKEPT_FILES: ReadonlyArray<string> = [WORKER_FILE, "robots.txt", "social.
 
 /**
  * @description
- * What of a build is kept once it was asked for, and not before: the pictures of San Andreas, each of which is as large as a good part of the editor.
- * The small ones they are picked by are kept with everything else.
+ * What of a build is kept once it was asked for, and not before: the pictures of San Andreas, each of which is as large as a good part of the editor,
+ * and those of the templates in their other colors. The small ones of San Andreas they are picked by, and each template in its first color, are kept with everything else.
  */
-const LATER_FILES = /^backgrounds\/[^/]+\.webp$/;
+const LATER_FILES = /^(?:backgrounds\/[^/]+|templates\/[a-z]+-[2-9])\.webp$/;
 
 /**
  * @description
@@ -47,7 +47,7 @@ function isLater(file: string): boolean {
  * @description
  * What lies beside those pictures for people to read, which the editor never asks for
  */
-const READ_FILES = /^backgrounds\/(?:README\.md$|licenses\/)/;
+const READ_FILES = /^(?:backgrounds|templates)\/(?:README\.md$|licenses\/)/;
 
 /**
  * @description

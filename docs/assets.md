@@ -26,7 +26,7 @@ The editor ships no file made by Rockstar, whole or in part, converted or not. T
 
 The two pictures of the editor in the README show a screen as it draws it once it was given the game's files, with letters of the game on it. They are not part of the published site.
 
-And the editor comes with five pictures of the running game, the backgrounds in [`apps/editor/public/backgrounds`](../apps/editor/public/backgrounds), which players took and gave away, and which the owner of the project decided to ship. They are no files of the game, but what they show is Rockstar's, so they are not under the license of the project. Their folder says so, with who made each and how they are taken out.
+And the editor comes with five pictures of the running game, the backgrounds in [`apps/editor/public/backgrounds`](../apps/editor/public/backgrounds), which players took and gave away, and which the owner of the project decided to ship. They are no files of the game, but what they show is Rockstar's, so they are not under the license of the project. Their folder says so, with who made each and how they are taken out. So does [`apps/editor/public/templates`](../apps/editor/public/templates), which has a picture of each template in each of its colors, with letters and icons of the game on it.
 
 Fonts, sprites and models are read in the browser from the copy of the game the user has installed. The files stay on the user's machine: they are parsed in the page, kept in the browser's own storage for that site, and never uploaded.
 
