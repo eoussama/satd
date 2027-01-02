@@ -1,4 +1,5 @@
 import type { LANGUAGES } from "../consts/language.const.ts";
+import type help from "../help/en.json";
 import type english from "../texts/en.json";
 
 
@@ -14,6 +15,18 @@ export type TTextKey = keyof typeof english;
  * Everything the editor says in one language
  */
 export type TTexts = Readonly<Record<TTextKey, string>>;
+
+/**
+ * @description
+ * What a text of the help is asked for by. The English file has all of them, and every other language has the same.
+ */
+export type THelpKey = keyof typeof help;
+
+/**
+ * @description
+ * Everything the help says in one language
+ */
+export type THelpTexts = Readonly<Record<THelpKey, string>>;
 
 /**
  * @description

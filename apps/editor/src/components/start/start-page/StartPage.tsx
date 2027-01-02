@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 
 import { t } from "@satd/language";
-import { FileInput, FilePlus, FolderOpen, Route } from "lucide-react";
+import { CircleQuestionMark, FileInput, FilePlus, FolderOpen, Route } from "lucide-react";
 import { useState } from "react";
 import { SAVED_PART, TEMPLATES_PART } from "../../../core/consts/part.const.ts";
 import { TARGET_CHOICES } from "../../../core/consts/target.const.ts";
@@ -11,9 +11,11 @@ import { beginEmpty } from "../../../core/start/leave.helper.ts";
 import { useCommand } from "../../../hooks/command.hook.ts";
 import { useExportStore } from "../../../state/export.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
+import CommandKeys from "../../generic/command-keys/CommandKeys.tsx";
 import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import { Button } from "../../ui/button.tsx";
 import { ToggleGroup, ToggleGroupItem } from "../../ui/toggle-group.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import StartButton from "../start-button/StartButton.tsx";
 import StartRecent from "../start-recent/StartRecent.tsx";
 
@@ -42,6 +44,7 @@ function StartPage(): JSX.Element {
   const { width, height } = useViewStore(state => state.screen);
   const open = useCommand(ECommand.OPEN_FILE);
   const bringIn = useCommand(ECommand.IMPORT_PAWN);
+  const help = useCommand(ECommand.HELP);
   const [isSaved, setIsSaved] = useState(false);
 
   return (
@@ -53,10 +56,23 @@ function StartPage(): JSX.Element {
             <ToggleGroupItem value={SAVED} className="px-4">{t("start.saved")}</ToggleGroupItem>
           </ToggleGroup>
 
-          <Button variant="ghost" onClick={() => void startTour()}>
-            <Route />
-            {t("firstSteps.takeTheTour")}
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" onClick={() => void startTour()}>
+              <Route />
+              {t("firstSteps.takeTheTour")}
+            </Button>
+
+            <Tooltip>
+              <TooltipTrigger render={<Button variant="ghost" aria-pressed={help.active === true} data-command={ECommand.HELP} onClick={help.run} />}>
+                <CircleQuestionMark />
+                {t("common.help")}
+              </TooltipTrigger>
+              <TooltipContent>
+                {t("common.help")}
+                <CommandKeys command={ECommand.HELP} />
+              </TooltipContent>
+            </Tooltip>
+          </div>
         </div>
 
         {isSaved

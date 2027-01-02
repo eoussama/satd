@@ -1,5 +1,6 @@
 import type { IPart } from "../types/part.type.ts";
 
+import { loadHelp } from "@satd/language";
 import { createPart } from "../app/part.helper.ts";
 
 
@@ -278,6 +279,16 @@ export const TEMPLATES_PART = createPart(async () => import("../../components/st
 
 /**
  * @description
+ * What the help shows and everything it says, in the language that is spoken
+ */
+export const HELP_PART = createPart(async () => {
+  await loadHelp();
+
+  return import("../../components/help/help-view/HelpView.tsx");
+});
+
+/**
+ * @description
  * What the user saved for every project, on the start page. What is done with a palette there is loaded with it.
  */
 export const SAVED_PART = createPart(async () => {
@@ -378,6 +389,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   HUD_PART,
   CUSTOM_MODELS_PART,
   SETUP_PART,
+  HELP_PART,
   SAVED_PART,
   TEMPLATES_PART,
   TOUR_PART,

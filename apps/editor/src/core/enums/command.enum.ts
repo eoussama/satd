@@ -595,6 +595,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Open the help beside the toolbox, or close it
+   */
+  HELP: "view.help",
+
+  /**
+   * @description
    * Collapse or open the properties in the side panel
    */
   TOGGLE_PROPERTIES: "view.toggle-properties",

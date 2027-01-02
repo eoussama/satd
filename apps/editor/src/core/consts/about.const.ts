@@ -6,6 +6,18 @@ export const REPOSITORY_URL = "https://github.com/eoussama/satd";
 
 /**
  * @description
+ * Where something that is wrong with the editor is said
+ */
+export const PROBLEM_URL = `${REPOSITORY_URL}/issues/new/choose`;
+
+/**
+ * @description
+ * Where all of the text format is written down, in English
+ */
+export const FORMAT_URL = `${REPOSITORY_URL}/blob/master/docs/dsl.md`;
+
+/**
+ * @description
  * Where the author of the editor is left a tip
  */
 export const TIP_URL = "https://to.ouss.es/tip";

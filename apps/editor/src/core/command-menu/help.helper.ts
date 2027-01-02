@@ -1,12 +1,16 @@
-import type { IMenuItem } from "../types/menu.type.ts";
+import type { THelpKind } from "../enums/help-kind.enum.ts";
 
+import type { IMenuItem } from "../types/menu.type.ts";
 import { t } from "@satd/language";
 import { useAppStore } from "../../state/app.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
+import { useHelpStore } from "../../state/help.state.ts";
 import { openPage } from "../app/link.helper.ts";
 import { reloadIntoUpdate } from "../app/worker.helper.ts";
 import { LICENSE_NAME, LICENSE_URL, REPOSITORY_URL, SPONSOR_URL, TIP_URL } from "../consts/about.const.ts";
+import { HELP_ENTRIES } from "../consts/help-entry.const.ts";
 import { REFERENCE_LINKS } from "../consts/reference.const.ts";
+import { EHelpKind } from "../enums/help-kind.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { leaveTip } from "../support/tip.helper.ts";
@@ -33,12 +37,23 @@ const PAGES: ReadonlyArray<Omit<IMenuItem, "group"> & { readonly url: string }> 
 
 /**
  * @description
- * List what there is to read of the editor, the ways to support it, and the new version of it when one waits
+ * What each kind of thing in the help is called where one of them is listed
+ */
+const HELP_KINDS: Readonly<Record<THelpKind, string>> = {
+  [EHelpKind.TUTORIAL]: t("help.tutorials"),
+  [EHelpKind.GUIDE]: t("help.guides"),
+  [EHelpKind.QUESTION]: t("help.questions"),
+};
+
+/**
+ * @description
+ * List what there is to read in the help and of the editor, the ways to support it, and the new version of it when one waits
  *
  * @returns The items
  */
 export function listHelpItems(): ReadonlyArray<IMenuItem> {
   return [
+    ...HELP_ENTRIES.map(({ id, kind, title }): IMenuItem => ({ ...ABOUT, id: `help:${id}`, title, value: HELP_KINDS[kind], run: () => useHelpStore.getState().open(id) })),
     ...PAGES.map(({ url, run = () => void openPage(url), ...page }): IMenuItem => ({ ...ABOUT, ...page, value: t("commandMenu.opensOnTheWeb"), run })),
     {
       ...ABOUT,

@@ -3,6 +3,7 @@ import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
+import { useHelpStore } from "../../state/help.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
@@ -47,6 +48,7 @@ export function exposeStores(): void {
     prefab: usePrefabStore,
     tabs: useTabsStore,
     dialog: useDialogStore,
+    help: useHelpStore,
     typing: useTypingStore,
     game: useGameStore,
   };

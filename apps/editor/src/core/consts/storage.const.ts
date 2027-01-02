@@ -153,6 +153,12 @@ export const PALETTES_VERSION = 1;
 
 /**
  * @description
+ * The key it is kept under whether the help is open and on what, and how far somebody is in its tutorials
+ */
+export const HELP_STORAGE_KEY = "satd.help";
+
+/**
+ * @description
  * The key it is kept under how much the editor was used, and what was answered to the reminder that a tip can be left.
  * It is no setting, so resetting those leaves it as it is.
  */
