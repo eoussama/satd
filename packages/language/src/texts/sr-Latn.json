@@ -1870,6 +1870,7 @@
   "pawn.theFontIsValueAndTheGame": "Font je {value}, a igra ima fontove od 0 do 5. Zadržava se kako je napisano.",
   "pawn.theFunctionHasNoParameterNamed": "Funkcija nema parametar s imenom {names}. Ono što se prosleđuje pod tim imenom ne čita se.",
   "pawn.theFunctionOwnIsWrittenAsName": "Funkcija {own} piše se kao {name}, jer u kodu to ime već postoji.",
+  "pawn.theFunctionsOfAGamemodeAreLeftOut": "Funkcije za gamemode su izostavljene: skripta za svakog igrača ponovo pravi TextDraw elemente koji su isti za sve.",
   "pawn.theGameHasNoByteForCharacters": "Igra nema bajt za {characters}. {count, plural, one {Izostavlja se} few {Svaki od njih izostavlja se} other {Svaki od njih izostavlja se}} iz onoga što se piše, kao i iz onoga što se iscrtava.",
   "pawn.theParenthesisThatTextOpensIsNever": "Zagrada koju otvara {text} nije zatvorena, pa se poziv ne čita.",
   "pawn.theScriptCreatesAnotherTextdrawInHandle": "Skripta pre ovog pravi drugi TextDraw u {handle}, a ovaj tu dolazi na njegovo mesto.",

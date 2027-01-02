@@ -1870,6 +1870,7 @@
   "pawn.theFontIsValueAndTheGame": "ฟอนต์เป็น {value} แต่เกมมีเฉพาะฟอนต์ 0 ถึง 5 จึงคงไว้ตามที่เขียน",
   "pawn.theFunctionHasNoParameterNamed": "ฟังก์ชันไม่มีพารามิเตอร์ชื่อ {names} ค่าที่ส่งด้วยชื่อนั้นจะไม่ถูกอ่าน",
   "pawn.theFunctionOwnIsWrittenAsName": "เขียนฟังก์ชัน {own} เป็น {name} เพราะในโค้ดมีชื่อนั้นอยู่แล้ว",
+  "pawn.theFunctionsOfAGamemodeAreLeftOut": "ตัดฟังก์ชันสำหรับเกมโหมดออก: สคริปต์สร้าง TextDraw ที่เหมือนกันสำหรับทุกคนซ้ำอีกให้ผู้เล่นแต่ละคน",
   "pawn.theGameHasNoByteForCharacters": "เกมไม่มีไบต์สำหรับ {characters} {count, plural, other {จึงตัดออกจากโค้ดที่เขียน เช่นเดียวกับในภาพที่วาด}}",
   "pawn.theParenthesisThatTextOpensIsNever": "วงเล็บที่ {text} เปิดไว้ไม่ได้ปิด จึงไม่ได้อ่านการเรียกนี้",
   "pawn.theScriptCreatesAnotherTextdrawInHandle": "สคริปต์สร้าง TextDraw อื่นไว้ใน {handle} ก่อนรายการนี้ และรายการนี้จะเข้าไปแทนที่",

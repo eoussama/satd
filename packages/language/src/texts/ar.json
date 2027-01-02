@@ -1870,6 +1870,7 @@
   "pawn.theFontIsValueAndTheGame": "قيمة font هي {value}، بينما خطوط اللعبة من 0 إلى 5. تبقى كما كُتبت.",
   "pawn.theFunctionHasNoParameterNamed": "ليس في الدالة معامل باسم {names}. ما يُمرَّر بهذا الاسم لا يُقرأ.",
   "pawn.theFunctionOwnIsWrittenAsName": "تُكتب الدالة {own} باسم {name}، لأن ذلك الاسم موجود في الكود من قبل.",
+  "pawn.theFunctionsOfAGamemodeAreLeftOut": "الدوال المخصّصة لـ gamemode غير مُدرجة: السكربت ينشئ من جديد لكل لاعب عناصر TextDraw هي نفسها للجميع.",
   "pawn.theGameHasNoByteForCharacters": "ليس في اللعبة بايت لـ{characters}. {count, plural, zero {لا يُحذف شيء} one {يُحذف} two {يُحذف كلاهما} few {يُحذف كل منها} many {يُحذف كل منها} other {يُحذف كل منها}} مما يُكتب، كما يُحذف مما يُرسم.",
   "pawn.theParenthesisThatTextOpensIsNever": "القوس الذي يفتحه {text} لا يُغلق أبدًا، لذلك لا يُقرأ الاستدعاء.",
   "pawn.theScriptCreatesAnotherTextdrawInHandle": "ينشئ السكربت TextDraw آخر في {handle} قبل هذا، وهذا يحلّ محلّه هناك.",

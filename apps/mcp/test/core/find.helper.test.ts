@@ -38,5 +38,8 @@ describe("findColors", () => {
   it("should find the colors with a name, and have the paints of vehicles in the whole list", () => {
     expect(findColors("red")).toContainEqual({ value: "#FF0000FF", about: "Bright red" });
     expect(findColors("").some(({ about }) => about.startsWith("vehicle paint"))).toBe(true);
+    expect(findColors("vehicle paint")).toHaveLength(256);
+    expect(findColors("paint 200").map(({ value }) => value)).toContain("200");
+    expect(findColors("paint 200").length).toBeLessThan(9);
   });
 });

@@ -1870,6 +1870,7 @@
   "pawn.theFontIsValueAndTheGame": "فونت {value} است و بازی فونت‌های 0 تا 5 را دارد. همان‌طور که نوشته شده نگه داشته می‌شود.",
   "pawn.theFunctionHasNoParameterNamed": "تابع پارامتری با نام {names} ندارد. آنچه زیر این نام داده شده خوانده نمی‌شود.",
   "pawn.theFunctionOwnIsWrittenAsName": "تابع {own} به شکل {name} نوشته می‌شود، چون کد از قبل آن نام را دارد.",
+  "pawn.theFunctionsOfAGamemodeAreLeftOut": "تابع‌های مخصوص گیم‌مود کنار گذاشته شده‌اند: اسکریپت TextDraw‌هایی را که برای همه یکسان‌اند دوباره برای هر بازیکن می‌سازد.",
   "pawn.theGameHasNoByteForCharacters": "بازی برای {characters} بایتی ندارد. {count, plural, one {این نویسه} other {هر کدام}} از آنچه نوشته می‌شود کنار گذاشته می‌شود، همان‌طور که از آنچه رسم می‌شود.",
   "pawn.theParenthesisThatTextOpensIsNever": "پرانتزی که {text} باز می‌کند هرگز بسته نمی‌شود، پس فراخوانی خوانده نمی‌شود.",
   "pawn.theScriptCreatesAnotherTextdrawInHandle": "اسکریپت پیش از این یکی، TextDraw دیگری در {handle} می‌سازد و این یکی آنجا جای آن را می‌گیرد.",

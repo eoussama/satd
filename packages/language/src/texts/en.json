@@ -1870,6 +1870,7 @@
   "pawn.theFontIsValueAndTheGame": "The font is {value}, and the game has the fonts 0 to 5. It is kept as written.",
   "pawn.theFunctionHasNoParameterNamed": "The function has no parameter named {names}. What is passed under that name is not read.",
   "pawn.theFunctionOwnIsWrittenAsName": "The function {own} is written as {name}, since the code has that name already.",
+  "pawn.theFunctionsOfAGamemodeAreLeftOut": "The functions for a gamemode are left out: the script makes TextDraws that are the same for everybody again for each player.",
   "pawn.theGameHasNoByteForCharacters": "The game has no byte for {characters}. {count, plural, one {It is} other {Each is}} left out of what is written, as it is of what is drawn.",
   "pawn.theParenthesisThatTextOpensIsNever": "The parenthesis that {text} opens is never closed, so the call is not read.",
   "pawn.theScriptCreatesAnotherTextdrawInHandle": "The script creates another TextDraw in {handle} before this one, which takes its place there.",

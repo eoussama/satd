@@ -3,8 +3,8 @@ import type { ITextDraw, TTextDrawInit } from "@satd/model";
 import { createTextDraw, EScope } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { EColorStyle, EPawnTarget, EVariableShape } from "../../src/enums/index.ts";
-import { exportPawn } from "../../src/helpers/index.ts";
+import { EColorStyle, EPawnIssueCode, EPawnTarget, EVariableShape } from "../../src/enums/index.ts";
+import { exportPawn, importPawn } from "../../src/helpers/index.ts";
 
 
 
@@ -170,5 +170,20 @@ describe("the functions a gamemode calls", () => {
     expect(code).not.toContain("if (clickedid == clickedid)");
     expect(code).not.toContain("if (playertextid == playertextid[");
     expect(code).toContain("if (clickedid == clickedid_2)");
+  });
+
+  it("should be left out of a script that creates what is the same for everybody for each player, which is told", () => {
+    const { textdraws } = importPawn("new Text:gBack[MAX_PLAYERS];\ngBack[playerid] = TextDrawCreate(1.0, 2.0, \"A\");");
+    const { code, issues } = exportPawn(textdraws.map(({ textdraw }) => textdraw), {
+      functions: true,
+      functionName: "Shop",
+      gamemode: true,
+      variables: EVariableShape.SCRIPT,
+      homes: Object.fromEntries(textdraws.map(({ home, textdraw }) => [textdraw.id, home])),
+    });
+
+    expect(code).toContain("stock CreateGlobalShop(playerid)");
+    expect(code).not.toContain("stock ShowShop(");
+    expect(issues.map(({ code: kind }) => kind)).toEqual([EPawnIssueCode.NO_GAMEMODE]);
   });
 });

@@ -1870,6 +1870,7 @@
   "pawn.theFontIsValueAndTheGame": "Yazı tipi {value}, oyunda ise 0 ile 5 arasındaki yazı tipleri var. Yazıldığı gibi korunuyor.",
   "pawn.theFunctionHasNoParameterNamed": "Fonksiyonda şu adda parametre yok: {names}. Bu adla verilen okunmuyor.",
   "pawn.theFunctionOwnIsWrittenAsName": "Kodda bu ad zaten olduğu için {own} fonksiyonu {name} adıyla yazıldı.",
+  "pawn.theFunctionsOfAGamemodeAreLeftOut": "Gamemode fonksiyonları dahil edilmedi: betik, herkes için aynı olan TextDraw'ları her oyuncu için yeniden oluşturuyor.",
   "pawn.theGameHasNoByteForCharacters": "Oyunda şunlar için bir bayt yok: {characters}. Ekranda çizilmediği gibi yazılan koda da {count, plural, one {bu karakter alınmıyor} other {bu karakterlerin hiçbiri alınmıyor}}.",
   "pawn.theParenthesisThatTextOpensIsNever": "{text} ile açılan parantez hiç kapatılmıyor, bu yüzden çağrı okunmuyor.",
   "pawn.theScriptCreatesAnotherTextdrawInHandle": "Betik bundan önce {handle} içinde başka bir TextDraw oluşturuyor; bu, oradaki yerini alıyor.",

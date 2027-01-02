@@ -71,6 +71,13 @@ export const EPawnIssueCode = {
 
   /**
    * @description
+   * The functions a gamemode calls are not written, since the script creates a global TextDraw for each player,
+   * and they create what is the same for everybody once.
+   */
+  NO_GAMEMODE: "no-gamemode",
+
+  /**
+   * @description
    * A line of the exported code is longer than the compiler reads, which is 4094 characters with its ending:
    * 4093 before a line feed, and 4092 before a carriage return and a line feed.
    * A text of the 799 bytes the game takes fills 3995 of them when every byte is an escape, so it takes a

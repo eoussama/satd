@@ -1870,6 +1870,7 @@
   "pawn.theFontIsValueAndTheGame": "Fontul este {value}, iar jocul are fonturile de la 0 la 5. Se păstrează așa cum este scris.",
   "pawn.theFunctionHasNoParameterNamed": "Funcția nu are niciun parametru numit {names}. Ce se transmite sub acest nume nu este citit.",
   "pawn.theFunctionOwnIsWrittenAsName": "Funcția {own} se scrie ca {name}, deoarece codul are deja acest nume.",
+  "pawn.theFunctionsOfAGamemodeAreLeftOut": "Funcțiile pentru gamemode sunt omise: scriptul creează din nou, pentru fiecare jucător, TextDraw-uri care sunt aceleași pentru toți.",
   "pawn.theGameHasNoByteForCharacters": "Jocul nu are niciun octet pentru {characters}. {count, plural, one {Caracterul este omis} few {Fiecare este omis} other {Fiecare este omis}} din ce se scrie, la fel ca din ce se desenează.",
   "pawn.theParenthesisThatTextOpensIsNever": "Paranteza deschisă de {text} nu se închide niciodată, așa că apelul nu este citit.",
   "pawn.theScriptCreatesAnotherTextdrawInHandle": "Scriptul creează în {handle}, înaintea acestuia, alt TextDraw, care îi ia locul acolo.",

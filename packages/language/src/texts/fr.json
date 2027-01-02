@@ -1870,6 +1870,7 @@
   "pawn.theFontIsValueAndTheGame": "La police est {value}, et le jeu a les polices 0 à 5. La valeur est conservée telle qu’elle est écrite.",
   "pawn.theFunctionHasNoParameterNamed": "La fonction n’a aucun paramètre nommé {names}. Ce qui est transmis sous ce nom n’est pas lu.",
   "pawn.theFunctionOwnIsWrittenAsName": "La fonction {own} est écrite {name}, car le code utilise déjà ce nom.",
+  "pawn.theFunctionsOfAGamemodeAreLeftOut": "Les fonctions pour un gamemode sont omises : le script recrée pour chaque joueur des TextDraws qui sont les mêmes pour tous.",
   "pawn.theGameHasNoByteForCharacters": "Le jeu n’a pas d’octet pour {characters}. {count, plural, one {Ce caractère est omis} other {Ces caractères sont omis}} de ce qui est écrit, comme de ce qui est affiché.",
   "pawn.theParenthesisThatTextOpensIsNever": "La parenthèse ouverte par {text} n’est jamais fermée, l’appel n’est donc pas lu.",
   "pawn.theScriptCreatesAnotherTextdrawInHandle": "Le script crée un autre TextDraw dans {handle} avant celui-ci, qui y prend sa place.",

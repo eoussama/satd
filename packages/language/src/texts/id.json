@@ -1870,6 +1870,7 @@
   "pawn.theFontIsValueAndTheGame": "Font-nya {value}, sedangkan game hanya punya font 0 sampai 5. Dipertahankan seperti yang tertulis.",
   "pawn.theFunctionHasNoParameterNamed": "Fungsi ini tidak punya parameter bernama {names}. Yang diberikan dengan nama itu tidak dibaca.",
   "pawn.theFunctionOwnIsWrittenAsName": "Fungsi {own} ditulis sebagai {name}, karena kode sudah punya nama itu.",
+  "pawn.theFunctionsOfAGamemodeAreLeftOut": "Fungsi untuk gamemode tidak disertakan: skrip membuat lagi, untuk setiap pemain, TextDraw yang sama bagi semua orang.",
   "pawn.theGameHasNoByteForCharacters": "Game tidak punya byte untuk {characters}. {count, plural, other {Karakter itu}} tidak ikut ditulis, sebagaimana juga tidak ikut digambar.",
   "pawn.theParenthesisThatTextOpensIsNever": "Kurung yang dibuka {text} tidak pernah ditutup, jadi panggilan itu tidak dibaca.",
   "pawn.theScriptCreatesAnotherTextdrawInHandle": "Skrip membuat TextDraw lain di {handle} sebelum yang ini, yang lalu menggantikannya di sana.",

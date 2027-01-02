@@ -1164,7 +1164,10 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
       }
     }
 
-    if (gamemode !== null && !hasGlobalPlayer && blocks.length > 0) {
+    if (gamemode !== null && hasGlobalPlayer) {
+      issues.push(createPawnIssue(EPawnIssueCode.NO_GAMEMODE, t("pawn.theFunctionsOfAGamemodeAreLeftOut")));
+    }
+    else if (gamemode !== null && blocks.length > 0) {
       appendGamemode(output, blocks, options, functions, gamemode, player);
     }
   }

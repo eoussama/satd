@@ -73,12 +73,14 @@ export const findTool = createTool({
       return { text: `Nothing was found for ${JSON.stringify(words)}. Try another word, or leave it out for the whole list.`, picture: null };
     }
 
-    const lines = found.slice(0, MOST).map(({ about, value }) => about === "" ? value : `${value} (${about})`);
+    // The paints are no more than a number each, and nothing tells which of them somebody is after.
+    const most = what === "color" ? found.length : MOST;
+    const lines = found.slice(0, most).map(({ about, value }) => about === "" ? value : `${value} (${about})`);
     const picture = what === "color" || game.folder === null ? null : await showFound(found, what === "model", game);
 
     return {
       text: [
-        `${lines.join("\n")}${found.length > MOST ? `\nand ${found.length - MOST} more: say more of what you look for.` : ""}`,
+        `${lines.join("\n")}${found.length > most ? `\nand ${found.length - most} more: say more of what you look for.` : ""}`,
         ...picture !== null && found.length > SHOWN ? [`The first ${SHOWN} are shown.`] : [],
         ...picture?.notes ?? [],
       ].join("\n\n"),

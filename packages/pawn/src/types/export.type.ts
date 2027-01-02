@@ -88,7 +88,7 @@ export interface IPawnExportOptions {
    * @description
    * Whether what a gamemode calls is written as well: a function that shows all of it to a player, one that hides it again,
    * and where something can be clicked one that is asked what was. Only code that is wrapped in functions has them,
-   * and none that creates a global TextDraw for each player.
+   * and none that creates a global TextDraw for each player, which is told.
    */
   readonly gamemode: boolean;
 
