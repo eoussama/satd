@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toUnfenced } from "./fence.helper.ts";
+import { toUnfenced } from "../../src/index.ts";
 
 
 

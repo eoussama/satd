@@ -1,10 +1,10 @@
 import type { TNullable } from "@eoussama/core";
 import type { INamedColor, IPalette } from "@satd/model";
-
 import { createSheetNamer, listPaletteWords } from "@satd/dsl";
+
 import { toChannels, toNamedColor } from "@satd/model";
+import { toPlainText } from "@satd/plain";
 import { useSheetStore } from "../../state/sheet.state.ts";
-import { toPlainText } from "../character/plain.helper.ts";
 
 
 

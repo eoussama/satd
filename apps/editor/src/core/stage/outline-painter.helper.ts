@@ -12,9 +12,9 @@ import type { IStageTheme } from "../types/theme.type.ts";
 
 import { decodeText } from "@satd/fonts";
 import { ELayoutKind } from "@satd/layout";
-import { EAlignment, isPreviewFont, isTextFont } from "@satd/model";
+import { EAlignment, getLuminance, isPreviewFont, isTextFont } from "@satd/model";
 import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
-import { getLuminance, readColor, toCssColor } from "../color/color.helper.ts";
+import { readColor, toCssColor } from "../color/color.helper.ts";
 import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_LABEL_TEXT, STAGE_SHADE_ALPHA, STAGE_SHADE_WIDTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";

@@ -93,6 +93,7 @@ describe("the model", () => {
       "formatHexColor",
       "getGiven",
       "getGroupDepth",
+      "getLuminance",
       "getMemberDepth",
       "getNamedColor",
       "getSettingKind",

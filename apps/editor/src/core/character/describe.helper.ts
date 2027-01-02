@@ -1,10 +1,8 @@
 import type { TNullable } from "@eoussama/core";
-
 import { encodeText } from "@satd/fonts";
+
 import { listWords, t } from "@satd/language";
-import { NEAREST_CHARACTERS, ODD_SPACES } from "../consts/character.const.ts";
-import { isByte } from "./code.helper.ts";
-import { toPlainCharacter } from "./plain.helper.ts";
+import { isByte, NEAREST_CHARACTERS, ODD_SPACES, toPlainCharacter } from "@satd/plain";
 
 
 

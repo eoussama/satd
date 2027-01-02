@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TColor } from "@satd/model";
 
 import { VEHICLE_COLORS } from "@satd/catalog";
-import { getLuminance } from "../color/color.helper.ts";
+import { getLuminance } from "@satd/model";
 import { NO_VEHICLE_COLOR, PALETTE_COLUMNS } from "../consts/vehicle.const.ts";
 import { toReadingKey } from "../utils/direction.ts";
 

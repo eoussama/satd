@@ -2,7 +2,7 @@ import type { ISheetChange, ISheetGroup } from "@satd/dsl";
 
 import { applySheetChanges, createOutlineNamer, ESheetProperty, ESheetPropertyKind, formatSheetValue, getIndent, parseSheet, printSheetRule, SHEET_INDENT } from "@satd/dsl";
 import { moveTextDraw, toFloat32 } from "@satd/model";
-import { layParts, NAMES_PROPERTY, PART_MARK, readAround } from "./parts.helper.ts";
+import { layParts, NAMES_LINE, PART_MARK, readAround } from "./parts.helper.ts";
 
 
 
@@ -11,12 +11,6 @@ import { layParts, NAMES_PROPERTY, PART_MARK, readAround } from "./parts.helper.
  * What a text has to have for anything in it to be laid out
  */
 const SIGN = /\bpiece\s*:/;
-
-/**
- * @description
- * The line that says how the parts are called
- */
-const NAMES = new RegExp(`\\b${NAMES_PROPERTY}\\s*:\\s*"([^"\\\\\\n]*)"[ \\t]*;?`);
 
 /**
  * @description
@@ -68,7 +62,7 @@ export function unfoldSheet(text: string): string {
     }
 
     const { offset, shared } = readAround(outline, group);
-    const said = NAMES.exec(text.slice(start, end));
+    const said = NAMES_LINE.exec(text.slice(start, end));
     const isMoved = offset.x !== 0 || offset.y !== 0;
     // Written by hand it is placed as everything in its group is, from the origins around it. Once it is laid out, its line has its place on the screen.
     const place = isMoved ? { x: toFloat32(piece.place.x + offset.x), y: toFloat32(piece.place.y + offset.y) } : piece.place;
@@ -95,4 +89,16 @@ export function unfoldSheet(text: string): string {
   }
 
   return changes.length === 0 ? text : applySheetChanges(text, changes);
+}
+
+/**
+ * @description
+ * Put blanks in the place of every line that says how parts are called, which the language itself does not know.
+ * So a text that is not laid out yet can be checked by it, with everything where whoever wrote it has it.
+ *
+ * @param text - The text
+ * @returns The text, as long as it was
+ */
+export function blankPartNames(text: string): string {
+  return text.replaceAll(new RegExp(NAMES_LINE, "g"), line => " ".repeat(line.length));
 }

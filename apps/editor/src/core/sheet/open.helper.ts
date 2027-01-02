@@ -1,18 +1,15 @@
 import type { TNullable, TResult } from "@eoussama/core";
-
 import type { IOpenedFile } from "../types/file.type.ts";
+
 import type { IProject } from "../types/project.type.ts";
 import type { IReadSheet } from "../types/sheet.type.ts";
-
 import { tryCatch } from "@eoussama/core";
+
 import { t } from "@satd/language";
-import { toPlainSheet } from "../character/code.helper.ts";
-import { toUnfenced } from "../character/fence.helper.ts";
-import { toPlainName } from "../character/plain.helper.ts";
+import { readText, toMeantSheet, toPlainName } from "@satd/plain";
 import { PLAIN_EXTENSION, PREFAB_FILE, SHEET_FILE } from "../consts/file.const.ts";
 import { SHEET_MAX_LENGTH, SHEET_SIGN } from "../consts/sheet.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
-import { readText } from "../file/decode.helper.ts";
 import { holdsScript } from "../import/source.helper.ts";
 import { showSheet } from "../panel/sheet.helper.ts";
 import { isPrefabText } from "../prefab/file.helper.ts";
@@ -34,17 +31,6 @@ export function isSheetFile(name: string): boolean {
 
 /**
  * @description
- * Tell what is meant by the text of a document that comes from elsewhere, as from a file or a chat
- *
- * @param text - The text, as it was read
- * @returns The text that is meant, each line of which ends with a line feed
- */
-function toSource(text: string): string {
-  return toPlainSheet(toUnfenced(text)).replaceAll(/\r\n?/g, "\n");
-}
-
-/**
- * @description
  * Read a text of any kind as a screen that is written as text. This is the one check of whether it is one, for a text that is pasted on the canvas
  * and for a file that does not say what it holds alike. What reads one is loaded only for a text that may be one.
  *
@@ -59,7 +45,7 @@ async function readScreen(text: string): Promise<TResult<Error, TNullable<IReadS
 
   const engine = await loadEngine();
 
-  return engine === null ? [new Error(t("sheet.whatReadsItCouldNotBeLoaded")), null] : [null, engine.readCopied(engine.writeWhole(toSource(text)))];
+  return engine === null ? [new Error(t("sheet.whatReadsItCouldNotBeLoaded")), null] : [null, engine.readCopied(engine.writeWhole(toMeantSheet(text)))];
 }
 
 /**
@@ -126,7 +112,7 @@ export async function readSheetFile(file: Pick<IOpenedFile, "name" | "text">): P
     return [new Error(t("sheet.whatReadsItCouldNotBeLoaded")), null];
   }
 
-  const source = engine.writeWhole(toSource(file.text));
+  const source = engine.writeWhole(toMeantSheet(file.text));
   const document = engine.readDocument(source, toPlainName(file.name.slice(0, -SHEET_FILE.extension.length)));
 
   return document === null ? [new Error(t("sheet.thereIsNoTextdrawInItThat")), null] : [null, createProject(document, { sheet: source })];

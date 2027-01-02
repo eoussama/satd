@@ -9,7 +9,7 @@ import { EFontSheet } from "@satd/fonts";
 import { createTextDraw, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { EMPTY_FONT_BUFFER, NO_KEY_NAMES } from "../../src/consts/index.ts";
+import { EMPTY_FONT_BUFFER } from "../../src/consts/index.ts";
 import { ELayoutKind } from "../../src/enums/layout-kind.enum.ts";
 import { layoutWhole } from "../../src/helpers/layout.helper.ts";
 import { findEmptied, getTextBounds, listPrints, placeGlyphs, readPlace } from "../../src/helpers/place.helper.ts";
@@ -31,7 +31,7 @@ const CANVAS = { width: 640, height: 448 };
  */
 function stand(init: Partial<ITextDraw>, buffer: IFontBuffer = EMPTY_FONT_BUFFER): readonly [ITextLayout, ITextPlace] {
   const textdraw = createTextDraw({ id: "a", name: "a", position: { x: 100, y: 50 }, letterSize: { x: 1, y: 1 }, shadow: 0, ...init });
-  const [layout, place] = layoutWhole(textdraw, MADE_UP_FONT_DATA, CANVAS, NO_KEY_NAMES, buffer, true);
+  const [layout, place] = layoutWhole(textdraw, MADE_UP_FONT_DATA, CANVAS, {}, buffer, true);
 
   invariant(layout?.kind === ELayoutKind.TEXT && isDefined(place), "the TextDraw is drawn as text");
 
@@ -87,7 +87,7 @@ describe("listPrints", () => {
 
     for (let round = 0; round < 6000; round++) {
       const textdraw = randomTextDraw(random, "a", { font: pick(random, [EFont.GOTHIC, EFont.SUBTITLES, EFont.MENU, EFont.PRICEDOWN]) });
-      const [layout, place] = layoutWhole(textdraw, pick(random, FONT_DATA), pick(random, SCREENS), NO_KEY_NAMES, randomFontBuffer(random), true);
+      const [layout, place] = layoutWhole(textdraw, pick(random, FONT_DATA), pick(random, SCREENS), {}, randomFontBuffer(random), true);
 
       if (layout?.kind === ELayoutKind.TEXT && isDefined(place)) {
         const prints = listPrints(place, layout.lines);

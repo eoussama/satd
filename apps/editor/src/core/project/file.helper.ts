@@ -1,10 +1,11 @@
 import type { TNullable } from "@eoussama/core";
-
 import type { TAnswer } from "../enums/answer.enum.ts";
-import type { IProjectFile } from "../types/project.type.ts";
 
+import type { IProjectFile } from "../types/project.type.ts";
 import { isDefined, tryCatch } from "@eoussama/core";
+
 import { t } from "@satd/language";
+import { readText } from "@satd/plain";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -12,7 +13,6 @@ import { PREFAB_FILE, PROJECT_FILE } from "../consts/file.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { readText } from "../file/decode.helper.ts";
 import { canWriteFile, saveFile, toFileName } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { listWithHeld, serializePrefabs } from "../prefab/file.helper.ts";

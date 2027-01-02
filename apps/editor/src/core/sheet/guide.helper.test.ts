@@ -1,13 +1,13 @@
 import type { ITextDraw } from "@satd/model";
-
 import { parseSheet, SHEET_PROPERTIES } from "@satd/dsl";
+
 import { APPROXIMATE_FONT_DATA } from "@satd/fonts";
 import { ELayoutKind, layoutTextDraw } from "@satd/layout";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, DEFAULT_TEXTDRAW, EAlignment, EFont, EPieceValue, formatHexColor, MAX_GLOBAL_TEXTDRAWS, MAX_NAME_LENGTH, MAX_PLAYER_TEXTDRAWS, MAX_TEXT_LENGTH, MAX_TEXTURES, PIECE_SETTINGS, validateDocument } from "@satd/model";
+import { isIncludeName } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
 import { layOut } from "../../test/layout.ts";
-import { isIncludeName } from "../export/include-name.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { buildGuide } from "./guide.helper.ts";
 

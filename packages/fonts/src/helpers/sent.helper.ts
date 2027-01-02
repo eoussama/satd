@@ -1,6 +1,6 @@
 import type { ITextDraw } from "@satd/model";
 
-import { encodeText } from "@satd/fonts";
+import { encodeText } from "./encoding.helper.ts";
 
 
 

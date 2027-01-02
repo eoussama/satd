@@ -1,12 +1,12 @@
 import type { ITextDraw } from "@satd/model";
-
 import type { IEditorIssue } from "../types/issue.type.ts";
+
+import { countSentBytes, toSentText } from "@satd/fonts";
 
 import { t } from "@satd/language";
 import { EAlignment, ESeverity, isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
 import { describeUnknown } from "../character/describe.helper.ts";
 import { ETextIssue } from "../enums/text-issue.enum.ts";
-import { countSentBytes, toSentText } from "../textdraw/sent.helper.ts";
 
 
 

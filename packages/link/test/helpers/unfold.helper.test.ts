@@ -1,7 +1,7 @@
 import { parseSheet } from "@satd/dsl";
 import { EPieceKind, EScope } from "@satd/model";
 import { describe, expect, it } from "vitest";
-import { unfoldSheet } from "../../src/index.ts";
+import { blankPartNames, unfoldSheet } from "../../src/index.ts";
 
 
 
@@ -112,5 +112,15 @@ describe("unfoldSheet", () => {
     const text = unfoldSheet(write("buy"));
 
     expect(unfoldSheet(text)).toBe(text);
+  });
+});
+
+describe("blankPartNames", () => {
+  it("should leave a text the language knows all of, with everything in its place", () => {
+    const text = "@group buy {\n  piece: button 1; piece-names: \"b_*\"; piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n  txt: 1;\n}\n";
+    const plain = blankPartNames(text);
+
+    expect(plain).toHaveLength(text.length);
+    expect(parseSheet(plain).problems).toMatchObject([{ line: 4, column: 3 }]);
   });
 });

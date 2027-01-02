@@ -1,22 +1,11 @@
-import type { ITextDraw, TColorField } from "@satd/model";
+import type { ITextDraw } from "@satd/model";
 import type { TPawnArgument } from "@satd/pawn";
 
 import type { IExportSettings, IReadTextDraw } from "../types/export.type.ts";
 
-import { EColorField } from "@satd/model";
-import { EPawnArgument, getArgumentValue } from "@satd/pawn";
+import { COLOR_ARGUMENTS, EPawnArgument, getArgumentValue } from "@satd/pawn";
 
 
-
-/**
- * @description
- * The colors of a TextDraw, each with the argument it is passed as
- */
-export const COLOR_ARGUMENTS: ReadonlyArray<readonly [TColorField, TPawnArgument]> = [
-  [EColorField.COLOR, EPawnArgument.COLOR],
-  [EColorField.BOX_COLOR, EPawnArgument.BOX_COLOR],
-  [EColorField.BACKGROUND_COLOR, EPawnArgument.BACKGROUND_COLOR],
-];
 
 /**
  * @description

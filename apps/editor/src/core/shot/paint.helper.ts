@@ -1,14 +1,14 @@
 import type { TNullable } from "@eoussama/core";
 import type { IHudPicture } from "@satd/hud";
 import type { ISurface, ITextures } from "@satd/raster";
-import type { IRect, ISize } from "@satd/viewport";
+import type { ISize } from "@satd/viewport";
 
 import type { IPaintedShot, IShotBackdrop, IShotRequest } from "../types/shot.type.ts";
 
 import { invariant } from "@eoussama/core";
 import { t } from "@satd/language";
 import { toChannels } from "@satd/model";
-import { encodePng } from "@satd/picture";
+import { cutPicture, encodePng } from "@satd/picture";
 import { compositeSurface, createSurface, paintDisplayList, toPlainPixels } from "@satd/raster";
 import { getCover } from "../background/cover.helper.ts";
 import { CHECKER_SIZE } from "../consts/checker.const.ts";
@@ -16,12 +16,6 @@ import { EBackground } from "../enums/background.enum.ts";
 import { givesBack } from "../utils/pixels.ts";
 
 
-
-/**
- * @description
- * How many bytes a pixel takes: red, green, blue and alpha
- */
-const CHANNELS = 4;
 
 /**
  * @description
@@ -132,31 +126,6 @@ function layPictures(frame: ISurface, pictures: ReadonlyArray<IHudPicture>): ISu
 
 /**
  * @description
- * Cut a rectangle out of the pixels of a screen
- *
- * @param pixels - The pixels of the screen, row by row
- * @param screen - How large the screen is, in pixels
- * @param crop - The rectangle, in whole pixels, all of it on the screen
- * @returns The pixels of the rectangle, or the same ones when it is the whole screen
- */
-export function cropPixels(pixels: Uint8Array<ArrayBuffer>, screen: ISize, crop: IRect): Uint8Array<ArrayBuffer> {
-  if (crop.width === screen.width && crop.height === screen.height) {
-    return pixels;
-  }
-
-  const cut = new Uint8Array(crop.width * crop.height * CHANNELS);
-
-  for (let row = 0; row < crop.height; row++) {
-    const from = ((crop.y + row) * screen.width + crop.x) * CHANNELS;
-
-    cut.set(pixels.subarray(from, from + crop.width * CHANNELS), row * crop.width * CHANNELS);
-  }
-
-  return cut;
-}
-
-/**
- * @description
  * Paint a picture of the game's screen and write it as a PNG file. It is painted by @satd/raster, the reference for the game's pixels:
  * it works each pixel out in whole numbers as the game's graphics card does, and gives the same picture on every computer,
  * where the renderer of the stage leaves the last step of a pixel to the graphics card it runs on.
@@ -185,5 +154,5 @@ export async function paintShot(request: IShotRequest): Promise<IPaintedShot> {
     throw unread;
   }
 
-  return { png: await encodePng(crop.width, crop.height, cropPixels(pixels, screen, crop)), skipped: painting.skipped };
+  return { png: await encodePng(crop.width, crop.height, cutPicture({ ...screen, pixels }, crop).pixels), skipped: painting.skipped };
 }

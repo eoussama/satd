@@ -1,17 +1,16 @@
 import type { IDocument } from "@satd/model";
 import type { IPawnImport, IPawnImported, IPawnLocatedIssue, TPawnCall } from "@satd/pawn";
-
 import type { IReadArgument, IReadTextDraw } from "../types/export.type.ts";
+
 import type { IReading, IReadNote } from "../types/reading.type.ts";
+import { countSentBytes, toSentText } from "@satd/fonts";
 
 import { t } from "@satd/language";
 import { ESeverity, isPreviewFont, isSpriteFont } from "@satd/model";
-import { EPawnArgument, EPawnCall, EPawnIssueCode, getArgumentValue, importPawn, toColorNames } from "@satd/pawn";
+import { COLOR_ARGUMENTS, EPawnArgument, EPawnCall, EPawnIssueCode, getArgumentValue, importPawn, toColorNames } from "@satd/pawn";
 import { describeUnwritten, showHidden } from "../character/describe.helper.ts";
 import { findLineStarts, toLineRange } from "../code/code.helper.ts";
-import { COLOR_ARGUMENTS } from "../export/options.helper.ts";
 import { toSeverities } from "../issues/issue.helper.ts";
-import { countSentBytes, toSentText } from "../textdraw/sent.helper.ts";
 
 
 

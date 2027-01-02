@@ -1,10 +1,10 @@
 import type { ITextDraw } from "@satd/model";
-
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
+
+import { toSentText } from "@satd/fonts";
 
 import { isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
-import { toSentText } from "./sent.helper.ts";
 
 
 

@@ -7,12 +7,11 @@ import type { TViewMode } from "../enums/view-mode.enum.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 import type { IShownLine, IShownText, ITyped, ITypedCode } from "../types/typing.type.ts";
 
-import { decodeText, encodeText } from "@satd/fonts";
+import { decodeText, encodeText, findSentEnd } from "@satd/fonts";
 import { ELayoutKind, ETokenKind, listCodes, traceText } from "@satd/layout";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { placePieces, splitAtButtons } from "../stage/outline-line.helper.ts";
 import { getTextExtent } from "../textdraw/extent.helper.ts";
-import { findSentEnd } from "../textdraw/sent.helper.ts";
 import { toDrawnPlace } from "./drawn.helper.ts";
 
 

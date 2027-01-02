@@ -1,11 +1,11 @@
 import type { IPalette } from "@satd/model";
-
 import type { IPaletteStep } from "../types/palette.type.ts";
 
 import { t } from "@satd/language";
+
+import { toPlainName } from "@satd/plain";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteListStore } from "../../state/palette-list.state.ts";
-import { toPlainName } from "../character/plain.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createId, createPaletteId } from "../utils/id.ts";
 import { addColor, PALETTE_NAME, readPalettesPart } from "./add.helper.ts";

@@ -27,16 +27,16 @@ function writeBlock(head: string, body: ReadonlyArray<string>, indent: string): 
  * @returns The function
  */
 function writeShow(screen: IGamemodeScreen): IGamemodeFunction {
-  const { global, hoverColor, indent, name, names, owner, player } = screen;
+  const { global, hoverColor, indent, names, owner, player } = screen;
 
   return {
     name: names.show,
     parameters: player,
     comment: `// Shows it to a player. Nothing has to be called before.`,
     body: [
-      ...writeBlock(`if (GetPVarInt(${player}, "${name}") != 0)`, ["return 0;"], indent),
+      ...writeBlock(`if (GetPVarInt(${player}, "${names.show}") != 0)`, ["return 0;"], indent),
       "",
-      `SetPVarInt(${player}, "${name}", 1);`,
+      `SetPVarInt(${player}, "${names.show}", 1);`,
       ...global === null
         ? []
         : [
@@ -62,16 +62,16 @@ function writeShow(screen: IGamemodeScreen): IGamemodeFunction {
  * @returns The function
  */
 function writeHide(screen: IGamemodeScreen): IGamemodeFunction {
-  const { global, hoverColor, indent, name, names, owner, player } = screen;
+  const { global, hoverColor, indent, names, owner, player } = screen;
 
   return {
     name: names.hide,
     parameters: player,
     comment: "// Hides it from a player",
     body: [
-      ...writeBlock(`if (GetPVarInt(${player}, "${name}") == 0)`, ["return 0;"], indent),
+      ...writeBlock(`if (GetPVarInt(${player}, "${names.show}") == 0)`, ["return 0;"], indent),
       "",
-      `DeletePVar(${player}, "${name}");`,
+      `DeletePVar(${player}, "${names.show}");`,
       ...global === null ? [] : [`${global.hide}(${player});`],
       ...owner === null ? [] : owner.handles.map(handle => `PlayerTextDrawDestroy(${player}, ${handle});`),
       ...hoverColor === null ? [] : [`CancelSelectTextDraw(${player});`],
@@ -91,7 +91,7 @@ function writeHide(screen: IGamemodeScreen): IGamemodeFunction {
  * since it is the one that is told of the Escape key.
  */
 function writeClick(screen: IGamemodeScreen, isOwned: boolean): TNullable<IGamemodeFunction> {
-  const { clicks, hoverColor, indent, name, names, player } = screen;
+  const { clicks, hoverColor, indent, names, player } = screen;
   const own = clicks.filter(click => click.isOwned === isOwned);
 
   if (hoverColor === null || (isOwned && own.length === 0)) {
@@ -106,7 +106,7 @@ function writeClick(screen: IGamemodeScreen, isOwned: boolean): TNullable<IGamem
     parameters: `${player}, ${tag}:${clicked}`,
     comment: `// What a click does. Call it in ${callback}: if (${called}(${player}, ${clicked})) return 1;`,
     body: [
-      ...writeBlock(`if (GetPVarInt(${player}, "${name}") == 0)`, ["return 0;"], indent),
+      ...writeBlock(`if (GetPVarInt(${player}, "${names.show}") == 0)`, ["return 0;"], indent),
       ...isOwned
         ? []
         : ["", "// The Escape key", ...writeBlock(`if (${clicked} == Text:INVALID_TEXT_DRAW)`, [`return ${names.hide}(${player});`], indent)],

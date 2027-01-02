@@ -1,10 +1,9 @@
 import type { ClipboardEvent, JSX, SyntheticEvent } from "react";
-
 import type { ICodeDraftProps } from "../../../core/types/props/code-draft.props.type.ts";
 
+import { toMeantScript } from "@satd/plain";
+
 import { useLayoutEffect, useRef } from "react";
-import { toPlainScript } from "../../../core/character/code.helper.ts";
-import { toUnfenced } from "../../../core/character/fence.helper.ts";
 
 
 
@@ -44,7 +43,7 @@ function CodeDraft(props: ICodeDraftProps): JSX.Element {
    */
   const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>): void => {
     const { currentTarget: field, clipboardData } = event;
-    const text = toPlainScript(toUnfenced(clipboardData.getData("text/plain"))).replaceAll(/\r\n?/g, "\n");
+    const text = toMeantScript(clipboardData.getData("text/plain"));
 
     event.preventDefault();
 

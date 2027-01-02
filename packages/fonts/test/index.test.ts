@@ -119,6 +119,7 @@ describe("the fonts", () => {
       "INVERTED_EXCLAMATION",
       "INVERTED_EXCLAMATION_BYTE",
       "LAST_MAIN_FONT_GLYPH_ID",
+      "LETTER_ROWS",
       "MAIN_FONT_REMAP",
       "PRICEDOWN_REMAP",
       "REPLACEMENT_SPACE_SLOT",
@@ -134,8 +135,10 @@ describe("the fonts", () => {
       "TILDE_BYTE",
       "UNDERSCORE_SLOT",
       "UNPROPORTIONAL_SLOT",
+      "countSentBytes",
       "decodeText",
       "encodeText",
+      "findSentEnd",
       "getByteLength",
       "getCellHeight",
       "getFontFingerprint",
@@ -149,6 +152,8 @@ describe("the fonts", () => {
       "parseFontData",
       "toFontRecord",
       "toGlyphId",
+      "toSentText",
+      "toSentTextDraw",
       "toTexels",
     ]);
   });

@@ -1,7 +1,7 @@
 import type { TResult } from "@eoussama/core";
-
 import { tryCatchSync } from "@eoussama/core";
-import { toPlainSheet } from "../character/code.helper.ts";
+
+import { toPlainSheet } from "@satd/plain";
 import { SHEET_MAX_LENGTH } from "../consts/sheet.const.ts";
 
 

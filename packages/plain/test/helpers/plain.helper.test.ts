@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { JOINERS, ODD_SPACES, PLAIN_CHARACTERS, SILENT_CHARACTERS } from "../consts/character.const.ts";
-import { toPlainCharacter, toPlainName, toPlainNumber, toPlainText } from "./plain.helper.ts";
+import { JOINERS, ODD_SPACES, PLAIN_CHARACTERS, SILENT_CHARACTERS, toPlainCharacter, toPlainName, toPlainNumber, toPlainText } from "../../src/index.ts";
 
 
 

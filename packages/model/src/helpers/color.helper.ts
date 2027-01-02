@@ -109,3 +109,17 @@ export function parseColor(text: string): TResult<Error, TColor> {
 
   return [new Error(`"${text}" is not a color`), null];
 }
+
+/**
+ * @description
+ * Tell how light a color is to the eye, which is what how much it stands out from another is told by. Its alpha does not count.
+ *
+ * @param color - The color
+ * @returns From 0 for black to 1 for white
+ */
+export function getLuminance(color: TColor): number {
+  const { red, green, blue } = toChannels(color);
+  const [r = 0, g = 0, b = 0] = [red, green, blue].map(channel => channel / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+
+  return r * 0.2126 + g * 0.7152 + b * 0.0722;
+}

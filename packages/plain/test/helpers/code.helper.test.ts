@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toPlainScript, toPlainSheet } from "./code.helper.ts";
+import { toPlainScript, toPlainSheet } from "../../src/index.ts";
 
 
 

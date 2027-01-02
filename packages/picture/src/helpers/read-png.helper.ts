@@ -7,9 +7,46 @@ import { CHANNELS, joinBytes, PNG_SIGNATURE } from "./png.helper.ts";
 
 /**
  * @description
- * How many samples a pixel has in the file, by the number the header says its colors with: a gray, a color, a place in the list of colors, and the first two with an alpha
+ * What a pixel is in the file, by the number the header says it with
  */
-const SAMPLES: Readonly<Record<number, number>> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+const EKind = {
+
+  /**
+   * @description
+   * A gray
+   */
+  GRAY: 0,
+
+  /**
+   * @description
+   * A red, a green and a blue
+   */
+  COLOR: 2,
+
+  /**
+   * @description
+   * A place in the list of colors
+   */
+  LISTED: 3,
+
+  /**
+   * @description
+   * A gray and an alpha
+   */
+  GRAY_ALPHA: 4,
+
+  /**
+   * @description
+   * A red, a green, a blue and an alpha
+   */
+  COLOR_ALPHA: 6,
+} as const;
+
+/**
+ * @description
+ * How many samples a pixel of each kind has
+ */
+const SAMPLES: Readonly<Record<number, number>> = { [EKind.GRAY]: 1, [EKind.COLOR]: 3, [EKind.LISTED]: 1, [EKind.GRAY_ALPHA]: 2, [EKind.COLOR_ALPHA]: 4 };
 
 /**
  * @description
@@ -194,20 +231,37 @@ interface ILists {
 
 /**
  * @description
+ * Rows that have some of the pixels of a picture, or all of them
+ */
+interface IPass {
+
+  /**
+   * @description
+   * Which pixel their first one is, and how many there are from one to the next, across and down
+   */
+  readonly turn: readonly [x: number, y: number, across: number, down: number];
+
+  /**
+   * @description
+   * How many bytes each row takes, without the number of its filter
+   */
+  readonly stride: number;
+}
+
+/**
+ * @description
  * Read the pixels of rows into a picture
  *
  * @param rows - The rows, with no filter on them anymore
  * @param header - What the header says
  * @param lists - The list of colors, and the alpha of each, or of the one color that is see-through
  * @param pixels - The picture, which is filled
- * @param turn - Which of its pixels the rows have
+ * @param pass - Which of its pixels the rows have, and how many bytes each row takes
  */
-function fill(rows: Uint8Array, header: IHeader, lists: ILists, pixels: Uint8Array, turn: readonly [x: number, y: number, across: number, down: number]): void {
+function fill(rows: Uint8Array, header: IHeader, lists: ILists, pixels: Uint8Array, pass: IPass): void {
   const { depth, height, kind, width } = header;
-  const [left, top, across, down] = turn;
-  const columns = Math.ceil((width - left) / across);
+  const { stride, turn: [left, top, across, down] } = pass;
   const samples = SAMPLES[kind] ?? 1;
-  const stride = Math.ceil(columns * samples * depth / 8);
   const most = 2 ** depth - 1;
   const read = (start: number, place: number): number => {
     if (depth >= 8) {
@@ -220,20 +274,22 @@ function fill(rows: Uint8Array, header: IHeader, lists: ILists, pixels: Uint8Arr
   };
   // A sample of less than a byte is spread over all a byte can say, and of one of two bytes the first is the one that is seen.
   const spread = (value: number): number => depth < 8 ? Math.round(value * 255 / most) : value;
-  const clear = kind === 0 || kind === 2 ? Array.from({ length: samples }, (_, index) => lists.alphas.length < samples * 2 ? -1 : depth === 16 ? lists.alphas[index * 2] ?? -1 : lists.alphas[index * 2 + 1] ?? -1) : [];
+  // The one color that is see-through, where there is one: each sample of it takes two bytes, of which the one that counts is compared.
+  const hasClear = (kind === EKind.GRAY || kind === EKind.COLOR) && lists.alphas.length >= samples * 2;
+  const [clearRed, clearGreen, clearBlue] = hasClear ? Array.from({ length: samples }, (_, index) => lists.alphas[index * 2 + (depth === 16 ? 0 : 1)]) : [];
 
   for (let y = top, row = 0; y < height; y += down, row++) {
     const start = row * (stride + 1) + 1;
 
     // Nearly every screenshot is of these two kinds, and has millions of pixels.
-    if (depth === 8 && (kind === 6 || (kind === 2 && clear[0] === -1))) {
+    if (depth === 8 && (kind === EKind.COLOR_ALPHA || (kind === EKind.COLOR && !hasClear))) {
       for (let x = left, from = start; x < width; x += across, from += samples) {
         const at = (y * width + x) * CHANNELS;
 
         pixels[at] = rows[from] ?? 0;
         pixels[at + 1] = rows[from + 1] ?? 0;
         pixels[at + 2] = rows[from + 2] ?? 0;
-        pixels[at + 3] = kind === 6 ? rows[from + 3] ?? 0 : 255;
+        pixels[at + 3] = kind === EKind.COLOR_ALPHA ? rows[from + 3] ?? 0 : 255;
       }
 
       continue;
@@ -241,20 +297,32 @@ function fill(rows: Uint8Array, header: IHeader, lists: ILists, pixels: Uint8Arr
 
     for (let x = left, column = 0; x < width; x += across, column++) {
       const at = (y * width + x) * CHANNELS;
-      const values = Array.from({ length: samples }, (_, index) => read(start, column * samples + index));
-      const [first = 0, second = 0, third = 0, fourth = 0] = values;
+      const place = column * samples;
+      const first = read(start, place);
+      let [red, green, blue, alpha] = [first, first, first, 255];
 
-      if (kind === 3) {
-        pixels.set([lists.colors[first * 3] ?? 0, lists.colors[first * 3 + 1] ?? 0, lists.colors[first * 3 + 2] ?? 0, lists.alphas[first] ?? 255], at);
+      if (kind === EKind.LISTED) {
+        red = lists.colors[first * 3] ?? 0;
+        green = lists.colors[first * 3 + 1] ?? 0;
+        blue = lists.colors[first * 3 + 2] ?? 0;
+        alpha = lists.alphas[first] ?? 255;
       }
-      else if (kind === 2 || kind === 6) {
-        pixels.set([first, second, third, kind === 6 ? fourth : values.every((value, index) => value === clear[index]) ? 0 : 255], at);
+      else if (kind === EKind.COLOR || kind === EKind.COLOR_ALPHA) {
+        green = read(start, place + 1);
+        blue = read(start, place + 2);
+        alpha = kind === EKind.COLOR_ALPHA ? read(start, place + 3) : first === clearRed && green === clearGreen && blue === clearBlue ? 0 : 255;
       }
       else {
-        const gray = spread(first);
-
-        pixels.set([gray, gray, gray, kind === 4 ? second : first === clear[0] ? 0 : 255], at);
+        red = spread(first);
+        green = red;
+        blue = red;
+        alpha = kind === EKind.GRAY_ALPHA ? read(start, place + 1) : first === clearRed ? 0 : 255;
       }
+
+      pixels[at] = red;
+      pixels[at + 1] = green;
+      pixels[at + 2] = blue;
+      pixels[at + 3] = alpha;
     }
   }
 }
@@ -319,7 +387,7 @@ export async function decodePng(bytes: Uint8Array): Promise<IReadPicture> {
     const own = rows.subarray(start, start + count * (stride + 1));
 
     unfilter(own, stride, count, Math.max(1, bits >> 3));
-    fill(own, header, { colors, alphas }, pixels, turn);
+    fill(own, header, { colors, alphas }, pixels, { turn, stride });
     start += own.length;
   }
 

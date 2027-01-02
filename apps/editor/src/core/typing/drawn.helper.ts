@@ -2,11 +2,10 @@ import type { TNullable } from "@eoussama/core";
 
 import type { IDrawnText, ITypedCode, TTextRange } from "../types/typing.type.ts";
 
-import { getByteLength } from "@satd/fonts";
+import { countSentBytes, getByteLength } from "@satd/fonts";
 import { ETokenKind, listCodes } from "@satd/layout";
 import { MAX_KEY_TOKEN_TEXT_LENGTH, MAX_TEXT_LENGTH, MAX_TILDE_CODE_LENGTH } from "@satd/model";
 import { LINE_BREAK } from "../consts/typing.const.ts";
-import { countSentBytes } from "../textdraw/sent.helper.ts";
 import { toDocumentText, toMaskedText } from "./break.helper.ts";
 
 

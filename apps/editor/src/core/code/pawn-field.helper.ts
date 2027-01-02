@@ -1,15 +1,13 @@
 import type { EditorState as TEditorState } from "@codemirror/state";
 import type { DecorationSet } from "@codemirror/view";
 import type { TNullable } from "@eoussama/core";
-
 import type { ICodeMark, ILineRange, IPawnFieldOptions, IPawnFieldView } from "../types/code.type.ts";
 
 import { history, historyKeymap } from "@codemirror/commands";
+
 import { EditorSelection, EditorState, RangeSet, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, gutter, keymap } from "@codemirror/view";
-import { toPlainScript } from "../character/code.helper.ts";
-import { toUnfenced } from "../character/fence.helper.ts";
-import { toPlainText } from "../character/plain.helper.ts";
+import { toPlainScript, toPlainText, toUnfenced } from "@satd/plain";
 import { createCodeField } from "./field.helper.ts";
 import { LineMark, PAWN_COLORS } from "./pawn-look.helper.ts";
 import { createPlainInput } from "./plain.helper.ts";

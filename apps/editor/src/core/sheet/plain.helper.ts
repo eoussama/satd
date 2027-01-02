@@ -1,8 +1,6 @@
 import type { EditorState, Extension } from "@codemirror/state";
+import { toMinus, toPlainName, toPlainSheet, toPlainText, toUnfenced } from "@satd/plain";
 
-import { toPlainSheet } from "../character/code.helper.ts";
-import { toUnfenced } from "../character/fence.helper.ts";
-import { toMinus, toPlainName, toPlainText } from "../character/plain.helper.ts";
 import { createPlainInput } from "../code/plain.helper.ts";
 import { commentsField } from "./field-state.helper.ts";
 import { isInText } from "./pass.helper.ts";

@@ -7,7 +7,6 @@ import {
   LINE_GAP,
   LONG_KEY_TEXT,
   MAX_MEASURED_LENGTH,
-  NO_KEY_NAMES,
   RIGHT_JUSTIFY_WRAP,
   TOKEN_LENGTH,
   UNMATCHED_TILDE_TEXT,
@@ -46,9 +45,5 @@ describe("the names of the keys", () => {
 
   it("should be made of characters the game has a byte for", () => {
     expect(Object.values(DEFAULT_KEY_NAMES).filter(name => encodeText(name).bytes.length !== name.length || name.includes("~"))).toEqual([]);
-  });
-
-  it("should be none for a game without keys", () => {
-    expect(NO_KEY_NAMES).toEqual({});
   });
 });

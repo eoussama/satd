@@ -66,13 +66,7 @@ export interface IGamemodeScreen {
 
   /**
    * @description
-   * What the screen is called, which whether a player sees it is kept under
-   */
-  readonly name: string;
-
-  /**
-   * @description
-   * The names of the functions
+   * The names of the functions. Whether a player sees the screen is kept under the one that shows it.
    */
   readonly names: IGamemodeNames;
 

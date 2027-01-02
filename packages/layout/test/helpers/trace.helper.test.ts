@@ -10,7 +10,6 @@ import { encodeText, getFontSource, getGlyph } from "@satd/fonts";
 import { createTextDraw, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { NO_KEY_NAMES } from "../../src/consts/text.const.ts";
 import { ELayoutKind } from "../../src/enums/layout-kind.enum.ts";
 import { EPrintKind } from "../../src/enums/print-kind.enum.ts";
 import { ETokenKind } from "../../src/enums/token-kind.enum.ts";
@@ -275,8 +274,8 @@ describe("traceText", () => {
         const data = pick(random, FONT_DATA);
         const screen = pick(random, SCREENS);
         // The letters of a key's name are none of the text, which is what the cells are listed from.
-        const layout = layoutTextDraw(textdraw, data, screen, NO_KEY_NAMES);
-        const traced = traceText(textdraw, data, screen, NO_KEY_NAMES);
+        const layout = layoutTextDraw(textdraw, data, screen, {});
+        const traced = traceText(textdraw, data, screen, {});
 
         if (layout?.kind !== ELayoutKind.TEXT || isNil(traced)) {
           continue;

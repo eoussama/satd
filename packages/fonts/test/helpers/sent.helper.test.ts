@@ -1,7 +1,7 @@
 import { createTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { countSentBytes, findSentEnd, toSentText, toSentTextDraw } from "./sent.helper.ts";
+import { countSentBytes, findSentEnd, toSentText, toSentTextDraw } from "../../src/index.ts";
 
 
 

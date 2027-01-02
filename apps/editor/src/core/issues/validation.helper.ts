@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import { toSentTextDraw } from "@satd/fonts";
 
 import { validateDocument } from "@satd/model";
 import { useCustomStore } from "../../state/custom.state.ts";
@@ -15,7 +16,6 @@ import { NAMES_PART } from "../consts/part.const.ts";
 import { findLostCustoms } from "../custom/entry.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
-import { toSentTextDraw } from "../textdraw/sent.helper.ts";
 import { onceChanged } from "../utils/at-once.ts";
 import { findClickIssues } from "./click.helper.ts";
 import { findLayoutIssues } from "./layout.helper.ts";
