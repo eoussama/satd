@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "设置名称最多 {maxNameLength} 个字符。这一项未读取。",
   "dsl.theNameOfASettingHasNo": "设置名称中不能有点号。这一项未读取。",
   "dsl.theOriginsAroundNamePutItsName2": "“{name}”外层的原点使它的 {name2} 超出了 32 位浮点数能表示的范围，因此保留默认值。",
+  "dsl.thePartsOfThisGroupAreNotThere": "这个组暂时不会绘制任何内容，因为文本中没有它的组成部分。请剪切这个组再重新粘贴，这些部分就会写入文本。",
   "dsl.theRuleWasMadeAllTheSame": "规则还是创建了，名为“{name}”。",
   "dsl.theSecondValueOfNameIsThe": "{name} 的第二个值是其配方的版本号，而不存在 {written} 这个版本。最新版本是 {pieceVersion}。",
   "dsl.theSettingsOpenWithOnTheLine": "设置以 \\{ 开始，它应写在 {settings} 所在的行，或之后某行的开头。该行已跳过。",

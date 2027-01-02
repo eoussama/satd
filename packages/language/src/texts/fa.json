@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "نام تنظیم حداکثر {maxNameLength} نویسه است. این نام خوانده نشد.",
   "dsl.theNameOfASettingHasNo": "نام تنظیم نقطه ندارد. این نام خوانده نشد.",
   "dsl.theOriginsAroundNamePutItsName2": "مبدأهای دربرگیرندهٔ «{name}» مقدار {name2} آن را از محدودهٔ عدد اعشاری 32 بیتی بیرون می‌برند. مقدار پیش‌فرض ماند.",
+  "dsl.thePartsOfThisGroupAreNotThere": "هنوز هیچ بخشی از این گروه کشیده نمی‌شود، چون اجزای آن در متن نیستند. گروه را برش دهید و دوباره جای‌گذاری کنید تا اجزا نوشته شوند.",
   "dsl.theRuleWasMadeAllTheSame": "قاعده با این حال ساخته شد، با نام «{name}».",
   "dsl.theSecondValueOfNameIsThe": "مقدار دوم {name} نسخهٔ دستور ساخت آن است، و نسخه‌ای به نام {written} وجود ندارد. تازه‌ترین نسخه: {pieceVersion}.",
   "dsl.theSettingsOpenWithOnTheLine": "تنظیمات با \\{ باز می‌شود، در همان سطر {settings} یا در آغاز یکی از سطرهای بعد. سطر آن نادیده گرفته شد.",

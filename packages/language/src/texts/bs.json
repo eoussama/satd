@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "Ime postavke ima najviše {maxNameLength, plural, one {# znak} few {# znaka} other {# znakova}}. Ovo nije pročitano.",
   "dsl.theNameOfASettingHasNo": "Ime postavke ne smije sadržavati tačku. Ovo nije pročitano.",
   "dsl.theOriginsAroundNamePutItsName2": "Zbog ishodišta oko „{name}” vrijednost {name2} izlazi izvan onoga što stane u 32-bitni float. Ostavljena je zadana vrijednost.",
+  "dsl.thePartsOfThisGroupAreNotThere": "Od ove grupe se još ništa ne crta jer njeni dijelovi nisu u tekstu. Izrežite grupu i ponovo je zalijepite, pa će oni biti upisani.",
   "dsl.theRuleWasMadeAllTheSame": "Pravilo je ipak napravljeno, pod imenom „{name}”.",
   "dsl.theSecondValueOfNameIsThe": "Druga vrijednost za {name} je verzija recepta, a verzija {written} ne postoji. Najnovija je {pieceVersion}.",
   "dsl.theSettingsOpenWithOnTheLine": "Postavke se otvaraju znakom \\{, u liniji u kojoj je {settings} ili na početku neke linije poslije nje. Ta linija je preskočena.",

@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "Nazwa ustawienia ma najwyżej {maxNameLength, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}. Tej nie odczytano.",
   "dsl.theNameOfASettingHasNo": "W nazwie ustawienia nie może być kropki. Tej nazwy nie odczytano.",
   "dsl.theOriginsAroundNamePutItsName2": "Przez punkty początkowe wokół „{name}” właściwość {name2} wychodzi poza zakres 32-bitowej liczby zmiennoprzecinkowej. Zostawiono wartość domyślną.",
+  "dsl.thePartsOfThisGroupAreNotThere": "Nic z tej grupy nie jest jeszcze rysowane, ponieważ jej części nie ma w tekście. Wytnij grupę i wklej ją ponownie, a zostaną wpisane.",
   "dsl.theRuleWasMadeAllTheSame": "Regułę i tak utworzono, pod nazwą „{name}”.",
   "dsl.theSecondValueOfNameIsThe": "Druga wartość {name} to wersja przepisu, a wersji {written} nie ma. Najnowsza to {pieceVersion}.",
   "dsl.theSettingsOpenWithOnTheLine": "Ustawienia otwiera \\{ w tym samym wierszu co {settings} albo na początku któregoś z następnych. Ten wiersz pominięto.",

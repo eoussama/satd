@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "The name of a setting has {maxNameLength} characters at most. This one was not read.",
   "dsl.theNameOfASettingHasNo": "The name of a setting has no point in it. This one was not read.",
   "dsl.theOriginsAroundNamePutItsName2": "The origins around \"{name}\" put its {name2} beyond what a 32-bit float holds. It was left at its default.",
+  "dsl.thePartsOfThisGroupAreNotThere": "Nothing of this group is drawn yet, since its parts are not in the text. Cut the group and paste it again, and they are written.",
   "dsl.theRuleWasMadeAllTheSame": "The rule was made all the same, named \"{name}\".",
   "dsl.theSecondValueOfNameIsThe": "The second value of {name} is the version of its recipe, and {written} is none there is. The latest is {pieceVersion}.",
   "dsl.theSettingsOpenWithOnTheLine": "The settings open with \\{, on the line of their {settings} or first on a line after it. Its line was skipped.",

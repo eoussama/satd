@@ -1487,8 +1487,10 @@ function readGroup(state: IState, statement: ISheetGroupStatement, frames: Reado
   const said = statements.find(({ word }) => WHOLE_PIECE.includes(textOf(state, word)));
   const isWhole = WHOLE_PIECE.every(name => declarations.some(({ property }) => property === name));
 
-  if (said !== undefined && !isWhole && state.groups[index]?.rules.length === 0) {
-    report(state, ESheetProblemCode.INCOMPLETE_PIECE, t("dsl.nothingOfThisGroupIsDrawn"), said.word);
+  if (said !== undefined && state.groups[index]?.rules.length === 0) {
+    const [code, message] = isWhole ? [ESheetProblemCode.PARTLESS_PIECE, t("dsl.thePartsOfThisGroupAreNotThere")] as const : [ESheetProblemCode.INCOMPLETE_PIECE, t("dsl.nothingOfThisGroupIsDrawn")] as const;
+
+    report(state, code, message, said.word);
   }
 }
 

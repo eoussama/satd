@@ -1,6 +1,6 @@
-import type { ISheet, ISheetChange, ISheetRange } from "@satd/dsl";
+import type { ISheetChange, ISheetRange } from "@satd/dsl";
 
-import { applySheetChanges, createOutlineNamer, ESheetProperty, ESheetPropertyKind, formatSheetValue, getIndent, parseSheet, printSheetRule, SHEET_INDENT } from "@satd/dsl";
+import { applySheetChanges, createOutlineNamer, ESheetProperty, ESheetPropertyKind, ESheetTokenKind, formatSheetValue, getIndent, insertSheetRule, parseSheet, printSheetRule, SHEET_INDENT, tokenizeSheet } from "@satd/dsl";
 import { MAX_NAME_LENGTH, moveTextDraw, toFloat32 } from "@satd/model";
 import { layParts, NAMES_PROPERTY, PART_MARK, readAround, toNamed } from "./parts.helper.ts";
 
@@ -78,26 +78,6 @@ function chooseNames(called: string, parts: ReadonlyArray<string>, names: INames
 
 /**
  * @description
- * List the groups that have parts of something ready-made in them, right in them or in a group in them
- *
- * @param outline - What stands where in the text
- * @param parts - Which part each TextDraw says it is, by its id
- * @returns Where each such group stands among those of the text
- */
-function listWritten(outline: ISheet["outline"], parts: ReadonlyMap<string, string | undefined>): ReadonlySet<number> {
-  const written = new Set<number>();
-
-  for (const { group, id } of outline.rules) {
-    for (let index = parts.get(id) === undefined ? null : group; index !== null && !written.has(index); index = outline.groups[index]?.parent ?? null) {
-      written.add(index);
-    }
-  }
-
-  return written;
-}
-
-/**
- * @description
  * Write out what comes ready-made in a text that only says what it is: a group that says so and has no part of it gets those it is made of, before anything else that is in it.
  * So a text can have a panel with round corners in four lines, as a link does and as an AI chat does best. Everything else stays as it is written.
  * A group that has any of its parts is as whoever wrote it meant it to be. What is in a group with an origin is placed from there, as anything in it is.
@@ -116,34 +96,31 @@ export function unfoldSheet(text: string, range: ISheetRange = { start: 0, end: 
   const { document, outline } = parseSheet(text);
   const namer = createOutlineNamer(outline);
   const names: INames = { taken: new Set(document.textdraws.map(({ name }) => name)), counts: new Map() };
-  const written = listWritten(outline, new Map(document.textdraws.map(({ id, part }) => [id, part])));
-  const firsts = new Map<number, number>();
-  const inner = new Map<number, Array<ISheetRange>>();
+  const comments = tokenizeSheet(text).tokens.filter(({ kind }) => kind === ESheetTokenKind.COMMENT);
+  const inside = new Map<number, Array<ISheetRange>>();
   const changes: Array<ISheetChange> = [];
   let count = document.textdraws.length;
 
-  for (const [holder, start] of [...outline.rules.map(({ group, start }) => [group, start] as const), ...outline.groups.map(({ parent, start }) => [parent, start] as const)]) {
+  for (const [holder, block] of [...outline.rules.map(rule => [rule.group, rule] as const), ...outline.groups.map(group => [group.parent, group] as const)]) {
     if (holder !== null) {
-      firsts.set(holder, Math.min(start, firsts.get(holder) ?? start));
-    }
-  }
+      const blocks = inside.get(holder) ?? [];
 
-  for (const { end, parent, start } of outline.groups) {
-    if (parent !== null) {
-      inner.set(parent, [...inner.get(parent) ?? [], { start, end }]);
+      blocks.push(block);
+      inside.set(holder, blocks);
     }
   }
 
   for (const [index, group] of outline.groups.entries()) {
-    const { closed, end, name: called, piece, start } = group;
+    const { end, name: called, piece, start } = group;
 
-    if (piece === undefined || written.has(index) || start < range.start || end > range.end || count > MOST_TEXTDRAWS) {
+    if (piece === undefined || group.rules.some(at => document.textdraws[at]?.part !== undefined) || start < range.start || end > range.end || count > MOST_TEXTDRAWS) {
       continue;
     }
 
     const { offset, shared } = readAround(outline, group);
+    const blocks = inside.get(index) ?? [];
     // That of something ready-made that stands in it is not its own.
-    const naming = [...text.slice(start, end).matchAll(NAMES_LINES)].find(({ index: at }) => !(inner.get(index) ?? []).some(child => start + at >= child.start && start + at < child.end)) ?? null;
+    const naming = [...text.slice(start, end).matchAll(NAMES_LINES)].find(({ index: at }) => !blocks.some(block => start + at >= block.start && start + at < block.end)) ?? null;
     const isMoved = offset.x !== 0 || offset.y !== 0;
     // Written by hand it is placed as everything in its group is, from the origins around it. Once it is laid out, its line has its place on the screen.
     const place = isMoved ? { x: toFloat32(piece.place.x + offset.x), y: toFloat32(piece.place.y + offset.y) } : piece.place;
@@ -153,9 +130,7 @@ export function unfoldSheet(text: string, range: ISheetRange = { start: 0, end: 
     const parts = laid.map(([part, textdraw]) => moveTextDraw(toNamed(textdraw, pattern, part), { x: -offset.x, y: -offset.y }));
     const indent = getIndent(text, start);
     const lines = parts.map(part => printSheetRule(part, part.id, namer, shared).map(line => `${indent}${SHEET_INDENT}${line}`).join("\n"));
-    const close = closed ? text.lastIndexOf("}", end - 1) : end;
-    const last = text.slice(0, close).trimEnd().length;
-    const next = firsts.get(index);
+    const [first = null] = blocks.toSorted((one, other) => one.start - other.start);
 
     if (naming !== null) {
       const at = start + naming.index;
@@ -171,16 +146,9 @@ export function unfoldSheet(text: string, range: ISheetRange = { start: 0, end: 
     parts.forEach(({ name }) => names.taken.add(name));
     count += parts.length;
 
-    if (next === undefined) {
-      changes.push({ start: last, end: close, text: `\n\n${lines.join("\n\n")}\n${indent}` });
-    }
-    else {
+    if (lines.length > 0) {
       // What is in it besides lies over what it is, and comes after it, with the comment over it.
-      const said = Math.max(...group.declarations.filter(declaration => declaration.start < next).map(declaration => declaration.end), naming === null ? 0 : start + naming.index + naming[0].length);
-      const below = text.indexOf("\n", said);
-      const isBelow = below !== -1 && below < next;
-
-      changes.push({ start: isBelow ? below : said, end: isBelow ? below : next, text: `\n\n${lines.join("\n\n")}${isBelow ? "" : `\n\n${indent}${SHEET_INDENT}`}` });
+      changes.push(insertSheetRule(text, comments, { after: null, before: first, within: group }, lines.join("\n\n"), "\n"));
     }
   }
 
