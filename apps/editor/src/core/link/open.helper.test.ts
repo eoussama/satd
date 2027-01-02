@@ -154,6 +154,18 @@ describe("a screen that comes by link", () => {
     window.history.replaceState(null, "", "/");
   });
 
+  it("should be gone from the address once it shows after it was tried again", async () => {
+    vi.spyOn(OPENING_PART, "load").mockResolvedValueOnce([new PartError(EPartFailure.UNREACHED), null]);
+    await openLinked(createLink(ADDRESS, TEXT));
+
+    expect(isLinked()).toBe(true);
+
+    toasts.toasts.at(-1)?.actionProps?.onClick();
+    await vi.waitFor(() => expect(readShown()[0]).toBe("Bank"));
+
+    expect(isLinked()).toBe(false);
+  });
+
   it("should offer to try again where what opens it could not be loaded", async () => {
     vi.spyOn(LINK_PART, "load").mockResolvedValueOnce([new PartError(EPartFailure.UNREACHED), null]);
     await openLinked(createLink(ADDRESS, TEXT));
@@ -206,9 +218,13 @@ describe("a screen that comes by link", () => {
       const address = takeAddress();
 
       expect(address.endsWith("/#screen=1abc")).toBe(true);
-      expect(wasJustTaken(address)).toBe(true);
       expect(wasJustTaken(`${address}d`)).toBe(false);
+      expect(wasJustTaken(address)).toBe(true);
+      // Once more is a click on the same link.
+      expect(wasJustTaken(address)).toBe(false);
 
+      window.history.replaceState(null, "", "/#screen=1abc");
+      takeAddress();
       vi.advanceTimersByTime(11_000);
 
       expect(wasJustTaken(address)).toBe(false);

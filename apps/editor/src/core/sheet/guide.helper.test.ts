@@ -3,6 +3,7 @@ import type { ITextDraw } from "@satd/model";
 import { parseSheet, SHEET_PROPERTIES } from "@satd/dsl";
 import { APPROXIMATE_FONT_DATA } from "@satd/fonts";
 import { ELayoutKind, layoutTextDraw } from "@satd/layout";
+import { unfoldSheet } from "@satd/link";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, DEFAULT_TEXTDRAW, EAlignment, EFont, EPieceValue, formatHexColor, MAX_GLOBAL_TEXTDRAWS, MAX_NAME_LENGTH, MAX_PLAYER_TEXTDRAWS, MAX_TEXT_LENGTH, MAX_TEXTURES, PIECE_SETTINGS, validateDocument } from "@satd/model";
 import { isIncludeName } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
@@ -50,7 +51,8 @@ describe("the guide for AI chats", () => {
   });
 
   it.each(EXAMPLES)("should have examples that are read whole, with nothing to say of them: %#", (source) => {
-    const { document, problems } = parseSheet(source);
+    // What comes ready-made is written out as it is pasted.
+    const { document, problems } = parseSheet(unfoldSheet(source));
 
     expect(problems).toEqual([]);
     expect(validateDocument(document)).toEqual([]);
