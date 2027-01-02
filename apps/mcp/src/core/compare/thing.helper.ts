@@ -144,13 +144,17 @@ export function compareFigure(view: IView, spot: IPart, isOwn: (pixel: number) =
   const found = lookAround(cutView(view, spot), spot, view.lights.other);
   const isThere = found !== null && found.best >= ALIKE;
   const isElsewhere = isThere && found.best > found.here + BETTER;
-  const share = compareColors(view, spot, isElsewhere ? found : { x: 0, y: 0 }, isOwn).share ?? 1;
+  const { most, share: seen } = compareColors(view, spot, isElsewhere ? found : { x: 0, y: 0 }, isOwn);
+  const share = seen ?? 1;
+  // What stands in for a picture of the game has the color of it, and nothing else that is right.
+  const isRecolored = isThere && !isElsewhere && share < SAME && (view.isReal || isOffColor(most));
 
   return {
     score: ratePattern(found, share, isThere && share >= SAME && !isElsewhere) * 0.35 + share * 0.65,
     hints: [
       ...isElsewhere ? tellMove(view, found, EXACT) : [],
       ...!isThere && share < SAME ? ["The picture shows something else there, or it is farther away than it was looked for."] : [],
+      ...!isRecolored ? [] : isOffColor(most) ? [describeColor(most)] : ["It is there, but does not look the same: hold what it shows and its color against the picture."],
     ],
   };
 }
@@ -169,7 +173,10 @@ export function compareFigure(view: IView, spot: IPart, isOwn: (pixel: number) =
 export async function compareText(view: IView, area: IArea, text: ITextDraw, spot: IPart, findFont: TNullable<TFindFont>): Promise<TJudged & { readonly isMissed: boolean }> {
   const { dark, isReal, light, lights } = view;
   const own: ILights = cutView(view, spot);
-  const found = lookAround(own, spot, lights.other);
+  const around = lookAround(own, spot, lights.other);
+  // Where it is light on dark here and dark on light there the same text is as unlike as can be, in its very place.
+  const isTurned = around !== null && around.here <= -ALIKE && -around.here > around.best;
+  const found = isTurned ? { here: -around.here, best: -around.here, x: 0, y: 0, exactX: 0, exactY: 0 } : around;
   const best = found?.best ?? 0;
   const isThere = found !== null && best >= (isReal ? ALIKE : ALIKE_ROUGH);
   const isElsewhere = isThere && best > found.here + BETTER;
@@ -190,17 +197,19 @@ export async function compareText(view: IView, area: IArea, text: ITextDraw, spo
   const share = seen ?? (isThere || isCut ? 1 : 0);
   // Over a world with much in it the letters are the same, though what is around them is not.
   const isSame = isThere && share >= SAME;
+  const isInked = isReal && best >= LIKELY && isOffColor(most);
 
   return {
     score: ratePattern(found, share, isSame && !isElsewhere) * 0.65 + share * 0.35,
     hints: [
       ...isElsewhere ? tellMove(view, found, isReal ? EXACT : ROUGH) : [],
-      ...isReal && best >= LIKELY && isOffColor(most) ? [describeInk(most, text.color)] : [],
+      ...isInked ? [describeInk(most, text.color)] : [],
+      ...isTurned && !isInked ? ["It is there, in another color: it is lighter than what is around it in one of the two, and darker in the other."] : [],
       ...factors === null ? [] : [describeSize(text.letterSize, factors)],
       ...font === null ? [] : [`It looks more like font: ${font}; in the picture.`],
       // What shines through a text is right in any color between two, which says nothing of whether the text is there.
       ...!isThere && !isOther && !isCut && (most === null || share < SAME) ? ["Nothing like it is there in the picture: another text, another size or another font, or it is farther away than it was looked for."] : [],
-      ...isReal && isThere && !isSame && isDoubtful && !isOther ? ["It is there, but does not look the same: hold the words, the letter-size and the font against the picture."] : [],
+      ...isReal && isThere && !isTurned && !isSame && isDoubtful && !isOther ? ["It is there, but does not look the same: hold the words, the letter-size and the font against the picture."] : [],
     ],
     isMissed: !isThere && !isOther,
   };

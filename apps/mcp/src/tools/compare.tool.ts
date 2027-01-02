@@ -30,6 +30,11 @@ export const compareTool = createTool({
   isReading: true,
   run: async (given, game) => {
     const screen = await readScreen(given);
+
+    if (screen.document.textdraws.length === 0) {
+      throw new Error(["There is no TextDraw in it, so there is nothing to compare.", ...screen.problems.slice(0, 5).map(({ line, message }) => `- line ${line}: ${message}`)].join("\n"));
+    }
+
     const { compared, isStacked, picture, score } = await compareScreen(screen, await readPictureFile(given.picture), game, given.area);
     const off = compared.filter(({ hints }) => hints.length > 0);
     const lines = off.slice(0, MOST).map(({ hints, name, score: one }) => `- ${name} (${Math.round(one * 100)}): ${hints.join(" ")}`);
@@ -37,7 +42,7 @@ export const compareTool = createTool({
     return {
       text: [
         `${score} of 100. The picture is ${isStacked ? "on top, and the screen under it" : "on the left, and the screen on the right"}.`,
-        off.length === 0 ? "Nothing of it is off. What is missing of 100 is too little to say what it is." : `What is off, the worst first:\n${lines.join("\n")}${off.length > MOST ? `\nand ${off.length - MOST} more.` : ""}`,
+        compared.length === 0 ? "No TextDraw of the screen lies in what the picture shows, so nothing was compared. Say with `area` what of the screen it is a picture of." : off.length === 0 ? "Nothing of it is off. What is missing of 100 is too little to say what it is." : `What is off, the worst first:\n${lines.join("\n")}${off.length > MOST ? `\nand ${off.length - MOST} more.` : ""}`,
         ...game.folder === null ? [`The letters are stand-ins for the game's, so a text is never quite the same here, and about 80 is as close as it gets. ${REAL_LETTERS}`] : [],
       ].join("\n\n"),
       picture,

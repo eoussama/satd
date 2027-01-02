@@ -4,7 +4,7 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openLink, readLink } from "@satd/link";
-import { encodePng } from "@satd/picture";
+import { cutPicture, encodePng } from "@satd/picture";
 import { TEMPLATES } from "@satd/template";
 import { beforeAll, describe, expect, it } from "vitest";
 import { openGame } from "../../src/core/game.helper.ts";
@@ -139,6 +139,13 @@ describe("compare_with_picture", () => {
     const { text } = await use("compare_with_picture", { text: BANK.replace("position: 226 46", "position: 218 46"), picture });
 
     expect(text).toMatch(/- cash \(\d+\): Move it 8 to the right\./);
+    await expect(use("compare_with_picture", { text: "<div>Cash</div>", picture })).rejects.toThrow(/^There is no TextDraw in it, so there is nothing to compare\.\n- line 1: /);
+
+    const corner = await takePicture(BANK, 1280, 960);
+    const part = cutPicture(corner, { x: 1180, y: 860, width: 100, height: 100 });
+
+    await writeFile(picture, await encodePng(part.width, part.height, part.pixels));
+    await expect(use("compare_with_picture", { file: join(folder, "bank.tds"), picture, area: { x: 590, y: 400, width: 50, height: 46 } })).resolves.toMatchObject({ text: expect.stringContaining("so nothing was compared") as string });
   });
 });
 

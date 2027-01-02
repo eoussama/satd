@@ -57,6 +57,24 @@ describe("compareScreen", () => {
     expect(off).toMatchObject({ take: ["Its color is #E8B23A in the picture, and #3A7BE8 here."] });
   });
 
+  it("should say which color a picture of the game has that is in its place", async () => {
+    const dot = (color: string): string => `dot { font: 4; text: "LD_BEAT:chit"; position: 300 200; text-size: 30 36; color: ${color}; }\n`;
+    const { off, score } = await compare(dot("#FF0000"), await takePicture(dot("#2040FF")));
+
+    expect(off).toEqual({ dot: [expect.stringMatching(/^Its color is #[\dA-F]{6} in the picture, and #[\dA-F]{6} here\.$/)] });
+    expect(score).toBeLessThan(80);
+  });
+
+  it("should know a text in its place that is dark on light in one of the two and light on dark in the other", async () => {
+    const line = (color: string): string => `box { font: 4; text: "LD_SPAC:white"; position: 90 90; text-size: 240 60; color: #808080; }\nline { text: "Hello there"; position: 100 100; letter-size: 0.6 2.4; color: ${color}; shadow: 0; }\n`;
+    const picture = await takePicture(line("#101010"));
+    const { compared } = await compareScreen(parseScreen(line("#FFFFFF")), picture, GAME);
+    const standIn = await compareScreen(parseScreen(line("#FFFFFF")), picture, STAND_IN);
+
+    expect(compared.find(({ name }) => name === "line")?.hints).toEqual([expect.stringMatching(/^Its letters look #[01][\dA-F][01][\dA-F][01][\dA-F] in the picture/)]);
+    expect(standIn.compared.find(({ name }) => name === "line")?.hints).toEqual([expect.stringMatching(/^It is there, in another color/)]);
+  });
+
   it("should say where the edges of a panel are, also of one that is seen through", async () => {
     const glass = "back { position: 200 100; text-size: 440 0; letter-size: 0 13; use-box: true; box-color: #10141F90; }\n";
     const { off, score } = await compare(glass.replace("200 100", "210 100").replace("0 13", "0 14"), await takePicture(glass));
