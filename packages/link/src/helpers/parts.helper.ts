@@ -15,6 +15,12 @@ export const NAMES_PROPERTY = "piece-names";
 
 /**
  * @description
+ * The line that says how the parts are called
+ */
+export const NAMES_LINE = new RegExp(`\\b${NAMES_PROPERTY}\\s*:\\s*"([^"\\\\\\n]*)"[ \\t]*;?`);
+
+/**
+ * @description
  * What stands for the part in how the parts are called: card_* for card_fill and card_top_left
  */
 export const PART_MARK = "*";

@@ -1,6 +1,6 @@
 import { EPawnTarget } from "@satd/pawn";
 import * as z from "zod/v4";
-import { writeNewFile } from "../core/file.helper.ts";
+import { writeTextFile } from "../core/file.helper.ts";
 import { SOURCE } from "../core/schema.helper.ts";
 import { readScreen } from "../core/screen.helper.ts";
 import { writeScript } from "../core/script.helper.ts";
@@ -35,7 +35,7 @@ export const exportTool = createTool({
 
     const { code, issues } = writeScript(document, { target: given.target, name: given.name, hasFunctions: given.functions, hasNames: given.colors === "names" });
     const said = issues.map(({ message }) => `- ${message}`).join("\n");
-    const path = given.into === undefined ? null : await writeNewFile(given.into, code, [".inc", ".pwn"], given.over);
+    const path = given.into === undefined ? null : await writeTextFile(given.into, code, [".inc", ".pwn"], given.over);
 
     return { text: [path === null ? `\`\`\`pawn\n${code.trimEnd()}\n\`\`\`` : `Written to ${path}, ${code.trimEnd().split("\n").length} lines.`, ...said === "" ? [] : [said]].join("\n\n"), picture: null };
   },

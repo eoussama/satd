@@ -8,11 +8,11 @@ import { useRef, useState } from "react";
 import { getBackdrop } from "../../../core/background/backdrop.helper.ts";
 import { formatCount } from "../../../core/project/time.helper.ts";
 import { beginOwn, removeTemplate, renameTemplate, saveTemplate } from "../../../core/start/own.helper.ts";
+import { useScreenPicture } from "../../../hooks/document-picture.hook.ts";
 import { useKeptProject } from "../../../hooks/kept-project.hook.ts";
-import { useScreenPicture } from "../../../hooks/screen-picture.hook.ts";
+import NameField from "../../generic/name-field/NameField.tsx";
 import { DropdownMenuItem, DropdownMenuSeparator } from "../../ui/dropdown-menu.tsx";
 import SavedMenu from "../saved-menu/SavedMenu.tsx";
-import SavedName from "../saved-name/SavedName.tsx";
 
 
 
@@ -27,13 +27,13 @@ import SavedName from "../saved-name/SavedName.tsx";
 function SavedTemplate(props: ISavedTemplateProps): JSX.Element {
   const { template } = props;
   const { count, name } = template;
-  const kept = useKeptProject(template);
+  const [ref, kept] = useKeptProject<HTMLDivElement>(template);
   const canvasRef = useScreenPicture(kept?.document ?? null);
   const menuRef = useRef<HTMLButtonElement>(null);
   const [isRenaming, setIsRenaming] = useState(false);
 
   return (
-    <div data-slot="saved-template" className="relative flex min-w-0 flex-col overflow-hidden rounded-lg border bg-panel transition-colors hover:border-muted-foreground">
+    <div ref={ref} data-slot="saved-template" className="relative flex min-w-0 flex-col overflow-hidden rounded-lg border bg-panel transition-colors hover:border-muted-foreground">
       <button type="button" tabIndex={0} aria-label={t("start.beginWithName", { name })} className="aspect-video w-full cursor-pointer bg-screen bg-cover bg-center forced-color-adjust-none focus-frame [--frame-offset:-2px]" style={kept === null ? undefined : getBackdrop(kept.editor.background)} onClick={() => void beginOwn(template)}>
         <canvas ref={canvasRef} aria-hidden="true" className="block size-full" />
       </button>
@@ -42,7 +42,7 @@ function SavedTemplate(props: ISavedTemplateProps): JSX.Element {
         <div className="flex min-w-0 flex-1 flex-col">
           {isRenaming
             ? (
-                <SavedName
+                <NameField
                   name={name}
                   label={t("start.nameOfTheTemplate")}
                   onClose={(next, isLeft) => {

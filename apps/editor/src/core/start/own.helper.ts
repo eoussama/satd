@@ -1,3 +1,6 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { IProject } from "../types/project.type.ts";
 import type { IProjectSummary } from "../types/storage.type.ts";
 
 import { t } from "@satd/language";
@@ -10,10 +13,11 @@ import { EAnswer } from "../enums/answer.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { saveFile, toFileName } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
+import { deleteInTurn } from "../project/autosave.helper.ts";
 import { serializeFile } from "../project/content.helper.ts";
 import { snapshotProject } from "../project/snapshot.helper.ts";
 import { deletePicture } from "../storage/pictures.helper.ts";
-import { deleteProject, readProject, toProjectRecord, writeProjectRecord } from "../storage/projects.helper.ts";
+import { readProject, toProjectRecord, writeProjectRecord } from "../storage/projects.helper.ts";
 import { endWork } from "../tabs/show.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
@@ -29,15 +33,32 @@ import { listTemplates } from "./list.helper.ts";
  * @param template - What the lists show of it
  * @returns A promise that settles with the project it is, or with null
  */
-async function readOwn(template: IProjectSummary): ReturnType<typeof readProject> {
-  const read = await readProject(template.id);
-  const [, kept] = read;
+async function readOwn(template: IProjectSummary): Promise<TNullable<IProject>> {
+  const [, kept] = await readProject(template.id);
 
   if (kept === null) {
     notify(t("start.theTemplateCouldNotBeRead"), { tone: EToastTone.ERROR });
   }
 
-  return read;
+  return kept?.project ?? null;
+}
+
+/**
+ * @description
+ * Keep a project as a template, and say so where the browser does not
+ *
+ * @param id - The id of the template
+ * @param project - What it holds
+ * @returns A promise that settles with what the lists show of it, or with null
+ */
+async function writeOwn(id: string, project: IProject): Promise<TNullable<IProjectSummary>> {
+  const [error, summary] = await writeProjectRecord({ ...toProjectRecord(id, project, Date.now()), isTemplate: true });
+
+  if (error !== null) {
+    notify(t("start.nameCouldNotBeSavedAsATemplate", { name: project.document.name, message: error.message }), { tone: EToastTone.ERROR });
+  }
+
+  return summary;
 }
 
 /**
@@ -67,12 +88,9 @@ export async function saveAsTemplate(): Promise<void> {
 
   const id = same?.id ?? createId();
   // Where it was looked at from is of the project, and a new one shows whole.
-  const record = toProjectRecord(id, { ...project, editor: { ...project.editor, camera: null } }, Date.now());
-  const [error, summary] = await writeProjectRecord({ ...record, isTemplate: true });
+  const summary = await writeOwn(id, { ...project, editor: { ...project.editor, camera: null } });
 
-  if (error !== null) {
-    notify(t("start.nameCouldNotBeSavedAsATemplate", { name, message: error.message }), { tone: EToastTone.ERROR });
-
+  if (summary === null) {
     return;
   }
 
@@ -90,9 +108,9 @@ export async function saveAsTemplate(): Promise<void> {
  */
 export async function beginOwn(template: IProjectSummary): Promise<boolean> {
   const { id } = useProjectStore.getState();
-  const [, kept] = await readOwn(template);
+  const project = await readOwn(template);
 
-  return kept !== null && beginWith(id, kept.project, template.id);
+  return project !== null && beginWith(id, project, template.id);
 }
 
 /**
@@ -110,20 +128,11 @@ export async function renameTemplate(template: IProjectSummary, text: string): P
     return;
   }
 
-  const [, kept] = await readOwn(template);
+  const project = await readOwn(template);
+  const summary = project === null ? null : await writeOwn(template.id, { ...project, document: renameDocument(project.document, name) });
 
-  if (kept === null) {
-    return;
-  }
-
-  const record = toProjectRecord(template.id, { ...kept.project, document: renameDocument(kept.project.document, name) }, Date.now());
-  const [error, summary] = await writeProjectRecord({ ...record, isTemplate: true });
-
-  if (error === null) {
+  if (summary !== null) {
     useProjectStore.getState().keep(summary, null);
-  }
-  else {
-    notify(t("start.nameCouldNotBeSavedAsATemplate", { name, message: error.message }), { tone: EToastTone.ERROR });
   }
 }
 
@@ -135,13 +144,13 @@ export async function renameTemplate(template: IProjectSummary, text: string): P
  * @returns A promise that settles once it is saved, or was not
  */
 export async function saveTemplate(template: IProjectSummary): Promise<void> {
-  const [, kept] = await readOwn(template);
+  const project = await readOwn(template);
 
-  if (kept === null) {
+  if (project === null) {
     return;
   }
 
-  const [error, saved] = await saveFile(PROJECT_FILE, toFileName(template.name, PROJECT_FILE), serializeFile(kept.project, null), null);
+  const [error, saved] = await saveFile(PROJECT_FILE, toFileName(template.name, PROJECT_FILE), serializeFile(project, null), null);
 
   if (error !== null) {
     notify(t("common.nameCouldNotBeSaved", { name: template.name, reason: describeFileError(error) }), { tone: EToastTone.ERROR });
@@ -171,7 +180,7 @@ export async function removeTemplate(template: IProjectSummary): Promise<void> {
     return;
   }
 
-  const [error] = await deleteProject(id);
+  const error = await deleteInTurn(id);
 
   if (error !== null) {
     notify(t("common.nameCouldNotBeDeletedMessage", { name, message: error.message }), { tone: EToastTone.ERROR });
@@ -180,5 +189,4 @@ export async function removeTemplate(template: IProjectSummary): Promise<void> {
   }
 
   await deletePicture(id);
-  useProjectStore.getState().forget(id);
 }

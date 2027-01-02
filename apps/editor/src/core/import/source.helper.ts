@@ -1,17 +1,15 @@
 import type { TNullable } from "@eoussama/core";
-
 import { tryCatch } from "@eoussama/core";
+
 import { t } from "@satd/language";
+import { readText, toPlainScript, toUnfenced } from "@satd/plain";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
-import { toPlainScript } from "../character/code.helper.ts";
-import { toUnfenced } from "../character/fence.helper.ts";
 import { SCRIPT_ACCEPT, SCRIPT_EXTENSIONS, SCRIPT_MAX_BYTES, SCRIPT_SIGN } from "../consts/import.const.ts";
 import { READER_PART } from "../consts/part.const.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { readText } from "../file/decode.helper.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { notify } from "../toast/toast.helper.ts";

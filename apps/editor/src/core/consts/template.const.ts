@@ -1,4 +1,5 @@
 import type { TColor } from "@satd/model";
+import type { TTemplateId } from "@satd/template";
 import type { ITemplateWords } from "../types/template.type.ts";
 
 import { t } from "@satd/language";
@@ -9,7 +10,7 @@ import { t } from "@satd/language";
  * @description
  * What each template is called and what is said of it, by its id
  */
-export const TEMPLATE_WORDS: Readonly<Record<string, ITemplateWords>> = {
+export const TEMPLATE_WORDS: Readonly<Record<TTemplateId, ITemplateWords>> = {
   login: { title: t("template.login"), note: t("template.logInOrCreateAnAccount") },
   shop: { title: t("template.shop"), note: t("template.aListDetailsAndAPrice") },
   inventory: { title: t("template.inventory"), note: t("template.slotsToUseGiveAndDrop") },

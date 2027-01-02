@@ -1,8 +1,7 @@
 import type { EditorState, Extension } from "@codemirror/state";
+import { unfoldSheet } from "@satd/link";
+import { toMinus, toPlainName, toPlainSheet, toPlainText, toUnfenced } from "@satd/plain";
 
-import { toPlainSheet } from "../character/code.helper.ts";
-import { toUnfenced } from "../character/fence.helper.ts";
-import { toMinus, toPlainName, toPlainText } from "../character/plain.helper.ts";
 import { createPlainInput } from "../code/plain.helper.ts";
 import { commentsField } from "./field-state.helper.ts";
 import { isInText } from "./pass.helper.ts";
@@ -60,7 +59,8 @@ export function toTypedSheet(text: string, state: EditorState): string {
 /**
  * @description
  * Tell what is meant by what is pasted or dropped in the text of a document. What goes into a comment is a comment as far as its line goes,
- * or up to where it is closed. Of the answer of a chat that was copied whole, only the code is meant.
+ * or up to where it is closed. Of the answer of a chat that was copied whole, only the code is meant, and what it only says the kind of,
+ * as a panel in four lines, is written out.
  *
  * @param text - The text, as it was pasted
  * @param state - The field, as it was before
@@ -73,7 +73,7 @@ export function toPastedSheet(text: string, state: EditorState): string {
     return toPlainSheet(`${opening}${text}`).slice(opening.length);
   }
 
-  return isInText(state) ? toPlainSheet(text, true) : toPlainSheet(toUnfenced(text));
+  return isInText(state) ? toPlainSheet(text, true) : unfoldSheet(toPlainSheet(toUnfenced(text)));
 }
 
 /**

@@ -1,14 +1,14 @@
 import type { ICustomModel } from "@satd/game";
-
 import type { ICustomEntry, ICustomStatus } from "../types/custom.type.ts";
 
 import { toError, tryCatch } from "@eoussama/core";
+
 import { t } from "@satd/language";
+import { toPlainName } from "@satd/plain";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
-import { toPlainName } from "../character/plain.helper.ts";
 import { holdUntilGone, pauseCleaning } from "../cleaning/clean.helper.ts";
 import { listUses } from "../cleaning/uses.helper.ts";
 import { CUSTOM_ACCEPT } from "../consts/file.const.ts";

@@ -1,6 +1,7 @@
 import type { ChangeEvent, JSX, KeyboardEvent } from "react";
-
 import type { ITextPropertyProps } from "../../../core/types/props/text-property.props.type.ts";
+
+import { countSentBytes } from "@satd/fonts";
 
 import { inOrder, t } from "@satd/language";
 import { isSpriteFont, MAX_SPRITE_TEXT_LENGTH, MAX_TEXT_LENGTH } from "@satd/model";
@@ -12,7 +13,6 @@ import { toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { changeField, getSharedField, listReaders } from "../../../core/properties/readers.helper.ts";
 import { hasUnseenText } from "../../../core/textdraw/kind.helper.ts";
-import { countSentBytes } from "../../../core/textdraw/sent.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";

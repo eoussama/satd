@@ -1,4 +1,4 @@
-import type { IReadPicture } from "@satd/picture";
+import type { IPart, IReadPicture } from "@satd/picture";
 
 
 
@@ -69,6 +69,12 @@ export interface IPaintInit extends ISize {
    * The part of the screen that is wanted, all of it unless given
    */
   readonly area?: IArea | undefined;
+
+  /**
+   * @description
+   * The same in whole pixels of the screen, for who knows those. It counts before `area`.
+   */
+  readonly part?: IPart | undefined;
 }
 
 /**

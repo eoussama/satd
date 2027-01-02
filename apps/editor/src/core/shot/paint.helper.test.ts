@@ -4,6 +4,7 @@ import { findGameFolder, loadTextures } from "@satd/game";
 import { EHudPart } from "@satd/hud";
 import { buildDisplayList } from "@satd/layout";
 import { createTextDraw, EFont } from "@satd/model";
+import { cutPicture } from "@satd/picture";
 import { createSurface, ESkipReason, paintDisplayList, toPlainPixels } from "@satd/raster";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +12,7 @@ import { TEST_FONT_DATA } from "../../test/fonts.ts";
 import { buildGameFiles } from "../../test/game.ts";
 import { inflate, readPng } from "../../test/png.ts";
 import { EBackground } from "../enums/background.enum.ts";
-import { cropPixels, paintShot } from "./paint.helper.ts";
+import { paintShot } from "./paint.helper.ts";
 
 
 
@@ -176,7 +177,7 @@ describe("the painting of a picture of the game's screen", () => {
     const picture = await readPng((await paintShot(request({ crop }))).png, inflate);
 
     expect([picture.width, picture.height]).toEqual([30, 11]);
-    expect(picture.pixels).toEqual(cropPixels(Uint8Array.from(expected(0x000000FF)), SCREEN, crop));
+    expect(picture.pixels).toEqual(cutPicture({ ...SCREEN, pixels: Uint8Array.from(expected(0x000000FF)) }, crop).pixels);
     expect([...picture.pixels.slice(0, 4)]).toEqual([...expected(0x000000FF).slice((28 * 96 + 60) * 4, (28 * 96 + 60) * 4 + 4)]);
   });
 

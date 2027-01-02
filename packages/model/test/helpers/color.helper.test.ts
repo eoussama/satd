@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDecimalColor, formatHexColor, parseColor, toChannels, toColor, withAlpha } from "../../src/helpers/color.helper.ts";
+import { formatDecimalColor, formatHexColor, getLuminance, parseColor, toChannels, toColor, withAlpha } from "../../src/helpers/color.helper.ts";
 
 
 
@@ -153,5 +153,14 @@ describe("parseColor", () => {
       expect(parseColor(formatHexColor(color))).toEqual([null, color]);
       expect(parseColor(formatDecimalColor(color))).toEqual([null, color]);
     }
+  });
+});
+
+describe("getLuminance", () => {
+  it("should be as light as it is to the eye, whatever its alpha", () => {
+    expect([getLuminance(0x000000FF), getLuminance(0xFFFFFF00)]).toEqual([0, 1]);
+    expect(getLuminance(0x808080FF)).toBeCloseTo(0.216, 3);
+    expect(getLuminance(0x00FF00FF)).toBeGreaterThan(getLuminance(0xFF0000FF));
+    expect(getLuminance(0xFF0000FF)).toBeGreaterThan(getLuminance(0x0000FFFF));
   });
 });

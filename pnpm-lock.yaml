@@ -287,6 +287,9 @@ importers:
       '@satd/piece':
         specifier: workspace:*
         version: link:../../packages/piece
+      '@satd/plain':
+        specifier: workspace:*
+        version: link:../../packages/plain
       '@satd/prefab':
         specifier: workspace:*
         version: link:../../packages/prefab
@@ -405,12 +408,9 @@ importers:
       '@satd/picture':
         specifier: workspace:*
         version: link:../../packages/picture
-      '@satd/piece':
+      '@satd/plain':
         specifier: workspace:*
-        version: link:../../packages/piece
-      '@satd/prefab':
-        specifier: workspace:*
-        version: link:../../packages/prefab
+        version: link:../../packages/plain
       '@satd/raster':
         specifier: workspace:*
         version: link:../../packages/raster
@@ -642,6 +642,12 @@ importers:
       '@satd/raster':
         specifier: workspace:*
         version: link:../raster
+
+  packages/plain:
+    dependencies:
+      '@eoussama/core':
+        specifier: ^0.1.2
+        version: 0.1.2
 
   packages/prefab:
     dependencies:

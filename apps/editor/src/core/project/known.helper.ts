@@ -90,7 +90,8 @@ async function readKnown(id: string): Promise<TNullable<Pick<IKnownProject, "pro
  * @returns A promise that settles with the project, or with null when this browser has none of it
  */
 export async function findKnownProject(file: IOpenedFile, filed: IFiledProject): Promise<TNullable<IKnownProject>> {
-  const { projects } = useProjectStore.getState();
+  // A template is begun with, and never opened: whoever edited it as a project would have it no more.
+  const projects = useProjectStore.getState().projects.filter(({ isTemplate }) => isTemplate !== true);
   const [, kept] = await listTies();
   const open = listLoaded();
   const ids = new Set([...open, ...projects.map(project => project.id)]);

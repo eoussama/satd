@@ -188,7 +188,6 @@ describe("the layout", () => {
       "LONG_KEY_TEXT",
       "MAX_MEASURED_LENGTH",
       "NEW_LINE_TOKEN",
-      "NO_KEY_NAMES",
       "OUTLINE_DIRECTIONS",
       "PRINT_ALIGNMENT",
       "PRINT_STATE_SIZE",

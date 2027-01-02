@@ -91,11 +91,32 @@ describe("the functions a gamemode calls", () => {
     expect(code).toContain("\tSelectTextDraw(playerid, 0x6B8C32FF);\n");
     expect(code).toContain("\tCancelSelectTextDraw(playerid);\n");
     expect(code).toContain("stock ClickShop(playerid, Text:clickedid)\n");
-    expect(code).toContain("\tif (clickedid == Text:INVALID_TEXT_DRAW)\n\t{\n\t\treturn HideShop(playerid);\n\t}\n");
+    expect(code).toContain("\t\t// The Escape key\n\t\treturn HideShop(playerid);\n\t}\n");
     expect(code).toContain("\tif (clickedid == buy)\n\t{\n\t\tSendClientMessage(playerid, -1, \"buy\");\n\t\treturn 1;\n\t}\n");
     expect(code).toContain("stock ClickPlayerShop(playerid, PlayerText:playertextid)\n");
     expect(code).toContain("\tif (playertextid == slot[playerid])\n");
     expect(code).not.toContain("title)");
+  });
+
+  it("should not take it for the Escape key that hiding another screen takes the pointer away, and have the pointer back", () => {
+    const code = write([make("buy", { selectable: true })]);
+
+    expect(code).toContain("\tSetPVarInt(playerid, \"PointerTaken\", GetTickCount() + GetPlayerPing(playerid) + 500);\n\tCancelSelectTextDraw(playerid);\n");
+    expect(code).toContain([
+      "\tif (clickedid == Text:INVALID_TEXT_DRAW)",
+      "\t{",
+      "\t\t// Another screen was hidden, which took the pointer away from this one too",
+      "\t\tif (GetPVarInt(playerid, \"PointerTaken\") != 0 && GetPVarInt(playerid, \"PointerTaken\") - GetTickCount() > 0)",
+      "\t\t{",
+      "\t\t\tSelectTextDraw(playerid, 0x6B8C32FF);",
+      "\t\t\treturn 1;",
+      "\t\t}",
+      "",
+      "\t\t// The Escape key",
+      "\t\treturn HideShop(playerid);",
+      "\t}",
+      "",
+    ].join("\n"));
   });
 
   it("should be told of the Escape key where only what a player has of their own can be clicked", () => {

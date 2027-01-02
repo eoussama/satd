@@ -1,5 +1,6 @@
 import * as z from "zod/v4";
-import { compareScreen } from "../core/compare.helper.ts";
+import { REAL_LETTERS } from "../consts/index.ts";
+import { compareScreen } from "../core/compare/compare.helper.ts";
 import { readPictureFile } from "../core/look.helper.ts";
 import { AREA, SOURCE } from "../core/schema.helper.ts";
 import { readScreen } from "../core/screen.helper.ts";
@@ -37,7 +38,7 @@ export const compareTool = createTool({
       text: [
         `${score} of 100. The picture is ${isStacked ? "on top, and the screen under it" : "on the left, and the screen on the right"}.`,
         off.length === 0 ? "Nothing of it is off. What is missing of 100 is too little to say what it is." : `What is off, the worst first:\n${lines.join("\n")}${off.length > MOST ? `\nand ${off.length - MOST} more.` : ""}`,
-        ...game.folder === null ? ["The letters are stand-ins for the game's, so a text is never quite the same here, and about 80 is as close as it gets. The person gets the real ones by giving this server the folder of their game, with --game in the settings of their AI app."] : [],
+        ...game.folder === null ? [`The letters are stand-ins for the game's, so a text is never quite the same here, and about 80 is as close as it gets. ${REAL_LETTERS}`] : [],
       ].join("\n\n"),
       picture,
     };

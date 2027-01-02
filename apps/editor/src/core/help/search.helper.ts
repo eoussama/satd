@@ -26,7 +26,7 @@ function toPlain(text: string): string {
  * @returns Its words, code included
  */
 function readWords(entry: IHelpEntry): string {
-  const said = (HELP_PAGES[entry.id] ?? []).flatMap(({ title, blocks }) => [
+  const said = HELP_PAGES[entry.id].flatMap(({ title, blocks }) => [
     ...title === null ? [] : [sayPlain(title)],
     ...blocks.flatMap((block) => {
       if (block.kind === EHelpBlock.LIST) {

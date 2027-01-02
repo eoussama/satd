@@ -2,7 +2,7 @@ import type { IAnswer, IArea, IGameSource, IReadScreen, ISize } from "../types/i
 
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
 import { readPicture } from "@satd/picture";
-import { SCREEN_MAX } from "../consts/index.ts";
+import { SCREEN_HEIGHT, SCREEN_MAX, SCREEN_WIDTH } from "../consts/index.ts";
 import { checkScreen, writeFindings } from "./check.helper.ts";
 import { readBytes } from "./file.helper.ts";
 import { paintScreen } from "./paint.helper.ts";
@@ -51,10 +51,10 @@ export async function readPictureFile(path: string): ReturnType<typeof readPictu
  *
  * @param screen - The screen
  * @param game - What the server draws with
- * @param init - How it is looked at
+ * @param init - How it is looked at, whole and on a wide screen unless given
  * @returns A promise that settles with the answer
  */
-export async function showScreen(screen: IReadScreen, game: IGameSource, init: ILookInit): Promise<IAnswer> {
+export async function showScreen(screen: IReadScreen, game: IGameSource, init: ILookInit = { width: SCREEN_WIDTH, height: SCREEN_HEIGHT }): Promise<IAnswer> {
   const { area, behind, height, width } = init;
   const count = screen.document.textdraws.length;
   const findings = checkScreen(screen, game);

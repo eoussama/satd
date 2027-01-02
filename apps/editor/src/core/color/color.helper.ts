@@ -1,11 +1,11 @@
 import type { TResult } from "@eoussama/core";
 import type { TColor } from "@satd/model";
-
 import type { IHsvColor } from "../types/color.type.ts";
 
 import { t } from "@satd/language";
+
 import { parseColor, toChannels, toColor } from "@satd/model";
-import { toPlainText } from "../character/plain.helper.ts";
+import { toPlainText } from "@satd/plain";
 
 
 
@@ -73,20 +73,6 @@ export function toCssColor(color: TColor): string {
   const { red, green, blue, alpha } = toChannels(color);
 
   return `rgb(${red} ${green} ${blue} / ${Number((alpha / 255).toFixed(3))})`;
-}
-
-/**
- * @description
- * Tell how light a color is to the eye, which is what how much it stands out from another is told by. Its alpha does not count.
- *
- * @param color - The color
- * @returns From 0 for black to 1 for white
- */
-export function getLuminance(color: TColor): number {
-  const { red, green, blue } = toChannels(color);
-  const [r = 0, g = 0, b = 0] = [red, green, blue].map(channel => channel / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
-
-  return r * 0.2126 + g * 0.7152 + b * 0.0722;
 }
 
 /**

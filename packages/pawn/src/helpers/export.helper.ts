@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { ITextDraw, TFont, TScope } from "@satd/model";
 
+import type { TFunctionNames } from "../consts/index.ts";
 import type { TLineEnding, TPawnArgument, TPawnIssueCode, TPawnProperty } from "../enums/index.ts";
 import type { IGamemodeNames, IPawnDefine, IPawnExport, IPawnExportOptions, IPawnHeading, IPawnIssue, IPawnParameter, IPawnPlace, IPawnPlacement, IPawnRing, TPawnExportInit, TPawnNamed } from "../types/index.ts";
 
@@ -9,25 +10,7 @@ import { encodeText } from "@satd/fonts";
 import { t } from "@satd/language";
 import { DEFAULT_TEXTDRAW, EScope, formatDecimalColor, formatHexColor, isPreviewFont, isSpriteFont, toFloat32 } from "@satd/model";
 
-import {
-  ALIGNMENT_NAMES,
-  ARGUMENT_NAMES,
-  CREATE_PARAMETERS,
-  DEFAULT_EXPORT_OPTIONS,
-  FONT_NAMES,
-  MAX_LINE_LENGTH,
-  MAX_NAME_LENGTH,
-  PAWN_CONSTANTS,
-  PAWN_NATIVES,
-  PREVIEW_PROPERTIES,
-  RING_COLORS,
-  SAMP_UNKNOWN_DEFAULTS,
-  SETTER_NAMES,
-  SETTER_ORDER,
-  SETTER_PARAMETERS,
-  SPRITE_PROPERTIES,
-  TEXT_PROPERTIES,
-} from "../consts/index.ts";
+import { ALIGNMENT_NAMES, ARGUMENT_NAMES, CREATE_PARAMETERS, DEFAULT_EXPORT_OPTIONS, FONT_NAMES, FUNCTION_PREFIXES, GAMEMODE_PREFIXES, MAX_LINE_LENGTH, MAX_NAME_LENGTH, PAWN_CONSTANTS, PAWN_NATIVES, PREVIEW_PROPERTIES, RING_COLORS, SAMP_UNKNOWN_DEFAULTS, SETTER_NAMES, SETTER_ORDER, SETTER_PARAMETERS, SPRITE_PROPERTIES, TEXT_PROPERTIES } from "../consts/index.ts";
 import { EColorStyle, ELineEnding, EPawnIssueCode, EPawnProperty, EPawnTarget, EPawnType, ESetterPolicy, EVariableShape } from "../enums/index.ts";
 import { getArgumentValue } from "./argument.helper.ts";
 import { toCell } from "./cell.helper.ts";
@@ -44,27 +27,6 @@ import { findPartners, splitAtCommas } from "./syntax.helper.ts";
 import { tokenize } from "./token.helper.ts";
 
 
-
-/**
- * @description
- * The names of the three functions of a scope: the one that creates, the one that shows and the one that hides
- */
-type TFunctionNames = readonly [create: string, show: string, hide: string];
-
-/**
- * @description
- * What the names of the functions start with: what each does, and the scope it does it for
- */
-const FUNCTION_PREFIXES: Readonly<Record<TScope, TFunctionNames>> = {
-  [EScope.GLOBAL]: ["CreateGlobal", "ShowGlobal", "HideGlobal"],
-  [EScope.PLAYER]: ["CreatePlayer", "ShowPlayer", "HidePlayer"],
-};
-
-/**
- * @description
- * What the names of the functions a gamemode calls start with
- */
-const GAMEMODE_PREFIXES: IGamemodeNames = { show: "Show", hide: "Hide", click: "Click", clickPlayer: "ClickPlayer" };
 
 /**
  * @description
@@ -1113,7 +1075,6 @@ function appendGamemode(output: IOutput, blocks: ReadonlyArray<IBlock>, options:
   const [createPlayer, showPlayer] = functions[EScope.PLAYER];
 
   const written = writeGamemode({
-    name: names.show,
     names,
     player,
     global: globals.length === 0 ? null : { create: createGlobal, show: showGlobal, hide: hideGlobal },

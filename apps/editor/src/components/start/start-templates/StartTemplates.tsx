@@ -44,7 +44,7 @@ function StartTemplates(): JSX.Element {
         <DialogContent className="flex max-h-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(61rem,calc(100%-2rem))]">
           {picked !== null && (
             <>
-              <DialogTitle className="flex h-11 shrink-0 items-center border-b bg-panel pe-12 ps-4">{TEMPLATE_WORDS[picked.id]?.title}</DialogTitle>
+              <DialogTitle className="flex h-11 shrink-0 items-center border-b bg-panel pe-12 ps-4">{TEMPLATE_WORDS[picked.id].title}</DialogTitle>
               <TemplateView key={picked.id} template={picked} />
             </>
           )}

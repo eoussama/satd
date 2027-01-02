@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { THelpKey, TTextKey } from "@satd/language";
 
+import type { THelpEntryId } from "../consts/help.const.ts";
 import type { THelpAct } from "../enums/help-act.enum.ts";
 import type { EHelpBlock } from "../enums/help-block.enum.ts";
 import type { THelpKind } from "../enums/help-kind.enum.ts";
@@ -17,7 +18,7 @@ export interface IHelpEntry {
    * @description
    * What it goes by, which the browser keeps of a tutorial somebody began
    */
-  readonly id: string;
+  readonly id: THelpEntryId;
 
   /**
    * @description
@@ -74,6 +75,12 @@ export interface IHelpPage {
    */
   readonly blocks: ReadonlyArray<THelpBlock>;
 }
+
+/**
+ * @description
+ * All there is of something to read, which is a page at least
+ */
+export type THelpPages = readonly [IHelpPage, ...ReadonlyArray<IHelpPage>];
 
 /**
  * @description

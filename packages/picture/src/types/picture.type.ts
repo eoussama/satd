@@ -22,3 +22,34 @@ export interface IReadPicture {
    */
   readonly pixels: Uint8Array<ArrayBuffer>;
 }
+
+/**
+ * @description
+ * A rectangle of whole pixels
+ */
+export interface IPart {
+
+  /**
+   * @description
+   * Where it starts across
+   */
+  readonly x: number;
+
+  /**
+   * @description
+   * Where it starts down
+   */
+  readonly y: number;
+
+  /**
+   * @description
+   * How wide it is
+   */
+  readonly width: number;
+
+  /**
+   * @description
+   * How tall it is
+   */
+  readonly height: number;
+}

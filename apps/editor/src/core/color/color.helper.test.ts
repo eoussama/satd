@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fromHsv, getLuminance, isColor, readColor, toCssColor, toHsv } from "./color.helper.ts";
+import { fromHsv, isColor, readColor, toCssColor, toHsv } from "./color.helper.ts";
 
 
 
@@ -92,13 +92,6 @@ describe("a color", () => {
       expect(toCssColor(0x80808080)).toBe("rgb(128 128 128 / 0.502)");
       expect(toCssColor(0x00000000)).toBe("rgb(0 0 0 / 0)");
     });
-  });
-
-  it("should be as light as it is to the eye, whatever its alpha", () => {
-    expect([getLuminance(0x000000FF), getLuminance(0xFFFFFF00)]).toEqual([0, 1]);
-    expect(getLuminance(0x808080FF)).toBeCloseTo(0.216, 3);
-    expect(getLuminance(0x00FF00FF)).toBeGreaterThan(getLuminance(0xFF0000FF));
-    expect(getLuminance(0xFF0000FF)).toBeGreaterThan(getLuminance(0x0000FFFF));
   });
 
   describe("as a picker shows it", () => {

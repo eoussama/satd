@@ -1,13 +1,13 @@
 import type { ITextDraw } from "@satd/model";
-
 import { parseSheet, SHEET_PROPERTIES } from "@satd/dsl";
+
 import { APPROXIMATE_FONT_DATA } from "@satd/fonts";
 import { ELayoutKind, layoutTextDraw } from "@satd/layout";
-import { CANVAS_HEIGHT, CANVAS_WIDTH, DEFAULT_TEXTDRAW, EAlignment, EFont, formatHexColor, MAX_GLOBAL_TEXTDRAWS, MAX_NAME_LENGTH, MAX_PLAYER_TEXTDRAWS, MAX_TEXT_LENGTH, MAX_TEXTURES, validateDocument } from "@satd/model";
+import { CANVAS_HEIGHT, CANVAS_WIDTH, DEFAULT_TEXTDRAW, EAlignment, EFont, EPieceValue, formatHexColor, MAX_GLOBAL_TEXTDRAWS, MAX_NAME_LENGTH, MAX_PLAYER_TEXTDRAWS, MAX_TEXT_LENGTH, MAX_TEXTURES, PIECE_SETTINGS, validateDocument } from "@satd/model";
+import { isIncludeName } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
 import { layOut } from "../../test/layout.ts";
-import { isIncludeName } from "../export/include-name.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { buildGuide } from "./guide.helper.ts";
 
@@ -41,8 +41,8 @@ function readRow(name: string): Array<string> {
 }
 
 describe("the guide for AI chats", () => {
-  it("should fit in one paste and stand by itself: under 2,200 words, with no link to follow", () => {
-    expect(GUIDE.split(/\s+/).length).toBeLessThan(2200);
+  it("should fit in one paste and stand by itself: under 2,900 words, with no link to follow", () => {
+    expect(GUIDE.split(/\s+/).length).toBeLessThan(2900);
     expect(GUIDE).not.toMatch(/\]\(|https?:/);
   });
 
@@ -86,12 +86,30 @@ describe("the guide for AI chats", () => {
 
   it("should name every property of the format, and none it does not have", () => {
     const known = SHEET_PROPERTIES.map(({ name }) => String(name));
-    const table = GUIDE.split("\n").flatMap(line => /^\| `([a-z-]+)` +\|/.exec(line)?.[1] ?? []);
+    const table = (GUIDE.split("## What comes ready-made")[0] ?? "").split("\n").flatMap(line => /^\| `([a-z-]+)` +\|/.exec(line)?.[1] ?? []);
     const written = EXAMPLES.flatMap(source => [...source.matchAll(/(?:^|[{;])\s*([a-z-]+):/gm)].map(([, name = ""]) => name));
 
     // The id is the editor's own affair, and nobody writes one. What a copy says of its prefab, and what is ready-made of itself, is told in one line, for nobody to touch.
     expect(known.filter(name => name !== "id" && !GUIDE.includes(`\`${name.replace(/^(piece|prefab)-.*/, "$1")}`))).toEqual([]);
     expect([...table, ...written].filter(name => !known.includes(name))).toEqual([]);
+  });
+
+  it("should name everything that comes ready-made with each of its settings, and what those are when they are left out", () => {
+    let count = 0;
+
+    for (const [kind, settings] of Object.entries(PIECE_SETTINGS)) {
+      const said = readRow(kind)[2] ?? "";
+
+      for (const { initial, key, kind: type } of settings) {
+        const value = new RegExp(`"${key}"\` (?:\`(#[0-9A-F]{6})\`|(\\d+))`).exec(said)?.slice(1).find(text => text !== undefined);
+
+        expect(said, kind).toContain(`"${key}"`);
+        count += value === undefined ? 0 : 1;
+        expect([kind, key, value]).toEqual([kind, key, value === undefined ? undefined : type === EPieceValue.COLOR ? formatHexColor(Number(initial)).replace(/^0x(.{6})FF$/, "#$1") : String(initial)]);
+      }
+    }
+
+    expect(count).toBeGreaterThan(15);
   });
 
   it("should say what is left out as it is", () => {

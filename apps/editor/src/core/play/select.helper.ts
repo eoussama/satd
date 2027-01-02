@@ -3,9 +3,8 @@ import type { THover } from "../palette/hover.helper.ts";
 import type { IExportSettings } from "../types/export.type.ts";
 
 import { formatHexColor } from "@satd/model";
-import { writeDefined } from "@satd/pawn";
+import { toDefineKey, writeDefined } from "@satd/pawn";
 import { EPaletteColors } from "../enums/palette-colors.enum.ts";
-import { toDefineKey } from "../export/package.helper.ts";
 import { readCalled } from "./call.helper.ts";
 
 

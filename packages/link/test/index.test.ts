@@ -14,6 +14,7 @@ describe("the package", () => {
       "LINK_MAX_LENGTH",
       "LINK_TEXT_MAX_LENGTH",
       "LinkError",
+      "blankPartNames",
       "createLink",
       "createLockedLink",
       "foldSheet",

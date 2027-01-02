@@ -2,8 +2,8 @@ import type { ITextDraw } from "@satd/model";
 
 import type { IArea, IFinding, IGameSource, IPlaced, IReadScreen, ISurface } from "../types/index.ts";
 
-import { encodeText } from "@satd/fonts";
-import { CANVAS_HEIGHT, CANVAS_WIDTH, EAlignment, ESeverity, isTextFont, toChannels, validateDocument } from "@satd/model";
+import { encodeText, toSentTextDraw } from "@satd/fonts";
+import { CANVAS_HEIGHT, CANVAS_WIDTH, EAlignment, ESeverity, getLuminance, isTextFont, toChannels, validateDocument } from "@satd/model";
 import { HUD_AREAS, SMALL_SCREEN } from "../consts/index.ts";
 import { listSurfaces, placeAll, shareArea } from "./place.helper.ts";
 
@@ -64,16 +64,52 @@ function write(units: number): string {
 
 /**
  * @description
- * Tell how light a color is, from 0 to 1 (WCAG's relative luminance)
- *
- * @param color - The color
- * @returns How light it is
+ * A text with what it is laid on
  */
-function getLight(color: number): number {
-  const { blue, green, red } = toChannels(color);
-  const [r = 0, g = 0, b = 0] = [red, green, blue].map(channel => channel / 255).map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+interface ILaid {
 
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  /**
+   * @description
+   * The text
+   */
+  readonly textdraw: ITextDraw;
+
+  /**
+   * @description
+   * Where its letters are
+   */
+  readonly letters: IArea;
+
+  /**
+   * @description
+   * What it is laid on
+   */
+  readonly under: ISurface;
+}
+
+/**
+ * @description
+ * Say that a player would see something wrong
+ *
+ * @param name - What it is called
+ * @param message - What is wrong with it, and what to do
+ * @returns The finding
+ */
+function warn(name: string, message: string): IFinding {
+  return { severity: "warning", name, message };
+}
+
+/**
+ * @description
+ * Say that something is nowhere on the screen
+ *
+ * @param name - What it is called
+ * @param x - Where it is across
+ * @param y - Where it is down
+ * @returns The finding
+ */
+function tellLost(name: string, x: number, y: number): IFinding {
+  return { severity: "error", name, message: `It is off the screen, which is ${CANVAS_WIDTH} wide and ${CANVAS_HEIGHT} high: it is at ${write(x)}, ${write(y)}.` };
 }
 
 /**
@@ -101,14 +137,14 @@ function isFill(surface: ISurface, surfaces: ReadonlyArray<ISurface>): boolean {
  * @param textdraw - The text
  * @param letters - Where its letters are
  * @param order - Where the text stands in the order of drawing
- * @param surfaces - The surfaces of the screen
+ * @param grounds - The surfaces of the screen a text can be laid on
  * @returns The surface, or nothing for a text that stands over the world
  */
-function findUnder(textdraw: ITextDraw, letters: IArea, order: number, surfaces: ReadonlyArray<ISurface>): ISurface | undefined {
+function findUnder(textdraw: ITextDraw, letters: IArea, order: number, grounds: ReadonlyArray<ISurface>): ISurface | undefined {
   const share = textdraw.alignment === EAlignment.LEFT ? 0.02 : textdraw.alignment === EAlignment.RIGHT ? 0.98 : 0.5;
   const [x, y] = [letters.x + letters.width * share, letters.y + letters.height / 2];
 
-  const before = surfaces.filter(surface => (surface.order < order || surface.parts.has(textdraw.id)) && surface.area.height > letters.height * 0.9 && !isFill(surface, surfaces));
+  const before = grounds.filter(({ area, order: own, parts }) => (own < order || parts.has(textdraw.id)) && area.height > letters.height * 0.9);
   const holding = before.filter(({ area }) => x >= area.x && x <= area.x + area.width && y >= area.y && y <= area.y + area.height);
 
   // A text that begins beside its panel and reaches onto it is meant to be on it as well.
@@ -156,28 +192,21 @@ function listNear(textdraw: ITextDraw, letters: IArea, area: IArea): Array<strin
  * @description
  * Find the texts that touch something else which lies on the same panel above or below them, such as the last row of a list and the button under it
  *
- * @param placed - The TextDraws with their places
- * @param surfaces - What they are laid on, and what lies there beside them
+ * @param laid - The texts, each with what it is laid on
+ * @param grounds - Everything that lies there beside them
  * @returns What there is to say
  */
-function checkGaps(placed: ReadonlyArray<IPlaced>, surfaces: ReadonlyArray<ISurface>): Array<IFinding> {
-  return placed.flatMap(({ letters, textdraw }, order): Array<IFinding> => {
-    const under = letters === null ? undefined : findUnder(textdraw, letters, order, surfaces);
-
-    if (letters === null || under === undefined) {
-      return [];
-    }
-
+function checkGaps(laid: ReadonlyArray<ILaid>, grounds: ReadonlyArray<ISurface>): Array<IFinding> {
+  return laid.flatMap(({ letters, textdraw, under }): Array<IFinding> => {
     const middle = letters.y + letters.height / 2;
     const wide = { ...letters, y: letters.y - LEAST_GAP, height: letters.height + 2 * LEAST_GAP };
-    const other = surfaces.find((surface) => {
-      const { area, parts } = surface;
+    const other = grounds.find(({ area, parts }) => {
       const shared = shareArea(wide, area);
 
-      return !isFill(surface, surfaces) && area !== under.area && !parts.has(textdraw.id) && area.height > 2 && listOver(area, under.area).length === 0 && (middle < area.y || middle > area.y + area.height) && shared.width > 3 && shared.height > 0;
+      return area !== under.area && !parts.has(textdraw.id) && area.height > 2 && listOver(area, under.area).length === 0 && (middle < area.y || middle > area.y + area.height) && shared.width > 3 && shared.height > 0;
     });
 
-    return other === undefined ? [] : [{ severity: "warning", name: textdraw.name, message: `The text touches ${other.name}. Leave 2 units or more between them.` }];
+    return other === undefined ? [] : [warn(textdraw.name, `The text touches ${other.name}. Leave 2 units or more between them.`)];
   });
 }
 
@@ -185,28 +214,21 @@ function checkGaps(placed: ReadonlyArray<IPlaced>, surfaces: ReadonlyArray<ISurf
  * @description
  * Look at each text with what it is laid on: whether it fits, and whether it can be read there
  *
- * @param placed - The TextDraws with their places
- * @param surfaces - What they are laid on
+ * @param laid - The texts, each with what it is laid on
  * @returns What there is to say
  */
-function checkTexts(placed: ReadonlyArray<IPlaced>, surfaces: ReadonlyArray<ISurface>): Array<IFinding> {
-  return placed.flatMap(({ letters, textdraw }, order): Array<IFinding> => {
-    const under = letters === null ? undefined : findUnder(textdraw, letters, order, surfaces);
-
-    if (letters === null || under === undefined) {
-      return [];
-    }
-
+function checkTexts(laid: ReadonlyArray<ILaid>): Array<IFinding> {
+  return laid.flatMap(({ letters, textdraw, under }): Array<IFinding> => {
     const over = listOver(letters, under.area);
     const near = over.length > 0 ? [] : listNear(textdraw, letters, under.area);
-    const [first, second] = [getLight(textdraw.color), getLight(under.fill)].toSorted((a, b) => b - a) as [number, number];
+    const [first, second] = [getLuminance(textdraw.color), getLuminance(under.fill)].toSorted((a, b) => b - a) as [number, number];
     const contrast = (first + 0.05) / (second + 0.05);
     const isSolid = toChannels(under.fill).alpha >= 160 && toChannels(textdraw.color).alpha >= 120;
 
     return [
-      ...over.length === 0 ? [] : [{ severity: "warning", name: textdraw.name, message: `The text runs ${over.join(" and ")} (${under.name}). It is ${write(letters.width)} wide and ${write(letters.height)} high, and there is room for ${write(under.area.width)} by ${write(under.area.height)}.` } as const],
-      ...near.length === 0 ? [] : [{ severity: "warning", name: textdraw.name, message: `The text is only ${near.join(" and ")} of ${under.name}. 8 to 12 look right.` } as const],
-      ...isSolid && contrast < LEAST_CONTRAST ? [{ severity: "warning", name: textdraw.name, message: `The text is hardly seen on ${under.name}: the two colors are about as light as one another (${write(contrast)} to 1).` } as const] : [],
+      ...over.length === 0 ? [] : [warn(textdraw.name, `The text runs ${over.join(" and ")} (${under.name}). It is ${write(letters.width)} wide and ${write(letters.height)} high, and there is room for ${write(under.area.width)} by ${write(under.area.height)}.`)],
+      ...near.length === 0 ? [] : [warn(textdraw.name, `The text is only ${near.join(" and ")} of ${under.name}. 8 to 12 look right.`)],
+      ...isSolid && contrast < LEAST_CONTRAST ? [warn(textdraw.name, `The text is hardly seen on ${under.name}: the two colors are about as light as one another (${write(contrast)} to 1).`)] : [],
     ];
   });
 }
@@ -229,7 +251,7 @@ function checkOverlaps(placed: ReadonlyArray<IPlaced>): Array<IFinding> {
 
     return isMeant || shared.width <= TOLERANCE * 1.5 || shared.height <= TOLERANCE * 1.5 || share < 0.08
       ? []
-      : [{ severity: "warning", name: other.textdraw.name, message: `It lies over the text of ${textdraw.name}: the two share ${write(shared.width)} by ${write(shared.height)} units.` }];
+      : [warn(other.textdraw.name, `It lies over the text of ${textdraw.name}: the two share ${write(shared.width)} by ${write(shared.height)} units.`)];
   }));
 }
 
@@ -249,7 +271,7 @@ function checkShown(placed: ReadonlyArray<IPlaced>, surfaces: ReadonlyArray<ISur
     const area = letters ?? bounds;
 
     if (isLost) {
-      return [{ severity: "error", name, message: `It is off the screen, which is ${CANVAS_WIDTH} wide and ${CANVAS_HEIGHT} high: it is at ${write(textdraw.position.x)}, ${write(textdraw.position.y)}.` }];
+      return [tellLost(name, textdraw.position.x, textdraw.position.y)];
     }
 
     if (area === null || area.width <= 0 || area.height <= 0) {
@@ -261,13 +283,13 @@ function checkShown(placed: ReadonlyArray<IPlaced>, surfaces: ReadonlyArray<ISur
     const cover = surfaces.find(({ area: other, fill, order: own, parts }) => own > order && !parts.has(textdraw.id) && toChannels(fill).alpha >= SOLID && listOver(area, other).length === 0 && area.width * area.height < other.width * other.height);
 
     if (shown.width === 0 || shown.height === 0) {
-      return [{ severity: "error", name, message: `It is off the screen, which is ${CANVAS_WIDTH} wide and ${CANVAS_HEIGHT} high: it is at ${write(area.x)}, ${write(area.y)}.` }];
+      return [tellLost(name, area.x, area.y)];
     }
 
     return [
       // A band over the whole screen is drawn past its edges on purpose.
-      ...over.length === 0 || letters === null ? [] : [{ severity: "warning", name, message: `The text runs off the screen, ${over.join(" and ")}.` } as const],
-      ...cover === undefined ? [] : [{ severity: "warning", name, message: `It is hidden: ${cover.name} is written after it and lies over it. Write it after ${cover.name}.` } as const],
+      ...over.length === 0 || letters === null ? [] : [warn(name, `The text runs off the screen, ${over.join(" and ")}.`)],
+      ...cover === undefined ? [] : [warn(name, `It is hidden: ${cover.name} is written after it and lies over it. Write it after ${cover.name}.`)],
     ];
   });
 
@@ -288,12 +310,12 @@ function checkClicks(placed: ReadonlyArray<IPlaced>): Array<IFinding> {
     if (clickable === null || clickable.width < LEAST_CLICK || clickable.height < LEAST_CLICK) {
       const size = clickable === null ? "nothing" : `${write(clickable.width)} by ${write(clickable.height)} units`;
 
-      return [{ severity: "warning", name: textdraw.name, message: `Players can click ${size} of it, which is hard to hit. Its text-size says how much it is: ${isTextFont(textdraw.font) ? "for centered text the height and then the width, for left aligned text the right edge and then the height" : "its width and its height"}.` }];
+      return [warn(textdraw.name, `Players can click ${size} of it, which is hard to hit. Its text-size says how much it is: ${isTextFont(textdraw.font) ? "for centered text the height and then the width, for left aligned text the right edge and then the height" : "its width and its height"}.`)];
     }
 
     const other = clickables.slice(index + 1).find(({ clickable: next }) => next !== null && shareArea(clickable, next).width > 2 && shareArea(clickable, next).height > 2);
 
-    return other === undefined ? [] : [{ severity: "warning", name: textdraw.name, message: `What can be clicked of it lies under that of ${other.textdraw.name}, so a click there may be told of for the other. Make the second number of its text-size smaller, or move them apart.` }];
+    return other === undefined ? [] : [warn(textdraw.name, `What can be clicked of it lies under that of ${other.textdraw.name}, so a click there may be told of for the other. Make the second number of its text-size smaller, or move them apart.`)];
   });
 }
 
@@ -320,12 +342,9 @@ function checkLetters(screen: IReadScreen): Array<IFinding> {
  * @returns What there is to say
  */
 function checkHud(placed: ReadonlyArray<IPlaced>): Array<IFinding> {
-  const over = HUD_AREAS.flatMap(([what, area]) => {
-    const shared = placed.flatMap(({ bounds }) => bounds === null ? [] : [shareArea(bounds, area)]).filter(({ height, width }) => width > 4 && height > 4);
-    const [across, down] = [Math.max(0, ...shared.map(({ width }) => width)), Math.max(0, ...shared.map(({ height }) => height))];
-
-    return shared.length === 0 ? [] : [`${what} (by ${write(across)} across and ${write(down)} down)`];
-  });
+  const over = HUD_AREAS
+    .filter(([, area]) => placed.some(({ bounds }) => bounds !== null && shareArea(bounds, area).width > 4 && shareArea(bounds, area).height > 4))
+    .map(([what]) => what);
 
   return over.length === 0 ? [] : [{ severity: "note", name: null, message: `The screen lies over ${over.join(", and over ")}. Move it if those are to be seen while it shows. Leave it where it takes the place of everything.` }];
 }
@@ -352,15 +371,25 @@ export function checkScreen(screen: IReadScreen, game: IGameSource): ReadonlyArr
   const shown = checkShown(placed, surfaces, pieces);
   const small = placeAll(document, game, SMALL_SCREEN);
   const shownSmall = checkShown(small, listSurfaces(document, small), pieces).filter(({ name }) => !shown.some(finding => finding.name === name));
+  // The full part of a bar is not what a text on the bar is laid on.
+  const grounds = surfaces.filter(surface => !isFill(surface, surfaces));
+  const laid = placed.flatMap(({ letters, textdraw }, order): Array<ILaid> => {
+    const under = letters === null ? undefined : findUnder(textdraw, letters, order, grounds);
+
+    return letters === null || under === undefined ? [] : [{ textdraw, letters, under }];
+  });
+  const told = [
+    ...problems.map(({ column, line, message, severity }) => ({ severity, name: null, message: `Line ${line}, column ${column}: ${message}` })),
+    ...validateDocument({ ...document, textdraws: document.textdraws.map(toSentTextDraw) }).map(({ message, severity, textdrawId }) => ({ severity, name: names.get(textdrawId ?? "") ?? null, message })),
+  ];
   const findings: ReadonlyArray<IFinding> = [
-    ...problems.map(({ column, line, message, severity }): IFinding => ({ severity: severity === ESeverity.ERROR ? "error" : "warning", name: null, message: `Line ${line}, column ${column}: ${message}` })),
-    ...validateDocument(document).map(({ message, severity, textdrawId }): IFinding => ({ severity: severity === ESeverity.ERROR ? "error" : "warning", name: names.get(textdrawId ?? "") ?? null, message })),
+    ...told.map((finding): IFinding => ({ ...finding, severity: finding.severity === ESeverity.ERROR ? "error" : "warning" })),
     ...checkLetters(screen),
     ...shown,
     ...shownSmall.map(finding => ({ ...finding, message: `On a screen of ${SMALL_SCREEN.width} by ${SMALL_SCREEN.height}, where boxes reach a little farther: ${finding.message}` })),
-    ...checkTexts(placed, surfaces).slice(0, MOST),
+    ...checkTexts(laid).slice(0, MOST),
     ...checkOverlaps(placed).slice(0, MOST),
-    ...checkGaps(placed, surfaces).slice(0, MOST),
+    ...checkGaps(laid, grounds).slice(0, MOST),
     ...checkClicks(placed).slice(0, MOST),
     ...checkHud(placed),
   ];

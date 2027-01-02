@@ -4,7 +4,7 @@ import type { ITemplatePictureProps } from "../../../core/types/props/template-p
 
 import { readTemplate } from "@satd/template";
 import { useMemo } from "react";
-import { useScreenPicture } from "../../../hooks/screen-picture.hook.ts";
+import { useScreenPicture } from "../../../hooks/document-picture.hook.ts";
 
 
 

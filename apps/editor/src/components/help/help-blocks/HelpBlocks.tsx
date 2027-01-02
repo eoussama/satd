@@ -6,7 +6,7 @@ import type { IHelpBlocksProps } from "../../../core/types/props/help-blocks.pro
 import { t } from "@satd/language";
 import { ExternalLink, Lightbulb, MousePointerClick } from "lucide-react";
 import { EHelpBlock } from "../../../core/enums/help-block.enum.ts";
-import { HELP_ACTS, HELP_PAGES, isHelpPage } from "../../../core/help/act.helper.ts";
+import { HELP_ACTS } from "../../../core/help/act.helper.ts";
 import { pointAt } from "../../../core/help/point.helper.ts";
 import WebLink from "../../generic/web-link/WebLink.tsx";
 import { Button } from "../../ui/button.tsx";
@@ -57,15 +57,18 @@ function toNode(block: THelpBlock): JSX.Element {
         </Button>
       );
 
-    case EHelpBlock.ACT:
-      return isHelpPage(block.act)
+    case EHelpBlock.ACT: {
+      const act = HELP_ACTS[block.act];
+
+      return "url" in act
         ? (
-            <WebLink href={HELP_PAGES[block.act]} className="inline-flex items-center gap-1 self-start rounded-sm text-sm underline underline-offset-3 focus-frame">
-              {t("help.readAllOfItInEnglish")}
+            <WebLink href={act.url} className="inline-flex items-center gap-1 self-start rounded-sm text-sm underline underline-offset-3 focus-frame">
+              {act.title}
               <ExternalLink aria-hidden="true" className="size-3.5" />
             </WebLink>
           )
-        : <Button variant="outline" size="sm" className="self-start" onClick={HELP_ACTS[block.act].run}>{HELP_ACTS[block.act].title}</Button>;
+        : <Button variant="outline" size="sm" className="self-start" onClick={act.run}>{act.title}</Button>;
+    }
   }
 }
 

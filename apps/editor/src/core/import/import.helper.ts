@@ -1,13 +1,13 @@
 import type { IReading } from "../types/reading.type.ts";
-
 import { t } from "@satd/language";
+
 import { EVariableShape } from "@satd/pawn";
+import { toPlainName } from "@satd/plain";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
-import { toPlainName } from "../character/plain.helper.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
 import { forgetTraces } from "../document/trace.helper.ts";
 import { showNewProject, startProject } from "../project/session.helper.ts";

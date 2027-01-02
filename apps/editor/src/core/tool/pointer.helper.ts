@@ -40,7 +40,7 @@ import { findGuide } from "../guide/guide.helper.ts";
 import { findRuler } from "../guide/place.helper.ts";
 import { findLabelAt } from "../piece/label.helper.ts";
 import { findCopyTextAt } from "../prefab/text.helper.ts";
-import { isSampleKey } from "../sample/tool.helper.ts";
+import { isSampleKey, takeClickedColor } from "../sample/tool.helper.ts";
 import { findHandleAt, HANDLE_CURSORS, toStageRect } from "../stage/handle.helper.ts";
 import { toCopyAim } from "../typing/aim.helper.ts";
 import { canTypeOn, typeOn } from "../typing/open.helper.ts";
@@ -723,7 +723,7 @@ export function attachPointer(container: HTMLElement): () => void {
     release(true);
 
     if (taken !== null) {
-      SAMPLE_PART.get()?.takeColorAt(taken);
+      takeClickedColor(taken);
     }
 
     useToolStore.getState().setMeasuring(event.altKey && event.pointerType !== "touch" && !isTyping());
@@ -794,7 +794,7 @@ export function attachPointer(container: HTMLElement): () => void {
     }
 
     if (from.stageTool !== null) {
-      SAMPLE_PART.get()?.takeColorAt(last);
+      takeClickedColor(last);
 
       return;
     }

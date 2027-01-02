@@ -60,7 +60,14 @@ export async function hasPicture(id: string): Promise<boolean> {
  * @returns A promise that settles once the picture is kept, or with the error that says why it is not
  */
 export async function writePicture(id: string, picture: IPictureRecord): Promise<TResult<StorageError, null>> {
-  const [error] = await transact(PICTURES_STORE, "readwrite", store => store.put(picture, id));
+  const [error] = await transact(PICTURES_STORE, "readwrite", (store) => {
+    const request = store.put(picture, id);
+
+    // A page that is reloaded right after takes back what the browser still waits with.
+    store.transaction.commit();
+
+    return request;
+  });
 
   return error === null ? [null, null] : [error, null];
 }

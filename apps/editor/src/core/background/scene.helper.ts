@@ -48,6 +48,17 @@ export function withPicture(background: IBackground, scene: TNullable<string>): 
 
 /**
  * @description
+ * Tell where a picture of San Andreas is
+ *
+ * @param scene - The picture
+ * @returns The address, from the page
+ */
+export function getScenePicture(scene: IScene): string {
+  return `${SCENE_FOLDER}/${scene.name}.webp`;
+}
+
+/**
+ * @description
  * Tell where the small picture of a picture of San Andreas is, which it is picked by
  *
  * @param scene - The picture
@@ -66,7 +77,7 @@ export function getSceneThumbnail(scene: IScene): string {
  */
 export async function readScene(scene: IScene): Promise<TResult<Error, IBackdropPicture>> {
   return tryCatch<Error, IBackdropPicture>(async () => {
-    const response = await fetch(`${SCENE_FOLDER}/${scene.name}.webp`);
+    const response = await fetch(getScenePicture(scene));
 
     if (!response.ok) {
       throw new Error(t("background.theServerAnsweredStatus", { status: response.status }));

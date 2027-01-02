@@ -1,18 +1,22 @@
 import type { TNullable } from "@eoussama/core";
 
 import { LINK_MARK } from "@satd/link";
+import { LINK_STORAGE_KEY } from "../consts/storage.const.ts";
+import { EStorageArea } from "../enums/storage-area.enum.ts";
+import { hashText } from "../project/content.helper.ts";
+import { readStorage, writeStorage } from "../storage/storage.helper.ts";
 
 
 
 /**
  * @description
- * How long after a link was taken out of the address of the page the browser may still tell of it in another way, in milliseconds
+ * How long after a link was opened, or the page was loaded, the browser may still tell of it in another way, in milliseconds
  */
 const ECHO_TIME = 10_000;
 
 /**
  * @description
- * The link that was last taken out of the address of the page, and when, or null before the first
+ * The link this page opened last, and when, or null before the first
  */
 let taken: TNullable<{ readonly address: string; readonly at: number }> = null;
 
@@ -37,18 +41,38 @@ export function takeAddress(): string {
   const { href, pathname, search } = window.location;
 
   window.history.replaceState(window.history.state, "", `${pathname}${search}`);
-  taken = { address: href, at: performance.now() };
+  noteTaken(href);
 
   return href;
 }
 
 /**
  * @description
- * Check if a link the browser tells of is the one that was taken out of the address of the page a moment ago, which it tells the installed editor of twice
+ * Take note that the screen of a link is opened, for the browser may tell of that link again: the installed editor is told of the one in its address as a launch as well,
+ * and of its last launch once more as its window is reloaded, by when the screen can have been changed.
+ *
+ * @param address - The link
+ */
+export function noteTaken(address: string): void {
+  taken = { address, at: performance.now() };
+  writeStorage(LINK_STORAGE_KEY, hashText(address), EStorageArea.WINDOW);
+}
+
+/**
+ * @description
+ * Check if a link the browser tells of is one that was opened already, and not somebody opening it again: it was taken a moment ago, or by this window before it was reloaded just now
  *
  * @param address - The link
  * @returns True if it is, false otherwise
  */
 export function wasJustTaken(address: string): boolean {
-  return taken !== null && taken.address === address && performance.now() - taken.at < ECHO_TIME;
+  const now = performance.now();
+
+  if (taken !== null) {
+    return taken.address === address && now - taken.at < ECHO_TIME;
+  }
+
+  const isReloaded = performance.getEntriesByType("navigation").some(entry => (entry as PerformanceNavigationTiming).type === "reload");
+
+  return isReloaded && now < ECHO_TIME && readStorage(LINK_STORAGE_KEY, value => value === hashText(address), EStorageArea.WINDOW);
 }

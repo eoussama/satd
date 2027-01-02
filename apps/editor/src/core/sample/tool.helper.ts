@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { IPoint } from "@satd/viewport";
 
 import type { IColorGoal } from "../types/sample.type.ts";
 
@@ -68,4 +69,27 @@ export function toggleColorTool(): void {
   else {
     takeColorTool();
   }
+}
+
+/**
+ * @description
+ * Take the color at a place that was clicked with the color picker. Where the click comes before what reads the screen has arrived it waits for that, as the keys do,
+ * and takes nothing once the tool was put down in the meantime.
+ *
+ * @param place - The place, in CSS pixels from the corner of the stage
+ */
+export function takeClickedColor(place: IPoint): void {
+  const part = SAMPLE_PART.get();
+
+  if (part !== null) {
+    part.takeColorAt(place);
+
+    return;
+  }
+
+  void SAMPLE_PART.load().then(([, loaded]) => {
+    if (loaded !== null && useToolStore.getState().tool === EStageTool.COLOR) {
+      loaded.takeColorAt(place);
+    }
+  });
 }

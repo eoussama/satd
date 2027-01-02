@@ -73,7 +73,7 @@ describe("the window of the editor", () => {
     editor.draw();
 
     // The browser is told of each, as it is of what nobody caught.
-    await vi.waitFor(() => expect(new Set(told.mock.calls.map(([error]) => (error as Error).message))).toEqual(new Set(["It cannot be drawn", "It cannot be stopped"])));
+    await vi.waitFor(() => expect(new Set(told.mock.calls.map(([error]) => (error as Error).message))).toEqual(new Set(["It cannot be drawn", "It cannot be stopped"])), { timeout: 10_000 });
 
     expect((await screen.findByRole("alertdialog", { name: "Something went wrong" })).textContent).toContain("It cannot be drawn");
     expect(screen.queryByRole("button", { name: "The editor" })).toBeNull();

@@ -6,6 +6,7 @@ import type { IDrawnFrom } from "../types/index.ts";
 import { ECommandKind } from "@satd/layout";
 import { toChannels } from "@satd/model";
 import { toSpriteKey } from "@satd/raster";
+import { REAL_LETTERS } from "../consts/index.ts";
 import { getLetterSheets } from "./letters.helper.ts";
 
 
@@ -155,7 +156,7 @@ export function standIn(list: IDisplayList): IDrawnFrom {
   return {
     textures: { sheets: getLetterSheets(), sprites, previews, buttons: new Map() },
     notes: [
-      "Drawn without the game's files: the letters are stand-ins, as high as the game's and within about a tenth as wide. The person gets the real ones by giving this server the folder of their game, with --game in the settings of their AI app.",
+      `Drawn without the game's files: the letters are stand-ins, as high as the game's and within about a tenth as wide. ${REAL_LETTERS}`,
       ...tellPictures(unknown),
       ...tellModels(models),
     ],

@@ -22,9 +22,9 @@ import HelpText from "../help-text/HelpText.tsx";
  */
 function HelpLesson(props: IHelpEntryProps): JSX.Element {
   const { entry: { id } } = props;
-  const pages = HELP_PAGES[id] ?? [];
+  const pages = HELP_PAGES[id];
   const at = Math.min(useHelpStore(state => state.steps[id] ?? 0), pages.length - 1);
-  const page = pages[at];
+  const page = pages[at] ?? pages[0];
   const isLast = at === pages.length - 1;
   const { finish, goTo } = useHelpStore.getState();
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -42,10 +42,10 @@ function HelpLesson(props: IHelpEntryProps): JSX.Element {
 
         <div aria-live="polite">
           <p className="text-xs text-muted-foreground">{t("help.stepNumberOfAll", { number: at + 1, all: pages.length })}</p>
-          <h3 className="text-base font-semibold text-pretty">{typeof page?.title === "string" && <HelpText text={page.title} />}</h3>
+          <h3 className="text-base font-semibold text-pretty">{page.title !== null && <HelpText text={page.title} />}</h3>
         </div>
 
-        <HelpBlocks key={at} blocks={page?.blocks ?? []} />
+        <HelpBlocks key={at} blocks={page.blocks} />
       </div>
 
       <div className="flex shrink-0 items-center justify-between gap-2 border-t px-4 py-3">

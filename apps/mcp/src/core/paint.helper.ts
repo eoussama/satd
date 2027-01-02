@@ -1,12 +1,13 @@
 import type { IScreenLayout } from "@satd/layout";
 import type { IDocument } from "@satd/model";
-import type { IReadPicture } from "@satd/picture";
+import type { IPart, IReadPicture } from "@satd/picture";
 
-import type { IGameSource, IPaintedScreen, IPaintInit } from "../types/index.ts";
+import type { IArea, IGameSource, IPaintedScreen, IPaintInit, ISize } from "../types/index.ts";
 
+import { toSentTextDraw } from "@satd/fonts";
 import { layoutScreenFrom } from "@satd/layout";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
-import { paintDisplayList, toPlainPixels } from "@satd/raster";
+import { paintDisplayList } from "@satd/raster";
 
 
 
@@ -20,20 +21,43 @@ const GROUND: readonly [number, number, number] = [104, 102, 84];
 
 /**
  * @description
- * Make what lies behind the TextDraws
+ * Tell which pixels of a screen a part of the canvas takes
  *
+ * @param area - The part, in units of the canvas, or nothing for all of it
  * @param width - How many pixels wide the screen is
  * @param height - How many pixels high it is
- * @param behind - The picture that does, or nothing for the stand-in
- * @returns Its pixels, all of them solid
+ * @returns Those pixels, one at least
  */
-function layBehind(width: number, height: number, behind: IReadPicture | undefined): Uint8Array<ArrayBuffer> {
+function toPart(area: IArea | undefined, width: number, height: number): IPart {
+  if (area === undefined) {
+    return { x: 0, y: 0, width, height };
+  }
+
+  const x = Math.max(0, Math.min(width - 1, Math.floor(area.x * width / CANVAS_WIDTH)));
+  const y = Math.max(0, Math.min(height - 1, Math.floor(area.y * height / CANVAS_HEIGHT)));
+  const right = Math.max(x + 1, Math.min(width, Math.ceil((area.x + area.width) * width / CANVAS_WIDTH)));
+  const bottom = Math.max(y + 1, Math.min(height, Math.ceil((area.y + area.height) * height / CANVAS_HEIGHT)));
+
+  return { x, y, width: right - x, height: bottom - y };
+}
+
+/**
+ * @description
+ * Make what lies behind the TextDraws in a part of the screen
+ *
+ * @param screen - How large the whole screen is, in pixels
+ * @param part - The part of it that is painted
+ * @param behind - The picture that lies behind all of it, or nothing for the stand-in
+ * @returns The pixels of the part, all of them solid
+ */
+function layBehind(screen: ISize, part: IPart, behind: IReadPicture | undefined): Uint8Array<ArrayBuffer> {
+  const { height, width, x: left, y: top } = part;
   const pixels = new Uint8Array(width * height * 4);
   const all = new Uint32Array(pixels.buffer);
 
   if (behind === undefined) {
     for (let y = 0; y < height; y++) {
-      const share = y / height;
+      const share = (top + y) / screen.height;
       const shade = share < 0.55 ? SKY.map(channel => channel + 40 * share) : GROUND.map(channel => channel - 50 * (share - 0.55));
 
       all.fill(new Uint32Array(Uint8Array.of(...shade, 255).buffer)[0] ?? 0, y * width, (y + 1) * width);
@@ -43,11 +67,11 @@ function layBehind(width: number, height: number, behind: IReadPicture | undefin
   }
 
   // Each pixel is the one of the picture that lies there: whoever compares wants the colors there are, and none that come of two of them.
-  const from = Uint32Array.from({ length: width }, (_, x) => Math.min(behind.width - 1, Math.floor((x + 0.5) * behind.width / width)));
+  const from = Uint32Array.from({ length: width }, (_, x) => Math.min(behind.width - 1, Math.floor((left + x + 0.5) * behind.width / screen.width)));
   const own = new Uint32Array(behind.pixels.slice().buffer);
 
   for (let y = 0; y < height; y++) {
-    const row = Math.min(behind.height - 1, Math.floor((y + 0.5) * behind.height / height)) * behind.width;
+    const row = Math.min(behind.height - 1, Math.floor((top + y + 0.5) * behind.height / screen.height)) * behind.width;
 
     for (let x = 0; x < width; x++) {
       all[y * width + x] = own[row + (from[x] ?? 0)] ?? 0;
@@ -63,39 +87,15 @@ function layBehind(width: number, height: number, behind: IReadPicture | undefin
 
 /**
  * @description
- * Cut a part out of a picture
- *
- * @param picture - The picture
- * @param left - Where the part starts across, in pixels
- * @param top - Where it starts down
- * @param width - How wide it is
- * @param height - How high it is
- * @returns The part
- */
-export function cutPicture(picture: IReadPicture, left: number, top: number, width: number, height: number): IReadPicture {
-  const pixels = new Uint8Array(width * height * 4);
-
-  for (let row = 0; row < height; row++) {
-    const from = ((top + row) * picture.width + left) * 4;
-
-    pixels.set(picture.pixels.subarray(from, from + width * 4), row * width * 4);
-  }
-
-  return { width, height, pixels };
-}
-
-/**
- * @description
- * Lay a screen out as the game does
+ * Lay a screen out as the game does, with each text as the server is given it
  *
  * @param document - The screen
  * @param game - What the server draws with
- * @param width - How many pixels wide the screen of the player is
- * @param height - How many pixels high it is
+ * @param screen - How large the screen of the player is, in pixels
  * @returns Where everything is, in pixels, and what the game paints
  */
-export function layScreen(document: IDocument, game: IGameSource, width: number, height: number): IScreenLayout {
-  return layoutScreenFrom(null, document.textdraws, game.data, { width, height });
+export function layScreen(document: IDocument, game: IGameSource, screen: ISize): IScreenLayout {
+  return layoutScreenFrom(null, document.textdraws.map(toSentTextDraw), game.data, screen);
 }
 
 /**
@@ -109,30 +109,16 @@ export function layScreen(document: IDocument, game: IGameSource, width: number,
  */
 export async function paintScreen(document: IDocument, game: IGameSource, init: IPaintInit): Promise<IPaintedScreen> {
   const { area, behind, height, width } = init;
-  const { list } = layScreen(document, game, width, height);
+  const part = init.part ?? toPart(area, width, height);
+  const { list } = layScreen(document, game, { width, height });
   const { notes, textures } = await game.draw(list);
-  const [unpainted, painting] = paintDisplayList({ width, height, pixels: layBehind(width, height, behind) }, list, textures);
+  // Of a part no more is painted than that, and its pixels are the very ones the whole screen has there.
+  const [unpainted, painting] = paintDisplayList({ width: part.width, height: part.height, pixels: layBehind({ width, height }, part, behind) }, list, textures, undefined, { x: part.x, y: part.y });
 
   if (unpainted !== null) {
     throw unpainted;
   }
 
-  const [unread, pixels] = toPlainPixels(painting.surface);
-
-  if (unread !== null) {
-    throw unread;
-  }
-
-  const picture = { width, height, pixels };
-
-  if (area === undefined) {
-    return { ...picture, notes };
-  }
-
-  const left = Math.max(0, Math.min(width - 1, Math.floor(area.x * width / CANVAS_WIDTH)));
-  const top = Math.max(0, Math.min(height - 1, Math.floor(area.y * height / CANVAS_HEIGHT)));
-  const right = Math.max(left + 1, Math.min(width, Math.ceil((area.x + area.width) * width / CANVAS_WIDTH)));
-  const bottom = Math.max(top + 1, Math.min(height, Math.ceil((area.y + area.height) * height / CANVAS_HEIGHT)));
-
-  return { ...cutPicture(picture, left, top, right - left, bottom - top), notes };
+  // What lies behind is solid, so every pixel is, and each color is there as it is.
+  return { width: part.width, height: part.height, pixels: painting.surface.pixels, notes };
 }

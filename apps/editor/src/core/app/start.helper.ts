@@ -4,10 +4,11 @@ import { wait } from "@eoussama/core";
 import { isPreviewFont } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { useHelpStore } from "../../state/help.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { START_WAIT } from "../consts/loading.const.ts";
-import { ANNOUNCE_PART, CATALOG_PART, ENGINE_PART, GAME_VIEW_PART, HUD_PART, ISSUES_PART, LINK_PART, OPENING_PART, PALETTE_SECTION_PART, SCRIPT_PART, SELECTION_PART, TEXT_PART } from "../consts/part.const.ts";
+import { ANNOUNCE_PART, CATALOG_PART, ENGINE_PART, GAME_VIEW_PART, HELP_PART, HUD_PART, ISSUES_PART, LINK_PART, OPENING_PART, PALETTE_SECTION_PART, SCRIPT_PART, SELECTION_PART, TEMPLATES_PART, TEXT_PART } from "../consts/part.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { restoreGame } from "../game/game.helper.ts";
 import { isAnyHudShown } from "../hud/parts.helper.ts";
@@ -15,6 +16,7 @@ import { isLinked } from "../link/address.helper.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
 import { restoreSession } from "../project/session.helper.ts";
 import { isSetupDue, offerSetup } from "../setup/setup.helper.ts";
+import { isAtStart } from "../start/shown.helper.ts";
 
 
 
@@ -25,7 +27,8 @@ import { isSetupDue, offerSetup } from "../setup/setup.helper.ts";
  * the game view once there is a game to draw with, what paints the HUD while any of it shows, the palettes where there are any,
  * the names of the models of a document that has a preview, the field of the panel of the text when that is open, and what opens the link the page was opened with.
  * On a first use the setup is over the editor, and nobody gets to the first three before it is answered: it does not wait for them,
- * and they are the first that is loaded once it shows.
+ * and they are the first that is loaded once it shows. Nor does the start page wait for what is of a project, none of which shows yet: it has the templates.
+ * The help stays open over both.
  *
  * @param isFirst - Whether the editor asks how it is to start
  * @returns The parts
@@ -34,7 +37,14 @@ function listShown(isFirst: boolean): ReadonlyArray<IPart<object>> {
   const { settings } = useSettingsStore.getState();
   const { state: document } = useDocumentStore.getState().history.present;
 
+  const help = useHelpStore.getState().isOpen ? [HELP_PART] : [];
+
+  if (isAtStart()) {
+    return [...isFirst ? [] : [ANNOUNCE_PART, TEMPLATES_PART], ...help];
+  }
+
   return [
+    ...help,
     ...isFirst ? [] : [ISSUES_PART, ANNOUNCE_PART, SELECTION_PART],
     ...useGameStore.getState().game === null ? [] : [GAME_VIEW_PART],
     ...isAnyHudShown(settings.hud) ? [HUD_PART] : [],

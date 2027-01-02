@@ -6,8 +6,8 @@ import { t } from "@satd/language";
 import { getBackdrop } from "../../../core/background/backdrop.helper.ts";
 import { switchProject } from "../../../core/project/manage.helper.ts";
 import { formatAge } from "../../../core/project/time.helper.ts";
+import { useScreenPicture } from "../../../hooks/document-picture.hook.ts";
 import { useKeptProject } from "../../../hooks/kept-project.hook.ts";
-import { useScreenPicture } from "../../../hooks/screen-picture.hook.ts";
 
 
 
@@ -21,11 +21,12 @@ import { useScreenPicture } from "../../../hooks/screen-picture.hook.ts";
  */
 function RecentProject(props: IRecentProjectProps): JSX.Element {
   const { project, isOpen, now } = props;
-  const kept = useKeptProject(project);
+  const [ref, kept] = useKeptProject<HTMLButtonElement>(project);
   const canvasRef = useScreenPicture(kept?.document ?? null);
 
   return (
     <button
+      ref={ref}
       type="button"
       tabIndex={0}
       data-slot="recent-project"

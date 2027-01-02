@@ -2,15 +2,15 @@ import type { TNullable } from "@eoussama/core";
 import type { IRectangle, TLayout } from "@satd/layout";
 import type { ITextDraw } from "@satd/model";
 import type { IRect, ISize } from "@satd/viewport";
-
 import type { IScreenLayout } from "../types/layout.type.ts";
+
+import { toSentTextDraw } from "@satd/fonts";
 
 import { ELayoutKind, layoutTextDraw, normalizeRectangle, toSpriteRectangle, toTextPosition } from "@satd/layout";
 import { isSpriteFont, isTextFont } from "@satd/model";
 import { PIXEL_CENTER } from "@satd/raster";
 import { SPRITE_RIMS } from "../consts/sprite.const.ts";
 import { getTextExtent } from "./extent.helper.ts";
-import { toSentTextDraw } from "./sent.helper.ts";
 
 
 

@@ -9,12 +9,6 @@ import { createTool } from "./create.helper.ts";
 
 /**
  * @description
- * How large the letters are that a text is laid out with to find how large they can be
- */
-const TRIED = 1;
-
-/**
- * @description
  * How far down it is laid out
  */
 const TOP = 100;
@@ -72,8 +66,8 @@ export const measureTool = createTool({
 
       return `- ${JSON.stringify(text)}: ${write(width, 1)} wide, its letters from ${write(top, 1)} to ${write(bottom, 1)} under its position${room === undefined || width <= room ? "" : `, which is ${write(width - room, 1)} too wide`}`;
     });
-    const widest = Math.max(...texts.map(text => measure(text, font, [TRIED, TRIED], game)[0]));
-    const most = room === undefined || widest === 0 ? null : Math.floor(room / widest * TRIED * 1000) / 1000;
+    const widest = Math.max(...texts.map(text => measure(text, font, [1, 1], game)[0]));
+    const most = room === undefined || widest === 0 ? null : Math.floor(room / widest * 1000) / 1000;
     const letters = most === null ? null : Math.min(size[0], most);
 
     return {

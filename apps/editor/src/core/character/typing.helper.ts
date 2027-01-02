@@ -1,6 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-
-import { toPlainName, toPlainNumber, toPlainText } from "./plain.helper.ts";
+import { toPlainName, toPlainNumber, toPlainText } from "@satd/plain";
 
 
 

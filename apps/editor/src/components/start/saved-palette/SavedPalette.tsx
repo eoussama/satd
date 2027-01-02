@@ -6,10 +6,10 @@ import { t } from "@satd/language";
 import { PencilLine, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { removeSavedPalette, renameSavedPalette } from "../../../core/start/palette.helper.ts";
+import NameField from "../../generic/name-field/NameField.tsx";
 import ColorDot from "../../palettes/color-dot/ColorDot.tsx";
 import { DropdownMenuItem, DropdownMenuSeparator } from "../../ui/dropdown-menu.tsx";
 import SavedMenu from "../saved-menu/SavedMenu.tsx";
-import SavedName from "../saved-name/SavedName.tsx";
 
 
 
@@ -43,7 +43,7 @@ function SavedPalette(props: ISavedPaletteProps): JSX.Element {
       <span className="min-w-0 flex-1">
         {isRenaming
           ? (
-              <SavedName
+              <NameField
                 name={name}
                 label={t("palettes.nameOfThePalette")}
                 onClose={(next, isLeft) => {

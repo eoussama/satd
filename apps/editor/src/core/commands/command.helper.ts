@@ -3,7 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ICommand } from "../types/command.type.ts";
 
 import { COMMANDS } from "../consts/commands.const.ts";
-import { isAtStart } from "../start/shown.helper.ts";
+import { waitsForProject } from "../start/shown.helper.ts";
 
 
 
@@ -37,7 +37,7 @@ export function isNativeShortcut(shortcut: string): boolean {
  * @returns True if it can, false otherwise
  */
 export function canRun(command: ICommand): boolean {
-  return (command.whileStart === true || command.whileAway === true || !isAtStart()) && command.isAvailable();
+  return !waitsForProject(command) && command.isAvailable();
 }
 
 /**

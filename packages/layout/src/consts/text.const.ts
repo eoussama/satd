@@ -46,12 +46,6 @@ export const RIGHT_JUSTIFY_WRAP = 0;
 
 /**
  * @description
- * What key tokens show in a game that has no key for any action: nothing
- */
-export const NO_KEY_NAMES: TKeyNames = {};
-
-/**
- * @description
  * What key tokens show in the English game on a PC, with the keys it has from the start, before the player changes any.
  * Where an action has a button of the mouse and a key, the game shows the button, and of two keys the first.
  * The actions that are missing here have neither, so their tokens show nothing.

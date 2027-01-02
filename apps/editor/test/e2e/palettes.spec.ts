@@ -806,7 +806,7 @@ test.describe("the color of a palette", () => {
     const { x, y } = await canvasToWindow(page, { x: 200, y: 280 });
 
     await page.mouse.click(x, y);
-    expect(await readPalettes(page)).toEqual(["Los Santos: gold 10141fe0, ink 10141fff"]);
+    await expect.poll(async () => readPalettes(page)).toEqual(["Los Santos: gold 10141fe0, ink 10141fff"]);
     await expect(swatch(page)).toBeFocused();
     await expect(picker(page)).toHaveCount(0);
   });

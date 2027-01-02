@@ -1,13 +1,13 @@
 import type { TNullable } from "@eoussama/core";
-
 import type { ITypingHint } from "../types/state/typing-state.type.ts";
+
 import type { ITyped, ITypedCode } from "../types/typing.type.ts";
+import { countSentBytes } from "@satd/fonts";
 
 import { t } from "@satd/language";
 import { ETokenKind } from "@satd/layout";
 import { EKeyAction, MAX_KEY_TOKEN_TEXT_LENGTH, MAX_TEXT_LENGTH } from "@satd/model";
 import { showCharacter } from "../character/describe.helper.ts";
-import { countSentBytes } from "../textdraw/sent.helper.ts";
 import { findBeside } from "./move.helper.ts";
 
 

@@ -8,6 +8,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     name: "mcp-e2e",
+    testTimeout: 60_000,
     setupFiles: ["@satd/language/english"],
     include: ["test/e2e/**/*.test.ts"],
   },

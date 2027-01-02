@@ -1,19 +1,19 @@
 import type { TNullable } from "@eoussama/core";
 import type { IColoredText, IFontBuffer, ITextShade, TTextColor } from "@satd/layout";
 import type { ITextDraw, TColor } from "@satd/model";
-
 import type { TWordColor } from "../enums/word-color.enum.ts";
+
 import type { TTextRange } from "../types/typing.type.ts";
 import type { IGivenWords, IWordColors } from "../types/words.type.ts";
-
 import { isDefined } from "@eoussama/core";
+
+import { findSentEnd } from "@satd/fonts";
 import { t } from "@satd/language";
 import { colorText, EColoringProblem, ELayoutKind, EMPTY_FONT_BUFFER, ETextColor, findShade, getNextShade, isSameShade, listLetterColors, toShadeColor } from "@satd/layout";
 import { MAX_KEY_TOKEN_TEXT_LENGTH, MAX_TEXT_LENGTH, toChannels } from "@satd/model";
 import { GIVEN_WORDS, NO_OWN_TITLE, REST_NOTES, STRAY_NOTE } from "../consts/words.const.ts";
 import { EWordColor } from "../enums/word-color.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
-import { findSentEnd } from "../textdraw/sent.helper.ts";
 
 
 

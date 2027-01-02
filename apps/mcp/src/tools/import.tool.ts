@@ -3,30 +3,14 @@ import type { ITextDraw } from "@satd/model";
 import { printSheet } from "@satd/dsl";
 import { createDocument } from "@satd/model";
 import { importPawn } from "@satd/pawn";
+import { toMeantScript } from "@satd/plain";
 import * as z from "zod/v4";
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from "../consts/index.ts";
-import { readBytes, writeNewFile } from "../core/file.helper.ts";
+import { readTextFile, writeTextFile } from "../core/file.helper.ts";
 import { showScreen } from "../core/look.helper.ts";
 import { parseScreen } from "../core/screen.helper.ts";
 import { createTool } from "./create.helper.ts";
 
 
-
-/**
- * @description
- * Read the code of a script, which many write in the code page of Windows
- *
- * @param bytes - The file
- * @returns The code
- */
-function decode(bytes: Uint8Array): string {
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  }
-  catch {
-    return new TextDecoder("windows-1252").decode(bytes);
-  }
-}
 
 /**
  * @description
@@ -59,7 +43,7 @@ export const importTool = createTool({
       throw new Error("Give the code as `code`, or as `script`, the path of a .pwn or .inc file.");
     }
 
-    const source = code ?? decode(await readBytes(script ?? "", [".pwn", ".inc", ".p", ".txt"]));
+    const source = toMeantScript(code ?? await readTextFile(script ?? "", [".pwn", ".inc", ".p", ".txt"]));
     const { issues, textdraws, unattributed } = importPawn(source);
 
     if (textdraws.length === 0) {
@@ -67,8 +51,8 @@ export const importTool = createTool({
     }
 
     const text = printSheet(createDocument({ name, textdraws: withPlainIds(textdraws.map(({ textdraw }) => textdraw)) }));
-    const path = into === undefined ? null : await writeNewFile(into, text, [".tds"]);
-    const { picture, text: said } = await showScreen(parseScreen(text), game, { width: SCREEN_WIDTH, height: SCREEN_HEIGHT });
+    const path = into === undefined ? null : await writeTextFile(into, text, [".tds"]);
+    const { picture, text: said } = await showScreen(parseScreen(text), game);
     const lost = [...issues.map(({ message, range }) => `- line ${source.slice(0, range.start).split("\n").length}: ${message}`), ...unattributed.length === 0 ? [] : [`- ${unattributed.length} calls are for TextDraws the code does not create.`]];
 
     return { text: [path === null ? `\`\`\`text\n${text.trimEnd()}\n\`\`\`` : `Written to ${path}.`, said, ...lost.length === 0 ? [] : [`Of the code:\n${lost.slice(0, 20).join("\n")}`]].join("\n\n"), picture };
