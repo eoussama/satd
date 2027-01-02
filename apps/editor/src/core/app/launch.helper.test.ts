@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
-import { noteTaken, takeAddress } from "../link/address.helper.ts";
+import { takeAddress } from "../link/address.helper.ts";
 import { createLink } from "../link/pack.helper.ts";
 import { keepProject } from "../project/autosave.helper.ts";
 import { createProject, serializeProject } from "../project/project.helper.ts";
@@ -160,32 +160,6 @@ describe("the files the installed editor is launched with", () => {
     expect(useProjectStore.getState().projects.map(({ name }) => name)).toEqual(["Bank"]);
 
     stop();
-  });
-
-  it("should not open the link of its last launch again as its window is reloaded, and open it once somebody does", async () => {
-    const link = createLink(window.location.href, "@name \"Bank\";\n\na {\n  text: \"x\";\n}\n");
-
-    noteTaken(link);
-
-    // What a window has of its own after a reload is what it keeps for itself.
-    vi.resetModules();
-    await import("@satd/language/english");
-
-    const { noteTaken: noteAgain, wasJustTaken } = await import("../link/address.helper.ts");
-
-    expect(wasJustTaken(link)).toBe(false);
-
-    vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ type: "reload" } as unknown as PerformanceEntry]);
-    vi.spyOn(performance, "now").mockReturnValue(900);
-
-    expect([wasJustTaken(link), wasJustTaken(`${link}a`)]).toEqual([true, false]);
-
-    vi.mocked(performance.now).mockReturnValue(60_000);
-    expect(wasJustTaken(link)).toBe(false);
-
-    noteAgain(link);
-    expect(wasJustTaken(link)).toBe(true);
-    vi.restoreAllMocks();
   });
 
   it("should open nothing once it is no longer watched", async () => {

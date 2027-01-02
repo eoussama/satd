@@ -172,12 +172,6 @@ export const TIP_VERSION = 1;
 
 /**
  * @description
- * The key a window keeps under which link it opened last, by its hash, for as long as the window is there
- */
-export const LINK_STORAGE_KEY = "satd.link";
-
-/**
- * @description
  * The key it is kept under when the browser was last asked to keep the storage for good
  */
 export const PERSISTENCE_STORAGE_KEY = "satd.persistence";

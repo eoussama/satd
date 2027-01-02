@@ -1,4 +1,4 @@
-import { isLinked, noteTaken, wasJustTaken } from "../link/address.helper.ts";
+import { isLinked, wasJustTaken } from "../link/address.helper.ts";
 import { openLinked } from "../link/open.helper.ts";
 import { openLaunchedFiles } from "../project/handed.helper.ts";
 
@@ -21,9 +21,8 @@ export function watchLaunches(): () => void {
   }
 
   queue.setConsumer(({ files = [], targetURL }) => {
-    // The page that a link opened is told of it as well, and has taken it out of its own address by now. So is one that is reloaded, of its last launch.
+    // The page that a link opened is told of it as well, and has taken it out of its own address by now.
     if (typeof targetURL === "string" && isLinked(targetURL) && !wasJustTaken(targetURL)) {
-      noteTaken(targetURL);
       void openLinked(targetURL);
     }
 
