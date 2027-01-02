@@ -1870,6 +1870,7 @@
   "pawn.theFontIsValueAndTheGame": "Czcionka to {value}, a gra ma czcionki od 0 do 5. Wartość zostaje tak, jak ją zapisano.",
   "pawn.theFunctionHasNoParameterNamed": "Funkcja nie ma parametru o nazwie {names}. To, co przekazano pod tą nazwą, nie jest odczytywane.",
   "pawn.theFunctionOwnIsWrittenAsName": "Funkcję {own} zapisano jako {name}, bo kod ma już tę nazwę.",
+  "pawn.theFunctionsOfAGamemodeAreLeftOut": "Funkcje pod gamemode są pominięte: skrypt tworzy od nowa dla każdego gracza TextDraw, które są takie same dla wszystkich.",
   "pawn.theGameHasNoByteForCharacters": "Gra nie ma bajtu dla: {characters}. {count, plural, one {Ten znak jest pomijany} few {Te znaki są pomijane} many {Te znaki są pomijane} other {Te znaki są pomijane}} w zapisywanym kodzie, tak samo jak w tym, co rysuje gra.",
   "pawn.theParenthesisThatTextOpensIsNever": "Nawias otwarty przez {text} nie jest nigdzie zamknięty, więc wywołanie nie zostaje odczytane.",
   "pawn.theScriptCreatesAnotherTextdrawInHandle": "Skrypt przed tym TextDraw tworzy w {handle} inny, a ten zajmuje tam jego miejsce.",

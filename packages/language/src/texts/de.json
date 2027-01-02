@@ -1870,6 +1870,7 @@
   "pawn.theFontIsValueAndTheGame": "Die Schriftart ist {value}, das Spiel kennt aber nur die Schriftarten 0 bis 5. Der Wert bleibt, wie er dasteht.",
   "pawn.theFunctionHasNoParameterNamed": "Die Funktion hat keinen Parameter mit diesem Namen: {names}. Was unter dem Namen übergeben wird, wird nicht gelesen.",
   "pawn.theFunctionOwnIsWrittenAsName": "Die Funktion {own} wird als {name} geschrieben, weil der Code diesen Namen schon hat.",
+  "pawn.theFunctionsOfAGamemodeAreLeftOut": "Die Funktionen für einen Gamemode werden weggelassen: Das Script erstellt TextDraws, die für alle gleich sind, für jeden Spieler erneut.",
   "pawn.theGameHasNoByteForCharacters": "Das Spiel hat kein Byte für {characters}. {count, plural, one {Das Zeichen wird} other {Jedes davon wird}} beim Schreiben weggelassen, genau wie beim Zeichnen.",
   "pawn.theParenthesisThatTextOpensIsNever": "Die Klammer, die {text} öffnet, wird nie geschlossen, daher wird der Aufruf nicht gelesen.",
   "pawn.theScriptCreatesAnotherTextdrawInHandle": "Das Script erstellt vor diesem ein anderes TextDraw in {handle}, dessen Platz dort von diesem übernommen wird.",

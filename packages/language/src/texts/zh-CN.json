@@ -1870,6 +1870,7 @@
   "pawn.theFontIsValueAndTheGame": "字体值为 {value}，而游戏只有 0 到 5 号字体。按原样保留。",
   "pawn.theFunctionHasNoParameterNamed": "该函数没有名为 {names} 的参数。用这个名称传入的内容不会读取。",
   "pawn.theFunctionOwnIsWrittenAsName": "代码中已经有同名内容，因此函数 {own} 写作 {name}。",
+  "pawn.theFunctionsOfAGamemodeAreLeftOut": "未写出用于 gamemode 的函数：脚本把对所有人都相同的 TextDraw 又为每个玩家各创建了一遍。",
   "pawn.theGameHasNoByteForCharacters": "游戏中没有对应 {characters} 的字节。{count, plural, =1 {它} other {它们}}不会写入代码，也不会绘制出来。",
   "pawn.theParenthesisThatTextOpensIsNever": "{text} 打开的括号没有闭合，因此这个调用不会读取。",
   "pawn.theScriptCreatesAnotherTextdrawInHandle": "脚本在这一个之前先在 {handle} 中创建了另一个 TextDraw，这一个会取代它的位置。",

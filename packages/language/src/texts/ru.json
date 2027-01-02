@@ -1870,6 +1870,7 @@
   "pawn.theFontIsValueAndTheGame": "Шрифт равен {value}, а в игре есть шрифты от 0 до 5. Значение оставлено как записано.",
   "pawn.theFunctionHasNoParameterNamed": "У функции нет таких параметров: {names}. То, что передано под этими именами, не читается.",
   "pawn.theFunctionOwnIsWrittenAsName": "Функция {own} записывается как {name}, потому что это имя в коде уже занято.",
+  "pawn.theFunctionsOfAGamemodeAreLeftOut": "Функции для мода пропущены: скрипт заново создаёт для каждого игрока TextDraw, которые одинаковы для всех.",
   "pawn.theGameHasNoByteForCharacters": "В игре нет байта для этих символов: {characters}. {count, plural, one {Этот символ не попадает} few {Эти символы не попадают} many {Эти символы не попадают} other {Эти символы не попадают}} в код, как и не рисуется на экране.",
   "pawn.theParenthesisThatTextOpensIsNever": "Скобка, которую открывает {text}, нигде не закрыта, поэтому вызов не читается.",
   "pawn.theScriptCreatesAnotherTextdrawInHandle": "Перед этим TextDraw скрипт создаёт в {handle} другой, и этот занимает его место.",

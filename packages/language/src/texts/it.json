@@ -1870,6 +1870,7 @@
   "pawn.theFontIsValueAndTheGame": "Il font è {value}, e il gioco ha i font da 0 a 5. Viene lasciato com'è scritto.",
   "pawn.theFunctionHasNoParameterNamed": "La funzione non ha parametri con il nome {names}. Ciò che viene passato con quel nome non viene letto.",
   "pawn.theFunctionOwnIsWrittenAsName": "La funzione {own} viene scritta come {name}, perché il codice ha già quel nome.",
+  "pawn.theFunctionsOfAGamemodeAreLeftOut": "Le funzioni per una gamemode sono escluse: lo script ricrea per ogni giocatore dei TextDraw che sono uguali per tutti.",
   "pawn.theGameHasNoByteForCharacters": "Il gioco non ha un byte per {characters}. {count, plural, one {Viene escluso} other {Vengono esclusi}} da ciò che viene scritto, come da ciò che viene disegnato.",
   "pawn.theParenthesisThatTextOpensIsNever": "La parentesi aperta da {text} non viene mai chiusa, quindi la chiamata non viene letta.",
   "pawn.theScriptCreatesAnotherTextdrawInHandle": "Prima di questo, lo script crea un altro TextDraw in {handle}, e questo ne prende il posto.",
