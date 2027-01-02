@@ -1,8 +1,8 @@
-import type { ISheetChange, ISheetGroup, ISheetRange } from "@satd/dsl";
+import type { ISheetChange, ISheetRange } from "@satd/dsl";
 
 import { applySheetChanges, createOutlineNamer, ESheetProperty, ESheetPropertyKind, formatSheetValue, getIndent, parseSheet, printSheetRule, SHEET_INDENT } from "@satd/dsl";
 import { moveTextDraw, toFloat32 } from "@satd/model";
-import { layParts, NAMES_PROPERTY, PART_MARK, readAround } from "./parts.helper.ts";
+import { layParts, NAMES_PROPERTY, PART_MARK, readAround, toNamed } from "./parts.helper.ts";
 
 
 
@@ -20,25 +20,52 @@ const NAMES_LINE = new RegExp(`\\b${NAMES_PROPERTY}\\s*:\\s*"([^"\\\\\\n]*)"[ \\
 
 /**
  * @description
+ * How many TextDraws a text has at most once what comes ready-made is written out. It is more than a server and a player can have together,
+ * and what goes past it stays as it is written: a link of a few letters can say the same button thousands of times.
+ */
+const MOST_TEXTDRAWS = 4096;
+
+/**
+ * @description
+ * The names of a text, for the parts of what comes ready-made to find free ones among
+ */
+interface INames {
+
+  /**
+   * @description
+   * The names there are
+   */
+  readonly taken: Set<string>;
+
+  /**
+   * @description
+   * The number the next of each has, by what their parts are named after
+   */
+  readonly counts: Map<string, number>;
+}
+
+/**
+ * @description
  * Tell how the parts of something are called that says nothing of it: after its group, or after what it is where the group has no name.
- * Where another TextDraw is called so already, they are numbered.
+ * Where another TextDraw is called as one of them, they are numbered.
  *
- * @param group - Its group
- * @param kind - What it is
- * @param taken - The names there are
+ * @param stem - What they are named after
+ * @param parts - What each is called behind that
+ * @param names - The names there are
  * @returns The names, with the mark in the place of the part
  */
-function chooseNames(group: ISheetGroup, kind: string, taken: ReadonlySet<string>): string {
-  const { name } = group;
-  const stem = `${name === null || name === "" ? kind : name}_`;
-  const isTaken = (start: string, end: string): boolean => [...taken].some(one => one.startsWith(start) && one.endsWith(end));
-  let end = "";
+function chooseNames(stem: string, parts: ReadonlyArray<string>, names: INames): string {
+  const { counts, taken } = names;
+  const toEnd = (count: number): string => count === 1 ? "" : `_${count}`;
+  let count = counts.get(stem) ?? 1;
 
-  for (let count = 2; isTaken(stem, end) && count <= taken.size + 2; count++) {
-    end = `_${count}`;
+  while (parts.some(part => taken.has(`${stem}${part}${toEnd(count)}`))) {
+    count++;
   }
 
-  return `${stem}${PART_MARK}${end}`;
+  counts.set(stem, count + 1);
+
+  return `${stem}${PART_MARK}${toEnd(count)}`;
 }
 
 /**
@@ -60,13 +87,14 @@ export function unfoldSheet(text: string, range: ISheetRange = { start: 0, end: 
 
   const { document, outline } = parseSheet(text);
   const namer = createOutlineNamer(outline);
-  const taken = new Set(document.textdraws.map(({ name }) => name));
+  const names: INames = { taken: new Set(document.textdraws.map(({ name }) => name)), counts: new Map() };
+  const parents = new Set(outline.groups.map(({ parent }) => parent));
   const changes: Array<ISheetChange> = [];
 
   for (const [index, group] of outline.groups.entries()) {
-    const { closed, end, piece, rules, start } = group;
+    const { closed, end, name: called, piece, rules, start } = group;
 
-    if (piece === undefined || rules.length > 0 || start < range.start || end > range.end || outline.groups.some(({ parent }) => parent === index)) {
+    if (piece === undefined || rules.length > 0 || start < range.start || end > range.end || parents.has(index) || names.taken.size > MOST_TEXTDRAWS) {
       continue;
     }
 
@@ -76,7 +104,9 @@ export function unfoldSheet(text: string, range: ISheetRange = { start: 0, end: 
     // Written by hand it is placed as everything in its group is, from the origins around it. Once it is laid out, its line has its place on the screen.
     const place = isMoved ? { x: toFloat32(piece.place.x + offset.x), y: toFloat32(piece.place.y + offset.y) } : piece.place;
     const line = group.declarations.findLast(({ property }) => property === ESheetProperty.PIECE_PLACE);
-    const parts = layParts({ ...piece, place }, said?.[1] ?? chooseNames(group, piece.kind, taken)).map(textdraw => moveTextDraw(textdraw, { x: -offset.x, y: -offset.y }));
+    const laid = layParts({ ...piece, place });
+    const pattern = said?.[1] ?? chooseNames(`${called === null || called === "" ? piece.kind : called}_`, laid.map(([part]) => part), names);
+    const parts = laid.map(([part, textdraw]) => moveTextDraw(toNamed(textdraw, pattern, part), { x: -offset.x, y: -offset.y }));
     const indent = getIndent(text, start);
     const lines = parts.map(part => printSheetRule(part, part.id, namer, shared).map(line => `${indent}${SHEET_INDENT}${line}`).join("\n"));
     const close = closed ? text.lastIndexOf("}", end - 1) : end;
@@ -93,7 +123,7 @@ export function unfoldSheet(text: string, range: ISheetRange = { start: 0, end: 
       changes.push({ start: line.start, end: line.end, text: `${ESheetProperty.PIECE_PLACE}: ${[place.x, place.y, piece.size.x, piece.size.y].map(value => formatSheetValue(ESheetPropertyKind.FLOAT, value)).join(" ")};` });
     }
 
-    parts.forEach(({ name }) => taken.add(name));
+    parts.forEach(({ name }) => names.taken.add(name));
     changes.push({ start: last, end: close, text: `\n\n${lines.join("\n\n")}\n${indent}` });
   }
 

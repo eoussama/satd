@@ -114,6 +114,17 @@ describe("unfoldSheet", () => {
     expect(unfoldSheet(text)).toBe(text);
   });
 
+  it("should name thousands of the same in no time, and write out no more than a server and a player can have", () => {
+    const text = "@group a{piece:panel 1;piece-place:0 0 99 99;piece-screen:640 448;}\n".repeat(3000);
+    const begun = performance.now();
+    const { textdraws } = parseSheet(unfoldSheet(text)).document;
+
+    expect(new Set(textdraws.map(({ name }) => name)).size).toBe(textdraws.length);
+    expect(textdraws.length).toBeGreaterThan(4096);
+    expect(textdraws.length).toBeLessThan(4200);
+    expect(performance.now() - begun).toBeLessThan(5000);
+  });
+
   it("should write only into the part of a text it is told, by what stands around that", () => {
     const button = "@group buy { piece: button 1; piece-place: 20 30 80 24; piece-screen: 1920 1080; piece-settings: \"color\" $gold; }";
     const before = `$gold: #F2C14E;\n${button}\n@group shop {\n  origin: 100 50;\n  `;
