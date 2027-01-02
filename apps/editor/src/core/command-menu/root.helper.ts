@@ -193,7 +193,8 @@ const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () 
   ...Object.values(HUD_CONTROLS).flat(),
   ...Object.values(PANEL_CONTROLS),
   SHARE_CONTROL,
-  ...[...Object.values(PAWN_CONTROLS), ...Object.values(PICTURE_CONTROLS), REACH_CONTROL, AREA_CONTROL, toProjectNameControl()].map(toWaiting),
+  ...[...Object.values(PAWN_CONTROLS), ...Object.values(PICTURE_CONTROLS), REACH_CONTROL, AREA_CONTROL].map(toWaiting),
+  toProjectNameControl(),
 ]);
 
 /**

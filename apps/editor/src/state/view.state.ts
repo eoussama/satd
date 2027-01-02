@@ -55,7 +55,7 @@ export const useViewStore = create<IViewState>((set, get) => {
 
     /**
      * @description
-     * Where the stage is in the window and how large it is, in CSS pixels, as it was last measured with any room
+     * Where the stage is in the window and how large it is, in CSS pixels, as it was last measured with any room, and nothing while the start page shows, where there is none
      */
     stage: NO_STAGE,
 
