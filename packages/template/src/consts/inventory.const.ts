@@ -123,10 +123,11 @@ export const INVENTORY_SHEET = `@name "Inventory";
     inventory_slot_back {
       position: 155.5 173.5;
       letter-size: 0 4.888889;
-      text-size: 197.5 0;
+      text-size: 197.5 33;
       use-box: true;
       box-color: $raised;
       shadow: 0;
+      selectable: true;
     }
 
     inventory_slot_icon {
@@ -161,10 +162,11 @@ export const INVENTORY_SHEET = `@name "Inventory";
     inventory_slot_back_2 {
       position: 204.5 173.5;
       letter-size: 0 4.888889;
-      text-size: 246.5 0;
+      text-size: 246.5 33;
       use-box: true;
       box-color: $raised;
       shadow: 0;
+      selectable: true;
     }
 
     inventory_slot_icon_2 {
@@ -196,6 +198,34 @@ export const INVENTORY_SHEET = `@name "Inventory";
   }
 
   @group slot3 {
+    inventory_slot_back_3 {
+      position: 253.5 173.5;
+      letter-size: 0 4.888889;
+      text-size: 295.5 33;
+      use-box: true;
+      box-color: $raised;
+      shadow: 0;
+      selectable: true;
+    }
+
+    inventory_slot_icon_3 {
+      text: "hud:radar_hostpital";
+      position: 266.5 179;
+      text-size: 16 20;
+      color: #FFFFFFFF;
+      shadow: 0;
+      font: 4;
+    }
+
+    inventory_slot_name_3 {
+      text: "First aid";
+      position: 274.5 205;
+      letter-size: 0.2 0.85;
+      alignment: center;
+      color: $text;
+      shadow: 0;
+    }
+
     @group chosen {
       piece: frame 1;
       piece-place: 251 170.8 47 49.4;
@@ -238,43 +268,17 @@ export const INVENTORY_SHEET = `@name "Inventory";
         font: 4;
       }
     }
-
-    inventory_slot_back_3 {
-      position: 253.5 173.5;
-      letter-size: 0 4.888889;
-      text-size: 295.5 0;
-      use-box: true;
-      box-color: $raised;
-      shadow: 0;
-    }
-
-    inventory_slot_icon_3 {
-      text: "hud:radar_hostpital";
-      position: 266.5 179;
-      text-size: 16 20;
-      color: #FFFFFFFF;
-      shadow: 0;
-      font: 4;
-    }
-
-    inventory_slot_name_3 {
-      text: "First aid";
-      position: 274.5 205;
-      letter-size: 0.2 0.85;
-      alignment: center;
-      color: $text;
-      shadow: 0;
-    }
   }
 
   @group slot4 {
     inventory_slot_back_4 {
       position: 302.5 173.5;
       letter-size: 0 4.888889;
-      text-size: 344.5 0;
+      text-size: 344.5 33;
       use-box: true;
       box-color: $raised 130;
       shadow: 0;
+      selectable: true;
     }
   }
 
@@ -282,10 +286,11 @@ export const INVENTORY_SHEET = `@name "Inventory";
     inventory_slot_back_5 {
       position: 155.5 225;
       letter-size: 0 4.888889;
-      text-size: 197.5 0;
+      text-size: 197.5 33;
       use-box: true;
       box-color: $raised;
       shadow: 0;
+      selectable: true;
     }
 
     inventory_slot_icon_4 {
@@ -311,10 +316,11 @@ export const INVENTORY_SHEET = `@name "Inventory";
     inventory_slot_back_6 {
       position: 204.5 225;
       letter-size: 0 4.888889;
-      text-size: 246.5 0;
+      text-size: 246.5 33;
       use-box: true;
       box-color: $raised;
       shadow: 0;
+      selectable: true;
     }
 
     inventory_slot_icon_5 {
@@ -340,10 +346,11 @@ export const INVENTORY_SHEET = `@name "Inventory";
     inventory_slot_back_7 {
       position: 253.5 225;
       letter-size: 0 4.888889;
-      text-size: 295.5 0;
+      text-size: 295.5 33;
       use-box: true;
       box-color: $raised;
       shadow: 0;
+      selectable: true;
     }
 
     inventory_slot_icon_6 {
@@ -369,10 +376,11 @@ export const INVENTORY_SHEET = `@name "Inventory";
     inventory_slot_back_8 {
       position: 302.5 225;
       letter-size: 0 4.888889;
-      text-size: 344.5 0;
+      text-size: 344.5 33;
       use-box: true;
       box-color: $raised 130;
       shadow: 0;
+      selectable: true;
     }
   }
 
@@ -380,10 +388,11 @@ export const INVENTORY_SHEET = `@name "Inventory";
     inventory_slot_back_9 {
       position: 155.5 276.5;
       letter-size: 0 4.888889;
-      text-size: 197.5 0;
+      text-size: 197.5 33;
       use-box: true;
       box-color: $raised;
       shadow: 0;
+      selectable: true;
     }
 
     inventory_slot_icon_7 {
@@ -409,10 +418,11 @@ export const INVENTORY_SHEET = `@name "Inventory";
     inventory_slot_back_10 {
       position: 204.5 276.5;
       letter-size: 0 4.888889;
-      text-size: 246.5 0;
+      text-size: 246.5 33;
       use-box: true;
       box-color: $raised 130;
       shadow: 0;
+      selectable: true;
     }
   }
 
@@ -420,10 +430,11 @@ export const INVENTORY_SHEET = `@name "Inventory";
     inventory_slot_back_11 {
       position: 253.5 276.5;
       letter-size: 0 4.888889;
-      text-size: 295.5 0;
+      text-size: 295.5 33;
       use-box: true;
       box-color: $raised 130;
       shadow: 0;
+      selectable: true;
     }
   }
 
@@ -431,10 +442,11 @@ export const INVENTORY_SHEET = `@name "Inventory";
     inventory_slot_back_12 {
       position: 302.5 276.5;
       letter-size: 0 4.888889;
-      text-size: 344.5 0;
+      text-size: 344.5 33;
       use-box: true;
       box-color: $raised;
       shadow: 0;
+      selectable: true;
     }
 
     inventory_slot_icon_8 {
@@ -460,10 +472,11 @@ export const INVENTORY_SHEET = `@name "Inventory";
     inventory_slot_back_13 {
       position: 155.5 328;
       letter-size: 0 4.888889;
-      text-size: 197.5 0;
+      text-size: 197.5 33;
       use-box: true;
       box-color: $raised 130;
       shadow: 0;
+      selectable: true;
     }
   }
 
@@ -471,10 +484,11 @@ export const INVENTORY_SHEET = `@name "Inventory";
     inventory_slot_back_14 {
       position: 204.5 328;
       letter-size: 0 4.888889;
-      text-size: 246.5 0;
+      text-size: 246.5 33;
       use-box: true;
       box-color: $raised 130;
       shadow: 0;
+      selectable: true;
     }
   }
 
@@ -482,10 +496,11 @@ export const INVENTORY_SHEET = `@name "Inventory";
     inventory_slot_back_15 {
       position: 253.5 328;
       letter-size: 0 4.888889;
-      text-size: 295.5 0;
+      text-size: 295.5 33;
       use-box: true;
       box-color: $raised 130;
       shadow: 0;
+      selectable: true;
     }
   }
 
@@ -493,10 +508,11 @@ export const INVENTORY_SHEET = `@name "Inventory";
     inventory_slot_back_16 {
       position: 302.5 328;
       letter-size: 0 4.888889;
-      text-size: 344.5 0;
+      text-size: 344.5 33;
       use-box: true;
       box-color: $raised 130;
       shadow: 0;
+      selectable: true;
     }
   }
 

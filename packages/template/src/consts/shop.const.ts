@@ -142,6 +142,42 @@ export const SHOP_SHEET = `@name "Shop";
   }
 
   @group row2 {
+    shop_row_back_2 {
+      position: 147.5 210.5;
+      letter-size: 0 3.5555556;
+      text-size: 324.5 0;
+      use-box: true;
+      box-color: $raised;
+      shadow: 0;
+    }
+
+    shop_row_name_2 {
+      text: "Combat Shotgun";
+      position: 156 214;
+      letter-size: 0.27 1.15;
+      text-size: 320 24;
+      color: $text;
+      shadow: 0;
+      selectable: true;
+    }
+
+    shop_row_kind_2 {
+      text: "Shotgun";
+      position: 156 227.5;
+      letter-size: 0.212 0.9;
+      color: $dim;
+      shadow: 0;
+    }
+
+    shop_row_price_2 {
+      text: "$3,800";
+      position: 317 220;
+      letter-size: 0.27 1.15;
+      alignment: right;
+      color: $accent;
+      shadow: 0;
+    }
+
     @group chosen {
       piece: frame 1;
       piece-place: 145 207.8 182 37.4;
@@ -183,42 +219,6 @@ export const SHOP_SHEET = `@name "Shop";
         color: $accent;
         font: 4;
       }
-    }
-
-    shop_row_back_2 {
-      position: 147.5 210.5;
-      letter-size: 0 3.5555556;
-      text-size: 324.5 0;
-      use-box: true;
-      box-color: $raised;
-      shadow: 0;
-    }
-
-    shop_row_name_2 {
-      text: "Combat Shotgun";
-      position: 156 214;
-      letter-size: 0.27 1.15;
-      text-size: 320 24;
-      color: $text;
-      shadow: 0;
-      selectable: true;
-    }
-
-    shop_row_kind_2 {
-      text: "Shotgun";
-      position: 156 227.5;
-      letter-size: 0.212 0.9;
-      color: $dim;
-      shadow: 0;
-    }
-
-    shop_row_price_2 {
-      text: "$3,800";
-      position: 317 220;
-      letter-size: 0.27 1.15;
-      alignment: right;
-      color: $accent;
-      shadow: 0;
     }
   }
 
