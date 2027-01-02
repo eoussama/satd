@@ -126,6 +126,7 @@ describe("nameDefines", () => {
     expect(name(colors)).toEqual(origins);
     expect(name(colors.map(color => ({ ...color, name: "COLOR_OF_THE_VERY_LARGE_PANEL" })))).toEqual(["COLOR_OF_THE_VERY_LARGE_PANEL", "COLOR_OF_THE_VERY_LARGE_PANEL_2"]);
     expect(name(colors.map(color => ({ ...color, name: "COLOR_OF_ALL_THAT_IS_IN_A_PANEL" })))).toEqual(["COLOR_OF_ALL_THAT_IS_IN_A_PANEL", "COLOR_OF_ALL_THAT_IS_IN_A_PANEL_2"]);
+    expect(name(colors.map(color => ({ ...color, origin: `${color.origin} 1\npublic OnEvil()` })))).toEqual(colors.map(color => color.name));
   });
 
   it("should number those that come to the same with what they belong to as well", () => {

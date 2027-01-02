@@ -2150,6 +2150,7 @@
   "project.itWasTakenOverThereWithoutThe": "تولّته النافذة الأخرى دون آخر التغييرات التي أُجريت هنا، إذ تعذّر على هذا المتصفح حفظها. هي في هذه النافذة فقط: احفظها في ملف أولًا.",
   "project.manage.deleteName": "هل تريد حذف {name}؟",
   "project.manage.duplicatedAsName": "تم التكرار باسم {name}",
+  "project.nameBringsValuesFunctionsCompute": "في {name} قيم تحسبها دوال في السكربت: {calls}. يكتبها التصدير قيمًا عادية إلى أن تفعّل خيار «{option}» هناك.",
   "project.nameCouldNotBeDuplicatedMessage": "تعذّر تكرار {name}. {message}",
   "project.nameCouldNotBeOpenedMessage": "تعذّر فتح {name}. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "تعذّر فتح {name}. لم يعد هذا المتصفح يحتفظ به.",

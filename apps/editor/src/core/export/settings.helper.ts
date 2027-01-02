@@ -1,12 +1,12 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument, INamedColor } from "@satd/model";
-import type { IPawnArray, IPawnHome } from "@satd/pawn";
+import type { IPawnArray, IPawnHome, TPawnArgument } from "@satd/pawn";
 
 import type { IExportSettings, IPawnSettings, IPictureSettings, IReadArgument, IReadTextDraw } from "../types/export.type.ts";
 
 import { isObject } from "@eoussama/core";
 import { readNamedColor } from "@satd/model";
-import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnArgument, EPawnProperty, EPawnTarget, ESetterPolicy, EVariableShape, MAX_FIXED_DECIMALS } from "@satd/pawn";
+import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnArgument, EPawnProperty, EPawnTarget, ESetterPolicy, EVariableShape, isLoneArgument, isLoneDeclaration, isSymbol, MAX_FIXED_DECIMALS } from "@satd/pawn";
 
 import { DEFAULT_PAWN_SETTINGS, DEFAULT_PICTURE_SETTINGS, PICTURE_SCALE_MAX } from "../consts/export.const.ts";
 import { EPaletteColors } from "../enums/palette-colors.enum.ts";
@@ -118,13 +118,14 @@ function readPictureSettings(value: unknown): IPictureSettings {
 
 /**
  * @description
- * Read an argument of imported code from a value that is not trusted
+ * Read an argument of imported code from a value that is not trusted. It is written into code again, where anything but one argument could be anything.
  *
  * @param value - The value to read
+ * @param argument - Which argument it is
  * @returns The argument, or null if the value does not say what the code had and what stands in its place
  */
-function readReadArgument(value: unknown): TNullable<IReadArgument> {
-  if (!isObject(value) || typeof value.source !== "string" || value.source.trim() === "") {
+function readReadArgument(value: unknown, argument: TPawnArgument): TNullable<IReadArgument> {
+  if (!isObject(value) || typeof value.source !== "string" || !isLoneArgument(value.source, argument === EPawnArgument.TEXT)) {
     return null;
   }
 
@@ -169,19 +170,21 @@ function readArray(value: unknown): TNullable<IPawnArray> {
  * @returns What it is kept in, or nothing if the value does not say
  */
 function readHome(value: unknown): IPawnHome | undefined {
-  if (!isObject(value) || typeof value.handle !== "string") {
+  const readName = (name: unknown): TNullable<string> => typeof name === "string" && isLoneArgument(name) ? name : null;
+  const handle = readName(isObject(value) ? value.handle : null);
+
+  if (!isObject(value) || handle === null) {
     return undefined;
   }
 
   const players: ReadonlyArray<unknown> = Array.isArray(value.players) ? value.players : [];
-  const readName = (name: unknown): TNullable<string> => typeof name === "string" ? name : null;
 
   return {
-    handle: value.handle,
+    handle,
     player: readName(value.player),
     setter: readName(value.setter),
     players: players.filter(isPlace),
-    declaration: readName(value.declaration),
+    declaration: typeof value.declaration === "string" && isLoneDeclaration(value.declaration) ? value.declaration : null,
     turn: isPlace(value.turn) ? value.turn : 0,
     isCopy: readFlag(value.isCopy, false),
     array: readArray(value.array),
@@ -199,7 +202,7 @@ function readColors(value: unknown): Readonly<Record<string, INamedColor>> | und
   const colors = Object.entries(isObject(value) ? value : {}).flatMap(([name, given]) => {
     const color = readNamedColor(given);
 
-    return color === undefined ? [] : [[name, color] as const];
+    return color === undefined || !isSymbol(name) ? [] : [[name, color] as const];
   });
 
   return colors.length === 0 ? undefined : Object.fromEntries(colors);
@@ -217,7 +220,7 @@ function readReadTextDraw(value: unknown): IReadTextDraw {
   const setters: ReadonlyArray<unknown> = Array.isArray(given.setters) ? given.setters : [];
   const known = isObject(given.arguments) ? given.arguments : {};
   const kept = Object.values(EPawnArgument).flatMap((argument) => {
-    const read = Object.hasOwn(known, argument) ? readReadArgument(known[argument]) : null;
+    const read = Object.hasOwn(known, argument) ? readReadArgument(known[argument], argument) : null;
 
     return read === null ? [] : [[argument, read] as const];
   });

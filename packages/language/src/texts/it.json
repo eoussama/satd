@@ -2150,6 +2150,7 @@
   "project.itWasTakenOverThereWithoutThe": "È passato a quella finestra senza le ultime modifiche fatte qui, che questo browser non ha potuto conservare. Sono solo in questa finestra: prima salvale in un file.",
   "project.manage.deleteName": "Eliminare {name}?",
   "project.manage.duplicatedAsName": "Duplicato come {name}",
+  "project.nameBringsValuesFunctionsCompute": "{name} contiene valori calcolati da funzioni di uno script: {calls}. L'esportazione li scrive come valori semplici finché non attivi lì l'opzione «{option}».",
   "project.nameCouldNotBeDuplicatedMessage": "Impossibile duplicare {name}. {message}",
   "project.nameCouldNotBeOpenedMessage": "Impossibile aprire {name}. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "Impossibile aprire {name}. Questo browser non lo conserva più.",

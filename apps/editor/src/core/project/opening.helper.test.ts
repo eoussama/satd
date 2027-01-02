@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -15,6 +16,7 @@ import { createProjectFile, FakeFileHandle } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { FakeLocks } from "../../test/locks.ts";
 import { recordToasts } from "../../test/toasts.ts";
+import { DEFAULT_EXPORT_SETTINGS } from "../consts/export.const.ts";
 import { DATABASE_NAME, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
@@ -168,6 +170,16 @@ describe("opening a project file", () => {
       expect(projects).toHaveLength(3);
       expect(hasUnkeptChanges()).toBe(false);
       expect(toasts).toEqual([]);
+    });
+
+    it("should call none of the functions its script did until the user says so, and tell of them", async () => {
+      const read = { m: { setters: [], arguments: { text: { source: "GetTitle(playerid)", value: "" } } } };
+
+      pick("menu.satd.json", serializeProject(createProject(MENU.document, { export: { ...DEFAULT_EXPORT_SETTINGS, read } })));
+      await openProjectFile();
+
+      expect(useExportStore.getState().settings).toMatchObject({ pawn: { keepsArguments: false }, read });
+      expect(toasts.map(({ description }) => description)).toEqual(["Menu has values that functions of a script compute: GetTitle. An export writes them as plain values until you turn on Computed values there."]);
     });
 
     it("should still have to keep what changes while the browser keeps the project of the file", async () => {

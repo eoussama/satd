@@ -2150,6 +2150,7 @@
   "project.itWasTakenOverThereWithoutThe": "Его перехватили там без последних изменений, сделанных здесь: этот браузер не смог их сохранить. Они остались только в этом окне, поэтому сначала сохраните их в файл.",
   "project.manage.deleteName": "Удалить {name}?",
   "project.manage.duplicatedAsName": "Создан дубликат: {name}",
+  "project.nameBringsValuesFunctionsCompute": "{name} содержит значения, которые вычисляются функциями скрипта: {calls}. При экспорте они записываются как обычные значения, пока вы не включите там параметр «{option}».",
   "project.nameCouldNotBeDuplicatedMessage": "Не удалось дублировать «{name}». {message}",
   "project.nameCouldNotBeOpenedMessage": "Не удалось открыть «{name}». {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "Не удалось открыть «{name}». Этот браузер его больше не хранит.",

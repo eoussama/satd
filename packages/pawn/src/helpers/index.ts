@@ -19,4 +19,5 @@ export * from "./placement.helper.ts";
 export * from "./string.helper.ts";
 export * from "./syntax.helper.ts";
 export * from "./token.helper.ts";
+export * from "./trust.helper.ts";
 export * from "./use.helper.ts";

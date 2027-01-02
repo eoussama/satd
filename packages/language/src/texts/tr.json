@@ -2150,6 +2150,7 @@
   "project.itWasTakenOverThereWithoutThe": "Burada yapılan son değişiklikler olmadan oraya alındı; bu tarayıcı onları saklayamadı. Yalnızca bu penceredeler: önce bir dosyaya kaydedin.",
   "project.manage.deleteName": "{name} silinsin mi?",
   "project.manage.duplicatedAsName": "Çoğaltıldı: {name}",
+  "project.nameBringsValuesFunctionsCompute": "{name} içinde bir betiğin fonksiyonlarının hesapladığı değerler var: {calls}. Orada “{option}” seçeneğini açana kadar dışa aktarım bunları düz değer olarak yazar.",
   "project.nameCouldNotBeDuplicatedMessage": "{name} çoğaltılamadı. {message}",
   "project.nameCouldNotBeOpenedMessage": "{name} açılamadı. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "{name} açılamadı. Bu tarayıcı onu artık saklamıyor.",

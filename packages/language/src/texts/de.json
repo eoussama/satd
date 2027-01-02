@@ -2150,6 +2150,7 @@
   "project.itWasTakenOverThereWithoutThe": "Es wurde dort ohne die letzten Änderungen von hier übernommen, weil dieser Browser sie nicht speichern konnte. Sie sind nur noch in diesem Fenster: Speichere sie zuerst in einer Datei.",
   "project.manage.deleteName": "{name} löschen?",
   "project.manage.duplicatedAsName": "Dupliziert als {name}",
+  "project.nameBringsValuesFunctionsCompute": "{name} enthält Werte, die Funktionen eines Scripts berechnen: {calls}. Ein Export schreibt sie als einfache Werte, bis du dort die Option „{option}“ einschaltest.",
   "project.nameCouldNotBeDuplicatedMessage": "{name} konnte nicht dupliziert werden. {message}",
   "project.nameCouldNotBeOpenedMessage": "{name} konnte nicht geöffnet werden. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "{name} konnte nicht geöffnet werden. Dieser Browser hat es nicht mehr.",

@@ -2150,6 +2150,7 @@
   "project.itWasTakenOverThereWithoutThe": "Preuzet je tamo bez posljednjih promjena napravljenih ovdje, koje ovaj preglednik nije mogao sačuvati. One postoje samo u ovom prozoru: prvo ih sačuvajte u datoteku.",
   "project.manage.deleteName": "Izbrisati {name}?",
   "project.manage.duplicatedAsName": "Duplicirano kao {name}",
+  "project.nameBringsValuesFunctionsCompute": "{name} sadrži vrijednosti koje računaju funkcije skripte: {calls}. Izvoz ih zapisuje kao obične vrijednosti dok tamo ne uključite opciju „{option}”.",
   "project.nameCouldNotBeDuplicatedMessage": "{name}: dupliciranje nije uspjelo. {message}",
   "project.nameCouldNotBeOpenedMessage": "{name}: otvaranje nije uspjelo. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "{name}: otvaranje nije uspjelo. Ovaj preglednik to više ne čuva.",

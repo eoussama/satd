@@ -2150,6 +2150,7 @@
   "project.itWasTakenOverThereWithoutThe": "Przejęto go tam bez ostatnich zmian zrobionych tutaj, bo ta przeglądarka nie mogła ich zachować. Są tylko w tym oknie: najpierw zapisz je do pliku.",
   "project.manage.deleteName": "Usunąć {name}?",
   "project.manage.duplicatedAsName": "Zduplikowano jako {name}",
+  "project.nameBringsValuesFunctionsCompute": "{name} zawiera wartości obliczane przez funkcje skryptu: {calls}. Eksport zapisuje je jako zwykłe wartości, dopóki nie włączysz tam opcji „{option}”.",
   "project.nameCouldNotBeDuplicatedMessage": "Nie udało się zduplikować: {name}. {message}",
   "project.nameCouldNotBeOpenedMessage": "Nie udało się otworzyć: {name}. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "Nie udało się otworzyć: {name}. Ta przeglądarka już tego nie przechowuje.",

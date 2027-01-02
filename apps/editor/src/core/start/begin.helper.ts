@@ -2,7 +2,7 @@ import type { IProject } from "../types/project.type.ts";
 
 import { useProjectStore } from "../../state/project.state.ts";
 import { copyPicture } from "../background/picture.helper.ts";
-import { showKept } from "../project/show.helper.ts";
+import { showAndKeep } from "../project/show.helper.ts";
 import { endWork } from "../tabs/show.helper.ts";
 import { findCanvas } from "../utils/focus.ts";
 import { isAtStart } from "./shown.helper.ts";
@@ -33,7 +33,7 @@ export async function beginWith(id: string, project: IProject, picture?: string)
 
   endWork();
 
-  const kept = showKept(id, project);
+  const kept = showAndKeep(id, project);
 
   // The canvas is there once the page is gone, which React sees to first.
   requestAnimationFrame(() => findCanvas()?.focus({ preventScroll: true }));

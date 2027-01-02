@@ -2150,6 +2150,7 @@
   "project.itWasTakenOverThereWithoutThe": "It was taken over there without the last changes made here, which this browser could not keep. They are only in this window: save them to a file first.",
   "project.manage.deleteName": "Delete {name}?",
   "project.manage.duplicatedAsName": "Duplicated as {name}",
+  "project.nameBringsValuesFunctionsCompute": "{name} has values that functions of a script compute: {calls}. An export writes them as plain values until you turn on {option} there.",
   "project.nameCouldNotBeDuplicatedMessage": "{name} could not be duplicated. {message}",
   "project.nameCouldNotBeOpenedMessage": "{name} could not be opened. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "{name} could not be opened. This browser no longer keeps it.",

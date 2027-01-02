@@ -2150,6 +2150,7 @@
   "project.itWasTakenOverThereWithoutThe": "Proyek diambil alih di sana tanpa perubahan terakhir dari sini, yang tidak bisa disimpan browser ini. Perubahan itu hanya ada di jendela ini: simpan dulu ke berkas.",
   "project.manage.deleteName": "Hapus {name}?",
   "project.manage.duplicatedAsName": "Diduplikat sebagai {name}",
+  "project.nameBringsValuesFunctionsCompute": "{name} berisi nilai yang dihitung oleh fungsi di skrip: {calls}. Ekspor menulisnya sebagai nilai biasa sampai Anda mengaktifkan opsi “{option}” di sana.",
   "project.nameCouldNotBeDuplicatedMessage": "{name} tidak bisa diduplikat. {message}",
   "project.nameCouldNotBeOpenedMessage": "{name} tidak bisa dibuka. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "{name} tidak bisa dibuka. Browser ini sudah tidak menyimpannya.",

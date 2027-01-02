@@ -23,7 +23,7 @@ import { keepTie } from "./tie.helper.ts";
  * @param tie - What ties it to a file, nothing unless given
  * @returns A promise that settles once the browser has kept the project, or was said not to have
  */
-export async function showKept(id: string, project: IProject, tie: TNullable<IFileTie> = null): Promise<void> {
+export async function showAndKeep(id: string, project: IProject, tie: TNullable<IFileTie> = null): Promise<void> {
   showProject(id, project, tie);
 
   // What the project holds is noted before the browser is asked, so that what changes while the browser writes is still to be kept.

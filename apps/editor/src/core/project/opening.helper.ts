@@ -5,25 +5,27 @@ import type { IFiledProject, IProject } from "../types/project.type.ts";
 import type { IFileTie } from "../types/tie.type.ts";
 import type { IKnownProject } from "./known.helper.ts";
 
-import { t } from "@satd/language";
+import { isolate, t } from "@satd/language";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { holdUntilGone } from "../cleaning/clean.helper.ts";
 import { listProjectUses } from "../cleaning/uses.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
+import { holdActs } from "../export/trust.helper.ts";
 import { isSheetFile } from "../sheet/open.helper.ts";
 import { hasProject, readProjectRecord, toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { addTab } from "../tabs/going.helper.ts";
 import { changeKeeping, findWork } from "../tabs/work.helper.ts";
 import { dismissToast, notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
+import { joinNames } from "../utils/names.ts";
 import { claimProject } from "../window/claim.helper.ts";
 import { holdProject } from "../window/hold.helper.ts";
 import { isSameProject } from "./content.helper.ts";
 import { findKnownProject } from "./known.helper.ts";
 import { bringProjectBack, switchProject } from "./manage.helper.ts";
-import { showKept } from "./show.helper.ts";
+import { showAndKeep } from "./show.helper.ts";
 import { keepTie, toFileTie, toProjectFile } from "./tie.helper.ts";
 import { createVersionQuestion } from "./versions.helper.ts";
 
@@ -105,7 +107,7 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
   const [, kept] = isLoaded ? [null, null] : await readProjectRecord(id);
   const record = kept ?? toProjectRecord(id, known.project, known.changedAt);
 
-  await showKept(id, project, toFileTie(file, project));
+  await showAndKeep(id, project, toFileTie(file, project));
 
   const { history } = useDocumentStore.getState();
   const since = useProjectStore.getState().projects.find(listed => listed.id === id)?.updatedAt ?? null;
@@ -120,6 +122,19 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
   });
 
   return true;
+}
+
+/**
+ * @description
+ * Say that an export of a project does not call the functions its file brought along, and where that is changed
+ *
+ * @param project - The project
+ * @param acts - The functions, or nothing where there is none to tell of
+ */
+function tellHeld(project: IProject, acts: ReadonlyArray<string>): void {
+  if (acts.length > 0) {
+    notify(t("project.nameBringsValuesFunctionsCompute", { name: project.document.name, calls: joinNames(acts.map(isolate)), option: t("common.computedValues") }));
+  }
 }
 
 /**
@@ -140,7 +155,8 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
  */
 export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise<boolean> {
   const known = await findKnownProject(file, filed);
-  const tie = tieTo(file, filed.project);
+  const [project, acts] = holdActs(filed.project, known?.project);
+  const tie = tieTo(file, project);
 
   if (known === null) {
     const id = await chooseId(filed);
@@ -157,14 +173,15 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
       return showFile(file, filed);
     }
 
-    await showKept(id, filed.project, tie);
+    await showAndKeep(id, project, tie);
+    tellHeld(project, acts);
 
     return true;
   }
 
   const isOn = known.id === useProjectStore.getState().id;
 
-  if (isSameProject(known.project, filed.project)) {
+  if (isSameProject(known.project, project)) {
     const isShown = await goBack(known, tie);
 
     // Nothing is seen to change then.
@@ -175,21 +192,28 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
     return isShown;
   }
 
-  const answer = await useDialogStore.getState().ask(createVersionQuestion(file, filed.project, known.project, known.changedAt, known.isTied ? known.tie : null));
+  const answer = await useDialogStore.getState().ask(createVersionQuestion(file, project, known.project, known.changedAt, known.isTied ? known.tie : null));
 
   if (answer === EAnswer.FIRST) {
     return goBack(known, tie);
   }
 
   if (answer === EAnswer.SECOND) {
-    return takeFiled(known, file, filed.project);
+    const isTaken = await takeFiled(known, file, project);
+
+    if (isTaken) {
+      tellHeld(project, acts);
+    }
+
+    return isTaken;
   }
 
   if (answer !== EAnswer.ALTERNATIVE) {
     return false;
   }
 
-  await showKept(createId(), filed.project, tie);
+  await showAndKeep(createId(), project, tie);
+  tellHeld(project, acts);
 
   return true;
 }
@@ -206,11 +230,12 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
  */
 export async function openBehind(file: IOpenedFile, filed: IFiledProject): Promise<boolean> {
   const known = await findKnownProject(file, filed);
-  const { name } = filed.project.document;
-  const tie = tieTo(file, filed.project);
+  const [project, acts] = holdActs(filed.project, known?.project);
+  const { name } = project.document;
+  const tie = tieTo(file, project);
 
   if (known !== null) {
-    const isOpen = (known.isTied || tie === null) && isSameProject(known.project, filed.project) && await holdProject(known.id);
+    const isOpen = (known.isTied || tie === null) && isSameProject(known.project, project) && await holdProject(known.id);
 
     if (isOpen) {
       addTab(known.id, name);
@@ -220,7 +245,7 @@ export async function openBehind(file: IOpenedFile, filed: IFiledProject): Promi
   }
 
   const id = await chooseId(filed);
-  const [error, summary] = await holdProject(id) ? await writeProject(id, filed.project, Date.now()) : [null, null];
+  const [error, summary] = await holdProject(id) ? await writeProject(id, project, Date.now()) : [null, null];
 
   if (error !== null || summary === null) {
     return false;
@@ -233,6 +258,7 @@ export async function openBehind(file: IOpenedFile, filed: IFiledProject): Promi
   }
 
   addTab(id, name);
+  tellHeld(project, acts);
 
   return true;
 }

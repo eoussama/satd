@@ -2150,6 +2150,7 @@
   "project.itWasTakenOverThereWithoutThe": "หน้าต่างนั้นรับช่วงต่อไปโดยไม่มีการเปลี่ยนแปลงล่าสุดจากที่นี่ เพราะเบราว์เซอร์นี้เก็บไว้ไม่ได้ ข้อมูลเหล่านั้นอยู่ในหน้าต่างนี้เท่านั้น ให้บันทึกลงไฟล์ก่อน",
   "project.manage.deleteName": "ลบ {name} หรือไม่",
   "project.manage.duplicatedAsName": "ทำสำเนาแล้วในชื่อ {name}",
+  "project.nameBringsValuesFunctionsCompute": "{name} มีค่าที่ฟังก์ชันของสคริปต์เป็นตัวคำนวณ: {calls} เมื่อส่งออกจะเขียนเป็นค่าธรรมดา จนกว่าจะเปิดตัวเลือก “{option}” ที่นั่น",
   "project.nameCouldNotBeDuplicatedMessage": "ทำสำเนา {name} ไม่ได้ {message}",
   "project.nameCouldNotBeOpenedMessage": "เปิด {name} ไม่ได้ {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "เปิด {name} ไม่ได้ เบราว์เซอร์นี้ไม่ได้เก็บไว้แล้ว",

@@ -2150,6 +2150,7 @@
   "project.itWasTakenOverThereWithoutThe": "آنجا بدون آخرین تغییرهای اینجا در اختیار گرفته شد، چون این مرورگر نتوانست آن‌ها را نگه دارد. فقط در همین پنجره هستند: اول آن‌ها را در فایل ذخیره کنید.",
   "project.manage.deleteName": "{name} حذف شود؟",
   "project.manage.duplicatedAsName": "تکثیر شد با نام {name}",
+  "project.nameBringsValuesFunctionsCompute": "{name} مقدارهایی دارد که تابع‌های اسکریپت محاسبه می‌کنند: {calls}. برون‌بری آن‌ها را به شکل مقدارهای ساده می‌نویسد، تا وقتی که گزینهٔ «{option}» را آنجا روشن کنید.",
   "project.nameCouldNotBeDuplicatedMessage": "{name} تکثیر نشد. {message}",
   "project.nameCouldNotBeOpenedMessage": "{name} باز نشد. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "{name} باز نشد. این مرورگر دیگر آن را نگه نمی‌دارد.",
