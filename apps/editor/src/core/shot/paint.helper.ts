@@ -8,12 +8,12 @@ import type { IPaintedShot, IShotBackdrop, IShotRequest } from "../types/shot.ty
 import { invariant } from "@eoussama/core";
 import { t } from "@satd/language";
 import { toChannels } from "@satd/model";
+import { encodePng } from "@satd/picture";
 import { compositeSurface, createSurface, paintDisplayList, toPlainPixels } from "@satd/raster";
 import { getCover } from "../background/cover.helper.ts";
 import { CHECKER_SIZE } from "../consts/checker.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { givesBack } from "../utils/pixels.ts";
-import { encodePng } from "./png.helper.ts";
 
 
 

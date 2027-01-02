@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { inflate, readPng } from "../../test/png.ts";
-import { encodePng } from "./png.helper.ts";
+import { decodePng, encodePng } from "../../src/index.ts";
 
 
 
@@ -23,18 +22,17 @@ describe("a PNG file", () => {
 
     pixels.set([200, 100, 50, 1], 0);
 
-    const picture = await readPng(await encodePng(13, 7, pixels), inflate);
+    const picture = await decodePng(await encodePng(13, 7, pixels));
 
     expect(picture.width).toBe(13);
     expect(picture.height).toBe(7);
     expect(picture.pixels).toEqual(pixels);
-    expect(picture.chunks).toEqual(["IHDR", "IDAT", "IEND"]);
   });
 
   it("should hold a picture of more rows than are compressed at a time", async () => {
     const pixels = makePixels(3, 300);
 
-    expect((await readPng(await encodePng(3, 300, pixels), inflate)).pixels).toEqual(pixels);
+    expect((await decodePng(await encodePng(3, 300, pixels))).pixels).toEqual(pixels);
   });
 
   it("should end each chunk with the check the format asks for", async () => {

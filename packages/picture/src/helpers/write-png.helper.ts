@@ -1,14 +1,6 @@
-/**
- * @description
- * How many bytes a pixel takes: red, green, blue and alpha
- */
-const CHANNELS = 4;
+import { CHANNELS, getCheck, joinBytes, PNG_SIGNATURE } from "./png.helper.ts";
 
-/**
- * @description
- * What a PNG file starts with
- */
-const SIGNATURE: ReadonlyArray<number> = [137, 80, 78, 71, 13, 10, 26, 10];
+
 
 /**
  * @description
@@ -31,39 +23,6 @@ const ROWS = 128;
 
 /**
  * @description
- * What each byte adds to the check of a chunk, worked out once (RFC 2083, "Sample CRC Code")
- */
-const CHECKS: Uint32Array = Uint32Array.from({ length: 256 }, (_, byte) => {
-  let check = byte;
-
-  for (let bit = 0; bit < 8; bit++) {
-    check = (check & 1) === 1 ? 0xEDB88320 ^ (check >>> 1) : check >>> 1;
-  }
-
-  return check;
-});
-
-/**
- * @description
- * Put byte sequences one after the other
- *
- * @param parts - The sequences, in order
- * @returns One array that holds them all
- */
-function join(parts: ReadonlyArray<ArrayLike<number>>): Uint8Array<ArrayBuffer> {
-  const bytes = new Uint8Array(parts.reduce((length, part) => length + part.length, 0));
-  let offset = 0;
-
-  for (const part of parts) {
-    bytes.set(part, offset);
-    offset += part.length;
-  }
-
-  return bytes;
-}
-
-/**
- * @description
  * Write a number as the four bytes a PNG file keeps one in, the highest first
  *
  * @param value - The number, from 0 to 0xFFFFFFFF
@@ -82,14 +41,9 @@ function toBytes(value: number): Array<number> {
  * @returns The bytes of the chunk
  */
 function toChunk(type: string, data: ArrayLike<number>): Uint8Array<ArrayBuffer> {
-  const body = join([Array.from(type, letter => letter.charCodeAt(0)), data]);
-  let check = 0xFFFFFFFF;
+  const body = joinBytes([Array.from(type, letter => letter.charCodeAt(0)), data]);
 
-  for (const byte of body) {
-    check = (CHECKS[(check ^ byte) & 0xFF] ?? 0) ^ (check >>> 8);
-  }
-
-  return join([toBytes(data.length), body, toBytes((check ^ 0xFFFFFFFF) >>> 0)]);
+  return joinBytes([toBytes(data.length), body, toBytes(getCheck(body))]);
 }
 
 /**
@@ -149,7 +103,7 @@ async function compress(width: number, height: number, pixels: Uint8Array): Prom
       parts.push(part.value);
     }
 
-    return join(parts);
+    return joinBytes(parts);
   };
 
   const [compressed] = await Promise.all([read(), write()]);
@@ -168,8 +122,8 @@ async function compress(width: number, height: number, pixels: Uint8Array): Prom
  * @returns A promise that settles with the bytes of the file
  */
 export async function encodePng(width: number, height: number, pixels: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
-  return join([
-    SIGNATURE,
+  return joinBytes([
+    PNG_SIGNATURE,
     toChunk("IHDR", [...toBytes(width), ...toBytes(height), ...FORMAT]),
     toChunk("IDAT", await compress(width, height, pixels)),
     toChunk("IEND", []),

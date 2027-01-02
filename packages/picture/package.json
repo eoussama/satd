@@ -1,0 +1,20 @@
+{
+  "name": "@satd/picture",
+  "type": "module",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Pictures as files: a PNG written and read pixel for pixel, and a JPEG read",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eoussama/core": "^0.1.2",
+    "jpeg-js": "^0.4.4"
+  }
+}
