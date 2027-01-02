@@ -1,7 +1,8 @@
 import { spawn } from "node:child_process";
+import { rmSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { platform, tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, isAbsolute, join } from "node:path";
 import process from "node:process";
 
 
@@ -20,12 +21,23 @@ const PATIENCE = 4000;
 
 /**
  * @description
- * What opens a file in the browser on each system
+ * What opens a file in the browser on each system, each by its whole path. Windows looks for a program that is only named in the folder the server was started in first,
+ * which is the one of a project, and that can have come from anybody.
  */
 const OPENERS: Readonly<Partial<Record<NodeJS.Platform, readonly [program: string, ...given: ReadonlyArray<string>]>>> = {
-  darwin: ["open"],
-  win32: ["rundll32.exe", "url.dll,FileProtocolHandler"],
+  darwin: ["/usr/bin/open"],
+  win32: [join(process.env.SystemRoot ?? "C:\\Windows", "System32", "rundll32.exe"), "url.dll,FileProtocolHandler"],
 };
+
+/**
+ * @description
+ * List the folders the system looks for programs in, without those of a project: npx puts that of the packages a project has in front of all others
+ *
+ * @returns The folders, as the system has them
+ */
+function listFolders(): string {
+  return (process.env.PATH ?? "").split(delimiter).filter(folder => isAbsolute(folder) && !/[\\/]node_modules[\\/]\.bin[\\/]?$/.test(folder)).join(delimiter);
+}
 
 /**
  * @description
@@ -43,10 +55,10 @@ export async function openInBrowser(link: string, patience: number = PATIENCE): 
 
   await writeFile(page, `<!doctype html><meta charset="utf-8"><title>SATD</title><script>location.replace(${JSON.stringify(link).replaceAll("<", "\\u003C")})</script>`, { mode: 0o600 });
   setTimeout(() => void rm(folder, { recursive: true, force: true }), KEPT).unref();
-  process.once("exit", () => void rm(folder, { recursive: true, force: true }));
+  process.once("exit", () => rmSync(folder, { recursive: true, force: true }));
 
   return new Promise((settle) => {
-    const opener = spawn(program, [...given, page], { detached: platform() !== "win32", stdio: "ignore", windowsHide: true });
+    const opener = spawn(program, [...given, page], { detached: platform() !== "win32", stdio: "ignore", windowsHide: true, env: { ...process.env, PATH: listFolders() } });
 
     opener.once("error", () => settle(false));
     opener.once("exit", code => settle(code === 0));
