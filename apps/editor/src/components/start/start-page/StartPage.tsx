@@ -2,7 +2,7 @@ import type { JSX } from "react";
 
 import { t } from "@satd/language";
 import { CircleQuestionMark, FileInput, FilePlus, FolderOpen, Route } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SAVED_PART, TEMPLATES_PART } from "../../../core/consts/part.const.ts";
 import { TARGET_CHOICES } from "../../../core/consts/target.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -46,6 +46,10 @@ function StartPage(): JSX.Element {
   const bringIn = useCommand(ECommand.IMPORT_PAWN);
   const help = useCommand(ECommand.HELP);
   const [isSaved, setIsSaved] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
+
+  // As the page shows, and not as one comes back to this side of it: the focus is on what was pressed for that.
+  useEffect(() => ref.current?.focus({ preventScroll: true }), []);
 
   return (
     <main data-area="start" aria-label={t("start.start")} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-background">
@@ -80,7 +84,7 @@ function StartPage(): JSX.Element {
           : (
               <>
                 <section aria-label={t("common.newProject")} className="grid grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),1fr))] gap-3">
-                  <StartButton icon={FilePlus} title={t("start.emptyProject")} note={t("start.forServerSize", { server: TARGET_CHOICES.find(({ value }) => value === target)?.label ?? "", width, height })} keys="↩" isFirst onClick={beginEmpty} />
+                  <StartButton ref={ref} icon={FilePlus} title={t("start.emptyProject")} note={t("start.forServerSize", { server: TARGET_CHOICES.find(({ value }) => value === target)?.label ?? "", width, height })} keys="↩" isFirst onClick={beginEmpty} />
                   <StartButton icon={FolderOpen} title={t("start.openAFile")} note={t("start.orDropItAnywhereHere")} keys={open.shortcut} onClick={open.run} />
                   <StartButton icon={FileInput} title={t("start.importPawnCode")} note={t("start.theTextdrawsOfAScript")} keys={bringIn.shortcut} onClick={bringIn.run} />
                 </section>
