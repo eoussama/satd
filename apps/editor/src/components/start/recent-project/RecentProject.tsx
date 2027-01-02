@@ -38,7 +38,7 @@ function RecentProject(props: IRecentProjectProps): JSX.Element {
 
       <span className="flex min-w-0 flex-col pe-3">
         <span dir="auto" className="truncate text-sm font-medium">{project.name}</span>
-        <span className="truncate text-xs text-muted-foreground tabular-nums">{isOpen ? t("project.recentMenu.open") : formatAge(project.updatedAt, now)}</span>
+        <span className="truncate text-xs text-muted-foreground tabular-nums">{isOpen ? t("start.openNow") : formatAge(project.updatedAt, now)}</span>
       </span>
     </button>
   );

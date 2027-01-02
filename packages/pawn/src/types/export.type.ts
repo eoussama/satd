@@ -1,4 +1,4 @@
-import type { IGroup, ITextDraw } from "@satd/model";
+import type { IGroup, ITextDraw, TColor } from "@satd/model";
 
 import type { TAccentStyle, TColorStyle, TFloatStyle, TLineEnding, TPawnArgument, TPawnProperty, TPawnTarget, TSetterPolicy, TVariableShape } from "../enums/index.ts";
 import type { IPawnDefine, TPawnNamed, TPawnSetColors } from "./define.type.ts";
@@ -83,6 +83,20 @@ export interface IPawnExportOptions {
    * What the functions are named after: Hud gives CreateGlobalHud, ShowPlayerHud and so on
    */
   readonly functionName: string;
+
+  /**
+   * @description
+   * Whether what a gamemode calls is written as well: a function that shows all of it to a player, one that hides it again,
+   * and where something can be clicked one that is asked what was. Only code that is wrapped in functions has them,
+   * and none that creates a global TextDraw for each player.
+   */
+  readonly gamemode: boolean;
+
+  /**
+   * @description
+   * The color what a player points at takes, which the function that shows it to a player starts the selecting with
+   */
+  readonly hoverColor: TColor;
 
   /**
    * @description

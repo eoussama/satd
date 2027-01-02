@@ -3,6 +3,7 @@ import type { ISize } from "@satd/viewport";
 
 import type { IContentFrame } from "../types/frame.type.ts";
 
+import { CANVAS_WIDTH } from "@satd/model";
 import { useGameStore } from "../../state/game.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
@@ -119,14 +120,17 @@ export async function paintPicture(canvas: HTMLCanvasElement, document: IDocumen
 export async function paintScreen(canvas: HTMLCanvasElement, document: IDocument, signal: AbortSignal): Promise<void> {
   const { clientHeight: height, clientWidth: width } = canvas;
 
-  paintOutline(canvas, document, { width, height }, Math.max(1, devicePixelRatio), true);
+  const ratio = Math.max(1, devicePixelRatio);
+
+  paintOutline(canvas, document, { width, height }, ratio, true);
 
   if (useGameStore.getState().game === null) {
     return;
   }
 
-  // The canvas of the game itself is enough for a picture this small.
-  const image = await takeShot({ scale: 1, background: false, hud: false, around: null, document }, signal).then(async shot => createImageBitmap(shot.file)).catch(() => null);
+  // It is painted larger than it shows, up to that of a usual screen: what is round, and small letters, come out smooth then.
+  const scale = Math.min(Math.max(Math.ceil(width * ratio * 2 / CANVAS_WIDTH), 2), 3);
+  const image = await takeShot({ scale, background: false, hud: false, around: null, document }, signal).then(async shot => createImageBitmap(shot.file)).catch(() => null);
   const context = canvas.getContext("2d");
 
   if (signal.aborted || image === null || context === null) {

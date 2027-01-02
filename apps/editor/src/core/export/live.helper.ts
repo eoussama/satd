@@ -13,6 +13,7 @@ import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { readSettledDocument, subscribeToSettledDocument } from "../../state/stores.helper.ts";
+import { useViewStore } from "../../state/view.state.ts";
 import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES, WRITING_SHARE, WRITING_SLICE, WRITING_SLICE_SHORT } from "../consts/export.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { EReach } from "../enums/reach.enum.ts";
@@ -133,13 +134,14 @@ function readSource(): IScriptSource {
   const { selection } = readSettledDocument();
   const { settings } = useExportStore.getState();
   const { id: project } = useProjectStore.getState();
+  const { hoverColor } = useViewStore.getState();
   const { groups, palettes, textdraws: design } = history.present.state;
   const prefabs = readCodePrefabs(groups);
   const selected = useScriptStore.getState().reach === EReach.SELECTED ? getSelectedTextDraws({ history, selection }) : [];
 
   return selected.length === 0
-    ? { textdraws: design, design, groups, palettes, prefabs, settings, project, picked: null }
-    : { textdraws: selected, design, groups, palettes, prefabs, settings, project, picked: selection };
+    ? { textdraws: design, design, groups, palettes, prefabs, settings, hoverColor, project, picked: null }
+    : { textdraws: selected, design, groups, palettes, prefabs, settings, hoverColor, project, picked: selection };
 }
 
 /**
@@ -158,6 +160,7 @@ function isCurrent(script: TNullable<ILiveScript>, source: IScriptSource): scrip
     && script.palettes === source.palettes
     && script.prefabs === source.prefabs
     && script.project === source.project
+    && script.hoverColor === source.hoverColor
     && script.settings.pawn === source.settings.pawn
     && script.settings.read === source.settings.read;
 }
@@ -202,7 +205,7 @@ export function writeDocument(document: TWrittenDocument, settings: IExportSetti
   const { groups, textdraws: whole } = revealPieces(createDocument({ name: "", textdraws: [...design], groups: [...document.groups], palettes: [...palettes] }));
   const ids = new Set(textdraws.map(({ id }) => id));
 
-  return writeScript(textdraws.length === design.length ? whole : whole.filter(({ id }) => ids.has(id)), settings, whole, groups, palettes);
+  return writeScript(textdraws.length === design.length ? whole : whole.filter(({ id }) => ids.has(id)), settings, whole, groups, palettes, useViewStore.getState().hoverColor);
 }
 
 /**
@@ -308,6 +311,7 @@ export function holdScript(): () => void {
       useDocumentStore.subscribe((state, previous) => state.history !== previous.history && told()),
       subscribeToSettledDocument(writeSoon),
       useExportStore.subscribe(told),
+      useViewStore.subscribe((state, previous) => state.hoverColor !== previous.hoverColor && told()),
       usePrefabStore.subscribe(told),
       useScriptStore.subscribe((state, previous) => state.reach !== previous.reach && writeSoon()),
       keepWithTab("script", {

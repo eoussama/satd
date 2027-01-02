@@ -124,7 +124,7 @@ function writeContent(project: IProject, screen: ISize): string {
       ? null
       : {
           ...editor.export,
-          pawn: { ...editor.export.pawn, comments: editor.export.pawn.comments ? undefined : false, paletteColors: editor.export.pawn.paletteColors === EPaletteColors.NAMES ? EPaletteColors.NAMES : undefined },
+          pawn: { ...editor.export.pawn, comments: editor.export.pawn.comments ? undefined : false, gamemode: editor.export.pawn.gamemode ? true : undefined, paletteColors: editor.export.pawn.paletteColors === EPaletteColors.NAMES ? EPaletteColors.NAMES : undefined },
           picture: { ...editor.export.picture, hud: editor.export.picture.hud ? true : undefined },
         },
     customs: editor.customs.toSorted((first, second) => first.model - second.model),

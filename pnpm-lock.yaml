@@ -296,6 +296,9 @@ importers:
       '@satd/snap':
         specifier: workspace:*
         version: link:../../packages/snap
+      '@satd/template':
+        specifier: workspace:*
+        version: link:../../packages/template
       '@satd/viewport':
         specifier: workspace:*
         version: link:../../packages/viewport
@@ -622,6 +625,22 @@ importers:
       '@eoussama/core':
         specifier: ^0.1.2
         version: 0.1.2
+
+  packages/template:
+    dependencies:
+      '@eoussama/core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@satd/dsl':
+        specifier: workspace:*
+        version: link:../dsl
+      '@satd/model':
+        specifier: workspace:*
+        version: link:../model
+    devDependencies:
+      '@satd/language':
+        specifier: workspace:*
+        version: link:../language
 
   packages/viewport:
     dependencies:

@@ -27,6 +27,8 @@ export const DEFAULT_EXPORT_OPTIONS: IPawnExportOptions = {
   declarations: true,
   functions: false,
   functionName: "TextDraws",
+  gamemode: false,
+  hoverColor: 0xFFFFFFFF,
   comments: true,
   floatStyle: EFloatStyle.SHORTEST,
   decimals: 3,

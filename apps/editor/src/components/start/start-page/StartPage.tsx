@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import { t } from "@satd/language";
 import { FileInput, FilePlus, FolderOpen, Route } from "lucide-react";
+import { TEMPLATES_PART } from "../../../core/consts/part.const.ts";
 import { TARGET_CHOICES } from "../../../core/consts/target.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { startTour } from "../../../core/setup/start.helper.ts";
@@ -9,6 +10,7 @@ import { beginEmpty } from "../../../core/start/leave.helper.ts";
 import { useCommand } from "../../../hooks/command.hook.ts";
 import { useExportStore } from "../../../state/export.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
+import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import { Button } from "../../ui/button.tsx";
 import StartButton from "../start-button/StartButton.tsx";
 import StartRecent from "../start-recent/StartRecent.tsx";
@@ -22,7 +24,7 @@ import StartRecent from "../start-recent/StartRecent.tsx";
  *
  * - An empty project is what Enter begins, with what the settings say a new one has.
  * - A file is opened and a script imported from here as from anywhere else, and what is dropped or pasted begins the project too.
- * - Under that are the projects the browser keeps, to go on with.
+ * - Under that are the projects the browser keeps, to go on with, and the templates.
  *
  * @returns The rendered page
  */
@@ -38,7 +40,7 @@ function StartPage(): JSX.Element {
         <div className="flex items-center justify-end gap-2">
           <Button variant="ghost" onClick={() => void startTour()}>
             <Route />
-            {t("start.takeTheTour")}
+            {t("firstSteps.takeTheTour")}
           </Button>
         </div>
 
@@ -49,6 +51,8 @@ function StartPage(): JSX.Element {
         </section>
 
         <StartRecent />
+
+        <LoadedPart part={TEMPLATES_PART} what={t("start.theTemplates")} props={{}} />
       </div>
     </main>
   );

@@ -18,12 +18,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * @returns The rendered button
  */
 function PlayButton(): JSX.Element {
-  const { title, run } = useCommand(ECommand.PREVIEW);
+  const { title, available, run } = useCommand(ECommand.PREVIEW);
 
   return (
     <Tooltip>
       <TooltipTrigger
-        render={<Button variant="outline" aria-haspopup="dialog" data-command={ECommand.PREVIEW} data-tour="outcome" className="gap-1.5 pe-2.5 ps-2 text-xs max-md:w-7 max-md:px-0" onClick={run} />}
+        render={<Button variant="outline" aria-haspopup="dialog" data-command={ECommand.PREVIEW} data-tour="outcome" disabled={!available} focusableWhenDisabled className="gap-1.5 pe-2.5 ps-2 text-xs max-md:w-7 max-md:px-0" onClick={run} />}
       >
         <Play className="size-3.5" />
         <span className="max-md:sr-only">{title}</span>

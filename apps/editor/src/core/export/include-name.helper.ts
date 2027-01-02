@@ -28,6 +28,12 @@ const FUNCTION_STARTS: Readonly<Record<TScope, ReadonlyArray<string>>> = {
 
 /**
  * @description
+ * What the names of the functions a gamemode calls start with
+ */
+const GAMEMODE_STARTS: ReadonlyArray<string> = ["Show", "Hide", "Click", "ClickPlayer"];
+
+/**
+ * @description
  * TextDraws under names their code compiles with
  */
 export interface IOwnNames {
@@ -132,7 +138,7 @@ export interface IOwnOptions {
 export function withOwnOptions(pawn: IPawnSettings, textdraws: ReadonlyArray<ITextDraw>): IOwnOptions {
   const scopes = Object.values(EScope).filter(scope => textdraws.some(textdraw => textdraw.scope === scope));
   const base = toPawnName(pawn.functionName);
-  const taken = pawn.functions ? scopes.flatMap(scope => FUNCTION_STARTS[scope]).map(start => `${start}${base}`).find(isIncludeName) : undefined;
+  const taken = pawn.functions ? [...scopes.flatMap(scope => FUNCTION_STARTS[scope]), ...pawn.gamemode ? GAMEMODE_STARTS : []].map(start => `${start}${base}`).find(isIncludeName) : undefined;
   const issues: Array<IPawnIssue> = [];
 
   /**

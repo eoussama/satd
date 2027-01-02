@@ -27,6 +27,12 @@ export const EDialog = {
    * The one that asks how the editor is to start, on the very first use and whenever it is asked for
    */
   SETUP: "setup",
+
+  /**
+   * @description
+   * The one that shows a template before a project begins with it
+   */
+  TEMPLATE: "template",
 } as const;
 
 export type TDialog = (typeof EDialog)[keyof typeof EDialog];

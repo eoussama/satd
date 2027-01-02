@@ -69,6 +69,15 @@ function PawnOptions(props: IPawnOptionsProps): JSX.Element {
 
       {settings.functions && <OptionName label={t("common.functionName")} hint={t("export.hudGivesCreateglobalhudShowplayerhudAndSoOn")} value={settings.functionName} onChange={functionName => onChange({ functionName })} />}
 
+      {settings.functions && (
+        <OptionSwitch
+          label={t("export.readyForAGamemode")}
+          hint={t("export.addsWhatYourScriptCalls")}
+          checked={settings.gamemode}
+          onChange={gamemode => onChange({ gamemode })}
+        />
+      )}
+
       <OptionChoice label={t("common.numbers")} value={settings.floatStyle} choices={FLOAT_CHOICES} onChange={floatStyle => onChange({ floatStyle })} />
 
       {settings.floatStyle === EFloatStyle.FIXED && (

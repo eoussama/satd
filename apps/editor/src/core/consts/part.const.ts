@@ -272,6 +272,12 @@ export const SETUP_PART = createPart(async () => import("../../components/setup/
 
 /**
  * @description
+ * The templates of the start page, with the dialog that shows one of them
+ */
+export const TEMPLATES_PART = createPart(async () => import("../../components/start/start-templates/StartTemplates.tsx"));
+
+/**
+ * @description
  * What shows around the editor, a card at a time
  */
 export const TOUR_PART = createPart(async () => import("../../components/setup/tour-card/TourCard.tsx"));
@@ -358,6 +364,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   HUD_PART,
   CUSTOM_MODELS_PART,
   SETUP_PART,
+  TEMPLATES_PART,
   TOUR_PART,
   REMINDER_PART,
   CLEANING_PART,

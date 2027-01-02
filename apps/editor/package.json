@@ -42,6 +42,7 @@
     "@satd/raster": "workspace:*",
     "@satd/renderer": "workspace:*",
     "@satd/snap": "workspace:*",
+    "@satd/template": "workspace:*",
     "@satd/viewport": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
