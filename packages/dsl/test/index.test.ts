@@ -199,6 +199,7 @@ describe("the sheet language", () => {
       "printSheet",
       "printSheetCopy",
       "printSheetPalette",
+      "printSheetRule",
       "printSheetSettings",
       "readSheetCopy",
       "readSheetPiece",

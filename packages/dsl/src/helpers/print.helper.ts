@@ -56,15 +56,16 @@ export function formatSheetOrigin(textdraw: Pick<ITextDraw, "named" | "settings"
  * @param textdraw - The TextDraw
  * @param derived - The id its name gives it, which is not written
  * @param namer - What writes the colors of the palettes
+ * @param shared - What the groups around it share, which it says whatever it is for it not to be theirs. They share nothing unless given, as in a printed sheet.
  * @returns The lines of the rule
  */
-function printRule(textdraw: ITextDraw, derived: string, namer: TSheetNamer): Array<string> {
+export function printSheetRule(textdraw: ITextDraw, derived: string, namer: TSheetNamer, shared: ReadonlySet<TSheetProperty> = new Set()): Array<string> {
   const fields = getSheetFields(textdraw);
   const lines = SHEET_PROPERTIES.filter(spec => spec.rule).toSorted((first, second) => rank(first) - rank(second)).flatMap((spec) => {
     const origin = formatSheetOrigin(textdraw, spec.name, namer);
     const values = origin ?? fields[spec.name].map(value => formatSheetValue(spec.kind, value)).join(" ");
     const defaults = DEFAULT_SHEET_FIELDS[spec.name].map(value => formatSheetValue(spec.kind, value)).join(" ");
-    const isWritten = spec.name === ESheetProperty.ID ? textdraw.id !== derived : spec.name === ESheetProperty.PART ? textdraw.part !== undefined : origin !== null || values !== defaults;
+    const isWritten = spec.name === ESheetProperty.ID ? textdraw.id !== derived : spec.name === ESheetProperty.PART ? textdraw.part !== undefined : origin !== null || values !== defaults || shared.has(spec.name);
 
     return isWritten ? [`${SHEET_INDENT}${spec.name}: ${values};`] : [];
   });
@@ -132,7 +133,7 @@ export function printSheet(document: IDocument, isColor?: TSheetColorTeller): st
     const lead = index === 0 ? [] : [""];
 
     if (member.kind === EMemberKind.TEXTDRAW) {
-      const lines = printRule(member.textdraw, toDerivedId(member.textdraw.name, taken, cursors), namer);
+      const lines = printSheetRule(member.textdraw, toDerivedId(member.textdraw.name, taken, cursors), namer);
 
       taken.add(member.textdraw.id);
 
