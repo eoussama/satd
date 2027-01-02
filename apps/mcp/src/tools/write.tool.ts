@@ -1,8 +1,7 @@
 import * as z from "zod/v4";
-import { writeScreenFile } from "../core/file.helper.ts";
 import { showScreen } from "../core/look.helper.ts";
 import { SIZE } from "../core/schema.helper.ts";
-import { parseScreen } from "../core/screen.helper.ts";
+import { parseScreen, writeScreen } from "../core/screen.helper.ts";
 import { createTool } from "./create.helper.ts";
 
 
@@ -26,8 +25,14 @@ export const writeTool = createTool({
       throw new Error("Give the whole screen as `text`: it is what is written into the file. To see a file that is there, use look_at_screen.");
     }
 
-    const path = await writeScreenFile(file, text);
-    const { picture, text: said } = await showScreen(parseScreen(text), game, { width, height });
+    const screen = parseScreen(text);
+
+    if (!screen.isScreen) {
+      throw new Error("That is no screen, so nothing was written. Read get_guide for how one is written.");
+    }
+
+    const path = await writeScreen(file, screen);
+    const { picture, text: said } = await showScreen(screen, game, { width, height });
 
     return { text: `Written to ${path}.\n\n${said}`, picture };
   },

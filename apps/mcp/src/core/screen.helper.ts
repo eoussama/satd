@@ -1,39 +1,47 @@
 import type { IReadScreen, IScreenSource } from "../types/index.ts";
 
 import { ESheetProperty, parseSheet } from "@satd/dsl";
-import { unfoldSheet } from "@satd/link";
+import { blankPartNames, unfoldSheet } from "@satd/link";
 import { ESeverity } from "@satd/model";
-import { readTextFile } from "./file.helper.ts";
+import { toMeantSheet } from "@satd/plain";
+import { readTextFile, toFullPath, writeTextFile } from "./file.helper.ts";
 
 
 
 /**
  * @description
- * What an AI may put around a text though it was asked for the text alone
+ * What the name of a file ends with that a screen is written into
  */
-const FENCE = /^\s*```[\w-]*\n([\s\S]*?)\n```\s*$/;
+const KINDS: ReadonlyArray<string> = [".tds"];
 
 /**
  * @description
  * Read a text as a screen. It never throws: what is wrong with it is listed, and everything else of it is read.
  *
- * @param text - The text
+ * @param given - The text, as a file has it or an AI wrote it
  * @returns The screen
  */
-export function parseScreen(text: string): IReadScreen {
-  const own = (FENCE.exec(text)?.[1] ?? text).replaceAll(/\r\n?/g, "\n");
+export function parseScreen(given: string): IReadScreen {
+  const source = toMeantSheet(given);
   // What is wrong is told by where it stands in the text that was written, and not in the longer one.
-  const { outline, problems } = parseSheet(own.replaceAll(/^([ \t]*)piece-names\s*:[^\n]*$/gm, "$1"));
-  const whole = unfoldSheet(own);
+  const plain = blankPartNames(source);
+  const { document, outline, problems } = parseSheet(plain);
+  const text = unfoldSheet(source);
   const lost = outline.groups
     .filter(({ declarations, piece, rules }) => piece === undefined && rules.length === 0 && declarations.some(({ property }) => property === ESheetProperty.PIECE))
     .map(({ start }) => {
-      const before = own.slice(0, start).split("\n");
+      const before = source.slice(0, start).split("\n");
 
       return { line: before.length, column: (before.at(-1) ?? "").length + 1, severity: ESeverity.ERROR, message: "Nothing of this group is drawn. It has to say `piece`, such as \"panel 1\", `piece-place` and `piece-screen`." };
     });
 
-  return { text: whole, document: parseSheet(whole).document, problems: [...problems, ...lost] };
+  return {
+    source,
+    text,
+    isScreen: outline.rules.length + outline.groups.length + outline.palettes.length > 0,
+    document: text === plain ? document : parseSheet(text).document,
+    problems: [...problems, ...lost],
+  };
 }
 
 /**
@@ -55,4 +63,22 @@ export async function readScreen(source: IScreenSource): Promise<IReadScreen> {
   }
 
   return parseScreen(await readTextFile(file, [".tds", ".txt"]));
+}
+
+/**
+ * @description
+ * Write a screen to a .tds file, with its folder where there is none. A file that holds something else is not written over, whatever it is called.
+ *
+ * @param path - The path
+ * @param screen - The screen
+ * @returns A promise that settles with the whole path, or rejects where the file stays as it is
+ */
+export async function writeScreen(path: string, screen: IReadScreen): Promise<string> {
+  const old = await readTextFile(path, KINDS).catch(() => "");
+
+  if (old.trim() !== "" && !parseScreen(old).isScreen) {
+    throw new Error(`${toFullPath(path)} is there already and holds no screen, so it stays as it is. Write to another file.`);
+  }
+
+  return writeTextFile(path, screen.source, KINDS, true);
 }

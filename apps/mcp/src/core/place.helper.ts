@@ -1,9 +1,11 @@
 import type { TNullable } from "@eoussama/core";
 import type { IRectangle } from "@satd/layout";
-import type { IDocument, TTextFont } from "@satd/model";
+import type { IDocument } from "@satd/model";
+import type { IPart } from "@satd/picture";
 
 import type { IArea, IGameSource, IPlaced, ISize, ISurface } from "../types/index.ts";
 
+import { CELL_HEIGHT, LETTER_ROWS } from "@satd/fonts";
 import { ELayoutKind, normalizeRectangle } from "@satd/layout";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, EPieceKind, EPieceSetting, isTextFont, readHolders } from "@satd/model";
 import { layScreen } from "./paint.helper.ts";
@@ -15,17 +17,6 @@ import { layScreen } from "./paint.helper.ts";
  * The screen things are measured on unless another is given, in pixels: one in the middle of those people have
  */
 const USUAL: ISize = { width: 1920, height: 1080 };
-
-/**
- * @description
- * Where the letters of each font stand in the cell of a letter, as a share of its height: where capitals begin, where they end, and where a letter does that goes below the line
- */
-const LETTER_ROWS: Readonly<Record<TTextFont, readonly [top: number, base: number, below: number]>> = {
-  0: [8 / 40, 35 / 40, 1],
-  1: [9 / 40, 29.5 / 40, 35 / 40],
-  2: [11 / 40, 29.5 / 40, 31 / 40],
-  3: [8 / 40, 31.5 / 40, 34 / 40],
-};
 
 /**
  * @description
@@ -61,6 +52,26 @@ function toArea(rectangle: TNullable<IRectangle>, screen: ISize): TNullable<IAre
 
 /**
  * @description
+ * Tell where a part of the canvas is in a picture of it
+ *
+ * @param area - The part, in units of the canvas
+ * @param shown - What of the canvas the picture is of
+ * @param picture - The picture
+ * @param room - How many pixels are added all around it
+ * @returns The part in whole pixels, as far as it is in the picture, or null where nothing of it is
+ */
+export function toSpot(area: IArea, shown: IArea, picture: ISize, room: number): TNullable<IPart> {
+  const [across, down] = [picture.width / shown.width, picture.height / shown.height];
+  const x = Math.max(0, Math.floor((area.x - shown.x) * across) - room);
+  const y = Math.max(0, Math.floor((area.y - shown.y) * down) - room);
+  const width = Math.min(picture.width, Math.ceil((area.x + area.width - shown.x) * across) + room) - x;
+  const height = Math.min(picture.height, Math.ceil((area.y + area.height - shown.y) * down) + room) - y;
+
+  return width < 3 || height < 3 ? null : { x, y, width, height };
+}
+
+/**
+ * @description
  * Tell where everything of a screen is, in the order it is drawn: what comes later lies over what comes before
  *
  * @param document - The screen
@@ -69,7 +80,7 @@ function toArea(rectangle: TNullable<IRectangle>, screen: ISize): TNullable<IAre
  * @returns The TextDraws with their places
  */
 export function placeAll(document: IDocument, game: IGameSource, screen: ISize = USUAL): ReadonlyArray<IPlaced> {
-  const { layouts, textdraws } = layScreen(document, game, screen.width, screen.height);
+  const { layouts, textdraws } = layScreen(document, game, screen);
   const toPlace = (rectangle: TNullable<IRectangle>): TNullable<IArea> => toArea(rectangle, screen);
 
   return textdraws.map(({ textdraw }): IPlaced => {
@@ -93,15 +104,15 @@ export function placeAll(document: IDocument, game: IGameSource, screen: ISize =
       });
       // A line is as high as the cell a letter is cut from, and a letter leaves a part of that free above and below it.
       const [first, last] = [lines[0], lines.at(-1)];
-      const [capital, base, below] = LETTER_ROWS[isTextFont(textdraw.font) ? textdraw.font : 1];
-      const end = textdraw.font !== 2 && BELOW.test(textdraw.text.split(/~n~/i).at(-1)?.replaceAll(/~[^~]*~/g, "") ?? "") ? below : base;
+      const rows = LETTER_ROWS[isTextFont(textdraw.font) ? textdraw.font : 1];
+      const end = textdraw.font !== 2 && BELOW.test(textdraw.text.split(/~n~/i).at(-1)?.replaceAll(/~[^~]*~/g, "") ?? "") ? rows.below : rows.base;
       const letters = first === undefined || last === undefined
         ? null
         : toPlace({
             left: Math.min(...lines.map(({ left }) => left)),
-            top: first.top + (first.bottom - first.top) * capital,
+            top: first.top + (first.bottom - first.top) * rows.top / CELL_HEIGHT,
             right: Math.max(...lines.map(({ right }) => right)),
-            bottom: last.top + (last.bottom - last.top) * end,
+            bottom: last.top + (last.bottom - last.top) * end / CELL_HEIGHT,
           });
 
       return { textdraw, letters, isLost: hasLetters && letters === null, surface: toPlace(box?.rectangle ?? null), fill: textdraw.boxColor, bounds: toPlace(layout.bounds), clickable };

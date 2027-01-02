@@ -87,7 +87,7 @@ describe("checkScreen", () => {
   });
 
   it("should note what it lies over that the game shows, and that alone", () => {
-    expect(checkScreen(parseScreen("a { text: \"Hello\"; position: 20 20; }"), STAND_IN)).toEqual([{ severity: "note", name: null, message: expect.stringMatching(/^The screen lies over the chat \(by [\d.]+ across and [\d.]+ down\)\. /) as string }]);
+    expect(checkScreen(parseScreen("a { text: \"Hello\"; position: 20 20; }"), STAND_IN)).toEqual([{ severity: "note", name: null, message: expect.stringMatching(/^The screen lies over the chat\. /) as string }]);
     expect(checkScreen(parseScreen("a { text: \"Hello\"; position: 320 200; }"), STAND_IN)).toEqual([]);
   });
 

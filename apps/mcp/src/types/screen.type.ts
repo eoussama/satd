@@ -30,9 +30,21 @@ export interface IReadScreen {
 
   /**
    * @description
-   * Its text, with everything that comes ready-made written out
+   * What is meant by the text that was handed over, without what a chat puts around one. This is what goes into a file.
+   */
+  readonly source: string;
+
+  /**
+   * @description
+   * The same with everything that comes ready-made written out
    */
   readonly text: string;
+
+  /**
+   * @description
+   * Whether the text says anything of a screen at all, be it wrong, and is no other text
+   */
+  readonly isScreen: boolean;
 
   /**
    * @description
@@ -42,7 +54,7 @@ export interface IReadScreen {
 
   /**
    * @description
-   * What is wrong with the text, by where it stands in the one that was handed over
+   * What is wrong with the text, by where it stands in `source`
    */
   readonly problems: ReadonlyArray<Pick<ISheetProblem, "column" | "line" | "message" | "severity">>;
 }

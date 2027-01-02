@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { compareScreen } from "../../src/core/compare.helper.ts";
-import { parseScreen } from "../../src/core/screen.helper.ts";
-import { BANK, STAND_IN, takePicture } from "../builders/screen.builder.ts";
+import { compareScreen } from "../../../src/core/compare/compare.helper.ts";
+import { parseScreen } from "../../../src/core/screen.helper.ts";
+import { BANK, STAND_IN, takePicture } from "../../builders/screen.builder.ts";
 
 
 

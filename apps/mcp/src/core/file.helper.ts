@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, resolve } from "node:path";
 import process from "node:process";
-import { parseSheet } from "@satd/dsl";
+import { decodeFile } from "@satd/plain";
 
 
 
@@ -63,55 +63,38 @@ export async function readBytes(path: string, kinds: ReadonlyArray<string>): Pro
 
 /**
  * @description
- * Read a file of text
+ * Read a file of text, whatever it was saved as
  *
  * @param path - The path
  * @param kinds - What the names of the files end with that are read
  * @returns A promise that settles with the text
  */
 export async function readTextFile(path: string, kinds: ReadonlyArray<string>): Promise<string> {
-  return new TextDecoder().decode(await readBytes(path, kinds));
+  return decodeFile(await readBytes(path, kinds));
 }
 
 /**
  * @description
- * Write a screen to a .tds file, with its folder where there is none. A file that holds something else is not written over, whatever it is called.
- *
- * @param path - The path
- * @param text - The screen, as text
- * @returns A promise that settles with the whole path
- */
-export async function writeScreenFile(path: string, text: string): Promise<string> {
-  const full = toPathOf(path, [".tds"]);
-  const old = await readFile(full, "utf8").catch(() => "");
-
-  if (old.trim() !== "" && parseSheet(old).outline.rules.length + parseSheet(old).outline.palettes.length === 0) {
-    throw new Error(`${full} is there already and holds no screen, so it stays as it is. Write to another file.`);
-  }
-
-  await mkdir(dirname(full), { recursive: true });
-  await writeFile(full, text.endsWith("\n") ? text : `${text}\n`);
-
-  return full;
-}
-
-/**
- * @description
- * Write a file that is not there yet
+ * Write a file of text, with its folder where there is none
  *
  * @param path - The path
  * @param text - What goes into it
  * @param kinds - What the names of the files end with that are written
- * @param isOver - Whether one that is there is written over
- * @returns A promise that settles with the whole path, or rejects where the file is there and is to stay
+ * @param isOver - Whether a file that is there is written over, or nothing where the tool cannot be asked to
+ * @returns A promise that settles with the whole path, or rejects where the file cannot be written, or is there and is to stay
  */
-export async function writeNewFile(path: string, text: string, kinds: ReadonlyArray<string>, isOver: boolean = false): Promise<string> {
+export async function writeTextFile(path: string, text: string, kinds: ReadonlyArray<string>, isOver?: boolean): Promise<string> {
   const full = toPathOf(path, kinds);
 
-  await mkdir(dirname(full), { recursive: true });
-  await writeFile(full, text.endsWith("\n") ? text : `${text}\n`, { flag: isOver ? "w" : "wx" }).catch((error: NodeJS.ErrnoException) => {
-    throw new Error(error.code === THERE ? `${full} is there already, so it stays as it is. Name another file${path.endsWith(".tds") ? "" : ", or say `over: true` where all of it was made by this tool"}.` : `${full} cannot be written: ${error.message}`, { cause: error });
-  });
+  try {
+    await mkdir(dirname(full), { recursive: true });
+    await writeFile(full, text.endsWith("\n") ? text : `${text}\n`, { flag: isOver === true ? "w" : "wx" });
+  }
+  catch (error) {
+    const { code, message } = error as NodeJS.ErrnoException;
+
+    throw new Error(code === THERE && isOver !== true ? `${full} is there already, so it stays as it is. Name another file${isOver === undefined ? "" : ", or say `over: true` where all of it was made by this tool"}.` : `${full} cannot be written: ${message}`, { cause: error });
+  }
 
   return full;
 }

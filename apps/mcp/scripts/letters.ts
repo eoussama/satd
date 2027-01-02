@@ -12,19 +12,19 @@ import { createRequire } from "node:module";
 import process from "node:process";
 import { deflateSync } from "node:zlib";
 import { chromium } from "@playwright/test";
-import { decodeText, FONT_SOURCES, getGlyph, SHEET_SIZE, SLOT_COUNT } from "@satd/fonts";
+import { decodeText, FONT_SOURCES, getGlyph, LETTER_ROWS, SHEET_SIZE, SLOT_COUNT } from "@satd/fonts";
 
 
 
 /**
  * @description
- * How a font of the game is stood in for: in what weight and style of Inter, where its capitals begin and end in a cell of 40 rows, how wide a letter is on average, and whether it has capitals alone
+ * How a font of the game is stood in for: in what weight and style of Inter, how wide a letter is on average, and whether it has capitals alone
  */
 const LOOKS = [
-  { font: 0, style: "italic 500", top: 8, bottom: 35, average: 11.5, isCapital: false },
-  { font: 1, style: "600", top: 9, bottom: 29.5, average: 17.3, isCapital: false },
-  { font: 2, style: "600", top: 11, bottom: 29.5, average: 23.4, isCapital: true },
-  { font: 3, style: "italic 900", top: 8, bottom: 31.5, average: 18.4, isCapital: true },
+  { font: 0, style: "italic 500", average: 11.5, isCapital: false },
+  { font: 1, style: "600", average: 17.3, isCapital: false },
+  { font: 2, style: "600", average: 23.4, isCapital: true },
+  { font: 3, style: "italic 900", average: 18.4, isCapital: true },
 ] as const;
 
 /**
@@ -40,7 +40,7 @@ const glyphs = LOOKS.map((look) => {
   const source = FONT_SOURCES[look.font satisfies TTextFont];
   const bytes = Array.from({ length: 224 }, (_, index) => index + 32);
 
-  return { ...look, sheet: source.sheet, table: source.table, glyphs: bytes.flatMap((byte) => {
+  return { ...look, top: LETTER_ROWS[look.font].top, bottom: LETTER_ROWS[look.font].base, sheet: source.sheet, table: source.table, glyphs: bytes.flatMap((byte) => {
     const { cell, slot } = getGlyph(source, byte);
     const letter = decodeText([byte]);
 

@@ -4,7 +4,7 @@ import type { IGameSource } from "../types/index.ts";
 
 import { open, readdir, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
-import { EGamePart, EMPTY_GAME_CACHE, findGameFolder, loadFontData, loadTextures } from "@satd/game";
+import { EGamePart, EMPTY_GAME_CACHE, findGameFolder, loadFontData, loadTextures, trimGameCache } from "@satd/game";
 import { ECommandKind } from "@satd/layout";
 import { toSpriteKey } from "@satd/raster";
 import { toFullPath } from "./file.helper.ts";
@@ -18,6 +18,12 @@ import { standIn, standInModel, standInPicture, tellModels, tellPictures } from 
  * The folders of the game that hold what is drawn with. The others, with the sound and the videos, are not looked into.
  */
 const FOLDERS: ReadonlyArray<string> = ["data", "models", "anim", "samp"];
+
+/**
+ * @description
+ * How many files of the game are kept in memory before those go that are only of models no screen shows
+ */
+const MOST_FILES = 300;
 
 /**
  * @description
@@ -113,7 +119,8 @@ export async function openGame(path: string | undefined): Promise<IGameSource> {
     draw: async (list) => {
       const loaded = await loadTextures(folder, list, cache);
 
-      cache = loaded.cache;
+      // The files of every model that was ever looked at would stay otherwise, for as long as the server runs. One that is let go of is read again when it is needed.
+      cache = loaded.cache.files.size > MOST_FILES ? (await trimGameCache(folder, [list], loaded.cache)).cache : loaded.cache;
 
       const lost = list.commands.filter(command => command.kind === ECommandKind.PREVIEW).filter(({ textdrawId }) => !loaded.textures.previews.has(textdrawId));
       const previews = new Map([...loaded.textures.previews, ...lost.map(command => [command.textdrawId, standInModel(command)] as const)]);
