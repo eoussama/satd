@@ -90,7 +90,7 @@ export async function openLinked(address: string): Promise<void> {
     }
   }
   else if (screen?.form === ELinkForm.LOCKED) {
-    useLinkStore.getState().hold(screen);
+    useLinkStore.getState().hold(screen, address);
     useDialogStore.getState().openDialog(EDialog.OPEN_LINK);
   }
   else if (screen !== null && !await takeOpened(await links.openLink(screen))) {
@@ -108,6 +108,7 @@ export async function openLinked(address: string): Promise<void> {
  * @returns A promise that settles with whether that is the password. The screen shows by then, and the dialog that asked is gone. Nothing is said of a password nobody asks about anymore.
  */
 export async function unlockScreen(screen: IPackedScreen, password: string, isAsked: () => boolean = () => true): Promise<boolean> {
+  const { address } = useLinkStore.getState();
   const links = await askForPart(LINK_PART, t("link.whatOpensLinks"));
   const opened: TNullable<TResult<LinkError, string>> = await links?.openLink(screen, password) ?? null;
 
@@ -121,8 +122,8 @@ export async function unlockScreen(screen: IPackedScreen, password: string, isAs
 
   useDialogStore.getState().closeDialog();
 
-  if (opened !== null) {
-    await takeOpened(opened);
+  if ((opened === null || !await takeOpened(opened)) && address !== null) {
+    giveAddress(address);
   }
 
   return true;
