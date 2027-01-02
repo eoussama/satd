@@ -1,0 +1,59 @@
+{
+  "name": "@eoussama/satd-mcp",
+  "type": "module",
+  "version": "0.4.0",
+  "private": true,
+  "description": "TextDraws for SA-MP and open.mp, designed together with your own AI: an MCP server that writes screens, shows them as the game draws them, checks them, and compares them with a screenshot",
+  "author": "EOussama",
+  "license": "MIT",
+  "homepage": "https://satd.ouss.es",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eoussama/satd.git",
+    "directory": "apps/mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/eoussama/satd/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "textdraw",
+    "samp",
+    "open.mp",
+    "pawn",
+    "san-andreas"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "vite build",
+    "letters": "node scripts/letters.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "vite build && vitest run --config vitest.e2e.config.ts"
+  },
+  "devDependencies": {
+    "@eoussama/core": "^0.1.2",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@playwright/test": "^1.66.1",
+    "@satd/catalog": "workspace:*",
+    "@satd/dsl": "workspace:*",
+    "@satd/fonts": "workspace:*",
+    "@satd/game": "workspace:*",
+    "@satd/language": "workspace:*",
+    "@satd/layout": "workspace:*",
+    "@satd/link": "workspace:*",
+    "@satd/model": "workspace:*",
+    "@satd/pawn": "workspace:*",
+    "@satd/picture": "workspace:*",
+    "@satd/piece": "workspace:*",
+    "@satd/prefab": "workspace:*",
+    "@satd/raster": "workspace:*",
+    "@satd/template": "workspace:*",
+    "vite": "^8.4.5",
+    "zod": "^4.2.0"
+  }
+}
