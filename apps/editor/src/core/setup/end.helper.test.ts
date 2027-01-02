@@ -9,6 +9,8 @@ import { EDialog } from "../enums/dialog.enum.ts";
 import { EPartFailure } from "../enums/part-failure.enum.ts";
 import { PartError } from "../errors/part.error.ts";
 import { startProject } from "../project/session.helper.ts";
+import { beginEmpty } from "../start/leave.helper.ts";
+import { isAtStart } from "../start/shown.helper.ts";
 import { endSetup, endTour, watchSetup } from "./end.helper.ts";
 import { isFirstUse, isSetupDue } from "./setup.helper.ts";
 
@@ -49,6 +51,41 @@ describe("the end of the setup and of the tour", () => {
     endSetup(false);
 
     expect(read()).toEqual({ dialog: null, tour: null });
+  });
+
+  it("should give way to the start page on a first use, with the tour once a project is begun there", async () => {
+    const stop = watchSetup();
+
+    vi.spyOn(TOUR_PART, "get").mockReturnValue({ default: () => null });
+    endSetup(true);
+
+    expect(isAtStart()).toBe(true);
+    expect(read()).toEqual({ dialog: null, tour: null });
+
+    beginEmpty();
+    await vi.waitFor(() => expect(read()).toEqual({ dialog: null, tour: 0 }));
+
+    stop();
+  });
+
+  it("should leave a project alone that somebody is at work in by then, and whatever was opened in its place", () => {
+    const stop = watchSetup();
+
+    useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
+    endSetup(false);
+
+    expect(isAtStart()).toBe(false);
+
+    sessionStorage.clear();
+    localStorage.clear();
+    isSetupDue();
+    startProject("two");
+    useDialogStore.getState().openDialog(EDialog.SETUP);
+    useDialogStore.getState().openDialog(EDialog.EXPORT_PAWN);
+
+    expect(isAtStart()).toBe(false);
+
+    stop();
   });
 
   it("should not be followed by it where the setup was started again", () => {

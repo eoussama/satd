@@ -35,6 +35,7 @@ import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { listPlain } from "../prefab/plain.helper.ts";
+import { isFirstUse } from "../setup/setup.helper.ts";
 import { listProjects, parseAsideProject, readProject, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { listStorage, readStorage, removeStorage } from "../storage/storage.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
@@ -486,7 +487,8 @@ export async function restoreSession(): Promise<void> {
   const open = id === null ? await findFree(listPlain(projects)) : listed.get(id) ?? null;
 
   if (open === null) {
-    const begin = isEmpty || records.some(record => record.id === id && record.isStart !== true) ? startProject : showStart;
+    // What is chosen in the setup of a first use shows on the canvas behind it, and the start page comes after that.
+    const begin = isEmpty || isFirstUse() || records.some(record => record.id === id && record.isStart !== true) ? startProject : showStart;
 
     begin(isOurs ? id ?? createId() : createId());
   }
