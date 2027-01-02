@@ -12,6 +12,7 @@ import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { isHudShown, showHud } from "../hud/parts.helper.ts";
 import { changeHover, followHover, setHoverNamed, showHover } from "../palette/hover.helper.ts";
 import { writeSelectCall } from "../play/select.helper.ts";
+import { explainStart } from "../start/shown.helper.ts";
 import { beginViewTrial, readView } from "./trial.helper.ts";
 
 
@@ -60,6 +61,7 @@ export const PLAY_CONTROLS: ReadonlyArray<TMenuControl> = [
     words: t("commandMenu.highlightSelecttextdrawSelectionColorPointedAt"),
     // Whoever types "color" alone has another in mind, which is set more often.
     weight: -20,
+    problem: explainStart,
     kind: EMenuControl.COLOR,
     read: () => readView().hoverColor,
     write: changeHover,

@@ -187,7 +187,7 @@ const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () 
   ...LOOK_CONTROLS.map(toWaiting),
   ...PLAY_CONTROLS,
   ...Object.values(VIEW_CONTROLS),
-  ...GUIDE_CONTROLS,
+  ...GUIDE_CONTROLS.map(toWaiting),
   ...Object.values(CANVAS_CONTROLS).flat(),
   ...Object.values(EDITOR_CONTROLS).flat(),
   ...Object.values(HUD_CONTROLS).flat(),

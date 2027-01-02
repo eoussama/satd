@@ -20,6 +20,7 @@ import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { pickFiles } from "../file/file.helper.ts";
 import { bringFolderBack, forgetGame, pickGameFolder, readGameAgain, takeGameInput } from "../game/game.helper.ts";
 import { hasDirectoryPicker, hasFolderInput } from "../game/listing.helper.ts";
+import { explainStart } from "../start/shown.helper.ts";
 import { askPersistence } from "../storage/persistence.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 
@@ -164,6 +165,7 @@ export function listCustomItems(): ReadonlyArray<IMenuItem> {
       place: t("common.document"),
       words: t("commandMenu.addACustomModelDffTxdAddcharmodel"),
       value: t("commandMenu.countCustom", { count: customs.length }),
+      problem: explainStart(),
       run: () => useDialogStore.getState().openCustoms(),
     },
     ...customs.flatMap((custom): ReadonlyArray<IMenuItem> => {
