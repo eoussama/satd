@@ -2463,7 +2463,7 @@
   "sheet.nothingIsSelectedSoAllOfThe": "لا شيء محدد، لذا يظهر المستند كله",
   "sheet.onlyWhatIsSelectedInTheOrder": "المحدد فقط، بترتيبه في المستند",
   "sheet.pickThisColor": "اختيار هذا اللون",
-  "sheet.pickThisColorOrPress": "اختر هذا اللون، أو اضغط {key}+Enter على سطره",
+  "sheet.pickThisColorOrPress": "اختر هذا اللون، أو اضغط ⁦{key}+Enter⁩ على سطره",
   "sheet.problemList.noProblems": "لا مشكلات",
   "sheet.problemList.problems": "المشكلات",
   "sheet.problemsOfTheText": "مشكلات النص",

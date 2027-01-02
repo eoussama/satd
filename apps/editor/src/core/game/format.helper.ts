@@ -1,4 +1,4 @@
-import { t } from "@satd/language";
+import { inOrder, t } from "@satd/language";
 
 
 
@@ -18,10 +18,10 @@ const KILOBYTE = 1024;
  */
 export function formatBytes(bytes: number): string {
   if (bytes >= KILOBYTE * KILOBYTE) {
-    return `${(bytes / (KILOBYTE * KILOBYTE)).toFixed(1)} MB`;
+    return inOrder(`${(bytes / (KILOBYTE * KILOBYTE)).toFixed(1)} MB`);
   }
 
-  return bytes >= KILOBYTE ? `${Math.round(bytes / KILOBYTE)} KB` : t("common.bytes", { count: bytes });
+  return bytes >= KILOBYTE ? inOrder(`${Math.round(bytes / KILOBYTE)} KB`) : t("common.bytes", { count: bytes });
 }
 
 /**

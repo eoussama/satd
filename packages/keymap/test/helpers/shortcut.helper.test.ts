@@ -1,5 +1,6 @@
 import type { IShortcut } from "../../src/types/shortcut.type.ts";
 
+import { getSpoken, loadLanguage, speak } from "@satd/language";
 import { describe, expect, it } from "vitest";
 
 import { ENamedKey } from "../../src/enums/named-key.enum.ts";
@@ -265,6 +266,17 @@ describe("serializeShortcut", () => {
 });
 
 describe("formatShortcut", () => {
+  it("should keep its keys in order where the language runs to the left", async () => {
+    const before = getSpoken();
+
+    await loadLanguage("ar");
+
+    expect(formatShortcut(shortcut("mod+k"), EPlatform.APPLE)).toBe("\u2066⌘K\u2069");
+    expect(formatShortcut(shortcut("mod+."), EPlatform.OTHER)).toBe("\u2066Ctrl+.\u2069");
+
+    speak(before);
+  });
+
   it("should write Apple's symbols with nothing between them", () => {
     expect(formatShortcut(shortcut("mod+z"), EPlatform.APPLE)).toBe("⌘Z");
     expect(formatShortcut(shortcut("alt+z"), EPlatform.APPLE)).toBe("⌥Z");

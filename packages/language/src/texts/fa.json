@@ -2463,7 +2463,7 @@
   "sheet.nothingIsSelectedSoAllOfThe": "چیزی انتخاب نشده، پس همهٔ سند دیده می‌شود",
   "sheet.onlyWhatIsSelectedInTheOrder": "فقط موارد انتخاب‌شده، به ترتیب سند",
   "sheet.pickThisColor": "انتخاب این رنگ",
-  "sheet.pickThisColorOrPress": "انتخاب این رنگ، یا فشردن {key}+Enter روی سطرش",
+  "sheet.pickThisColorOrPress": "انتخاب این رنگ، یا فشردن ⁦{key}+Enter⁩ روی سطرش",
   "sheet.problemList.noProblems": "بدون مشکل",
   "sheet.problemList.problems": "مشکل‌ها",
   "sheet.problemsOfTheText": "مشکل‌های متن",

@@ -17,7 +17,7 @@ import lightPicture from "./light.svg";
 /**
  * @description
  * A small picture of the editor in each theme. Each is a file with colors of its own, since a page has the colors of one look at a time:
- * ThemeTiles.test.tsx holds them to those of the style sheet.
+ * ThemeTiles.test.tsx holds them to those of the style sheet. Where the editor is laid out from the right, they are turned over as it is.
  */
 const PICTURES: Readonly<Record<TTheme, string>> = {
   [ETheme.AUTO]: autoPicture,
@@ -52,7 +52,7 @@ function ThemeTiles(): JSX.Element {
     <ToggleGroup className="grid grid-cols-3 gap-2" value={[theme]} onValueChange={([pressed]) => pick(pressed)}>
       {THEME_OPTIONS.map(({ value, label }) => (
         <Toggle key={value} value={value} className={SETUP_TILE}>
-          <img src={PICTURES[value]} alt="" width={112} height={60} draggable={false} className="block h-auto w-full" />
+          <img src={PICTURES[value]} alt="" width={112} height={60} draggable={false} className="block h-auto w-full rtl:-scale-x-100" />
           <span className="border-t py-1 text-center">{label}</span>
         </Toggle>
       ))}

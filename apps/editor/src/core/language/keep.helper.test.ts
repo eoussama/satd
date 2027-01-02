@@ -30,6 +30,16 @@ describe("keepLanguage", () => {
     expect(asked.mock.calls).toEqual([["https://satd.test/assets/texts-pt-BR-abcdefgh.js"]]);
   });
 
+  it("should ask for nothing where the editor speaks English, which the worker keeps in any case", async () => {
+    const asked = vi.fn().mockResolvedValue(new Response());
+
+    vi.stubGlobal("fetch", asked);
+    loaded("https://satd.test/assets/texts-en-abcdefgh.js");
+    await keepLanguage();
+
+    expect(asked).not.toHaveBeenCalled();
+  });
+
   it("should find it in an editor that lies in a folder", async () => {
     const asked = vi.fn().mockResolvedValue(new Response());
 
