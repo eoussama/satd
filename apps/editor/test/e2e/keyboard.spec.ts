@@ -13,7 +13,8 @@ import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.t
 import { menuField } from "./helpers/menu.helper.ts";
 import { keepShop } from "./helpers/palette.helper.ts";
 import { prefabPicker, prefabSection, readParts } from "./helpers/prefab.helper.ts";
-import { closeSettings, onTab, openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, withoutFilePickers } from "./helpers/project.helper.ts";
+import { closeSettings, onTab, openEditor, openSettings, renameDocument, tab, toast, withoutFilePickers } from "./helpers/project.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
 import { NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
@@ -298,7 +299,7 @@ test.describe("the editor without a mouse", () => {
     await renameDocument(page, "First");
 
     for (const name of ["Second", "Third"]) {
-      await pickFromMenu(page, /^New project/);
+      await beginProject(page);
       await addTextDraw(page);
       await renameDocument(page, name);
     }

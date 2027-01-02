@@ -16,7 +16,8 @@ import { dropFolder, giveDirectoryPicker, playGame, removeFolder, viewStatus, wr
 import { paste } from "./helpers/keyboard.helper.ts";
 import { readText } from "./helpers/language.helper.ts";
 import { command, menuRow, openMenu } from "./helpers/menu.helper.ts";
-import { onTab, openEditor, openSettings, pickFromMenu, readTabs, toast } from "./helpers/project.helper.ts";
+import { onTab, openEditor, openSettings, readTabs, toast } from "./helpers/project.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 import { goToStep, NEVER_VISITED, setupDialog, visitFirst } from "./helpers/visit.helper.ts";
 
 
@@ -659,7 +660,7 @@ test.describe("the setup", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // The next project has what was chosen.
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     expect(await page.evaluate("window.__SATD__.view.getState().background.kind")).toBe("white");
     await openPawn(page);
     await expect(page.getByRole("complementary", { name: "Text" }).getByRole("button", { name: "SA-MP" })).toHaveAttribute("aria-pressed", "true");

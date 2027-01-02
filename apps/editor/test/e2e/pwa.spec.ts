@@ -12,6 +12,7 @@ import { addTextDraw } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { closeSettings, onTab, openRecent, openSettings, pickFromMenu, readTabs, recordShortcut, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { serveSite } from "./helpers/site.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 import { visitBefore } from "./helpers/visit.helper.ts";
 
 
@@ -270,7 +271,7 @@ test.describe("the editor as an app", () => {
     await expect(page.getByRole("status")).toHaveText(/^2 TextDraws/);
     await waitUntilSaved(page);
 
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await addTextDraw(page, "Sprite");
     await renameDocument(page, "Menu");
     await waitUntilSaved(page);
@@ -576,7 +577,7 @@ test.describe("the editor as an app", () => {
     const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+s")]);
 
     await download.saveAs(path);
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await expect(onTab(page)).toHaveText("Untitled");
     await tab(page, "Speedometer").click({ button: "middle" });
     await expect(page.locator("[data-tab]")).toHaveCount(1);

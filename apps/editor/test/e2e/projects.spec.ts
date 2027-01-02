@@ -9,6 +9,7 @@ import { openPawn } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, readTextDraws } from "./helpers/document.helper.ts";
 import { buildPng } from "./helpers/game.helper.ts";
 import { closeSettings, onTab, openEditor, openRecent, openSettings, pickFromMenu, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { beginEmpty, beginProject } from "./helpers/start.helper.ts";
 import { readCamera, readScreen } from "./helpers/stores.helper.ts";
 import { visitBefore } from "./helpers/visit.helper.ts";
 
@@ -110,7 +111,7 @@ test.describe("the projects", () => {
     await renameDocument(page, "First");
     await waitUntilSaved(page);
 
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await expect(onTab(page)).toHaveText("Untitled");
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
     await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
@@ -148,12 +149,12 @@ test.describe("the projects", () => {
     await addTextDraw(page);
     await renameDocument(page, "First");
     await waitUntilSaved(page);
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await addTextDraw(page);
     await addTextDraw(page);
     await renameDocument(page, "Second");
     await waitUntilSaved(page);
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
 
     await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Open recent" }).click();
@@ -174,7 +175,7 @@ test.describe("the projects", () => {
   test("keep nothing of a new project that was only looked at", async ({ page }) => {
     await page.mouse.move(640, 400);
     await page.mouse.wheel(200, 100);
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Open recent" }).click();
 
@@ -199,7 +200,7 @@ test.describe("the projects", () => {
     await addTextDraw(page);
     await renameDocument(page, "First");
     await waitUntilSaved(page);
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await addTextDraw(page);
     await addTextDraw(page);
     await renameDocument(page, "Second");
@@ -282,7 +283,7 @@ test.describe("the projects", () => {
     await expect(server).toHaveText("open.mp");
     expect(await page.evaluate("window.__SATD__.view.getState().background.kind")).toBe("black");
 
-    const [response] = await Promise.all([page.waitForResponse(`**/backgrounds/${name}.webp`), pickFromMenu(page, /^New project/)]);
+    const [response] = await Promise.all([page.waitForResponse(`**/backgrounds/${name}.webp`), beginProject(page)]);
 
     expect(response.ok()).toBe(true);
     await expect(onTab(page)).toHaveText("Untitled 2");
@@ -328,7 +329,7 @@ test.describe("the projects", () => {
 
     // Until there is one, new projects are over black, and nothing is said.
     await closeSettings(page);
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await expect(panel.getByRole("combobox", { name: "Background" })).toHaveText("Black");
     await expect(page.locator("[data-slot=toast]")).toHaveCount(0);
 
@@ -340,7 +341,7 @@ test.describe("the projects", () => {
     await expect(row.getByRole("button", { name: "Replace" })).toBeVisible();
     await expect(row).toContainText("street.png");
     await closeSettings(page);
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await expect(panel.locator("[data-slot=background-picture]")).toHaveText("street.png");
     expect(await readKept()).toEqual(["street.png"]);
 
@@ -385,7 +386,7 @@ test.describe("the projects", () => {
     await page.getByRole("option", { name: "Your own picture" }).click();
     await choose("Choose", "first.png");
     await closeSettings(page);
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await expect(shown).toHaveText("first.png");
 
     await openSettings(page, "Editor");
@@ -399,7 +400,7 @@ test.describe("the projects", () => {
     await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
     await expect(shown).toHaveText("first.png");
 
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await expect(shown).toHaveText("second.png");
   });
 
@@ -417,7 +418,7 @@ test.describe("the projects", () => {
     // The project that is open keeps its own screen. The next one starts with the new one.
     expect(await readScreen(page)).toEqual({ width: 1920, height: 1080 });
 
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
 
     await expect.poll(async () => readScreen(page)).toEqual({ width: 1280, height: 720 });
   });
@@ -527,7 +528,7 @@ test.describe("a browser whose storage gives out", () => {
     const question = page.getByRole("alertdialog", { name: "Save Hud to a file first?" });
 
     // Another project beside it asks nothing: this one stays open, and its tab says what is the matter.
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
     await expect(page.getByRole("tab", { name: "Hud, not saved anywhere" })).toBeVisible();
     await tab(page, "Hud").click();
@@ -556,7 +557,7 @@ test.describe("a browser whose storage gives out", () => {
     await addTextDraw(page);
     await renameDocument(page, "Radar");
     await waitUntilSaved(page);
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await addTextDraw(page);
     await addTextDraw(page);
     await renameDocument(page, "Hud");
@@ -687,6 +688,7 @@ test.describe("two windows", () => {
     const other = await openSecond(page);
 
     await away(other).getByRole("button", { name: "New project" }).click();
+    await beginEmpty(other);
     await addTextDraw(other);
     await addTextDraw(other);
     await renameDocument(other, "Menu");
@@ -734,6 +736,7 @@ test.describe("two windows", () => {
     const other = await openSecond(page);
 
     await away(other).getByRole("button", { name: "New project" }).click();
+    await beginEmpty(other);
 
     const grid = "window.__SATD__.settings.getState().settings.view.grid";
     const rulers = "window.__SATD__.settings.getState().settings.view.rulers";

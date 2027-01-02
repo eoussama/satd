@@ -17,13 +17,23 @@ export const VISITED = { name: "satd.setup", value: "true" };
 
 /**
  * @description
+ * What a browser kept of the window the editor was in before: an empty project was open in it, which shows again. With nothing kept of any the start page would show.
+ */
+export const EMPTY_TAB = [
+  { name: "satd.tabs", value: JSON.stringify({ tabs: [{ id: "first", name: "Untitled", isAway: false, isBehind: false, isNew: true, isPinned: false }], closed: [] }) },
+  { name: "satd.project", value: JSON.stringify("first") },
+];
+
+/**
+ * @description
  * What a test starts with that is about the first use: a browser that kept nothing
  */
 export const NEVER_VISITED = { cookies: [], origins: [] };
 
 /**
  * @description
- * Have the editor have been in the browser before at whatever address a page is opened, and whatever became of its storage since the test began.
+ * Have the editor have been in the browser before at whatever address a page is opened, and whatever became of its storage since the test began,
+ * with an empty project open where nothing was kept of any.
  * The configuration of the tests says so for the one they are at.
  *
  * @param page - The page the editor is to open on
@@ -31,7 +41,13 @@ export const NEVER_VISITED = { cookies: [], origins: [] };
  */
 export async function visitBefore(page: Page): Promise<void> {
   // The empty page a window begins with has no storage, and says so with an error.
-  await page.addInitScript(`location.protocol.startsWith("http") && localStorage.setItem(${JSON.stringify(VISITED.name)}, ${JSON.stringify(VISITED.value)})`);
+  await page.addInitScript(`if (location.protocol.startsWith("http")) {
+    localStorage.setItem(${JSON.stringify(VISITED.name)}, ${JSON.stringify(VISITED.value)});
+
+    if (localStorage.getItem("satd.tabs") === null) {
+      ${EMPTY_TAB.map(({ name, value }) => `localStorage.setItem(${JSON.stringify(name)}, ${JSON.stringify(value)});`).join(" ")}
+    }
+  }`);
 }
 
 /**

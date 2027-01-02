@@ -6,6 +6,7 @@ import { openText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, readTextDraws } from "./helpers/document.helper.ts";
 import { command, menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { onTab, openEditor, openRecent, pickFromMenu, readTabs, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 
 
@@ -21,7 +22,7 @@ import { readCamera } from "./helpers/stores.helper.ts";
 async function openProjects(page: Page, ...names: ReadonlyArray<string>): Promise<void> {
   for (const [index, name] of names.entries()) {
     if (index > 0) {
-      await pickFromMenu(page, /^New project/);
+      await beginProject(page);
     }
 
     for (let count = 0; count <= index; count++) {
@@ -97,7 +98,7 @@ test.describe("the tabs of the open projects", () => {
       const alone = await canvas.boundingBox();
       const camera = await readCamera(page);
 
-      await pickFromMenu(page, /^New project/);
+      await beginProject(page);
       await expect(page.locator("[data-tab]")).toHaveCount(2);
       await expect(zoom).toHaveValue(before);
       expect(await canvas.boundingBox()).toEqual(alone);
@@ -184,7 +185,7 @@ test.describe("the tabs of the open projects", () => {
 
     await waitUntilSaved(page);
     await tab(page, "First copy").click({ button: "middle" });
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     expect(await readTabs(page)).toEqual(["First", "Second", "Untitled"]);
     await openRecent(page, "First copy");
     expect(await readTabs(page)).toEqual(["First", "Second", "First copy"]);
@@ -315,7 +316,7 @@ test.describe("the tabs of the open projects", () => {
 
     for (const [index, name] of names.entries()) {
       if (index > 0) {
-        await pickFromMenu(page, /^New project/);
+        await beginProject(page);
       }
 
       await renameDocument(page, name);

@@ -4,7 +4,8 @@ import { expect, test } from "@playwright/test";
 
 import { addTextDraw, canvasToWindow, property, readSelection, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { readGuides, rulerToWindow } from "./helpers/guide.helper.ts";
-import { onTab, openEditor, pickFromMenu, readTabs, renameDocument, tab } from "./helpers/project.helper.ts";
+import { onTab, openEditor, readTabs, renameDocument, tab } from "./helpers/project.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 import { readCamera, toWorld } from "./helpers/stores.helper.ts";
 
 
@@ -194,7 +195,7 @@ test.describe("the tabs under a finger", () => {
 
     for (const name of ["First", "Second", "Third"]) {
       if (name !== "First") {
-        await pickFromMenu(page, /^New project/);
+        await beginProject(page);
       }
 
       await addTextDraw(page, "Text");

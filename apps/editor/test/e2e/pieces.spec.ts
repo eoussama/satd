@@ -8,7 +8,8 @@ import { groupRow, readNest, readUnits, setNest } from "./helpers/group.helper.t
 import { menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { pick, readFrame, readPieces } from "./helpers/piece.helper.ts";
 import { editOriginal, makePrefab, prefabPicker } from "./helpers/prefab.helper.ts";
-import { openEditor, pickFromMenu, waitUntilSaved } from "./helpers/project.helper.ts";
+import { openEditor, waitUntilSaved } from "./helpers/project.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 import { clickCanvas, dragCanvas, showUnits } from "./helpers/tool.helper.ts";
 
 
@@ -351,7 +352,7 @@ test.describe("what comes ready-made", () => {
 
     expect(answer).not.toBe(text);
     await page.getByRole("button", { name: "Code", exact: true }).click();
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await page.evaluate(`navigator.clipboard.writeText(${JSON.stringify(`Here it is:\n\n\`\`\`text\n${answer}\`\`\`\n`)})`);
     await pressOnCanvas(page, "ControlOrMeta+v");
     await expect.poll(async () => (await readPieces(page)).map(({ values }) => [values.color, values.text])).toEqual([[0xFF0000FF, "Buy now"]]);

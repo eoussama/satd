@@ -8,6 +8,7 @@ import { addTextDraw, canvasToWindow, layer, property, readSteps, readTextDraws,
 import { command } from "./helpers/menu.helper.ts";
 import { changeGold, followGold, keepShop, readColors, readPalettes } from "./helpers/palette.helper.ts";
 import { openEditor, openRecent, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { beginEmpty, beginProject } from "./helpers/start.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
 
 
@@ -65,7 +66,7 @@ test.describe("palettes", () => {
    * @returns A promise that settles once the browser has it
    */
   async function openBeside(page: Page, name: string): Promise<void> {
-    await pickFromMenu(page, "New project");
+    await beginProject(page);
     await addTextDraw(page);
     await renameDocument(page, name);
     await followGold(page);
@@ -79,6 +80,7 @@ test.describe("palettes", () => {
 
     await other.goto("/");
     await other.getByRole("alertdialog", { name: /is open in another window/ }).getByRole("button", { name: "New project" }).click();
+    await beginEmpty(other);
     await addTextDraw(other);
     await renameDocument(other, "Menu");
     await followGold(other);
@@ -273,6 +275,7 @@ test.describe("palettes", () => {
 
     await other.goto("/");
     await other.getByRole("alertdialog", { name: /is open in another window/ }).getByRole("button", { name: "New project" }).click();
+    await beginEmpty(other);
     await addTextDraw(other);
     await type("00FF00");
     await expect.poll(async () => readColors(page)).toEqual(["00ff00ff gold"]);
@@ -295,7 +298,7 @@ test.describe("palettes", () => {
 
   test("are in the text and in the code at once, whatever makes them, takes that back, or takes what follows them to another project", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await pickFromMenu(page, "New project");
+    await beginProject(page);
     await setTextDraws(page, [
       { name: "title", text: "Weapon shop", color: 0x5FD3A1FF, position: { x: 120, y: 120 } },
       { name: "price", text: "$1,200", color: 0x5FD3A180, position: { x: 120, y: 160 } },
@@ -342,7 +345,7 @@ test.describe("palettes", () => {
     await canvas.focus();
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.press("ControlOrMeta+c");
-    await pickFromMenu(page, "New project");
+    await beginProject(page);
     await canvas.focus();
     await page.keyboard.press("ControlOrMeta+v");
     await expect.poll(async () => readColors(page)).toEqual(["ff0000ff mint", "ff000080 mint"]);
@@ -446,7 +449,7 @@ test.describe("palettes", () => {
   });
 
   test("come in with a script that has names for its colors, in the step of the import, and go out under those names again", async ({ page }) => {
-    await pickFromMenu(page, "New project");
+    await beginProject(page);
     await pickFromMenu(page, /^Import from Pawn/);
     await codeField(page).fill("#define COLOR_GOLD 0x00FF00FF\n#define C_INK 0x10141FFF\nnew Text:gTitle;\ngTitle = TextDrawCreate(320.0, 136.0, \"Weapon shop\");\nTextDrawColor(gTitle, COLOR_GOLD);\nTextDrawBackgroundColor(gTitle, (C_INK & 0xFFFFFF00) | 0x80);\n");
 
@@ -693,7 +696,7 @@ test.describe("the color of a palette", () => {
   test("is changed wherever it is used with one drag, which goes along on the canvas and is one step in every tab", async ({ page }) => {
     await followGold(page);
     await waitUntilSaved(page);
-    await pickFromMenu(page, "New project");
+    await beginProject(page);
     await addTextDraw(page);
     await followGold(page);
     await page.getByRole("application", { name: "Canvas" }).focus();
@@ -1141,7 +1144,7 @@ test.describe("a project with other colors than the browser", () => {
     await notice(page).getByRole("button", { name: "Dismiss" }).click();
     await expect(notice(page)).toHaveCount(0);
 
-    await pickFromMenu(page, "New project");
+    await beginProject(page);
     await changeGold(page, 0x00FF00FF);
     await tab(page, "Shop").click();
     await expect(notice(page)).toBeVisible();

@@ -9,6 +9,7 @@ import { buildModelFiles } from "../../src/test/models.ts";
 import { canvasText, canvasToWindow, readSelection, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { openEditor } from "./helpers/project.helper.ts";
+import { beginEmpty } from "./helpers/start.helper.ts";
 import { clickCanvas, dragCanvas } from "./helpers/tool.helper.ts";
 
 
@@ -258,6 +259,7 @@ test.describe("the toolbox", () => {
 
   test("opens its pickers under the bar with the tabs, so that one can be gone to, and whole on the screen where a window is too low for that", async ({ page }) => {
     await page.getByRole("button", { name: "New project" }).click();
+    await beginEmpty(page);
 
     const [first, second] = [page.getByRole("tab").first(), page.getByRole("tab").nth(1)];
 

@@ -4,7 +4,8 @@ import { expect, test } from "@playwright/test";
 
 import { openText } from "./helpers/code.helper.ts";
 import { addTextDraw, setTextDraws, tool } from "./helpers/document.helper.ts";
-import { openEditor, pickFromMenu, renameDocument } from "./helpers/project.helper.ts";
+import { openEditor, renameDocument } from "./helpers/project.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 
 
 
@@ -81,7 +82,7 @@ test.describe("the frame of the editor", () => {
       await page.setViewportSize({ width, height: 700 });
       await addTextDraw(page, "Box");
       await renameDocument(page, "The panels of every player");
-      await pickFromMenu(page, /^New project/);
+      await beginProject(page);
 
       for (const isCode of [false, true]) {
         if (isCode) {

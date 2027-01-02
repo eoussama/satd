@@ -13,6 +13,7 @@ import { groupRow, readNest, readUnits, setNest } from "./helpers/group.helper.t
 import { command, menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { dropText, editOriginal, makePrefab, prefabNotice, prefabPicker, prefabSection, readParts, savePrefab, sayText } from "./helpers/prefab.helper.ts";
 import { openEditor, openRecent, pickFromMenu, readTabs, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { beginEmpty } from "./helpers/start.helper.ts";
 import { readScreen } from "./helpers/stores.helper.ts";
 import { clickCanvas, readPlaces, showUnits } from "./helpers/tool.helper.ts";
 
@@ -373,6 +374,7 @@ test.describe("prefabs", () => {
 
     await page2.goto("/");
     await page2.getByRole("button", { name: "New project" }).last().click().catch(() => {});
+    await beginEmpty(page2);
     await expect(tool(page2, "Prefab")).toBeVisible();
     await tool(page2, "Prefab").click();
     await prefabPicker(page2).getByRole("button", { name: "More of Card" }).click();
