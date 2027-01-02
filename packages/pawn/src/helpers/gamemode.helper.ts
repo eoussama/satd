@@ -19,6 +19,18 @@ function writeBlock(head: string, body: ReadonlyArray<string>, indent: string): 
 
 /**
  * @description
+ * What of a player says until when it was a script that took the pointer away, and not the player. Every screen goes by the same, whichever of them was hidden.
+ */
+const TAKEN = "PointerTaken";
+
+/**
+ * @description
+ * How long the client may take to tell that it has no pointer anymore, in milliseconds, besides the time of the way there and back
+ */
+const ANSWER_TIME = 500;
+
+/**
+ * @description
  * Write the function that shows the screen. The TextDraws that are the same for everybody are created as the first player sees them,
  * and those of a player as that player does, so nothing has to be called before it.
  * What a player sees already is left alone. That is kept in a variable of the player, which the server takes away as they leave.
@@ -56,7 +68,8 @@ function writeShow(screen: IGamemodeScreen): IGamemodeFunction {
 
 /**
  * @description
- * Write the function that hides the screen, which takes away what was created for the player
+ * Write the function that hides the screen, which takes away what was created for the player. The client answers that it has no pointer anymore
+ * with the very click it sends for the Escape key, and whichever screen shows by then is asked what that was. So it is noted that a script did it.
  *
  * @param screen - What the screen is made of
  * @returns The function
@@ -74,7 +87,7 @@ function writeHide(screen: IGamemodeScreen): IGamemodeFunction {
       `DeletePVar(${player}, "${names.show}");`,
       ...global === null ? [] : [`${global.hide}(${player});`],
       ...owner === null ? [] : owner.handles.map(handle => `PlayerTextDrawDestroy(${player}, ${handle});`),
-      ...hoverColor === null ? [] : [`CancelSelectTextDraw(${player});`],
+      ...hoverColor === null ? [] : [`SetPVarInt(${player}, "${TAKEN}", GetTickCount() + GetPlayerPing(${player}) + ${ANSWER_TIME});`, `CancelSelectTextDraw(${player});`],
       "return 1;",
     ],
   };
@@ -109,7 +122,13 @@ function writeClick(screen: IGamemodeScreen, isOwned: boolean): TNullable<IGamem
       ...writeBlock(`if (GetPVarInt(${player}, "${names.show}") == 0)`, ["return 0;"], indent),
       ...isOwned
         ? []
-        : ["", "// The Escape key", ...writeBlock(`if (${clicked} == Text:INVALID_TEXT_DRAW)`, [`return ${names.hide}(${player});`], indent)],
+        : ["", ...writeBlock(`if (${clicked} == Text:INVALID_TEXT_DRAW)`, [
+            "// Another screen was hidden, which took the pointer away from this one too",
+            ...writeBlock(`if (GetPVarInt(${player}, "${TAKEN}") != 0 && GetPVarInt(${player}, "${TAKEN}") - GetTickCount() > 0)`, [`SelectTextDraw(${player}, ${hoverColor});`, "return 1;"], indent),
+            "",
+            "// The Escape key",
+            `return ${names.hide}(${player});`,
+          ], indent)],
       ...own.flatMap(({ handle, title }) => ["", ...writeBlock(`if (${clicked} == ${handle})`, [`SendClientMessage(${player}, -1, "${title}");`, "return 1;"], indent)]),
       "",
       "return 0;",
