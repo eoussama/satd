@@ -5,10 +5,8 @@ import type { IHelpBlocksProps } from "../../../core/types/props/help-blocks.pro
 
 import { t } from "@satd/language";
 import { ExternalLink, Lightbulb, MousePointerClick } from "lucide-react";
-import { FORMAT_URL } from "../../../core/consts/about.const.ts";
-import { EHelpAct } from "../../../core/enums/help-act.enum.ts";
 import { EHelpBlock } from "../../../core/enums/help-block.enum.ts";
-import { HELP_ACTS } from "../../../core/help/act.helper.ts";
+import { HELP_ACTS, HELP_PAGES, isHelpPage } from "../../../core/help/act.helper.ts";
 import { pointAt } from "../../../core/help/point.helper.ts";
 import WebLink from "../../generic/web-link/WebLink.tsx";
 import { Button } from "../../ui/button.tsx";
@@ -60,9 +58,9 @@ function toNode(block: THelpBlock): JSX.Element {
       );
 
     case EHelpBlock.ACT:
-      return block.act === EHelpAct.REFERENCE
+      return isHelpPage(block.act)
         ? (
-            <WebLink href={FORMAT_URL} className="inline-flex items-center gap-1 self-start rounded-sm text-sm underline underline-offset-3 focus-frame">
+            <WebLink href={HELP_PAGES[block.act]} className="inline-flex items-center gap-1 self-start rounded-sm text-sm underline underline-offset-3 focus-frame">
               {t("help.readAllOfItInEnglish")}
               <ExternalLink aria-hidden="true" className="size-3.5" />
             </WebLink>
