@@ -71,6 +71,19 @@ describe.each(TEMPLATES.map((one): readonly [string, ITemplate] => [one.id, one]
   });
 });
 
+describe("what a template shows of a player", () => {
+  it("should be each player's own, which a script can change for one of them", () => {
+    const global = (id: string): Array<string> => readTemplate(TEMPLATES.find(one => one.id === id)!).textdraws.filter(({ scope }) => scope === EScope.GLOBAL).map(({ name }) => name);
+
+    expect(global("speedometer").filter(name => /dial|speed$|gear|lock|fuel_(?:back|fill)|engine_(?:back|fill)/.test(name))).toEqual([]);
+    expect(global("stats").filter(name => /bar|level|rank|progress|bank$|played$/.test(name))).toEqual([]);
+    expect(global("inventory").filter(name => /weight|icon|slot_name|count|chosen/.test(name))).toEqual([]);
+    expect(global("shop").filter(name => /cash|chosen|bar|ammo|buy/.test(name))).toEqual([]);
+    expect(global("dialog").filter(name => /words|answer(?:_\d)?$/.test(name))).toEqual([]);
+    expect(global("scoreboard").filter(name => /line_(?:id|name|score|ping)|page/.test(name))).toEqual([]);
+  });
+});
+
 describe("a template that says another accent than it is listed with", () => {
   it("should be told of", () => {
     expect(() => readTemplate({ ...TEMPLATES[0]!, colors: [0x12345678] })).toThrow("says no accent");

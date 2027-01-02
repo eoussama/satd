@@ -12,11 +12,12 @@ import { foldSheet, unfoldSheet } from "../../src/index.ts";
 const BUTTON = unfoldSheet("@group buy {\n  piece: button 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n  piece-settings: \"text\" \"Buy\" \"text-color\" #FFFFFFFF \"color\" #2F7DEBFF \"corner\" 6;\n}\n");
 
 describe("foldSheet", () => {
-  it.each(TEMPLATES.map(({ id, sheet }) => [id, sheet] as const))("should write the template %s shorter, and have every letter of it back", (_, sheet) => {
+  it.each(TEMPLATES.map(({ id, sheet }) => [id, sheet] as const))("should write the template %s shorter, and have all of it back", (_, sheet) => {
     const folded = foldSheet(sheet);
 
     expect(folded.length).toBeLessThan(sheet.length * 0.85);
-    expect(unfoldSheet(folded)).toBe(sheet);
+    // What each player has of their own is said once for the group then, and not for each part.
+    expect(printSheet(parseSheet(unfoldSheet(folded)).document)).toBe(sheet);
   });
 
   it("should leave out what a button is made of, and say how its parts are called", () => {

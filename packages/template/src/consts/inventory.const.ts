@@ -102,6 +102,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
 
     inventory_weight_bar_back {
       part: "bar_back";
+      scope: player;
       text: "LD_SPAC:white";
       position: 154 158;
       text-size: 192 5;
@@ -111,6 +112,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
 
     inventory_weight_bar_fill {
       part: "bar_fill";
+      scope: player;
       text: "LD_SPAC:white";
       position: 154 158;
       text-size: 119.04 5;
@@ -131,6 +133,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_icon {
+      scope: player;
       text: "hud:radar_burgerShot";
       position: 168.5 179;
       text-size: 16 20;
@@ -140,6 +143,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_name {
+      scope: player;
       text: "Burger";
       position: 176.5 205;
       letter-size: 0.2 0.85;
@@ -149,6 +153,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_count {
+      scope: player;
       text: "3";
       position: 195 175;
       letter-size: 0.212 0.9;
@@ -170,6 +175,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_icon_2 {
+      scope: player;
       text: "hud:radar_dateDrink";
       position: 217.5 179;
       text-size: 16 20;
@@ -179,6 +185,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_name_2 {
+      scope: player;
       text: "Water";
       position: 225.5 205;
       letter-size: 0.2 0.85;
@@ -188,6 +195,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_count_2 {
+      scope: player;
       text: "2";
       position: 244 175;
       letter-size: 0.212 0.9;
@@ -209,6 +217,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_icon_3 {
+      scope: player;
       text: "hud:radar_hostpital";
       position: 266.5 179;
       text-size: 16 20;
@@ -218,6 +227,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_name_3 {
+      scope: player;
       text: "First aid";
       position: 274.5 205;
       letter-size: 0.2 0.85;
@@ -234,6 +244,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
 
       inventory_chosen_top {
         part: "frame_top";
+        scope: player;
         text: "LD_SPAC:white";
         position: 251 170.8;
         text-size: 47 0.83;
@@ -243,6 +254,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
 
       inventory_chosen_bottom {
         part: "frame_bottom";
+        scope: player;
         text: "LD_SPAC:white";
         position: 251 219.365;
         text-size: 47 0.835;
@@ -252,6 +264,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
 
       inventory_chosen_left {
         part: "frame_left";
+        scope: player;
         text: "LD_SPAC:white";
         position: 251 171.63;
         text-size: 0.666 47.735;
@@ -261,6 +274,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
 
       inventory_chosen_right {
         part: "frame_right";
+        scope: player;
         text: "LD_SPAC:white";
         position: 297.333 171.63;
         text-size: 0.667 47.735;
@@ -294,6 +308,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_icon_4 {
+      scope: player;
       text: "hud:radar_modGarage";
       position: 168.5 230.5;
       text-size: 16 20;
@@ -303,6 +318,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_name_4 {
+      scope: player;
       text: "Toolkit";
       position: 176.5 256.5;
       letter-size: 0.2 0.85;
@@ -324,6 +340,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_icon_5 {
+      scope: player;
       text: "hud:radar_ammugun";
       position: 217.5 230.5;
       text-size: 16 20;
@@ -333,6 +350,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_name_5 {
+      scope: player;
       text: "Pistol";
       position: 225.5 256.5;
       letter-size: 0.2 0.85;
@@ -354,6 +372,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_icon_6 {
+      scope: player;
       text: "hud:radar_tshirt";
       position: 266.5 230.5;
       text-size: 16 20;
@@ -363,6 +382,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_name_6 {
+      scope: player;
       text: "Jacket";
       position: 274.5 256.5;
       letter-size: 0.2 0.85;
@@ -396,6 +416,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_icon_7 {
+      scope: player;
       text: "hud:radar_cash";
       position: 168.5 282;
       text-size: 16 20;
@@ -405,6 +426,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_name_7 {
+      scope: player;
       text: "Cash bag";
       position: 176.5 308;
       letter-size: 0.2 0.85;
@@ -450,6 +472,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_icon_8 {
+      scope: player;
       text: "hud:radar_propertyG";
       position: 315.5 282;
       text-size: 16 20;
@@ -459,6 +482,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_slot_name_8 {
+      scope: player;
       text: "House key";
       position: 323.5 308;
       letter-size: 0.2 0.85;
@@ -527,6 +551,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_big_icon {
+      scope: player;
       text: "hud:radar_hostpital";
       position: 408 149;
       text-size: 32 40;
@@ -536,6 +561,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_name {
+      scope: player;
       text: "First aid";
       position: 424 199;
       letter-size: 0.376 1.6;
@@ -545,6 +571,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_kind {
+      scope: player;
       text: "Medical, 0.8 kg";
       position: 424 218;
       letter-size: 0.223 0.95;
@@ -554,6 +581,7 @@ export const INVENTORY_SHEET = `@name "Inventory";
     }
 
     inventory_about {
+      scope: player;
       text: "Gives back half of your~n~health. Takes four seconds,~n~and you cannot run.";
       position: 370 238;
       letter-size: 0.223 0.95;

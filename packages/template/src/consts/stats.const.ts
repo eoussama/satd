@@ -95,6 +95,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_need_bar_back {
       part: "bar_back";
+      scope: player;
       text: "LD_SPAC:white";
       position: 200 381;
       text-size: 80 6;
@@ -104,6 +105,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_need_bar_fill {
       part: "bar_fill";
+      scope: player;
       text: "LD_SPAC:white";
       position: 200 381;
       text-size: 59.2 6;
@@ -128,6 +130,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_need_bar_2_back {
       part: "bar_back";
+      scope: player;
       text: "LD_SPAC:white";
       position: 200 398;
       text-size: 80 6;
@@ -137,6 +140,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_need_bar_2_fill {
       part: "bar_fill";
+      scope: player;
       text: "LD_SPAC:white";
       position: 200 398;
       text-size: 38.4 6;
@@ -161,6 +165,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_need_bar_3_back {
       part: "bar_back";
+      scope: player;
       text: "LD_SPAC:white";
       position: 200 415;
       text-size: 80 6;
@@ -170,6 +175,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_need_bar_3_fill {
       part: "bar_fill";
+      scope: player;
       text: "LD_SPAC:white";
       position: 200 415;
       text-size: 68.8 6;
@@ -249,6 +255,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_middle {
       part: "radial_middle";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 482 165.5666;
       text-size: 60 74.6667;
@@ -258,6 +265,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_40 {
       part: "radial_step_40";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 507.7049 178.772;
       text-size: 2.9092 3.6204;
@@ -267,6 +275,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_39 {
       part: "radial_step_39";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 504.9344 179.5997;
       text-size: 2.9092 3.6204;
@@ -276,6 +285,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_38 {
       part: "radial_step_38";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 502.3021 180.9566;
       text-size: 2.9092 3.6204;
@@ -285,6 +295,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_37 {
       part: "radial_step_37";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 499.8727 182.8093;
       text-size: 2.9092 3.6204;
@@ -294,6 +305,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_36 {
       part: "radial_step_36";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 497.7061 185.112;
       text-size: 2.9092 3.6204;
@@ -303,6 +315,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_35 {
       part: "radial_step_35";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 495.8557 187.8082;
       text-size: 2.9092 3.6204;
@@ -312,6 +325,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_34 {
       part: "radial_step_34";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 494.3669 190.8314;
       text-size: 2.9092 3.6204;
@@ -321,6 +335,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_33 {
       part: "radial_step_33";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 493.2766 194.1073;
       text-size: 2.9092 3.6204;
@@ -330,6 +345,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_32 {
       part: "radial_step_32";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 492.6114 197.555;
       text-size: 2.9092 3.6204;
@@ -339,6 +355,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_31 {
       part: "radial_step_31";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 492.3879 201.0898;
       text-size: 2.9092 3.6204;
@@ -348,6 +365,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_30 {
       part: "radial_step_30";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 492.6114 204.6246;
       text-size: 2.9092 3.6204;
@@ -357,6 +375,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_29 {
       part: "radial_step_29";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 493.2766 208.0724;
       text-size: 2.9092 3.6204;
@@ -366,6 +385,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_28 {
       part: "radial_step_28";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 494.3669 211.3482;
       text-size: 2.9092 3.6204;
@@ -375,6 +395,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_27 {
       part: "radial_step_27";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 495.8557 214.3714;
       text-size: 2.9092 3.6204;
@@ -384,6 +405,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_26 {
       part: "radial_step_26";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 497.7061 217.0676;
       text-size: 2.9092 3.6204;
@@ -393,6 +415,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_25 {
       part: "radial_step_25";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 499.8727 219.3704;
       text-size: 2.9092 3.6204;
@@ -402,6 +425,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_24 {
       part: "radial_step_24";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 502.3021 221.223;
       text-size: 2.9092 3.6204;
@@ -411,6 +435,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_23 {
       part: "radial_step_23";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 504.9344 222.5799;
       text-size: 2.9092 3.6204;
@@ -420,6 +445,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_22 {
       part: "radial_step_22";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 507.7049 223.4076;
       text-size: 2.9092 3.6204;
@@ -429,6 +455,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_21 {
       part: "radial_step_21";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 510.5454 223.6858;
       text-size: 2.9092 3.6204;
@@ -438,6 +465,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_20 {
       part: "radial_step_20";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 513.3859 223.4076;
       text-size: 2.9092 3.6204;
@@ -447,6 +475,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_19 {
       part: "radial_step_19";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 516.1564 222.5799;
       text-size: 2.9092 3.6204;
@@ -456,6 +485,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_18 {
       part: "radial_step_18";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 518.7887 221.223;
       text-size: 2.9092 3.6204;
@@ -465,6 +495,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_17 {
       part: "radial_step_17";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 521.2181 219.3704;
       text-size: 2.9092 3.6204;
@@ -474,6 +505,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_16 {
       part: "radial_step_16";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 523.3847 217.0676;
       text-size: 2.9092 3.6204;
@@ -483,6 +515,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_15 {
       part: "radial_step_15";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 525.2351 214.3714;
       text-size: 2.9092 3.6204;
@@ -492,6 +525,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_14 {
       part: "radial_step_14";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 526.7238 211.3482;
       text-size: 2.9092 3.6204;
@@ -501,6 +535,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_13 {
       part: "radial_step_13";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 527.8142 208.0724;
       text-size: 2.9092 3.6204;
@@ -510,6 +545,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_12 {
       part: "radial_step_12";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 528.4793 204.6246;
       text-size: 2.9092 3.6204;
@@ -519,6 +555,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_11 {
       part: "radial_step_11";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 528.7029 201.0898;
       text-size: 2.9092 3.6204;
@@ -528,6 +565,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_10 {
       part: "radial_step_10";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 528.4793 197.555;
       text-size: 2.9092 3.6204;
@@ -537,6 +575,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_9 {
       part: "radial_step_9";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 527.8142 194.1073;
       text-size: 2.9092 3.6204;
@@ -546,6 +585,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_8 {
       part: "radial_step_8";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 526.7238 190.8314;
       text-size: 2.9092 3.6204;
@@ -555,6 +595,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_7 {
       part: "radial_step_7";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 525.2351 187.8082;
       text-size: 2.9092 3.6204;
@@ -564,6 +605,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_6 {
       part: "radial_step_6";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 523.3847 185.112;
       text-size: 2.9092 3.6204;
@@ -573,6 +615,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_5 {
       part: "radial_step_5";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 521.2181 182.8093;
       text-size: 2.9092 3.6204;
@@ -582,6 +625,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_4 {
       part: "radial_step_4";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 518.7887 180.9566;
       text-size: 2.9092 3.6204;
@@ -591,6 +635,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_3 {
       part: "radial_step_3";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 516.1564 179.5997;
       text-size: 2.9092 3.6204;
@@ -600,6 +645,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_2 {
       part: "radial_step_2";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 513.3859 178.772;
       text-size: 2.9092 3.6204;
@@ -609,6 +655,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_step_1 {
       part: "radial_step_1";
+      scope: player;
       text: "LD_BEAT:chit";
       position: 510.5454 178.4938;
       text-size: 2.9092 3.6204;
@@ -618,6 +665,7 @@ export const STATS_SHEET = `@name "Player stats";
 
     stats_level_label {
       part: "radial_label";
+      scope: player;
       text: "12";
       position: 512 197.3125;
       letter-size: 0.241 1.095;

@@ -186,6 +186,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_chosen_top {
         part: "frame_top";
+        scope: player;
         text: "LD_SPAC:white";
         position: 145 207.8;
         text-size: 182 0.83;
@@ -195,6 +196,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_chosen_bottom {
         part: "frame_bottom";
+        scope: player;
         text: "LD_SPAC:white";
         position: 145 244.365;
         text-size: 182 0.835;
@@ -204,6 +206,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_chosen_left {
         part: "frame_left";
+        scope: player;
         text: "LD_SPAC:white";
         position: 145 208.63;
         text-size: 0.666 35.735;
@@ -213,6 +216,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_chosen_right {
         part: "frame_right";
+        scope: player;
         text: "LD_SPAC:white";
         position: 326.333 208.63;
         text-size: 0.667 35.735;
@@ -338,6 +342,7 @@ export const SHOP_SHEET = `@name "Shop";
 
   @group details {
     shop_name {
+      scope: player;
       text: "Combat Shotgun";
       position: 342 170;
       letter-size: 0.376 1.6;
@@ -346,6 +351,7 @@ export const SHOP_SHEET = `@name "Shop";
     }
 
     shop_about {
+      scope: player;
       text: "Strong up close, weak from~n~afar. Seven shells at a time.";
       position: 342 191;
       letter-size: 0.235 1;
@@ -370,6 +376,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_stat_bar_back {
         part: "bar_back";
+        scope: player;
         text: "LD_SPAC:white";
         position: 394 229.5;
         text-size: 100 6;
@@ -379,6 +386,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_stat_bar_fill {
         part: "bar_fill";
+        scope: player;
         text: "LD_SPAC:white";
         position: 394 229.5;
         text-size: 82 6;
@@ -403,6 +411,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_stat_bar_2_back {
         part: "bar_back";
+        scope: player;
         text: "LD_SPAC:white";
         position: 394 248.5;
         text-size: 100 6;
@@ -412,6 +421,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_stat_bar_2_fill {
         part: "bar_fill";
+        scope: player;
         text: "LD_SPAC:white";
         position: 394 248.5;
         text-size: 34 6;
@@ -436,6 +446,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_stat_bar_3_back {
         part: "bar_back";
+        scope: player;
         text: "LD_SPAC:white";
         position: 394 267.5;
         text-size: 100 6;
@@ -445,6 +456,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_stat_bar_3_fill {
         part: "bar_fill";
+        scope: player;
         text: "LD_SPAC:white";
         position: 394 267.5;
         text-size: 58 6;
@@ -469,6 +481,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_stat_bar_4_back {
         part: "bar_back";
+        scope: player;
         text: "LD_SPAC:white";
         position: 394 286.5;
         text-size: 100 6;
@@ -478,6 +491,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_stat_bar_4_fill {
         part: "bar_fill";
+        scope: player;
         text: "LD_SPAC:white";
         position: 394 286.5;
         text-size: 66 6;
@@ -487,6 +501,7 @@ export const SHOP_SHEET = `@name "Shop";
     }
 
     shop_ammo_label {
+      scope: player;
       text: "Shells";
       position: 342 311;
       letter-size: 0.235 1;
@@ -495,6 +510,7 @@ export const SHOP_SHEET = `@name "Shop";
     }
 
     shop_ammo {
+      scope: player;
       text: "7 x 4";
       position: 494 311;
       letter-size: 0.235 1;
@@ -511,6 +527,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_buy_top_left {
         part: "button_top_left";
+        scope: player;
         text: "LD_BEAT:chit";
         position: 339.8333 337.4407;
         text-size: 12 15;
@@ -520,6 +537,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_buy_top_right {
         part: "button_top_right";
+        scope: player;
         text: "LD_BEAT:chit";
         position: 427.8333 337.4407;
         text-size: 12 15;
@@ -529,6 +547,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_buy_bottom_left {
         part: "button_bottom_left";
+        scope: player;
         text: "LD_BEAT:chit";
         position: 339.8333 356.4778;
         text-size: 12 15;
@@ -538,6 +557,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_buy_bottom_right {
         part: "button_bottom_right";
+        scope: player;
         text: "LD_BEAT:chit";
         position: 427.8333 356.4778;
         text-size: 12 15;
@@ -547,6 +567,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_buy_fill {
         part: "button_fill";
+        scope: player;
         text: "LD_SPAC:white";
         position: 345.3125 340;
         text-size: 89.375 29;
@@ -556,6 +577,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_buy_sides {
         part: "button_sides";
+        scope: player;
         text: "LD_SPAC:white";
         position: 342 344.125;
         text-size: 96 20.75;
@@ -565,6 +587,7 @@ export const SHOP_SHEET = `@name "Shop";
 
       shop_buy_label {
         part: "button_label";
+        scope: player;
         text: "Buy $3,800";
         position: 390 348.375;
         letter-size: 0.3 1.2;
