@@ -12,7 +12,7 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { holdUntilGone } from "../cleaning/clean.helper.ts";
 import { listProjectUses } from "../cleaning/uses.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
-import { holdActs } from "../export/trust.helper.ts";
+import { takeForeign } from "../export/trust.helper.ts";
 import { isSheetFile } from "../sheet/open.helper.ts";
 import { hasProject, readProjectRecord, toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { addTab } from "../tabs/going.helper.ts";
@@ -126,14 +126,14 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
 
 /**
  * @description
- * Say that an export of a project does not call the functions its file brought along, and where that is changed
+ * Say that an export of a project does not run the code its file brought along, and where that is changed
  *
  * @param project - The project
- * @param acts - The functions, or nothing where there is none to tell of
+ * @param acts - The functions it calls and the variables it changes, or nothing where there is none to tell of
  */
 function tellHeld(project: IProject, acts: ReadonlyArray<string>): void {
   if (acts.length > 0) {
-    notify(t("project.nameBringsValuesFunctionsCompute", { name: project.document.name, calls: joinNames(acts.map(isolate)), option: t("common.computedValues") }));
+    notify(t("project.nameHasValuesThatNeedCode", { name: project.document.name, calls: joinNames(acts.map(isolate)), option: t("common.computedValues") }));
   }
 }
 
@@ -155,7 +155,7 @@ function tellHeld(project: IProject, acts: ReadonlyArray<string>): void {
  */
 export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise<boolean> {
   const known = await findKnownProject(file, filed);
-  const [project, acts] = holdActs(filed.project, known?.project);
+  const [project, acts] = takeForeign(filed.project, known?.project);
   const tie = tieTo(file, project);
 
   if (known === null) {
@@ -230,7 +230,7 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
  */
 export async function openBehind(file: IOpenedFile, filed: IFiledProject): Promise<boolean> {
   const known = await findKnownProject(file, filed);
-  const [project, acts] = holdActs(filed.project, known?.project);
+  const [project, acts] = takeForeign(filed.project, known?.project);
   const { name } = project.document;
   const tie = tieTo(file, project);
 

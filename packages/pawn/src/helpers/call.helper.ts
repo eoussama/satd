@@ -20,7 +20,7 @@ const NATIVE_NAME = new RegExp(`^(?:[\\w:]*[_:])?(${Object.keys(PAWN_NATIVES).so
  * @description
  * The words that declare a function, after which a name and a parenthesis are not a call
  */
-const DECLARATORS: ReadonlyArray<string> = ["native", "forward", "stock", "public", "static"];
+const FUNCTION_WORDS: ReadonlyArray<string> = ["native", "forward", "stock", "public", "static"];
 
 /**
  * @description
@@ -197,7 +197,7 @@ function isDeclaration(code: ICode, index: number): boolean {
   const before = tokenAt(code.tokens, index - (isTagged ? 3 : 1)).text;
   const close = partnerAt(code.partners, index + 1);
 
-  return DECLARATORS.includes(before) || tokenAt(code.tokens, close + 1).text === "{";
+  return FUNCTION_WORDS.includes(before) || tokenAt(code.tokens, close + 1).text === "{";
 }
 
 /**

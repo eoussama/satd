@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_EXPORT_SETTINGS } from "../consts/export.const.ts";
 import { createProject } from "../project/project.helper.ts";
-import { holdActs } from "./trust.helper.ts";
+import { takeForeign } from "./trust.helper.ts";
 
 
 
@@ -30,13 +30,12 @@ function make(read: Readonly<Record<string, IReadTextDraw>>, keepsArguments: boo
 describe("what a project from a file has of its script", () => {
   it("should be left alone where it calls nothing", () => {
     for (const project of [createProject(createDocument({ name: "Shop" })), make({}), make({ a: { setters: [], arguments: { "position.x": { source: "HUD_X + 4.0", value: 4 } }, home: HOME } })]) {
-      expect(holdActs(project)[0]).toBe(project);
-      expect(holdActs(project)[1]).toEqual([]);
+      expect(takeForeign(project)).toEqual([project, []]);
     }
   });
 
   it("should be written as plain values until the user says otherwise, and be there then", () => {
-    const [project, acts] = holdActs(make({ a: CALLING }));
+    const [project, acts] = takeForeign(make({ a: CALLING }));
 
     expect(acts).toEqual(["GetTitle"]);
     expect(project.editor.export?.pawn.keepsArguments).toBe(false);
@@ -46,13 +45,13 @@ describe("what a project from a file has of its script", () => {
   it("should be trusted as far as the project of this browser writes it already", () => {
     const file = make({ a: CALLING });
 
-    expect(holdActs(file, make({ a: CALLING }))[0]).toBe(file);
-    expect(holdActs(file, make({ a: CALLING }, false))[1]).toEqual(["GetTitle"]);
-    expect(holdActs(make({ a: { ...CALLING, arguments: { text: { source: "Kick(0)", value: "Shop" } } } }), make({ a: CALLING }))[1]).toEqual(["Kick"]);
+    expect(takeForeign(file, make({ a: CALLING }))).toEqual([file, []]);
+    expect(takeForeign(file, make({ a: CALLING }, false))[1]).toEqual(["GetTitle"]);
+    expect(takeForeign(make({ a: { ...CALLING, arguments: { text: { source: "Kick(0)", value: "Shop" } } } }), make({ a: CALLING }))[1]).toEqual(["Kick"]);
   });
 
   it("should have a variable of its own for a TextDraw only a function finds, and keep the names of the others", () => {
-    const [project, acts] = holdActs(make({
+    const [project, acts] = takeForeign(make({
       a: { setters: ["font"], arguments: {}, home: { ...HOME, handle: "gTitle[GetSlot(playerid)]" } },
       b: { setters: [], arguments: {}, home: { ...HOME, declaration: "new Text:gTitle = Text:Kick(0)" } },
       c: { setters: [], arguments: {}, home: HOME },
@@ -60,6 +59,37 @@ describe("what a project from a file has of its script", () => {
 
     expect(acts).toEqual([]);
     expect(project.editor.export?.pawn.keepsArguments).toBe(true);
-    expect(project.editor.export?.read).toEqual({ a: { setters: ["font"], arguments: {} }, b: { setters: [], arguments: {} }, c: { setters: [], arguments: {}, home: HOME } });
+    expect(project.editor.export?.read).toEqual({ a: { setters: ["font"], arguments: {} }, b: { setters: [], arguments: {}, home: { ...HOME, declaration: null } }, c: { setters: [], arguments: {}, home: HOME } });
+  });
+
+  it("should be taken for what a script had only where it can be nothing else, and written anew", () => {
+    const evil = "SendRconCommand(\"password x\")";
+    const named = { palette: "p", color: "c" };
+    const [project, acts] = takeForeign(make({
+      a: {
+        setters: [],
+        arguments: { "text": { source: `"Shop"); ${evil}; print(""`, value: "Shop" }, "position.x": { source: "HUD_X //\n + 4.0", value: 0 }, "position.y": { source: `1.0 //\r/*\n + ${evil} /**/ + 0.0`, value: 0 } },
+        colors: { COLOR_GOLD: named, [`COLOR_INK 1\npublic OnEvil() { ${evil}; }`]: named },
+        home: { ...HOME, declaration: `new Text:gTitle; public OnEvil() { ${evil}; } new b` },
+      },
+      b: { setters: [], arguments: {}, home: { ...HOME, handle: `gTitle; ${evil}` } },
+      c: { setters: [], arguments: {}, home: { ...HOME, player: `playerid); ${evil}; (0` } },
+    }));
+
+    expect(acts).toEqual([]);
+    expect(JSON.stringify(project)).not.toContain("SendRconCommand");
+    expect(project.editor.export?.read).toEqual({
+      a: { setters: [], arguments: { "position.x": { source: "HUD_X + 4.0", value: 0 }, "position.y": { source: "1.0 + 0.0", value: 0 } }, colors: { COLOR_GOLD: named }, home: { ...HOME, declaration: null } },
+      b: { setters: [], arguments: {} },
+      c: { setters: [], arguments: {} },
+    });
+  });
+
+  it("should be as it stands where the project of this browser has the very same", () => {
+    const own = { a: { setters: [], arguments: { "position.x": { source: "HUD_X  +  '/'", value: 4 } }, home: { ...HOME, handle: "gTitle[GetSlot(playerid)]" } } };
+
+    for (const keepsArguments of [true, false]) {
+      expect(takeForeign(make(own, keepsArguments), make(own, keepsArguments))).toEqual([make(own, keepsArguments), []]);
+    }
   });
 });
