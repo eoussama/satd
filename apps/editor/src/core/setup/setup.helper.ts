@@ -1,5 +1,5 @@
 import { useDialogStore } from "../../state/dialog.state.ts";
-import { SETUP_PART, TOUR_PART } from "../consts/part.const.ts";
+import { SETUP_PART, TEMPLATES_PART, TOUR_PART } from "../consts/part.const.ts";
 import { STORAGE_PREFIX } from "../consts/storage-prefix.const.ts";
 import { SETUP_STORAGE_KEY } from "../consts/storage.const.ts";
 import { isCovered } from "../dialog/dialog.helper.ts";
@@ -48,19 +48,19 @@ function isNew(): boolean {
  * @returns True if it is to be asked here, false otherwise
  */
 export function isSetupDue(): boolean {
-  const isDue = isFirstUse() || isNew();
+  if (!isFirstUse() && !isNew()) {
+    return false;
+  }
 
-  if (isDue && isLinked()) {
+  if (isLinked()) {
     writeStorage(SETUP_STORAGE_KEY, LATER);
 
     return false;
   }
 
-  if (isDue) {
-    removeStorage(SETUP_STORAGE_KEY);
-  }
+  removeStorage(SETUP_STORAGE_KEY);
 
-  return isFirstUse() || (isDue && writeStorage(SETUP_STORAGE_KEY, true, EStorageArea.WINDOW));
+  return isFirstUse() || writeStorage(SETUP_STORAGE_KEY, true, EStorageArea.WINDOW);
 }
 
 /**
@@ -83,7 +83,8 @@ export async function offerSetup(isLate: () => boolean): Promise<void> {
   }
   else {
     useDialogStore.getState().openDialog(EDialog.SETUP);
-    // It comes right after.
+    // They come right after: the start page with the templates, and the tour of a project.
+    void TEMPLATES_PART.load();
     void TOUR_PART.load();
   }
 }

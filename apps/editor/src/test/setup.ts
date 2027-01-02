@@ -15,6 +15,7 @@ import { useGameStore } from "../state/game.state.ts";
 import { useGuideStore } from "../state/guide.state.ts";
 import { useHalvesStore } from "../state/halves.state.ts";
 import { useHoverStore } from "../state/hover.state.ts";
+import { useHelpStore } from "../state/help.state.ts";
 import { useHudStore } from "../state/hud.state.ts";
 import { useImportStore } from "../state/import.state.ts";
 import { useIssuesStore } from "../state/issues.state.ts";
@@ -79,6 +80,7 @@ afterEach(() => {
   useCursorStore.setState(useCursorStore.getInitialState(), true);
   useHoverStore.setState(useHoverStore.getInitialState(), true);
   useHalvesStore.setState(useHalvesStore.getInitialState(), true);
+  useHelpStore.setState(useHelpStore.getInitialState(), true);
   useHudStore.setState(useHudStore.getInitialState(), true);
   useGuideStore.setState(useGuideStore.getInitialState(), true);
   useAnnounceStore.setState(useAnnounceStore.getInitialState(), true);

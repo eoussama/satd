@@ -7,7 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { useHelpStore } from "../../state/help.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { START_WAIT } from "../consts/loading.const.ts";
 import { PARTS } from "../consts/part.const.ts";
@@ -83,6 +86,22 @@ describe("the editor before it shows", () => {
     expect(loaded).toEqual(["ISSUES_PART", "ANNOUNCE_PART", "SELECTION_PART", "HUD_PART"]);
   });
 
+  it("should have the templates where the start page shows, and nothing of a project, and the help over either where it was left open", async () => {
+    const { id } = useProjectStore.getState();
+
+    useTabsStore.setState({ tabs: [{ id, name: "", work: null, isBehind: false, isAway: false, isPinned: false, isNew: true, isStart: true }] });
+    showHudPart(EHudPart.CHAT, true);
+    await prepareEditor();
+
+    expect(loaded).toEqual(["ANNOUNCE_PART", "TEMPLATES_PART"]);
+
+    loaded.length = 0;
+    useHelpStore.setState({ isOpen: true });
+    await prepareEditor();
+
+    expect(loaded).toEqual(["ANNOUNCE_PART", "TEMPLATES_PART", "HELP_PART"]);
+  });
+
   it("should have the field of the tab the panel of the text was left on", async () => {
     showSheet(ESheetTab.TEXT);
     await prepareEditor();
@@ -122,8 +141,8 @@ describe("the editor before it shows", () => {
       vi.mocked(restoreSession).mockImplementationOnce(async () => localStorage.setItem(PROJECT_STORAGE_KEY, "\"one\""));
       await prepareEditor();
 
-      // The tour comes right after it.
-      expect(loaded).toEqual(["SETUP_PART", "TOUR_PART"]);
+      // The start page and the tour come right after it.
+      expect(loaded).toEqual(["SETUP_PART", "TEMPLATES_PART", "TOUR_PART"]);
       expect(useDialogStore.getState().dialog).toBe(EDialog.SETUP);
     });
 
