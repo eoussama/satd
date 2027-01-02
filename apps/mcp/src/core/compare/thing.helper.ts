@@ -42,6 +42,18 @@ const WHOLE = 40;
 
 /**
  * @description
+ * What share of the colors of a rectangle is right at least where the picture has it, though nothing tells how it is off
+ */
+const HALF = 0.5;
+
+/**
+ * @description
+ * What is said of something the picture does not have where it is
+ */
+const ELSEWHERE = "The picture shows something else there, or it is farther away than it was looked for.";
+
+/**
+ * @description
  * How close something is to what the picture has in its place, and what to change
  */
 type TJudged = Pick<ICompared, "hints" | "score">;
@@ -62,7 +74,7 @@ export type TFindFont = (textdraw: ITextDraw, spot: IPart, best: number) => Prom
  */
 export function listThings(document: IDocument, placed: ReadonlyArray<IPlaced>): ReadonlyArray<TThing> {
   const surfaces = listSurfaces(document, placed);
-  const made = new Set(surfaces.flatMap(({ parts }) => parts.size > 1 ? [...parts] : []));
+  const laid = new Set(surfaces.flatMap(({ parts }) => [...parts]));
   const plain = surfaces.map(({ area, name, order }) => [order, { kind: "plain", name, area }] as const);
   const others = placed.flatMap(({ bounds, letters, surface, textdraw }, order): Array<readonly [order: number, thing: TThing]> => {
     const { font, id, name } = textdraw;
@@ -72,7 +84,8 @@ export function listThings(document: IDocument, placed: ReadonlyArray<IPlaced>):
       return [[order + 0.5, { kind: "text", name, area: letters, text: textdraw }]];
     }
 
-    return surface !== null || bounds === null || made.has(id) ? [] : [[order, { kind: "figure", name, area: bounds }]];
+    // A bar, a frame or a gradient is nothing that other things are laid on. Each rectangle of it is looked at by itself.
+    return bounds === null || laid.has(id) ? [] : [[order, { kind: surface === null ? "figure" : "plain", name, area: surface ?? bounds }]];
   });
 
   return [...plain, ...others].toSorted(([first], [second]) => first - second).map(([, thing]) => thing);
@@ -102,7 +115,10 @@ export function comparePlain(view: IView, area: IArea, spot: IPart, isOwn: (pixe
   const told = Object.values(edges).filter(by => by !== null);
   const pattern = told.length === 0 ? share : told.filter(by => Math.abs(by) < EXACT).length / told.length;
 
-  return { score: pattern * 0.35 + share * 0.65, hints: describeEdges(area, edges) };
+  const moved = describeEdges(area, edges);
+
+  // One that is too thin to have a pixel of its color alone has no color to tell.
+  return { score: pattern * 0.35 + share * 0.65, hints: moved.length === 0 && share < HALF ? [ELSEWHERE] : moved };
 }
 
 /**
@@ -153,7 +169,7 @@ export function compareFigure(view: IView, spot: IPart, isOwn: (pixel: number) =
     score: ratePattern(found, share, isThere && share >= SAME && !isElsewhere) * 0.35 + share * 0.65,
     hints: [
       ...isElsewhere ? tellMove(view, found, EXACT) : [],
-      ...!isThere && share < SAME ? ["The picture shows something else there, or it is farther away than it was looked for."] : [],
+      ...!isThere && share < SAME ? [ELSEWHERE] : [],
       ...!isRecolored ? [] : isOffColor(most) ? [describeColor(most)] : ["It is there, but does not look the same: hold what it shows and its color against the picture."],
     ],
   };
