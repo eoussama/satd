@@ -14,9 +14,9 @@ const SIGN = /\bpiece\s*:/;
 
 /**
  * @description
- * The line that says how the parts are called
+ * Each line that says how the parts of something are called
  */
-const NAMES_LINE = new RegExp(`\\b${NAMES_PROPERTY}\\s*:\\s*"([^"\\\\\\n]*)"[ \\t]*;?`);
+const NAMES_LINES = new RegExp(`\\b${NAMES_PROPERTY}\\s*:\\s*"([^"\\\\\\n]*)"[ \\t]*;?`, "g");
 
 /**
  * @description
@@ -118,12 +118,19 @@ export function unfoldSheet(text: string, range: ISheetRange = { start: 0, end: 
   const names: INames = { taken: new Set(document.textdraws.map(({ name }) => name)), counts: new Map() };
   const written = listWritten(outline, new Map(document.textdraws.map(({ id, part }) => [id, part])));
   const firsts = new Map<number, number>();
+  const inner = new Map<number, Array<ISheetRange>>();
   const changes: Array<ISheetChange> = [];
   let count = document.textdraws.length;
 
   for (const [holder, start] of [...outline.rules.map(({ group, start }) => [group, start] as const), ...outline.groups.map(({ parent, start }) => [parent, start] as const)]) {
     if (holder !== null) {
       firsts.set(holder, Math.min(start, firsts.get(holder) ?? start));
+    }
+  }
+
+  for (const { end, parent, start } of outline.groups) {
+    if (parent !== null) {
+      inner.set(parent, [...inner.get(parent) ?? [], { start, end }]);
     }
   }
 
@@ -135,7 +142,8 @@ export function unfoldSheet(text: string, range: ISheetRange = { start: 0, end: 
     }
 
     const { offset, shared } = readAround(outline, group);
-    const naming = NAMES_LINE.exec(text.slice(start, end));
+    // That of something ready-made that stands in it is not its own.
+    const naming = [...text.slice(start, end).matchAll(NAMES_LINES)].find(({ index: at }) => !(inner.get(index) ?? []).some(child => start + at >= child.start && start + at < child.end)) ?? null;
     const isMoved = offset.x !== 0 || offset.y !== 0;
     // Written by hand it is placed as everything in its group is, from the origins around it. Once it is laid out, its line has its place on the screen.
     const place = isMoved ? { x: toFloat32(piece.place.x + offset.x), y: toFloat32(piece.place.y + offset.y) } : piece.place;
@@ -188,5 +196,5 @@ export function unfoldSheet(text: string, range: ISheetRange = { start: 0, end: 
  * @returns The text, as long as it was
  */
 export function blankPartNames(text: string): string {
-  return text.replaceAll(new RegExp(NAMES_LINE, "g"), line => " ".repeat(line.length));
+  return text.replaceAll(NAMES_LINES, line => " ".repeat(line.length));
 }

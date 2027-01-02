@@ -115,6 +115,13 @@ describe("unfoldSheet", () => {
     }
   });
 
+  it("should call the parts of a panel after it, and not as a button in it says of its own", () => {
+    const { textdraws } = read("@group card {\n  piece: panel 1;\n  piece-place: 200 140 180 90;\n  piece-screen: 1920 1080;\n\n  @group buy {\n    piece: button 1;\n    piece-place: 210 150 80 24;\n    piece-screen: 1920 1080;\n    piece-names: \"shop_*\";\n  }\n}\n");
+
+    expect([...new Set(textdraws.map(({ group, name }) => `${group} ${name.split("_")[0]}`))].toSorted()).toEqual(["buy shop", "card card"]);
+    expect(new Set(textdraws.map(({ name }) => name)).size).toBe(textdraws.length);
+  });
+
   it("should leave alone what does not say what it is, or not where", () => {
     for (const text of [
       "",
