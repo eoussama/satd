@@ -104,11 +104,11 @@ Round corners, a ring or a bar with a border take several TextDraws each. Do not
 }
 ```
 
-- The group has these four lines and nothing else, and its name is as unique as that of a TextDraw: its TextDraws are called after it, and the one of this button that is clicked is `buy_label`. The `1` is the version of how it is laid out, and `piece-screen` the screen in pixels whose corners come out round, whatever screen a player has: leave both as they are.
+- The group has these four lines and nothing else but `scope: player;` where it differs from player to player. Its name is as unique as that of a TextDraw: its TextDraws are called after it, and the one of this button that is clicked is `buy_label`. The `1` is the version of how it is laid out, and `piece-screen` the screen in pixels whose corners come out round, whatever screen a player has: leave both as they are.
 - `piece-place` is where it starts, and how wide and high it is. Inside a group with an `origin` it counts from there, as a `position` does.
 - What lies on it is written after it, never in it. A panel with its texts and buttons is a group with the `piece` group first and all the rest behind it.
 - Its colors are solid. For a panel that is seen through, use a box.
-- A setting that is left out is as in the table. Colors can be names of a `@palette`.
+- A setting that is left out is as in the table. A color can be a `$name`, of a `@palette` or not.
 
 | `piece`    | What it is                                            | `piece-settings`, and what they are when left out                                                                                                                                  | TextDraws     |
 | ---------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -116,7 +116,7 @@ Round corners, a ring or a bar with a border take several TextDraws each. Do not
 | `button`   | The same with a text in the middle, which can be clicked | `"text"`, `"text-color"` `#FFFFFF`, `"color"` `#2F7DEB`, `"corner"` 6                                                                                                              | 7             |
 | `window`   | A panel under a bar with a title                      | `"text"`, `"text-color"`, `"bar-color"` `#2B3B52`, `"bar-height"` 20, `"color"` `#16202C`, `"corner"` 8                                                                             | 9             |
 | `bar`      | A bar with a border, as full as you say               | `"full"` 60 (0 to 100), `"color"` `#4CC38A`, `"background"` `#101820`, `"border"` 1, `"direction"` `"across"` or `"up"`                                                            | 2             |
-| `radial`   | A ring as full as you say, with a text in the middle  | `"full"` 60, `"dots"` 24 (8, 12, 16, 20, 24, 32, 40 or `"smooth"`), `"thickness"` 8, `"color"`, `"background"`, `"middle"` `#101820`, `"text-kind"` `"percent"`, `"own"` or `"none"`, `"text"`, `"text-color"` | the dots and 2 |
+| `radial`   | A ring as full as you say, with a text in the middle  | `"full"` 60, `"dots"` 24 (8, 12, 16, 20, 24, 32, 40 or `"smooth"`), `"thickness"` 8, `"color"`, `"background"`, `"middle"` `#101820`, `"text-kind"` `"percent"`, `"own"` or `"none"`, `"text"`, `"text-color"` | the dots and 2, about 60 when smooth |
 | `frame`    | Four lines around nothing                             | `"color"` `#FFFFFF`, `"thickness"` 1                                                                                                                                               | 4             |
 | `gradient` | A rectangle from one color to another                 | `"from"`, `"to"`, `"direction"` `"down"` or `"across"`, `"steps"` 12                                                                                                               | the steps     |
 
