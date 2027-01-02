@@ -143,6 +143,11 @@ async function findFont(view: IView, shot: IShot, game: IGameSource, textdraw: I
  */
 export async function compareScreen(screen: IReadScreen, reference: IReadPicture, game: IGameSource, shown: IArea = { x: 0, y: 0, width: CANVAS_WIDTH, height: CANVAS_HEIGHT }): Promise<IComparison> {
   const { document } = screen;
+
+  if (shown.x < 0 || shown.y < 0 || shown.x + shown.width > CANVAS_WIDTH || shown.y + shown.height > CANVAS_HEIGHT) {
+    throw new Error(`The area goes past the screen, which is ${CANVAS_WIDTH} wide and ${CANVAS_HEIGHT} high whatever the size of the picture. Leave it out for a picture of the whole screen.`);
+  }
+
   const factor = Math.max(1, Math.ceil(reference.width / WIDTH));
   const size = { width: Math.round(reference.width * CANVAS_WIDTH / shown.width), height: Math.round(reference.height * CANVAS_HEIGHT / shown.height) };
   const part = {

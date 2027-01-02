@@ -162,9 +162,9 @@ export interface IColorsCompared {
 
   /**
    * @description
-   * What share of them is right, from 0 to 1
+   * What share of them is right, from 0 to 1, or null where there are none to go by
    */
-  readonly share: number;
+  readonly share: TNullable<number>;
 
   /**
    * @description

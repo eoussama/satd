@@ -6,7 +6,7 @@ import type { ICompared, IFound, ILights, IPlaced, IThing, IView } from "../../t
 
 import { isTextFont, toChannels } from "@satd/model";
 import { ALIKE, ALIKE_ROUGH, CLEARLY, EXACT, ROUGH } from "../../consts/index.ts";
-import { listSurfaces } from "../place.helper.ts";
+import { listSurfaces, shareArea } from "../place.helper.ts";
 import { compareColors, isOffColor } from "./colors.helper.ts";
 import { findEdges } from "./edge.helper.ts";
 import { describeColor, describeEdges, describeInk, describeMove, describeSize } from "./hint.helper.ts";
@@ -82,7 +82,9 @@ export function listThings(document: IDocument, placed: ReadonlyArray<IPlaced>):
  */
 export function comparePlain(view: IView, thing: IThing, spot: IPart, isOwn: (pixel: number) => boolean): ICompared {
   const { area, name } = thing;
-  const { most, share } = compareColors(view, spot, { x: 0, y: 0 }, isOwn);
+  const { most, share: seen } = compareColors(view, spot, { x: 0, y: 0 }, isOwn);
+  // Nothing is wrong with what lies whole under something else.
+  const share = seen ?? 1;
 
   // An edge is known by how light the rectangle is beside it, so one of another color has none to go by.
   if (isOffColor(most)) {
@@ -137,7 +139,7 @@ export function compareFigure(view: IView, thing: IThing, spot: IPart, isOwn: (p
   const found = lookAround(cutView(view, spot), spot, view.lights.other);
   const isThere = found !== null && found.best >= ALIKE;
   const isElsewhere = isThere && found.best > found.here + BETTER;
-  const { share } = compareColors(view, spot, isElsewhere ? found : { x: 0, y: 0 }, isOwn);
+  const share = compareColors(view, spot, isElsewhere ? found : { x: 0, y: 0 }, isOwn).share ?? 1;
 
   return {
     name,
@@ -174,10 +176,16 @@ export async function compareText(view: IView, thing: IThing, text: ITextDraw, s
   const factors = isDoubtful && findFont !== null ? findFactors(own, spot, lights.other, Math.max(best, ALIKE) + CLEARLY) : null;
   const font = isDoubtful && findFont !== null && factors === null && isReal ? await findFont(text, spot, best) : null;
   const isOther = factors !== null || font !== null;
-  const { blue, green, red } = toChannels(text.color);
-  // The pixels count that are whole letters, which have its color.
-  const isLetter = (pixel: number): boolean => [red, green, blue].every((channel, index) => Math.abs((dark.pixels[pixel * 4 + index] ?? 0) - channel) < WHOLE && Math.abs((light.pixels[pixel * 4 + index] ?? 0) - channel) < WHOLE);
-  const { most, share } = compareColors(view, spot, isElsewhere ? found : { x: 0, y: 0 }, isLetter);
+  const { alpha, blue, green, red } = toChannels(text.color);
+  // The pixels count that are whole letters, which have its color, as far as nothing shines through it.
+  const inks = [red, green, blue].map(channel => channel * alpha / 255);
+  const isLetter = (pixel: number): boolean => inks.every((ink, index) => Math.abs((dark.pixels[pixel * 4 + index] ?? 0) - ink) < WHOLE && Math.abs((light.pixels[pixel * 4 + index] ?? 0) - ink - 255 + alpha) < WHOLE);
+  const { most, share: seen } = compareColors(view, spot, isElsewhere ? found : { x: 0, y: 0 }, isLetter);
+  // What is left of a text the picture ends in the middle of can be no more than a letter, which looks like nothing.
+  const shown = shareArea(area, view.shown);
+  const isCut = shown.width * shown.height * 2 < area.width * area.height;
+  // Letters that are too thin to have a whole pixel are told by their pattern alone.
+  const share = seen ?? (isThere || isCut ? 1 : 0);
   // Over a world with much in it the letters are the same, though what is around them is not.
   const isSame = isThere && share >= SAME;
 
@@ -190,7 +198,8 @@ export async function compareText(view: IView, thing: IThing, text: ITextDraw, s
       ...isReal && best >= LIKELY && isOffColor(most) ? [describeInk(most, text.color)] : [],
       ...factors === null ? [] : [describeSize(text.letterSize, factors)],
       ...font === null ? [] : [`It looks more like font: ${font}; in the picture.`],
-      ...!isThere && !isOther && share < SAME ? ["Nothing like it is there in the picture: another text, another size or another font, or it is farther away than it was looked for."] : [],
+      // What shines through a text is right in any color between two, which says nothing of whether the text is there.
+      ...!isThere && !isOther && !isCut && (most === null || share < SAME) ? ["Nothing like it is there in the picture: another text, another size or another font, or it is farther away than it was looked for."] : [],
       ...isReal && isThere && !isSame && isDoubtful && !isOther ? ["It is there, but does not look the same: hold the words, the letter-size and the font against the picture."] : [],
     ],
     isMissed: !isThere && !isOther,

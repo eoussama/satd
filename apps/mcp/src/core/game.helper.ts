@@ -4,7 +4,8 @@ import type { IGameSource } from "../types/index.ts";
 
 import { open, readdir, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
-import { EGamePart, EMPTY_GAME_CACHE, findGameFolder, loadFontData, loadTextures, trimGameCache } from "@satd/game";
+import { EFontSheet } from "@satd/fonts";
+import { EGamePart, EMPTY_GAME_CACHE, findGameFolder, loadFontData, loadFontSheets, loadTextures, trimGameCache } from "@satd/game";
 import { ECommandKind } from "@satd/layout";
 import { toSpriteKey } from "@satd/raster";
 import { toFullPath } from "./file.helper.ts";
@@ -110,7 +111,15 @@ export async function openGame(path: string | undefined): Promise<IGameSource> {
     return createStandIn(`${root} is not the folder of GTA San Andreas: data/fonts.dat or models/fonts.txd is not in it. Give the folder gta_sa.exe is in.`);
   }
 
-  let cache: IGameCache = fonts.cache;
+  const sheets = Object.values(EFontSheet);
+  const read = await loadFontSheets(folder, sheets, fonts.cache);
+
+  // A screen without its letters would be held for a wrong one.
+  if (read.sheets.size < sheets.length) {
+    return createStandIn(`The letters in models/fonts.txd of ${root} cannot be read, so nothing is drawn with that game: the file is damaged, or is one of a mod that lacks some.`);
+  }
+
+  let { cache }: { cache: IGameCache } = read;
 
   return {
     folder: root,

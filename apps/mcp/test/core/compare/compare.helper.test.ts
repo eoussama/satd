@@ -72,6 +72,22 @@ describe("compareScreen", () => {
     expect(off.back).toEqual([expect.stringMatching(/^Its right edge is at 44[12](?:\.5)? in the picture, and at 42[12](?:\.5)? here\.$/)]);
   });
 
+  it("should miss a text the picture does not have, also one that is seen through", async () => {
+    const text = (color: string): string => `${BANK}\nghost { text: "Not there"; position: 60 60; letter-size: 0.4 1.6; color: ${color}; shadow: 0; }\n`;
+
+    for (const color of ["#FFFFFF", "#FFFFFF80", "#40404060"]) {
+      const { off } = await compare(text(color));
+
+      expect([color, off.ghost]).toEqual([color, [expect.stringContaining("Nothing like it is there in the picture")]]);
+    }
+
+    await expect(compare(text("#FFFFFF80"), await takePicture(text("#FFFFFF80")))).resolves.toEqual({ score: 100, off: {} });
+  });
+
+  it("should take no part of the canvas that goes past it, as that of a screen 480 high would", async () => {
+    await expect(compareScreen(parseScreen(BANK), REFERENCE, GAME, { x: 0, y: 0, width: 640, height: 480 })).rejects.toThrow("The area goes past the screen, which is 640 wide and 448 high");
+  });
+
   it("should say which font a text has", async () => {
     const wide = BANK.replace("letter-size: 0.4 1.6; alignment: center;", "letter-size: 0.4 1.6; alignment: center; font: 2;");
     const { off } = await compare(BANK, await takePicture(wide));

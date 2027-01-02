@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { platform, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,6 +11,12 @@ import process from "node:process";
  * How long the page that leads on is kept for the browser to read, in milliseconds
  */
 const KEPT = 60_000;
+
+/**
+ * @description
+ * How long what opens the browser may take to say that it cannot, in milliseconds
+ */
+const PATIENCE = 4000;
 
 /**
  * @description
@@ -27,9 +33,10 @@ const OPENERS: Readonly<Partial<Record<NodeJS.Platform, readonly [program: strin
  * which is in a folder only the person can read and is gone after a minute.
  *
  * @param link - The link, which is made of letters that mean nothing in a page
+ * @param patience - How long what opens it may take to say that it cannot, in milliseconds
  * @returns A promise that settles with whether a browser was asked to open it
  */
-export async function openInBrowser(link: string): Promise<boolean> {
+export async function openInBrowser(link: string, patience: number = PATIENCE): Promise<boolean> {
   const folder = await mkdtemp(join(tmpdir(), "satd-"));
   const page = join(folder, "screen.html");
   const [program, ...given] = OPENERS[platform()] ?? ["xdg-open"];
@@ -39,6 +46,12 @@ export async function openInBrowser(link: string): Promise<boolean> {
   process.once("exit", () => void rm(folder, { recursive: true, force: true }));
 
   return new Promise((settle) => {
-    execFile(program, [...given, page], error => settle(error === null));
+    const opener = spawn(program, [...given, page], { detached: platform() !== "win32", stdio: "ignore", windowsHide: true });
+
+    opener.once("error", () => settle(false));
+    opener.once("exit", code => settle(code === 0));
+    // Where the system has nothing better it is the browser itself, which goes on for as long as the person has it open.
+    setTimeout(settle, patience, true).unref();
+    opener.unref();
   });
 }

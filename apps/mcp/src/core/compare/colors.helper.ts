@@ -99,7 +99,7 @@ export function compareColors(view: IView, spot: IPart, moved: Readonly<Record<"
   const isKnown = certain >= Math.max(6, count * 0.3);
 
   return {
-    share: count === 0 ? 1 : right / count,
+    share: count === 0 ? null : right / count,
     most: isKnown ? [owns.map(counts => getMiddle(counts, certain) / 2) as unknown as TChannels, theres.map(counts => getMiddle(counts, certain)) as unknown as TChannels] : null,
   };
 }

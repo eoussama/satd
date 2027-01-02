@@ -1,3 +1,5 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createStandIn, openGame } from "../../src/core/game.helper.ts";
 import { paintScreen } from "../../src/core/paint.helper.ts";
@@ -54,6 +56,13 @@ describe("openGame", () => {
     // The model is the shape of a car, over whatever is behind: its background is see-through.
     expect(at(pixels, 140, 245)).toEqual([170, 180, 200]);
     expect(at(pixels, 104, 204)).toEqual(at(pixels, 90, 204));
+  });
+
+  it("should not draw with a game whose letters cannot be read, which would show a screen without any", async () => {
+    const folder = await buildGame();
+
+    await writeFile(join(folder, "models/fonts.txd"), "nothing of that kind");
+    await expect(openGame(folder)).resolves.toMatchObject({ folder: null, problem: expect.stringContaining("The letters in models/fonts.txd") as string });
   });
 
   it("should say what is wrong with a folder that is none, and go on without", async () => {
