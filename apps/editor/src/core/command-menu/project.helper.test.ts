@@ -121,7 +121,7 @@ describe("the projects in the command menu", () => {
   });
 
   it("should start the setup and the tour again, found by what other programs call them too", async () => {
-    for (const [typed, id] of [["onboarding", "settings:setup"], ["wizard", "settings:setup"], ["tutorial", "settings:tour"], ["introduction", "settings:tour"]] as const) {
+    for (const [typed, id] of [["onboarding", "settings:setup"], ["wizard", "settings:setup"], ["first steps", "settings:tour"], ["introduction", "settings:tour"]] as const) {
       expect(toRows(ROOT_PAGE.list(typed))[0]?.id, typed).toBe(id);
     }
 

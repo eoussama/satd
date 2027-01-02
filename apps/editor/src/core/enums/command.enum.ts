@@ -67,6 +67,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Save the project as a template, for new projects to begin with
+   */
+  SAVE_AS_TEMPLATE: "file.save-as-template",
+
+  /**
+   * @description
    * Open the dialog that reads TextDraws from Pawn code, or close it
    */
   IMPORT_PAWN: "file.import-pawn",
@@ -82,6 +88,18 @@ export const ECommand = {
    * Open the dialog that exports the game's screen as a picture, or close it
    */
   EXPORT_PICTURE: "file.export-picture",
+
+  /**
+   * @description
+   * Copy a link to the screen
+   */
+  COPY_LINK: "file.copy-link",
+
+  /**
+   * @description
+   * Open the dialog that copies a link with a password, or close it
+   */
+  COPY_LOCKED_LINK: "file.copy-locked-link",
 
   /**
    * @description
@@ -586,6 +604,12 @@ export const ECommand = {
    * Close or open the side panel, which has the properties over the layers
    */
   TOGGLE_SIDE: "view.toggle-side",
+
+  /**
+   * @description
+   * Open the help beside the toolbox, or close it
+   */
+  HELP: "view.help",
 
   /**
    * @description

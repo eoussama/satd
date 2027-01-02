@@ -8,7 +8,7 @@ import { isDefined, isNil } from "@eoussama/core";
 import { TILDE_BYTE } from "@satd/fonts";
 import { isTextFont } from "@satd/model";
 
-import { EMPTY_FONT_BUFFER, NO_KEY_NAMES } from "../consts/index.ts";
+import { DEFAULT_KEY_NAMES, EMPTY_FONT_BUFFER } from "../consts/index.ts";
 import { ECommandKind, ELayoutKind } from "../enums/index.ts";
 import { getClickArea } from "./click.helper.ts";
 import { layoutWhole, standText, toTextLayout } from "./layout.helper.ts";
@@ -186,7 +186,7 @@ function moveLayout(last: ILaidTextDraw, textdraw: ITextDraw, buffer: IFontBuffe
  * @param hasSlot - Whether the client holds a texture slot for it, which only a sprite or a model preview can lack
  * @returns The TextDraw as it is laid out, to lay it out from the next time
  */
-export function layoutTextDrawFrom(last: TNullable<ILaidTextDraw>, textdraw: ITextDraw, data: IFontData, screen: IScreen, keyNames: TKeyNames = NO_KEY_NAMES, buffer: IFontBuffer = EMPTY_FONT_BUFFER, hasSlot: boolean = true): ILaidTextDraw {
+export function layoutTextDrawFrom(last: TNullable<ILaidTextDraw>, textdraw: ITextDraw, data: IFontData, screen: IScreen, keyNames: TKeyNames = DEFAULT_KEY_NAMES, buffer: IFontBuffer = EMPTY_FONT_BUFFER, hasSlot: boolean = true): ILaidTextDraw {
   const kept = isDefined(last) && last.data === data && last.keyNames === keyNames && last.hasSlot === hasSlot && last.screen.width === screen.width && last.screen.height === screen.height
     ? last
     : null;

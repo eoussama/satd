@@ -3,6 +3,7 @@ import { useDialogStore } from "../../state/dialog.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
 import { SETUP_PART, TOUR_PART } from "../consts/part.const.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
+import { leaveStart } from "../start/leave.helper.ts";
 
 
 
@@ -33,6 +34,8 @@ export async function startTour(): Promise<void> {
     const { closeSettings, goTour } = useDialogStore.getState();
 
     closeSettings();
+    // It is about what a project shows.
+    leaveStart();
     // One that is under way is over with that, and begins with the focus again.
     goTour(null);
     goTour(0);

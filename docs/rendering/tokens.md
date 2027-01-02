@@ -77,7 +77,9 @@ What comes after a colored word can have its old color only where that is one a 
 
 A key token is written as two tokens: `~k~` and then the name of an action, such as `~k~~VEHICLE_ENTER_EXIT~`. Before the text is printed, the client has the game replace the pair with the name of the key the player has bound to that action.
 
-- What is shown depends on each player's controls. The editor cannot know it and shows a stand-in.
+- What is shown depends on each player's controls. The editor cannot know them, so it shows the keys the English game has from the start: `N` for `~k~~CONVERSATION_NO~` and `LALT` for `~k~~SNEAK_ABOUT~`. They are in `DEFAULT_KEY_NAMES` of the layout package.
+- An action can have a button of the mouse and two keys. With mouse and keyboard the game shows the button if there is one, then the first key, then the second. From the start `PED_FIREWEAPON` shows `LMB`, and `VEHICLE_ENTER_EXIT` shows `RETURN` although `F` does the same.
+- Nothing is bound to `TOGGLE_DPAD`, `SHOW_MOUSE_POINTER_TOGGLE`, `NETWORK_TALK`, `SWITCH_DEBUG_CAM_ON` and `TAKE_SCREEN_SHOT` from the start, and they show nothing.
 - The game looks for a small `k`. The name has to be one of the 56 below, written in capitals and closed by a tilde.
 - If the name that follows is not one of them, the game removes `~k~` and the one byte after it, and leaves the rest. For `~k~~JUMP~` the rest is `JUMP~`, with a tilde that has no partner. The font code looks for the closing tilde of a token without watching for the end of the text, so it reads on into the memory behind the text. The client checked the tildes before the replacement and does not check them again. The editor reports an unknown action name as an error.
 - A text with a key token may be at most 255 bytes long. See [Validation and limits](limits.md).
@@ -285,6 +287,7 @@ The documentation puts this as color codes beyond the 255th character. The rule 
 | How an unknown action name is handled, and `~K~`               | derived      | From `gta-m` `messages.cpp` and `font.cpp`. Not seen in game                                                                                                    |
 | The name of a key can land inside another token                | derived      | From `gta-m` `messages.cpp` and `samp-r3` `CTextDraw.cpp` (`SetText`). Not seen in game                                                                         |
 | The action names                                               | source       | `gta-m` `ControllerConfig.cpp`                                                                                                                                  |
+| Which key a token shows, and the keys from the start           | source       | `gta-m` `ControllerConfig.cpp`. The names of the keys are those of the English texts of the game                                                                |
 | Eight of the names are too long for a pair of tildes           | derived      | From the row above and the 23 bytes of [Validation and limits](limits.md). Not seen in game                                                                     |
 | The measuring routine replaces key tokens in its copy          | source       | `gta-m` `font.cpp` (`GetStringWidth`), `messages.cpp`                                                                                                           |
 | A letter `k` between two tokens is measured wrong              | derived      | From the row above. Not seen in game                                                                                                                            |

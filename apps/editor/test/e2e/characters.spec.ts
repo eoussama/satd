@@ -9,6 +9,7 @@ import { addTextDraw, property, readTextDraws, setTextDraws } from "./helpers/do
 import { beOnSystem, compose, paste, pressKey, typeAs } from "./helpers/keyboard.helper.ts";
 import { activeRow, command, menuField, openMenu } from "./helpers/menu.helper.ts";
 import { onTab, openEditor, openSettings, pickFromMenu, renameDocument, withoutFilePickers } from "./helpers/project.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 
 
 
@@ -302,7 +303,7 @@ test.describe("what is pasted", () => {
 
     await expect(onTab(page)).toHaveText("L\u2019\u00E9cran \u2013 v3");
 
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await openMenu(page);
     await paste(page, "l\u2019\u00E9cran");
     await expect(activeRow(page)).toHaveAccessibleName(/^L\u2019\u00E9cran \u2013 v3/);

@@ -15,17 +15,32 @@ describe("the menu of what exports", () => {
     vi.unstubAllGlobals();
   });
 
-  it("should offer the Pawn code first, then a picture and the text, and in words the guide that has an AI chat write one", () => {
+  it("should offer the Pawn code first, then a link, a picture and the text, and in words the guide that has an AI chat write one", () => {
     render(<ExportMenu />);
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
 
     expect(screen.getAllByRole("menuitem").map(item => item.textContent?.replace(/(Ctrl|Alt|Shift).*$/, ""))).toEqual([
       "Copy as Pawn",
       "Export to Pawn…",
+      "Copy link",
+      "Copy link with a password…",
       "Export as a picture…",
       "Save as text…",
       "Copy guide for AI chats",
     ]);
+  });
+
+  it("should have nothing to link to of an empty document, and open the dialog that asks for a password", () => {
+    render(<ExportMenu />);
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+
+    expect(screen.getByRole("menuitem", { name: "Copy link" }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("menuitem", { name: /^Copy link with a password/ }).getAttribute("aria-disabled")).toBe("true");
+
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Copy link with a password/ }));
+
+    expect(useDialogStore.getState().dialog).toBe(EDialog.LOCK_LINK);
   });
 
   it("should have no code to copy of an empty document, and open the dialog with its options", () => {

@@ -40,6 +40,12 @@ interface ILaunchParams {
    * The files the editor was launched for, as when a file is opened with it from the system, each with what reads it
    */
   readonly files?: ReadonlyArray<FileSystemHandle>;
+
+  /**
+   * @description
+   * Where the link leads that the editor was launched for
+   */
+  readonly targetURL?: string | null;
 }
 
 /**

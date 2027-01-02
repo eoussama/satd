@@ -2,7 +2,7 @@ import process from "node:process";
 
 import { defineConfig, devices } from "@playwright/test";
 
-import { VISITED } from "./test/e2e/helpers/visit.helper.ts";
+import { EMPTY_TAB, VISITED } from "./test/e2e/helpers/visit.helper.ts";
 import "@satd/language/english";
 
 
@@ -36,7 +36,7 @@ export default defineConfig({
   use: {
     baseURL: ORIGIN,
     // The editor asks how it is to start in a browser it was never in. A test that is about that starts with nothing (test/e2e/helpers/visit.helper.ts).
-    storageState: { cookies: [], origins: [{ origin: ORIGIN, localStorage: [VISITED] }] },
+    storageState: { cookies: [], origins: [{ origin: ORIGIN, localStorage: [VISITED, ...EMPTY_TAB] }] },
     // A failure is run again in CI, and traced then.
     trace: "on-first-retry",
     serviceWorkers: "block",

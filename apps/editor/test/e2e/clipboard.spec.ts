@@ -4,7 +4,8 @@ import { EFont } from "@satd/model";
 import { codeField, openText, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { canvasToWindow, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
-import { onTab, pickFromMenu, toast } from "./helpers/project.helper.ts";
+import { onTab, toast } from "./helpers/project.helper.ts";
+import { beginEmpty, beginProject } from "./helpers/start.helper.ts";
 import { clickCanvas, readPlaces } from "./helpers/tool.helper.ts";
 
 
@@ -77,6 +78,7 @@ test.describe("the clipboard", () => {
     // The first tab goes on with its project, so the other one starts its own.
     await other.goto("/");
     await other.getByRole("alertdialog").getByRole("button", { name: "New project" }).click();
+    await beginEmpty(other);
     await expect(other.getByRole("alertdialog")).toHaveCount(0);
     await setTextDraws(other, [sprite("C", 10, 10)]);
     await other.bringToFront();
@@ -134,7 +136,7 @@ test.describe("the clipboard", () => {
   });
 
   test("calls an empty project nobody named what the answer of a chat is called that is pasted on its canvas, until that is undone", async ({ page }) => {
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await expect(onTab(page)).toHaveText("Untitled 2");
     await page.evaluate(`navigator.clipboard.writeText(${JSON.stringify("Here is your bank:\n\n```text\n@name \"Bank\";\n\ntitle { text: \"Bank\"; position: 320 100; }\n```\n")})`);
     await page.keyboard.press("ControlOrMeta+v");
@@ -153,7 +155,7 @@ test.describe("the clipboard", () => {
     await command(page, "copy as text", /^Copy as text/);
     await expect(toast(page, /^Copied/)).toBeVisible();
 
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
     await page.keyboard.press("ControlOrMeta+v");
 

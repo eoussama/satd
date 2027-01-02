@@ -11,6 +11,8 @@ import { commandMenuCommand } from "../commands/command-menu.command.ts";
 import { copyAsPawnCommand } from "../commands/copy-as-pawn.command.ts";
 import { copyAsTextCommand } from "../commands/copy-as-text.command.ts";
 import { copyGuideCommand } from "../commands/copy-guide.command.ts";
+import { copyLinkCommand } from "../commands/copy-link.command.ts";
+import { copyLockedLinkCommand } from "../commands/copy-locked-link.command.ts";
 import { copyCommand } from "../commands/copy.command.ts";
 import { cutCommand } from "../commands/cut.command.ts";
 import { deleteCommand } from "../commands/delete.command.ts";
@@ -28,6 +30,7 @@ import { GO_TO_AREA_COMMANDS } from "../commands/go-to-area.command.ts";
 import { GO_TO_PROJECT_COMMANDS } from "../commands/go-to-project.command.ts";
 import { groupCommand } from "../commands/group.command.ts";
 import { handToolCommand } from "../commands/hand-tool.command.ts";
+import { helpCommand } from "../commands/help.command.ts";
 import { HUD_COMMANDS } from "../commands/hud.command.ts";
 import { importPawnCommand } from "../commands/import-pawn.command.ts";
 import { installCommand } from "../commands/install.command.ts";
@@ -56,6 +59,7 @@ import { renameCommand } from "../commands/rename.command.ts";
 import { reopenProjectCommand } from "../commands/reopen-project.command.ts";
 import { repeatInGridCommand } from "../commands/repeat-in-grid.command.ts";
 import { RESIZE_COMMANDS } from "../commands/resize.command.ts";
+import { saveAsTemplateCommand } from "../commands/save-as-template.command.ts";
 import { saveAsTextCommand } from "../commands/save-as-text.command.ts";
 import { saveFileAsCommand } from "../commands/save-file-as.command.ts";
 import { saveFileCommand } from "../commands/save-file.command.ts";
@@ -111,10 +115,13 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   reopenProjectCommand,
   saveFileCommand,
   saveFileAsCommand,
+  saveAsTemplateCommand,
   importPawnCommand,
   exportPawnCommand,
   copyAsPawnCommand,
   downloadAsPawnCommand,
+  copyLinkCommand,
+  copyLockedLinkCommand,
   exportPictureCommand,
   copyAsTextCommand,
   saveAsTextCommand,
@@ -169,6 +176,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   ...RESIZE_COMMANDS,
   palettesCommand,
   toggleSideCommand,
+  helpCommand,
   togglePropertiesCommand,
   toggleLayersCommand,
   toggleSheetCommand,

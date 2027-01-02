@@ -408,7 +408,7 @@ function TabStrip(): JSX.Element {
                 <TabItem
                   key={tab.id}
                   id={tab.id}
-                  name={tab.id === on ? name : tab.name}
+                  name={tab.isStart === true ? t("start.start") : tab.id === on ? name : tab.name}
                   mark={tab.id === on ? toTabMark(away, tone) : readTabMark(tab)}
                   prefab={tab.id === on ? isPrefab : isPrefabTab(tab)}
                   on={tab.id === on}

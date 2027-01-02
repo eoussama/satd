@@ -9,7 +9,7 @@ import { EAway } from "../enums/away.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { readKeptTime } from "../project/autosave.helper.ts";
-import { readKept, showProject, startProject } from "../project/session.helper.ts";
+import { readKept, showProject, showStart, startProject } from "../project/session.helper.ts";
 import { isProjectKept } from "../project/snapshot.helper.ts";
 import { holdProject, releaseProject } from "../window/hold.helper.ts";
 import { keepTabs } from "./record.helper.ts";
@@ -67,10 +67,15 @@ function dropTab(id: string): void {
  * @returns A promise that settles with whether the project shows, which it does not when the user went elsewhere meanwhile
  */
 async function readTab(tab: ITab): Promise<boolean> {
-  const { id, isNew, name } = tab;
+  const { id, isNew, isStart, name } = tab;
 
   if (isNew && !isProjectKept(id)) {
-    startProject(id);
+    if (isStart === true) {
+      showStart(id);
+    }
+    else {
+      startProject(id);
+    }
 
     return true;
   }

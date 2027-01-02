@@ -5,8 +5,7 @@ import type { IPawnSettings } from "../types/export.type.ts";
 
 import { t } from "@satd/language";
 import { EIssueCode, EScope, ESeverity } from "@satd/model";
-import { createPawnIssue, EPawnIssueCode, EVariableShape, MAX_NAME_LENGTH, toFreePawnName, toPawnName } from "@satd/pawn";
-import { INCLUDE_NAMES } from "../consts/include-name.const.ts";
+import { createPawnIssue, EPawnIssueCode, EVariableShape, INCLUDE_NAMES, MAX_NAME_LENGTH, toFreePawnName, toPawnName } from "@satd/pawn";
 
 
 
@@ -25,6 +24,12 @@ const FUNCTION_STARTS: Readonly<Record<TScope, ReadonlyArray<string>>> = {
   [EScope.GLOBAL]: ["CreateGlobal", "ShowGlobal", "HideGlobal"],
   [EScope.PLAYER]: ["CreatePlayer", "ShowPlayer", "HidePlayer"],
 };
+
+/**
+ * @description
+ * What the names of the functions a gamemode calls start with
+ */
+const GAMEMODE_STARTS: ReadonlyArray<string> = ["Show", "Hide", "Click", "ClickPlayer"];
 
 /**
  * @description
@@ -132,7 +137,7 @@ export interface IOwnOptions {
 export function withOwnOptions(pawn: IPawnSettings, textdraws: ReadonlyArray<ITextDraw>): IOwnOptions {
   const scopes = Object.values(EScope).filter(scope => textdraws.some(textdraw => textdraw.scope === scope));
   const base = toPawnName(pawn.functionName);
-  const taken = pawn.functions ? scopes.flatMap(scope => FUNCTION_STARTS[scope]).map(start => `${start}${base}`).find(isIncludeName) : undefined;
+  const taken = pawn.functions ? [...scopes.flatMap(scope => FUNCTION_STARTS[scope]), ...pawn.gamemode ? GAMEMODE_STARTS : []].map(start => `${start}${base}`).find(isIncludeName) : undefined;
   const issues: Array<IPawnIssue> = [];
 
   /**

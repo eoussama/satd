@@ -5,7 +5,8 @@ import { expect, test } from "@playwright/test";
 
 import { readSelection, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { activeRow, command } from "./helpers/menu.helper.ts";
-import { closeSettings, openEditor, openSettings, shortcut } from "./helpers/project.helper.ts";
+import { closeSettings, openEditor, openSettings, shortcut, waitUntilSaved } from "./helpers/project.helper.ts";
+import { beginEmpty } from "./helpers/start.helper.ts";
 import { goToStep, NEVER_VISITED, setupDialog, visitFirst } from "./helpers/visit.helper.ts";
 
 
@@ -29,7 +30,7 @@ function card(page: Page): Locator {
 
 /**
  * @description
- * Go through the setup of a first use to the tour that follows it, and on to one of its steps
+ * Go through the setup of a first use and begin a project on the start page after it, which the tour follows, and on to one of its steps
  *
  * @param page - The page to open the editor on, of a test that starts with NEVER_VISITED
  * @param step - Which step, counted from 1, the first unless given
@@ -40,6 +41,7 @@ async function openTour(page: Page, step: number = 1): Promise<Locator> {
 
   await goToStep(page, "Assets");
   await setup.getByRole("button", { name: "Later" }).click();
+  await beginEmpty(page);
   await expect(card(page)).toBeVisible();
 
   for (let at = 1; at < step; at++) {
@@ -136,6 +138,7 @@ test.describe("the tour", () => {
 
     await setup.getByRole("button", { name: "Skip" }).click();
     await expect(setup).toHaveCount(0);
+    await beginEmpty(page);
     await expect(card(page)).toHaveCount(0);
 
     await page.evaluate("localStorage.clear(); sessionStorage.setItem('satd.setup', 'true')");
@@ -150,6 +153,7 @@ test.describe("the tour", () => {
     await page.reload();
     await goToStep(page, "Assets");
     await setup.getByRole("button", { name: "Later" }).click();
+    await beginEmpty(page);
     await expect(card(page)).toBeVisible();
     await page.reload();
     await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
@@ -325,7 +329,7 @@ test.describe("the tour, for whoever was here before", () => {
     await expect(card(page).getByRole("heading")).toHaveText(TITLES[2]);
 
     // Started while it is under way it begins anew.
-    await command(page, "tutorial", /^Take the tour/);
+    await command(page, "introduction", /^Take the tour/);
     await expect(card(page).getByRole("heading")).toHaveText(TITLES[0]);
     await expect(card(page).getByRole("button", { name: "Next" })).toBeFocused();
     await page.keyboard.press("Escape");
@@ -351,6 +355,7 @@ test.describe("the tour, for whoever was here before", () => {
 
   test("goes on among a thousand TextDraws, with the project left as it is", async ({ page }) => {
     await setTextDraws(page, Array.from({ length: 1000 }, (_, index) => ({ id: `T${index}`, name: `T${index}`, text: "Hi", position: { x: index % 40 * 16, y: Math.floor(index / 40) * 17 } })));
+    await waitUntilSaved(page);
     await command(page, "take the tour", /^Take the tour/);
 
     const before = await readRest(page);

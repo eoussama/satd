@@ -9,7 +9,7 @@ import { isDefined, isNil } from "@eoussama/core";
 import { encodeText, getGlyph, TILDE_BYTE } from "@satd/fonts";
 import { MAX_KEY_TOKEN_TEXT_LENGTH, MAX_TEXT_LENGTH, MAX_TILDE_CODE_LENGTH } from "@satd/model";
 
-import { EMPTY_FONT_BUFFER, LIGHTER_TOKEN, NO_KEY_NAMES } from "../consts/index.ts";
+import { DEFAULT_KEY_NAMES, EMPTY_FONT_BUFFER, LIGHTER_TOKEN } from "../consts/index.ts";
 import { EColoringProblem, ETokenKind } from "../enums/index.ts";
 import { toFontState } from "./font-state.helper.ts";
 import { insertKeyNames } from "./key.helper.ts";
@@ -258,7 +258,7 @@ function paintText(text: string, textdraw: ITextDraw, state: IFontState, buffer:
  */
 export function listLetterColors(textdraw: ITextDraw, data: IFontData, screen: IScreen, buffer: IFontBuffer = EMPTY_FONT_BUFFER): TNullable<ReadonlyArray<TNullable<TColor>>> {
   const { text } = textdraw;
-  const state = toFontState(textdraw, data, screen, NO_KEY_NAMES);
+  const state = toFontState(textdraw, data, screen, DEFAULT_KEY_NAMES);
   const { bytes } = encodeText(text);
 
   if (isNil(state) || checkText(bytes).bytes !== bytes) {
@@ -472,7 +472,7 @@ function writeNearest(draft: IDraft, unit: number, ways: ReadonlyArray<string>, 
  */
 export function colorText(textdraw: ITextDraw, part: readonly [start: number, end: number], shade: TNullable<ITextShade>, data: IFontData, screen: IScreen, buffer: IFontBuffer = EMPTY_FONT_BUFFER): IColoredText {
   const { text } = textdraw;
-  const state = toFontState(textdraw, data, screen, NO_KEY_NAMES);
+  const state = toFontState(textdraw, data, screen, DEFAULT_KEY_NAMES);
 
   const refuse = (problem: TColoringProblem, length: number = encodeText(text).bytes.length): IColoredText => ({ text, start: part[0], end: part[1], rest: null, hasStrays: false, problem, length });
 

@@ -10,6 +10,7 @@ import { codeField, SCRIPT_FIELD } from "./helpers/code.helper.ts";
 import { layer, readSelection, setTextDraws } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromMenu, recordShortcut, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 
 
 
@@ -195,7 +196,7 @@ test.describe("the export to Pawn", () => {
 
     // Another project is written as every new one is.
     await page.keyboard.press("Escape");
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await setTextDraws(page, VALUES);
     await openExport(page);
 

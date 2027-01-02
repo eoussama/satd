@@ -11,6 +11,7 @@ import { buildModel, buildModelFiles } from "../../src/test/models.ts";
 import { addTextDraw, layer, property } from "./helpers/document.helper.ts";
 import { giveFolder, playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { closeSettings, onTab, openEditor, openSettings, pickFromMenu, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 
 
 
@@ -108,7 +109,7 @@ test.describe("what the browser keeps beside the projects", () => {
 
   test("goes with the last project that used it, once that can no longer be brought back, and stays for the others", async ({ page }) => {
     await startWith(page, "Cars", 411, "infernus.dff");
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await startWith(page, "Crates", 1500, "test_crate.dff");
 
     const all = await readModels(page);
@@ -177,7 +178,7 @@ test.describe("what the browser keeps beside the projects", () => {
 
   test("is let go of in one window alone, and the settings say so while another is open", async ({ page, context }) => {
     await startWith(page, "Cars", 411, "infernus.dff");
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await startWith(page, "Crates", 1500, "test_crate.dff");
 
     const other = await context.newPage();

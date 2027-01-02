@@ -71,6 +71,14 @@ describe("a file of text", () => {
     expect(project?.editor.sheet).toBe("a {\n  text: \"It's\";\n}\nb { text: \"a\\u{A0}b\"; }");
   });
 
+  it("should have all of what comes ready-made, where the text only says what it is as that of an AI chat does", async () => {
+    const [, project] = await readSheetFile({ name: "shop.tds", text: "@group buy {\n  piece: button 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n}\n" });
+
+    expect(project?.document.groups).toMatchObject([{ name: "buy", piece: { kind: "button" } }]);
+    expect(project?.document.textdraws.map(({ name }) => name)).toContain("buy_label");
+    expect(project?.editor.sheet).toContain("buy_label {");
+  });
+
   it("should call the document what the text calls it", async () => {
     expect((await readSheetFile({ name: "hud.tds", text: "@name \"Bank\";" }))[1]?.document.name).toBe("Bank");
   });

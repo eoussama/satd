@@ -20,6 +20,8 @@ describe("the default export options", () => {
       declarations: true,
       functions: false,
       functionName: "TextDraws",
+      gamemode: false,
+      hoverColor: 0xFFFFFFFF,
       comments: true,
       floatStyle: "shortest",
       decimals: 3,

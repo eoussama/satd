@@ -120,7 +120,7 @@ export async function readNotice(folder: string): Promise<INotice> {
   const file = (await readdir(folder)).find(entry => /^(?:licen[cs]e|copying)(?:\.\w+)?$/i.test(entry));
 
   if (file === undefined) {
-    throw new Error(`${name} comes with no text of its license, which the built editor has to show`);
+    throw new Error(`${name} comes with no text of its license, which what is built with it has to show`);
   }
 
   return { name: `${name} ${version}`, license: license ?? "", text: (await readFile(join(folder, file), "utf8")).replaceAll("\r\n", "\n").trim() };
@@ -131,9 +131,10 @@ export async function readNotice(folder: string): Promise<INotice> {
  * Write the notices as one text, for a person to read: each license once, under the name of everything that is under it with those very words
  *
  * @param notices - The notices
+ * @param place - What they are in
  * @returns The text
  */
-export function writeNotices(notices: ReadonlyArray<INotice>): string {
+export function writeNotices(notices: ReadonlyArray<INotice>, place: string = "the editor"): string {
   const groups = new Map<string, Array<INotice>>();
   const line = "-".repeat(80);
 
@@ -141,7 +142,7 @@ export function writeNotices(notices: ReadonlyArray<INotice>): string {
     groups.set(notice.text, [...groups.get(notice.text) ?? [], notice]);
   }
 
-  return `SATD is made with the work of others. This is what of it is in the editor, and the licenses it is under.\n${Array.from(groups, ([text, group]) =>
+  return `SATD is made with the work of others. This is what of it is in ${place}, and the licenses it is under.\n${Array.from(groups, ([text, group]) =>
     `\n${line}\n\n${group.map(({ license, name }) => `${name}${license === "" ? "" : ` (${license})`}`).join("\n")}\n\n${text}\n`).join("")}`;
 }
 

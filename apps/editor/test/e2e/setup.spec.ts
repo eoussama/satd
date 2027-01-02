@@ -16,7 +16,8 @@ import { dropFolder, giveDirectoryPicker, playGame, removeFolder, viewStatus, wr
 import { paste } from "./helpers/keyboard.helper.ts";
 import { readText } from "./helpers/language.helper.ts";
 import { command, menuRow, openMenu } from "./helpers/menu.helper.ts";
-import { onTab, openEditor, openSettings, pickFromMenu, readTabs, toast } from "./helpers/project.helper.ts";
+import { onTab, openEditor, openSettings, readTabs, toast } from "./helpers/project.helper.ts";
+import { beginEmpty, beginProject, startPage } from "./helpers/start.helper.ts";
 import { goToStep, NEVER_VISITED, setupDialog, visitFirst } from "./helpers/visit.helper.ts";
 
 
@@ -129,6 +130,7 @@ test.describe("the setup", () => {
       await expect(page.getByRole("note", { name: "Outline view" })).toHaveCount(0);
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
+      await beginEmpty(page);
       await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
       await expect(page.getByRole("note", { name: "Outline view" })).toBeVisible();
     });
@@ -152,16 +154,17 @@ test.describe("the setup", () => {
 
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
-      await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+      await expect(startPage(page)).toBeVisible();
 
       await page.reload();
-      await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+      await expect(startPage(page)).toBeVisible();
       await expect(dialog).toHaveCount(0);
       expect((await readSettings(page)).editor.server).toBe("samp");
 
       const next = await context.newPage();
 
-      await openEditor(next);
+      await next.goto("/");
+      await expect(startPage(next)).toBeVisible();
       await expect(next.getByRole("dialog")).toHaveCount(0);
     });
 
@@ -213,6 +216,8 @@ test.describe("the setup", () => {
 
       await dialog.getByRole("button", { name: "Skip" }).click();
       await expect(dialog).toHaveCount(0);
+      // So does the one that is begun on the start page then.
+      await beginEmpty(page);
       expect(await countProjects(page)).toEqual({ kept: 0, tabs: 1 });
       expect(await page.evaluate("window.__SATD__.document.getState().history.past.length")).toBe(0);
       expect(await page.evaluate("(({ grid, rulers, snapping }) => ({ grid, rulers, snapping }))(window.__SATD__.view.getState().options)")).toEqual({ grid: true, rulers: false, snapping: true });
@@ -351,6 +356,7 @@ test.describe("the setup", () => {
       await page.keyboard.press("ControlOrMeta+z");
       await expect(dialog).toBeVisible();
       await dialog.getByRole("button", { name: "Skip" }).click();
+      await beginEmpty(page);
       await expect(page.locator("[data-slot=tool-status]")).toHaveCount(0);
       await expect(page.getByRole("status")).toHaveText("0 TextDraws");
     });
@@ -371,8 +377,10 @@ test.describe("the setup", () => {
       await expect(dialog).toHaveCount(0);
       expect(await isAsking(page)).toBe(false);
 
+      // The start page is behind what was opened, and has the keys after it.
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await beginEmpty(page);
       await page.reload();
       await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
       await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -411,7 +419,8 @@ test.describe("the setup", () => {
           Object.defineProperty(window, name, { get() { throw new DOMException("The operation is insecure.", "SecurityError"); } });
         }
       `);
-      await openEditor(page);
+      await page.goto("/");
+      await beginEmpty(page);
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await addTextDraw(page);
       await expect(page.getByRole("status")).toHaveText(/^1 TextDraw/);
@@ -485,6 +494,7 @@ test.describe("the setup", () => {
 
       await page.keyboard.press("Enter");
       await expect(dialog).toHaveCount(0);
+      await beginEmpty(page);
       await expect(page.locator("[data-area=tour]").getByRole("button", { name: "Next" })).toBeFocused();
     });
 
@@ -521,6 +531,7 @@ test.describe("the setup", () => {
       await dialog.getByRole("button", { name: "Next" }).click();
       await dialog.getByRole("button", { name: "Later" }).click();
       await expect(dialog).toHaveCount(0);
+      await beginEmpty(page);
       await expect(page.getByRole("note", { name: "Outline view" })).toHaveCount(0);
       await expect(viewStatus(page)).toHaveText("Outline · no game files");
 
@@ -621,6 +632,7 @@ test.describe("the setup", () => {
       await input.setInputFiles(folder);
       await expect(toast(page, "Your game's files were read. The editor draws with them now.")).toBeVisible();
       await expect(dialog).toHaveCount(0);
+      await beginEmpty(page);
       await expect(viewStatus(page)).toHaveText(/^Game/);
     });
   });
@@ -659,7 +671,7 @@ test.describe("the setup", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // The next project has what was chosen.
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     expect(await page.evaluate("window.__SATD__.view.getState().background.kind")).toBe("white");
     await openPawn(page);
     await expect(page.getByRole("complementary", { name: "Text" }).getByRole("button", { name: "SA-MP" })).toHaveAttribute("aria-pressed", "true");

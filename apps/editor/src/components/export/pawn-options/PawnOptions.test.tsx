@@ -69,6 +69,7 @@ describe("the options of the export to Pawn", () => {
       "Player array",
       "Functions",
       "Function name",
+      "Ready for a gamemode",
       "Numbers",
       "Decimals",
       "Colors",

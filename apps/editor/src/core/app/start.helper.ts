@@ -7,10 +7,11 @@ import { useGameStore } from "../../state/game.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { START_WAIT } from "../consts/loading.const.ts";
-import { ANNOUNCE_PART, CATALOG_PART, ENGINE_PART, GAME_VIEW_PART, HUD_PART, ISSUES_PART, PALETTE_SECTION_PART, SCRIPT_PART, SELECTION_PART, TEXT_PART } from "../consts/part.const.ts";
+import { ANNOUNCE_PART, CATALOG_PART, ENGINE_PART, GAME_VIEW_PART, HUD_PART, ISSUES_PART, LINK_PART, OPENING_PART, PALETTE_SECTION_PART, SCRIPT_PART, SELECTION_PART, TEXT_PART } from "../consts/part.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { restoreGame } from "../game/game.helper.ts";
 import { isAnyHudShown } from "../hud/parts.helper.ts";
+import { isLinked } from "../link/address.helper.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
 import { restoreSession } from "../project/session.helper.ts";
 import { isSetupDue, offerSetup } from "../setup/setup.helper.ts";
@@ -22,7 +23,7 @@ import { isSetupDue, offerSetup } from "../setup/setup.helper.ts";
  * List the parts of the editor that show as soon as it does, as the user left it: what finds the issues, whose number shows,
  * what tells a screen reader of changes, for the first of them to be told of, the properties of what is selected next,
  * the game view once there is a game to draw with, what paints the HUD while any of it shows, the palettes where there are any,
- * the names of the models of a document that has a preview, and the field of the panel of the text when that is open.
+ * the names of the models of a document that has a preview, the field of the panel of the text when that is open, and what opens the link the page was opened with.
  * On a first use the setup is over the editor, and nobody gets to the first three before it is answered: it does not wait for them,
  * and they are the first that is loaded once it shows.
  *
@@ -41,6 +42,7 @@ function listShown(isFirst: boolean): ReadonlyArray<IPart<object>> {
     ...document.palettes.length + usePaletteStore.getState().palettes.length === 0 ? [] : [PALETTE_SECTION_PART],
     ...isSheetShown(settings, ESheetTab.TEXT) ? [ENGINE_PART, TEXT_PART] : [],
     ...isSheetShown(settings, ESheetTab.PAWN) ? [SCRIPT_PART] : [],
+    ...isLinked() ? [LINK_PART, OPENING_PART, ENGINE_PART] : [],
   ];
 }
 

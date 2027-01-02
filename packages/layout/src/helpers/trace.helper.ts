@@ -7,7 +7,7 @@ import type { ILineSpan, IScreen, ITextCode, ITextTrace, ITracedLine, TKeyNames 
 import { isNil } from "@eoussama/core";
 import { encodeText, FIRST_GLYPH_BYTE } from "@satd/fonts";
 
-import { EMPTY_FONT_BUFFER, NO_KEY_NAMES, TOKEN_LENGTH } from "../consts/index.ts";
+import { DEFAULT_KEY_NAMES, EMPTY_FONT_BUFFER, TOKEN_LENGTH } from "../consts/index.ts";
 import { getAdvance, toFontState } from "./font-state.helper.ts";
 import { insertKeyNames, isKeyToken } from "./key.helper.ts";
 import { breakLines, getLinePitch } from "./line.helper.ts";
@@ -73,7 +73,7 @@ export function toBytePlaces(text: string): Array<number> {
  * @param keyNames - The name of the key to show for each action a key token can name
  * @returns Where a caret stands, or null for a sprite, for a model preview, and for a text the client does not take or puts a message in place of
  */
-export function traceText(textdraw: ITextDraw, data: IFontData, screen: IScreen, keyNames: TKeyNames = NO_KEY_NAMES): TNullable<ITextTrace> {
+export function traceText(textdraw: ITextDraw, data: IFontData, screen: IScreen, keyNames: TKeyNames = DEFAULT_KEY_NAMES): TNullable<ITextTrace> {
   const { text } = textdraw;
   const state = toFontState(textdraw, data, screen, keyNames);
   const { bytes } = encodeText(text);

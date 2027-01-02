@@ -184,6 +184,7 @@ export const PAWN_CONTROLS: Readonly<Record<keyof IPawnSettings, TMenuControl>> 
   globalArray: toName("globalArray", { title: t("common.globalArray"), problem: unless(({ variables }) => variables === EVariableShape.ARRAY, t("commandMenu.theVariablesAreNotArrays")) }),
   playerArray: toName("playerArray", { title: t("common.playerArray"), problem: unless(({ variables }) => variables === EVariableShape.ARRAY, t("commandMenu.theVariablesAreNotArrays")) }),
   functions: toSwitch("functions", { title: t("common.functions"), words: t("commandMenu.wrapCreateShowHide") }),
+  gamemode: toSwitch("gamemode", { title: t("export.readyForAGamemode"), words: t("export.showHideClickCallPaste"), problem: unless(({ functions }) => functions, t("commandMenu.functionsAreOff")) }),
   functionName: toName("functionName", { title: t("common.functionName"), problem: unless(({ functions }) => functions, t("commandMenu.functionsAreOff")) }),
   floatStyle: toChoice("floatStyle", { title: t("common.numbers"), words: t("commandMenu.export.floatsDecimals") }, FLOAT_CHOICES),
   decimals: {

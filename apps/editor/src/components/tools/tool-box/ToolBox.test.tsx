@@ -36,7 +36,7 @@ describe("the toolbox", () => {
   it("should have what selects, the hand, what draws nothing and a tool for each kind, each with the icon of its kind", () => {
     mount();
 
-    expect([...document.querySelectorAll("[data-tool]")].map(button => button.getAttribute("aria-label"))).toEqual(["Select", "Hand", "Zoom", "Color picker", "Text", "Box", "Sprite", "Model", "Prefab"]);
+    expect([...document.querySelectorAll("[data-tool]")].map(button => button.getAttribute("aria-label"))).toEqual(["Select", "Hand", "Zoom", "Color picker", "Text", "Box", "Sprite", "Model", "Prefab", "Help"]);
     expect([...document.querySelectorAll("[data-tool] [data-kind]")].map(icon => icon.getAttribute("data-kind"))).toEqual(["text", "box", "sprite", "preview", "prefab"]);
   });
 
@@ -99,7 +99,7 @@ describe("the toolbox", () => {
       focused.push(document.activeElement?.getAttribute("aria-label"));
     }
 
-    expect(focused).toEqual(["Sprite", "Prefab", "Select", "Prefab", "Select"]);
+    expect(focused).toEqual(["Sprite", "Help", "Select", "Help", "Select"]);
   });
 
   it("should say what each is, how it is used and with which shortcut", async () => {

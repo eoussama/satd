@@ -1,4 +1,4 @@
-import type { ISpoken, TLanguage, TTextKey, TTextValues } from "../types/language.type.ts";
+import type { ISpoken, THelpKey, THelpTexts, TLanguage, TTextKey, TTextValues } from "../types/language.type.ts";
 
 import { invariant } from "@eoussama/core";
 import { DEFAULT_LANGUAGE, LANGUAGES } from "../consts/language.const.ts";
@@ -64,6 +64,38 @@ export function t(key: TTextKey, values: TTextValues = NO_VALUES): string {
   const text = spoken.texts?.[key];
 
   invariant(text !== undefined, `There is no text for ${key}`);
+
+  return format(text, values, getLanguage());
+}
+
+/**
+ * @description
+ * What the help says in the language that is spoken, which is nothing until it was loaded
+ */
+let helped: Partial<THelpTexts> = {};
+
+/**
+ * @description
+ * Give what the help says in the language that is spoken
+ *
+ * @param texts - Everything it says
+ */
+export function speakHelp(texts: THelpTexts): void {
+  helped = texts;
+}
+
+/**
+ * @description
+ * Say something of the help in the language that is spoken. It is loaded by itself, and has to be by then.
+ *
+ * @param key - What the text goes by in the files of the help
+ * @param values - What is put into its gaps
+ * @returns The text, with what stands in it for a button and for a shortcut as it is written
+ */
+export function tHelp(key: THelpKey, values: TTextValues = NO_VALUES): string {
+  const text = helped[key];
+
+  invariant(text !== undefined, `The help has no text for ${key}`);
 
   return format(text, values, getLanguage());
 }

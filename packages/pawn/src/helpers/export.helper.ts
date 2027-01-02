@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw, TFont, TScope } from "@satd/model";
 
 import type { TLineEnding, TPawnArgument, TPawnIssueCode, TPawnProperty } from "../enums/index.ts";
-import type { IPawnDefine, IPawnExport, IPawnExportOptions, IPawnHeading, IPawnIssue, IPawnParameter, IPawnPlace, IPawnPlacement, IPawnRing, TPawnExportInit, TPawnNamed } from "../types/index.ts";
+import type { IGamemodeNames, IPawnDefine, IPawnExport, IPawnExportOptions, IPawnHeading, IPawnIssue, IPawnParameter, IPawnPlace, IPawnPlacement, IPawnRing, TPawnExportInit, TPawnNamed } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 import { encodeText } from "@satd/fonts";
@@ -34,6 +34,7 @@ import { toCell } from "./cell.helper.ts";
 import { createHeadings, writeComment } from "./comment.helper.ts";
 import { nameDefines, writeDefined } from "./define.helper.ts";
 import { formatFloat, parseFloatLiteral } from "./float.helper.ts";
+import { writeGamemode } from "./gamemode.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
 import { isPawnName, toFreePawnName, toPawnName, toPawnNames, withPawnNames } from "./name.helper.ts";
 import { findRings } from "./piece.helper.ts";
@@ -58,6 +59,12 @@ const FUNCTION_PREFIXES: Readonly<Record<TScope, TFunctionNames>> = {
   [EScope.GLOBAL]: ["CreateGlobal", "ShowGlobal", "HideGlobal"],
   [EScope.PLAYER]: ["CreatePlayer", "ShowPlayer", "HidePlayer"],
 };
+
+/**
+ * @description
+ * What the names of the functions a gamemode calls start with
+ */
+const GAMEMODE_PREFIXES: IGamemodeNames = { show: "Show", hide: "Hide", click: "Click", clickPlayer: "ClickPlayer" };
 
 /**
  * @description
@@ -1073,6 +1080,59 @@ function appendFunctions(output: IOutput, blocks: ReadonlyArray<IBlock>, scope: 
 
 /**
  * @description
+ * Name the functions a gamemode calls after the same as the others, with a number where a name is taken
+ *
+ * @param options - How the code is written
+ * @param taken - The names that are taken, which those of the functions are added to
+ * @returns The names
+ */
+function toGamemodeNames(options: IPawnExportOptions, taken: Set<string>): IGamemodeNames {
+  const [longest] = FUNCTION_PREFIXES[EScope.GLOBAL];
+  const base = toPawnName(options.functionName).slice(0, MAX_NAME_LENGTH - longest.length);
+  const { click, clickPlayer, hide, show } = GAMEMODE_PREFIXES;
+  const free = (prefix: string): string => toFreePawnName(`${prefix}${base}`, taken);
+
+  return { show: free(show), hide: free(hide), click: free(click), clickPlayer: free(clickPlayer) };
+}
+
+/**
+ * @description
+ * Write the functions a gamemode calls, under the ones they call
+ *
+ * @param output - The code on its way out, which the functions are added to
+ * @param blocks - The TextDraws, with their handles
+ * @param options - How the code is written
+ * @param functions - The names of the functions they call
+ * @param names - Their own names
+ * @param player - What the functions call the player they are given
+ */
+function appendGamemode(output: IOutput, blocks: ReadonlyArray<IBlock>, options: IPawnExportOptions, functions: Readonly<Record<TScope, TFunctionNames>>, names: IGamemodeNames, player: string): void {
+  const [globals, owned] = [EScope.GLOBAL, EScope.PLAYER].map(scope => blocks.filter(({ textdraw }) => textdraw.scope === scope)) as [Array<IBlock>, Array<IBlock>];
+  const clicks = blocks.filter(({ textdraw }) => textdraw.selectable).map(({ handle, textdraw }) => ({ handle, title: toPawnName(textdraw.name), isOwned: textdraw.scope === EScope.PLAYER }));
+  const [createGlobal, showGlobal, hideGlobal] = functions[EScope.GLOBAL];
+  const [createPlayer, showPlayer] = functions[EScope.PLAYER];
+
+  const written = writeGamemode({
+    name: names.show,
+    names,
+    player,
+    global: globals.length === 0 ? null : { create: createGlobal, show: showGlobal, hide: hideGlobal },
+    owner: owned.length === 0 ? null : { create: createPlayer, show: showPlayer, handles: [...new Set(owned.map(({ handle }) => handle))] },
+    clicks,
+    hoverColor: clicks.length === 0 ? null : formatColor(options.hoverColor, options),
+    indent: options.indent,
+  });
+
+  for (const { body, comment, name, parameters } of written) {
+    appendGap(output);
+    append(output, [...options.comments ? [comment] : [], `stock ${name}(${parameters})`, "{"]);
+    append(output, body.map(line => line === "" ? "" : `${options.indent}${line}`));
+    append(output, ["}"]);
+  }
+}
+
+/**
+ * @description
  * Complete the options an export is asked for with the default ones, and keep them to what gives code that
  * compiles: an option that is given as nothing is taken as not given, a target that is not SA-MP is open.mp,
  * a line starts with blanks only, and ends with a line feed, alone or after a carriage return.
@@ -1111,8 +1171,9 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
   const options = toOptions(init);
   const isScript = options.variables === EVariableShape.SCRIPT && [...options.design, ...textdraws].some(({ id }) => Object.hasOwn(options.homes, id));
   const functions = toFunctionNames(options, options.functions ? listGivenNames(options, isScript ? options.homes : {}) : []);
+  const gamemode = options.functions && options.gamemode ? toGamemodeNames(options, new Set([...Object.keys(PAWN_NATIVES), ...Object.values(functions).flat(), ...listGivenNames(options, isScript ? options.homes : {})])) : null;
   const issues: Array<IPawnIssue> = options.functions ? tellFunctions(textdraws, options, functions) : [];
-  const reserved = [PLAYER_PARAMETER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : [])];
+  const reserved = [PLAYER_PARAMETER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : []), ...(gamemode === null ? [] : Object.values(gamemode))];
   const { blocks, colors, declarations, given, hasGlobalPlayer, player, variables } = isScript ? toScriptBlocks(textdraws, options, reserved, issues) : toBlocks(textdraws, options, reserved, issues);
   const known = new Set([...reserved.filter(name => name !== PLAYER_PARAMETER || !options.functions), ...variables, ...colors.names.values(), player]);
   const spaces = variables.flatMap(variable => variable.match(/^.*::/) ?? []);
@@ -1142,6 +1203,10 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
       if (scoped.length > 0) {
         appendFunctions(output, scoped, scope, functions[scope], player, scope === EScope.PLAYER || hasGlobalPlayer, toHeadings, options.indent);
       }
+    }
+
+    if (gamemode !== null && !hasGlobalPlayer && blocks.length > 0) {
+      appendGamemode(output, blocks, options, functions, gamemode, player);
     }
   }
   else {

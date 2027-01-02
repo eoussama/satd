@@ -118,7 +118,7 @@ describe("where a caret stands in a text that is typed", () => {
     });
 
     it("should go by what is drawn where a key has no name, and where the game cuts a line within a token", () => {
-      expect(across("A~k~~PED_DUCK~B")[0]?.slice(-3)).toEqual([123.5, 123.5, 147]);
+      expect(across("A~k~~NETWORK_TALK~B")[0]?.slice(-3)).toEqual([123.5, 123.5, 147]);
       expect(across("A~k~ B")).toEqual(list(show("A~k~ B")).map(([,,, stops]) => stops));
       expect(across("AB~up~CD", { textSize: { x: 160, y: 0 } })).toHaveLength(2);
     });

@@ -4,7 +4,8 @@ import { expect, test } from "@playwright/test";
 
 import { openText } from "./helpers/code.helper.ts";
 import { addTextDraw, setTextDraws, tool } from "./helpers/document.helper.ts";
-import { openEditor, pickFromMenu, renameDocument } from "./helpers/project.helper.ts";
+import { openEditor, renameDocument } from "./helpers/project.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 
 
 
@@ -81,7 +82,7 @@ test.describe("the frame of the editor", () => {
       await page.setViewportSize({ width, height: 700 });
       await addTextDraw(page, "Box");
       await renameDocument(page, "The panels of every player");
-      await pickFromMenu(page, /^New project/);
+      await beginProject(page);
 
       for (const isCode of [false, true]) {
         if (isCode) {
@@ -256,9 +257,9 @@ test.describe("the frame of the editor", () => {
       return items.map(item => item.replace(/(?<=[a-z…%])(Ctrl|Shift|Alt|Del|Esc|Enter|F\d).*$/, ""));
     };
 
-    expect(await read("File")).toEqual(["New project", "Open file…", "Save file", "Save file as…", "Import from Pawn…", "Open recent", "Reopen closed project", "Rename project", "Duplicate project", "Close project", "Delete project", "Support SATD"]);
+    expect(await read("File")).toEqual(["New project", "Open file…", "Save file", "Save file as…", "Save as a template", "Import from Pawn…", "Open recent", "Reopen closed project", "Rename project", "Duplicate project", "Close project", "Delete project", "Support SATD"]);
     expect(await read("Edit")).toEqual(["Cut", "Copy", "Paste", "Duplicate", "Repeat in a grid…", "Delete", "Select all", "Deselect all", "Find a layer", "Edit content", "Rename", "Group", "Ungroup", "Make a prefab", "Order", "Align", "Mirror", "Make per-player", "Hide", "Lock"]);
     expect(await read("View")).toEqual(["Preview", "Game", "Outline", "Game files", "Grid", "Rulers", "Guides", "Snapping", "Grid size", "New horizontal guide…", "New vertical guide…", "Remove all guides", "Side panel", "Properties", "Layers", "Text", "Pawn code", "HUD", "Theme", "Command menu…"]);
-    expect(await read("Export")).toEqual(["Copy as Pawn", "Export to Pawn…", "Export as a picture…", "Save as text…", "Copy guide for AI chats"]);
+    expect(await read("Export")).toEqual(["Copy as Pawn", "Export to Pawn…", "Copy link", "Copy link with a password…", "Export as a picture…", "Save as text…", "Copy guide for AI chats"]);
   });
 });

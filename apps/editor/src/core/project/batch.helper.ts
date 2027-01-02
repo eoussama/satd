@@ -83,10 +83,17 @@ async function readOrSay(handed: IHandedFile): Promise<TNullable<IOpenedFile>> {
 async function readProjectOf(handed: IHandedFile): Promise<TNullable<IProjectOfFile>> {
   const file = await readOrSay(handed);
 
-  if (file === null) {
-    return null;
-  }
+  return file === null ? null : readProjectAs(file);
+}
 
+/**
+ * @description
+ * Read what a file holds as a project, and say why when it cannot be
+ *
+ * @param file - The file, as it was read
+ * @returns A promise that settles with the file and its project, or with null when it was refused
+ */
+async function readProjectAs(file: IOpenedFile): Promise<TNullable<IProjectOfFile>> {
   const [problem, filed] = isSheetFile(file.name) ? await readTextOf(file) : parseFile(file.text);
 
   if (problem !== null) {
@@ -129,6 +136,19 @@ async function openProjects(files: ReadonlyArray<IProjectOfFile>): Promise<boole
   }
 
   return isShown;
+}
+
+/**
+ * @description
+ * Open a screen that came as text, and say why when it cannot be. It is no file anybody picked, so its text is not shown beside the canvas.
+ *
+ * @param file - The text, and what its document is called where it does not say so
+ * @returns A promise that settles with whether the project shows
+ */
+export async function openText(file: IOpenedFile): Promise<boolean> {
+  const project = await readProjectAs(file);
+
+  return project !== null && showFile(project.file, project.filed);
 }
 
 /**

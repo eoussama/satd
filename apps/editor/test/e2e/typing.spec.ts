@@ -14,6 +14,7 @@ import { command } from "./helpers/menu.helper.ts";
 import { pick, readPieces } from "./helpers/piece.helper.ts";
 import { makePrefab, prefabPicker, readParts, sayText } from "./helpers/prefab.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromMenu, shortcut, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { beginEmpty } from "./helpers/start.helper.ts";
 import { readCamera, readStage, readStageCursor } from "./helpers/stores.helper.ts";
 import { dragCanvas } from "./helpers/tool.helper.ts";
 
@@ -1014,6 +1015,7 @@ test.describe("the ways out of a text on the canvas", () => {
     await goIn(page);
     await page.keyboard.type("Two");
     await page.getByRole("button", { name: "New project" }).first().click();
+    await beginEmpty(page);
     await expect(canvasText(page)).toHaveCount(0);
     expect(await readTextDraws(page)).toHaveLength(0);
     await tab(page, "Untitled").first().click();
@@ -1062,6 +1064,7 @@ test.describe("a copy of a prefab that is typed in on the canvas", () => {
 
     await other.goto("/");
     await other.getByRole("button", { name: "New project" }).last().click().catch(() => {});
+    await beginEmpty(other);
     await tool(other, "Prefab").click();
     await prefabPicker(other).getByRole("button", { name: "More of Card" }).click();
     await other.getByRole("menuitem", { name: "Edit the original" }).click();

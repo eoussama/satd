@@ -25,6 +25,7 @@ function createGoToArea(id: TCommand, title: string, shortcut: string, step: 1 |
     group: ECommandGroup.VIEW,
     shortcuts: [shortcut],
     whileTyping: true,
+    whileStart: true,
     repeats: false,
     isAvailable: () => true,
     run: () => goToArea(step),

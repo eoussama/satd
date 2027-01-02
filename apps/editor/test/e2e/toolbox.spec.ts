@@ -9,6 +9,7 @@ import { buildModelFiles } from "../../src/test/models.ts";
 import { canvasText, canvasToWindow, readSelection, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { openEditor } from "./helpers/project.helper.ts";
+import { beginEmpty } from "./helpers/start.helper.ts";
 import { clickCanvas, dragCanvas } from "./helpers/tool.helper.ts";
 
 
@@ -212,6 +213,8 @@ test.describe("the toolbox", () => {
     await page.keyboard.press("Shift+Tab");
     await expect(tool(page, "Select")).toBeFocused();
     await page.keyboard.press("End");
+    await expect(page.getByRole("toolbar", { name: "Tools" }).getByRole("button", { name: "Help" })).toBeFocused();
+    await page.keyboard.press("ArrowUp");
     await expect(tool(page, "Prefab")).toBeFocused();
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("ArrowUp");
@@ -232,8 +235,11 @@ test.describe("the toolbox", () => {
     await page.setViewportSize({ width: 640, height: 256 });
     await tool(page, "Select").focus();
     await page.keyboard.press("End");
-    await expect(tool(page, "Prefab")).toBeFocused();
-    await expect(tool(page, "Prefab")).toBeInViewport({ ratio: 1 });
+
+    const last = page.getByRole("toolbar", { name: "Tools" }).getByRole("button", { name: "Help" });
+
+    await expect(last).toBeFocused();
+    await expect(last).toBeInViewport({ ratio: 1 });
   });
 
   test("leaves a tool that shows only in part in a low window under the pointer that presses it, where it moved away and Firefox lost the click", async ({ page }) => {
@@ -258,6 +264,7 @@ test.describe("the toolbox", () => {
 
   test("opens its pickers under the bar with the tabs, so that one can be gone to, and whole on the screen where a window is too low for that", async ({ page }) => {
     await page.getByRole("button", { name: "New project" }).click();
+    await beginEmpty(page);
 
     const [first, second] = [page.getByRole("tab").first(), page.getByRole("tab").nth(1)];
 

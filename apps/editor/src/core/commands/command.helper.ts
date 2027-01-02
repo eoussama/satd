@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ICommand } from "../types/command.type.ts";
 
 import { COMMANDS } from "../consts/commands.const.ts";
+import { isAtStart } from "../start/shown.helper.ts";
 
 
 
@@ -30,6 +31,17 @@ export function isNativeShortcut(shortcut: string): boolean {
 
 /**
  * @description
+ * Check if a command can run now: it would do something, and is none that waits for a project to be begun while the start page shows
+ *
+ * @param command - The command
+ * @returns True if it can, false otherwise
+ */
+export function canRun(command: ICommand): boolean {
+  return (command.whileStart === true || command.whileAway === true || !isAtStart()) && command.isAvailable();
+}
+
+/**
+ * @description
  * Run a command of the editor, if it can run now.
  * This is what a button, a menu item and a shortcut all do, so none of them runs what the others would not.
  *
@@ -39,7 +51,7 @@ export function isNativeShortcut(shortcut: string): boolean {
 export function runCommand(id: string): boolean {
   const command = findCommand(id);
 
-  if (command === null || !command.isAvailable()) {
+  if (command === null || !canRun(command)) {
     return false;
   }
 

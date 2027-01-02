@@ -7,7 +7,7 @@ import type { IDisplayList, IFontBuffer, ILaidTextDraw, IPreviewCommand, IScreen
 import { isDefined, isNil } from "@eoussama/core";
 import { isTextFont, MAX_TEXTURES } from "@satd/model";
 
-import { EMPTY_FONT_BUFFER, NO_KEY_NAMES } from "../consts/index.ts";
+import { DEFAULT_KEY_NAMES, EMPTY_FONT_BUFFER } from "../consts/index.ts";
 import { ECommandKind, ELayoutKind } from "../enums/index.ts";
 import { paintTextDraws } from "./flush.helper.ts";
 import { layoutTextDrawFrom } from "./laid.helper.ts";
@@ -74,7 +74,7 @@ function toScreenLayout(layout: Omit<IScreenLayout, "list">): IScreenLayout {
  * @param keyNames - The name of the key to show for each action a key token can name
  * @returns The layout of the screen as it is
  */
-export function layoutScreenFrom(last: TNullable<IScreenLayout>, textdraws: ReadonlyArray<ITextDraw>, data: IFontData, screen: IScreen, keyNames: TKeyNames = NO_KEY_NAMES): IScreenLayout {
+export function layoutScreenFrom(last: TNullable<IScreenLayout>, textdraws: ReadonlyArray<ITextDraw>, data: IFontData, screen: IScreen, keyNames: TKeyNames = DEFAULT_KEY_NAMES): IScreenLayout {
   const ordered = toDrawOrder(textdraws);
   const slotless = readSlotless(ordered);
   const layouts = new Map<string, TNullable<TLayout>>();

@@ -5,6 +5,7 @@ import { addTextDraw, property, putInMiddle, readSelection, readSteps, readTextD
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { activeRow, command, menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { closeSettings, onTab, openEditor, openSettings, renameDocument, shortcut, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { beginEmpty } from "./helpers/start.helper.ts";
 import { readCamera, readScreen } from "./helpers/stores.helper.ts";
 
 
@@ -282,6 +283,7 @@ test.describe("the command menu", () => {
 
   test("does a whole small job with the keyboard alone: a project, a screen, texts, a sprite, a setting, an issue and the code", async ({ page }) => {
     await command(page, "new project", /^New project/);
+    await beginEmpty(page);
     await command(page, "rename the project Race hud", /^Rename project: Race hud/);
     await expect(onTab(page)).toHaveText("Race hud");
 
@@ -393,6 +395,7 @@ test.describe("the command menu", () => {
       await renameDocument(page, "Login screen");
       await waitUntilSaved(page);
       await command(page, "new project", /^New project/);
+      await beginEmpty(page);
       await expect(onTab(page)).toHaveText("Untitled");
       await command(page, "login", /^Login screen, Open, 1 TextDraw/);
       await expect(onTab(page)).toHaveText("Login screen");

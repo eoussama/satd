@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 
 import { canvasToWindow, layer, property, readSteps } from "./helpers/document.helper.ts";
 import { groupRow, readNest, readTree, readUnits, setNest } from "./helpers/group.helper.ts";
+import { beginEmpty } from "./helpers/start.helper.ts";
 import { clickCanvas, dragCanvas, readPlaces, showUnits } from "./helpers/tool.helper.ts";
 
 
@@ -393,6 +394,7 @@ test.describe("groups", () => {
     await clickCanvas(page, { x: 100, y: 220 });
     await page.keyboard.press("ControlOrMeta+c");
     await page.keyboard.press("ControlOrMeta+Alt+n");
+    await beginEmpty(page);
     await expect(page.getByRole("tree", { name: "Layers" })).toBeHidden();
     await page.getByRole("application", { name: "Canvas" }).focus();
     await page.keyboard.press("ControlOrMeta+v");

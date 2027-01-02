@@ -10,6 +10,7 @@ import { useToolStore } from "../../../state/tool.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
 import StageToolIcon from "../../generic/stage-tool-icon/StageToolIcon.tsx";
+import HelpButton from "../../help/help-button/HelpButton.tsx";
 import { Separator } from "../../ui/separator.tsx";
 import ToolButton from "../tool-button/ToolButton.tsx";
 import ToolPicker from "../tool-picker/ToolPicker.tsx";
@@ -81,6 +82,7 @@ function ToolBox(): JSX.Element {
         </ToolButton>
       ))}
 
+      <HelpButton />
       <ToolPicker />
     </div>
   );

@@ -19,6 +19,7 @@ import { hasLayers } from "../layers/search.helper.ts";
 import { listHeldBy, readMeantPieces } from "../piece/own.helper.ts";
 import { readPieces } from "../piece/read.helper.ts";
 import { explainKept, listMeantChanges, readCopies } from "../prefab/copies.helper.ts";
+import { isAtStart } from "../start/shown.helper.ts";
 import { readPlace } from "../tabs/going.helper.ts";
 import { isPinned } from "../tabs/pin.helper.ts";
 import { readOutlineReason } from "../view/mode.helper.ts";
@@ -209,6 +210,7 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.REPEAT_IN_GRID]: () => explainNothing() ?? HIDDEN,
   [ECommand.EDIT_CONTENT]: () => explainNothing() ?? explainEdit(),
   [ECommand.COLOR_WORDS]: () => t("commandMenu.noWordsOfATextAreSelected"),
+  [ECommand.SAVE_AS_TEMPLATE]: () => t("start.aPrefabIsPutIntoProjects"),
   [ECommand.RENAME]: () => explainNothing() ?? t("commandMenu.aNameIsGivenToOneTextdraw"),
   [ECommand.GROUP]: () => explainNothing() ?? t("commandMenu.groupsGoMaxgroupdepthDeepAtMost", { maxGroupDepth: MAX_GROUP_DEPTH }),
   [ECommand.UNGROUP]: () => explainNothing() ?? NO_GROUP,
@@ -226,6 +228,8 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.FLIP_VERTICALLY]: () => explainSelection() ?? explainFlip(),
   [ECommand.COPY_AS_PAWN]: () => t("commandMenu.thereIsNoTextdrawToWrite"),
   [ECommand.DOWNLOAD_AS_PAWN]: () => t("commandMenu.thereIsNoTextdrawToWrite"),
+  [ECommand.COPY_LINK]: () => t("commandMenu.thereIsNoTextdrawToShare"),
+  [ECommand.COPY_LOCKED_LINK]: () => t("commandMenu.thereIsNoTextdrawToShare"),
   [ECommand.TOGGLE_OUTLINE]: () => OUTLINE_REASONS[readOutlineReason() ?? ""] ?? NOT_NOW,
   [ECommand.REMOVE_GUIDES]: () => t("commandMenu.theProjectHasNoGuides"),
   [ECommand.ZOOM_IN]: () => t("commandMenu.itIsAsCloseAsItGoes"),
@@ -300,6 +304,11 @@ function explainDistribute(): string {
  */
 export function explainCommand(command: ICommand): string {
   const reason = REASONS[command.id];
+
+  // Nothing else is said of what waits for a project to be begun.
+  if (isAtStart() && command.whileStart !== true && command.whileAway !== true) {
+    return t("start.beginAProjectFirst");
+  }
 
   if (reason !== undefined) {
     return reason();

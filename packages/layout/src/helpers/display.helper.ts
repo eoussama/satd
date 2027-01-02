@@ -3,7 +3,7 @@ import type { ITextDraw } from "@satd/model";
 
 import type { IDisplayList, IDisplaySummary, IScreen, TKeyNames } from "../types/index.ts";
 
-import { NO_KEY_NAMES } from "../consts/index.ts";
+import { DEFAULT_KEY_NAMES } from "../consts/index.ts";
 import { countCommands, getRuns } from "./run.helper.ts";
 import { layoutScreenFrom } from "./screen-layout.helper.ts";
 
@@ -33,7 +33,7 @@ import { layoutScreenFrom } from "./screen-layout.helper.ts";
  * @param keyNames - The name of the key to show for each action a key token can name
  * @returns The display list of the screen
  */
-export function buildDisplayList(textdraws: ReadonlyArray<ITextDraw>, data: IFontData, screen: IScreen, keyNames: TKeyNames = NO_KEY_NAMES): IDisplayList {
+export function buildDisplayList(textdraws: ReadonlyArray<ITextDraw>, data: IFontData, screen: IScreen, keyNames: TKeyNames = DEFAULT_KEY_NAMES): IDisplayList {
   return layoutScreenFrom(null, textdraws, data, screen, keyNames).list;
 }
 

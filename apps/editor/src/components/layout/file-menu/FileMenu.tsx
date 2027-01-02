@@ -1,10 +1,11 @@
 import type { JSX } from "react";
 
 import { t } from "@satd/language";
-import { ChevronDown, Copy, FileInput, FilePlus, FolderOpen, MonitorDown, PencilLine, Save, SaveAll, Trash2, X } from "lucide-react";
+import { ChevronDown, Copy, FileInput, FilePlus, FolderOpen, LayoutTemplate, MonitorDown, PencilLine, Save, SaveAll, Trash2, X } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { duplicateProject, removeProject } from "../../../core/project/manage.helper.ts";
 import { toProjectWord } from "../../../core/project/rename.helper.ts";
+import { useAtStart } from "../../../hooks/at-start.hook.ts";
 import { useAppStore } from "../../../state/app.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
@@ -46,6 +47,8 @@ function FileMenu(): JSX.Element {
    */
   const onFinalFocus = (): boolean => !useTabsStore.getState().renaming && useDialogStore.getState().dialog === null;
 
+  const isStart = useAtStart();
+
   return (
     <DropdownMenu>
       <Tooltip>
@@ -76,6 +79,10 @@ function FileMenu(): JSX.Element {
           <SaveAll />
         </CommandMenuItem>
 
+        <CommandMenuItem command={ECommand.SAVE_AS_TEMPLATE}>
+          <LayoutTemplate />
+        </CommandMenuItem>
+
         <DropdownMenuSeparator />
 
         <CommandMenuItem command={ECommand.IMPORT_PAWN} label={`${t("common.importFromPawn")}…`}>
@@ -92,12 +99,12 @@ function FileMenu(): JSX.Element {
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem onClick={() => useTabsStore.getState().rename(true)}>
+        <DropdownMenuItem disabled={isStart} onClick={() => useTabsStore.getState().rename(true)}>
           <PencilLine />
           {t(word === "prefab" ? "project.renamePrefab" : "project.renameProject")}
         </DropdownMenuItem>
 
-        <DropdownMenuItem onClick={() => void duplicateProject()}>
+        <DropdownMenuItem disabled={isStart} onClick={() => void duplicateProject()}>
           <Copy />
           {t(word === "prefab" ? "project.duplicatePrefab" : "project.duplicateProject")}
         </DropdownMenuItem>
@@ -106,7 +113,7 @@ function FileMenu(): JSX.Element {
           <X />
         </CommandMenuItem>
 
-        <DropdownMenuItem variant="destructive" onClick={() => void removeProject()}>
+        <DropdownMenuItem variant="destructive" disabled={isStart} onClick={() => void removeProject()}>
           <Trash2 />
           {t(word === "prefab" ? "project.deletePrefab" : "project.deleteProject")}
         </DropdownMenuItem>

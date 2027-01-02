@@ -1,0 +1,116 @@
+import { parseSheet } from "@satd/dsl";
+import { EPieceKind, EScope } from "@satd/model";
+import { describe, expect, it } from "vitest";
+import { unfoldSheet } from "../../src/index.ts";
+
+
+
+/**
+ * @description
+ * Write a group that says what it is and has nothing in it, as an AI chat does
+ *
+ * @param name - What it is called
+ * @param lines - What else it says
+ * @returns The text
+ */
+const write = (name: string, lines: string = ""): string => `@group${name === "" ? "" : ` ${name}`} {\n  piece: button 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n  piece-settings: "text" "Buy" "corner" 0;\n${lines}}\n`;
+
+/**
+ * @description
+ * Read the document of a text once all of it is written out
+ *
+ * @param text - The text
+ * @returns The document
+ */
+function read(text: string) {
+  const { document, problems } = parseSheet(unfoldSheet(text));
+
+  expect(problems).toEqual([]);
+
+  return document;
+}
+
+describe("unfoldSheet", () => {
+  it("should write out what a group says it is, each part called after the group", () => {
+    const { groups, textdraws } = read(write("buy"));
+
+    expect(groups).toMatchObject([{ id: "buy", piece: { kind: EPieceKind.BUTTON } }]);
+    expect(textdraws.map(({ name, part }) => [name, part])).toEqual([["buy_fill", "button_fill"], ["buy_label", "button_label"]]);
+    expect(textdraws).toMatchObject([{ position: { x: 200, y: 140 }, group: "buy", scope: EScope.GLOBAL }, { text: "Buy", group: "buy", selectable: true }]);
+  });
+
+  it("should call the parts after what it is where the group has no name, and number them where others are called so", () => {
+    expect(read(write("")).textdraws.map(({ name }) => name)).toEqual(["button_fill", "button_label"]);
+    expect(read(`${write("buy")}\n${write("buy")}\n${write("buy")}`).textdraws.map(({ name }) => name)).toEqual(["buy_fill", "buy_label", "buy_fill_2", "buy_label_2", "buy_fill_3", "buy_label_3"]);
+    expect(read(`buy_fill {\n  text: "a";\n}\n\n${write("buy")}`).textdraws.map(({ name }) => name)).toEqual(["buy_fill", "buy_fill_2", "buy_label_2"]);
+  });
+
+  it("should call the parts as the group says, which is no line of the text anymore then", () => {
+    const text = unfoldSheet(write("buy", "  piece-names: \"shop_*_1\";\n"));
+
+    expect(parseSheet(text).document.textdraws.map(({ name }) => name)).toEqual(["shop_fill_1", "shop_label_1"]);
+    expect(text).not.toContain("piece-names");
+    expect(parseSheet(text).problems).toEqual([]);
+  });
+
+  it("should have them for whom the group is, and leave out the parts that were taken out", () => {
+    expect(read(write("buy", "  scope: player;\n")).textdraws.map(({ scope }) => scope)).toEqual([EScope.PLAYER, EScope.PLAYER]);
+    expect(read(write("buy", "  piece-without: \"button_label\";\n")).textdraws.map(({ name }) => name)).toEqual(["buy_fill"]);
+  });
+
+  it("should place it from the origins around it, as anything else in a group is, and lay it out whatever is shared there", () => {
+    const around = `@group shop {\n  origin: 50 20;\n  color: red;\n  font: 2;\n  shadow: 3;\n\n${write("buy", "  origin: 0 10;\n")}\n}\n`;
+    const plain = read(write("buy").replace("200 140 80 24", "250 170 80 24"));
+
+    expect(read(around).textdraws.map(textdraw => ({ ...textdraw }))).toEqual(plain.textdraws);
+    expect(read(around).groups.at(-1)?.piece).toEqual(plain.groups[0]?.piece);
+    expect(unfoldSheet(around)).toContain("  piece-place: 250 170 80 24;\n");
+  });
+
+  it("should write the place it works out where that is a sum from an origin, and leave it as it is written where there is none", () => {
+    const sum = write("buy").replace("200 140 80 24", "$left (100 + 40) 80 24");
+
+    expect(unfoldSheet(`$left: 200;\n${sum}`)).toContain("piece-place: $left (100 + 40) 80 24;");
+    expect(unfoldSheet(`$left: 200;\n@group a { origin: 10 0; ${sum} }`)).toContain("piece-place: 210 140 80 24;");
+  });
+
+  it("should follow the palettes of the text", () => {
+    const { palettes, textdraws } = read(`@palette Main {\n  $accent: #3D8BFFFF;\n}\n\n@group card {\n  piece: panel 1;\n  piece-place: 100 100 200 100;\n  piece-screen: 1920 1080;\n  piece-settings: "color" $accent "corner" 10;\n}\n`);
+
+    expect(palettes).toHaveLength(1);
+    expect(textdraws).toHaveLength(6);
+    expect(textdraws.every(({ color, named }) => color === 0x3D8BFFFF && named?.color?.color === "accent")).toBe(true);
+  });
+
+  it("should stay as it is written in everything else, comments and blanks too", () => {
+    const text = `// The shop\n@group shop { /* all of it */\n\n    title { text: "Shop"; } // what it is\n\n${write("buy")}}\n\nlast { text: "x"; }`;
+    const unfolded = unfoldSheet(text);
+
+    expect(unfolded.startsWith(text.slice(0, text.indexOf("\"corner\" 0;")))).toBe(true);
+    expect(unfolded.endsWith("}\n}\n\nlast { text: \"x\"; }")).toBe(true);
+  });
+
+  it("should write into a group on one line, and into one that was never closed", () => {
+    expect(read("@group buy { piece: button 1; piece-place: 200 140 80 24; piece-screen: 1920 1080; piece-names: \"b_*\"; }").textdraws.map(({ name }) => name)).toContain("b_label");
+    expect(parseSheet(unfoldSheet("@group buy {\n  piece: button 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n")).document.textdraws.length).toBeGreaterThan(1);
+  });
+
+  it("should leave alone what has something in it, and what does not say what it is, or not where", () => {
+    for (const text of [
+      "",
+      "buy {\n  text: \"piece: button 1\";\n}\n",
+      "@group buy {\n  piece: button 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n\n  a {\n    text: \"b\";\n  }\n}\n",
+      "@group buy {\n  piece: button 1;\n  piece-screen: 1920 1080;\n}\n",
+      "@group buy {\n  piece: lamp 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n}\n",
+      "@group buy {\n  piece: button 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n\n  @group a {\n  }\n}\n",
+    ]) {
+      expect(unfoldSheet(text)).toBe(text);
+    }
+  });
+
+  it("should write nothing into a text that is whole already", () => {
+    const text = unfoldSheet(write("buy"));
+
+    expect(unfoldSheet(text)).toBe(text);
+  });
+});

@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IGroup, IPalette, ITextDraw, TSeverity } from "@satd/model";
+import type { IGroup, IPalette, ITextDraw, TColor, TSeverity } from "@satd/model";
 import type { IPawnIssue } from "@satd/pawn";
 
 import type { ICodeMark, ILineRange } from "./code.type.ts";
@@ -105,6 +105,12 @@ export interface IScriptSource {
    * How the project is exported
    */
   readonly settings: IExportSettings;
+
+  /**
+   * @description
+   * The color what a player points at takes, which the code that shows the screen to a player has
+   */
+  readonly hoverColor: TColor;
 
   /**
    * @description

@@ -11,6 +11,7 @@ import { dropFolder } from "./helpers/game.helper.ts";
 import { groupRow, readNest } from "./helpers/group.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { onTab, openEditor, pickFromMenu, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 import { dragCanvas, readTextDraw } from "./helpers/tool.helper.ts";
 
 
@@ -463,7 +464,7 @@ test.describe("the document as text", () => {
     const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+s")]);
 
     await download.saveAs(project);
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await expect(line(page, "// moved by the script")).toHaveCount(0);
 
     await openFile(page, project);

@@ -3,7 +3,7 @@ import type { ITextDraw, TAlignment } from "@satd/model";
 
 import { APPROXIMATE_FONT_DATA } from "@satd/fonts";
 import { listPreviews } from "@satd/game";
-import { buildDisplayList, ELayoutKind, EMPTY_FONT_BUFFER, findSlotless, layoutTextDraw, toDrawOrder } from "@satd/layout";
+import { buildDisplayList, DEFAULT_KEY_NAMES, ELayoutKind, EMPTY_FONT_BUFFER, findSlotless, layoutTextDraw, toDrawOrder } from "@satd/layout";
 import { createTextDraw, EAlignment, EFont, EScope, MAX_TEXTURES, moveTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
@@ -91,7 +91,7 @@ function layoutInTurn(textdraws: ReadonlyArray<ITextDraw>): Map<string, TLayout 
   let buffer: IFontBuffer = EMPTY_FONT_BUFFER;
 
   for (const textdraw of ordered) {
-    const layout = layoutTextDraw(textdraw, TEST_FONT_DATA, SCREEN, {}, buffer, !slotless.has(textdraw));
+    const layout = layoutTextDraw(textdraw, TEST_FONT_DATA, SCREEN, DEFAULT_KEY_NAMES, buffer, !slotless.has(textdraw));
 
     layouts.set(textdraw.id, layout);
     buffer = layout?.kind === ELayoutKind.TEXT ? layout.buffer : buffer;

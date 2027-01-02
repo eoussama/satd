@@ -188,6 +188,12 @@ export interface ITab {
    * Whether the tab is pinned: the pinned ones stand before all others, in the order they were pinned, and none is closed until it is unpinned
    */
   readonly isPinned: boolean;
+
+  /**
+   * @description
+   * Whether the tab shows the start page over its project, which is a new one nobody did anything with yet. Only a tab that does says so.
+   */
+  readonly isStart?: boolean;
 }
 
 /**
@@ -214,7 +220,7 @@ export interface IClosedTab extends Pick<ITab, "id" | "name" | "work"> {
  * @description
  * What the browser keeps of a tab, for the next time the window opens
  */
-export interface ITabRecord extends Pick<ITab, "id" | "isAway" | "isBehind" | "isNew" | "isPinned" | "name"> {}
+export interface ITabRecord extends Pick<ITab, "id" | "isAway" | "isBehind" | "isNew" | "isPinned" | "isStart" | "name"> {}
 
 /**
  * @description

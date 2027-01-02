@@ -168,6 +168,7 @@ describe("the layout", () => {
       "BUTTON_BOTTOM",
       "BUTTON_TOP",
       "BUTTON_WIDTH",
+      "DEFAULT_KEY_NAMES",
       "EButton",
       "EColoringProblem",
       "ECommandKind",

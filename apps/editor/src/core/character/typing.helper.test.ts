@@ -295,7 +295,7 @@ describe("what is typed in a field", () => {
 
     expect(field.value).toBe("a\u00A0b");
 
-    for (const other of [make("<input type=\"password\">"), make("<input readonly>")]) {
+    for (const other of [make("<input type=\"password\">"), make("<input readonly>"), make("<input data-as-typed>")]) {
       const event = new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertText", data: "\u00A0" });
 
       other.dispatchEvent(event);

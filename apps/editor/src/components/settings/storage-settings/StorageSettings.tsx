@@ -8,6 +8,7 @@ import { letModelsGo, letUnusedGo } from "../../../core/cleaning/sweep.helper.ts
 import { EPersistence } from "../../../core/enums/persistence.enum.ts";
 import { EStorageFailure } from "../../../core/enums/storage-failure.enum.ts";
 import { formatBytes, formatFiles } from "../../../core/game/format.helper.ts";
+import { listTemplates } from "../../../core/start/list.helper.ts";
 import { askPersistence } from "../../../core/storage/persistence.helper.ts";
 import { useStorageSurvey } from "../../../hooks/storage-survey.hook.ts";
 import { useAppStore } from "../../../state/app.state.ts";
@@ -69,7 +70,8 @@ function StorageSettings(): JSX.Element {
   );
 
   const prefabs = useProjectStore(state => state.projects.filter(({ isPrefab }) => isPrefab === true).length);
-  const count = Math.max(0, (survey?.projects.count ?? 0) - prefabs);
+  const templates = useProjectStore(state => listTemplates(state.projects).length);
+  const count = Math.max(0, (survey?.projects.count ?? 0) - prefabs - templates);
   const all = survey === null ? [] : [survey.projects, survey.game, survey.models, survey.customs, survey.pictures];
   const total = all.reduce((sum, { bytes }) => sum + bytes, 0);
 
@@ -86,7 +88,7 @@ function StorageSettings(): JSX.Element {
       {survey !== null && (
         <>
           <dl data-slot="storage-usage" className="flex flex-col py-1">
-            {row(t("common.projectsTitle"), listWords([t("common.projects", { count }), ...prefabs === 0 ? [] : [t("common.prefabs", { count: prefabs })]]), survey.projects)}
+            {row(t("common.projectsTitle"), listWords([t("common.projects", { count }), ...prefabs === 0 ? [] : [t("common.prefabs", { count: prefabs })], ...templates === 0 ? [] : [t("start.countTemplates", { count: templates })]]), survey.projects)}
             {row(t("common.gameFiles"), t("settings.countFontsSpritesAndLists", { count: formatFiles(survey.game.count) }), survey.game)}
             {row(t("common.models"), t("settings.countOfTheModelsYourProjectsShow", { count: formatFiles(survey.models.count) }), survey.models)}
             {row(t("common.customModels"), formatFiles(survey.customs.count), survey.customs)}

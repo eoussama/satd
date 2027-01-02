@@ -53,3 +53,15 @@ export const TEXTS_NAME = "texts-";
  * The name of such a file, with the tag of its language
  */
 export const TEXTS_FILE = /^assets\/texts-([a-z]{2}(?:-[A-Z][A-Za-z]+)?)-[\w-]{8}\.js$/;
+
+/**
+ * @description
+ * The same for a file with what the help says in a language
+ */
+export const HELP_NAME = "help-";
+
+/**
+ * @description
+ * The name of such a file, with the tag of its language
+ */
+export const HELP_FILE = /^assets\/help-([a-z]{2}(?:-[A-Z][A-Za-z]+)?)-[\w-]{8}\.js$/;

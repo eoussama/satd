@@ -9,7 +9,8 @@ import { command } from "./helpers/menu.helper.ts";
 import { changeGold, keepShop, readPalettes } from "./helpers/palette.helper.ts";
 import { pick, readPieces } from "./helpers/piece.helper.ts";
 import { dropText, makePrefab, savePrefab } from "./helpers/prefab.helper.ts";
-import { openEditor, pickFromMenu, renameDocument, waitUntilSaved } from "./helpers/project.helper.ts";
+import { openEditor, renameDocument, waitUntilSaved } from "./helpers/project.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 import { dragCanvas, showUnits } from "./helpers/tool.helper.ts";
 
 
@@ -240,7 +241,7 @@ test.describe("what comes ready-made with the colors of palettes", () => {
     expect(await readUnits(other)).toEqual([]);
 
     // What was copied before has the gold of then, and no palette is here that says another one.
-    await pickFromMenu(other, "New project");
+    await beginProject(other);
     await other.evaluate(`navigator.clipboard.writeText(${JSON.stringify(copied)})`);
     await other.getByRole("application", { name: "Canvas" }).focus();
     await other.keyboard.press("ControlOrMeta+v");

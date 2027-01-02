@@ -45,11 +45,12 @@ function getLeastSide(settings: ISettings): number {
  *
  * @param settings - The settings, which tell how each panel was left
  * @param windowWidth - How wide the window is, in CSS pixels
+ * @param taken - How much of that the help takes at the other side of the stage, in CSS pixels, nothing unless given
  * @returns How wide each panel shows, in CSS pixels
  */
-export function fitPanels(settings: ISettings, windowWidth: number): Readonly<Record<TPanel, number>> {
+export function fitPanels(settings: ISettings, windowWidth: number, taken: number = 0): Readonly<Record<TPanel, number>> {
   const { [EPanel.SHEET]: sheet, [EPanel.SIDE]: side } = settings.panels;
-  const room = windowWidth < PANELS_BESIDE_WIDTH ? Number.POSITIVE_INFINITY : windowWidth - MIDDLE_MIN_WIDTH;
+  const room = windowWidth < PANELS_BESIDE_WIDTH ? Number.POSITIVE_INFINITY : windowWidth - MIDDLE_MIN_WIDTH - taken;
   const sheetWidth = Math.max(SHEET_PANEL_WIDTHS.min, Math.min(sheet.width, room - (side.collapsed ? 0 : side.width)));
   const sideWidth = Math.max(getLeastSide(settings), Math.min(side.width, room - (sheet.collapsed ? 0 : sheetWidth)));
 
@@ -65,13 +66,14 @@ export function fitPanels(settings: ISettings, windowWidth: number): Readonly<Re
  * @param settings - The settings, which tell how the other panel was left
  * @param panel - The panel to resize
  * @param windowWidth - How wide the window is, in CSS pixels
+ * @param taken - How much of that the help takes at the other side of the stage, in CSS pixels, nothing unless given
  * @returns The widest the panel can be made, in CSS pixels
  */
-export function getMaxPanelWidth(settings: ISettings, panel: TPanel, windowWidth: number): number {
+export function getMaxPanelWidth(settings: ISettings, panel: TPanel, windowWidth: number, taken: number = 0): number {
   const { max, min } = PANELS[panel].widths;
   const other = panel === EPanel.SIDE ? EPanel.SHEET : EPanel.SIDE;
-  const beside = settings.panels[other].collapsed ? 0 : fitPanels(settings, windowWidth)[other];
-  const kept = windowWidth < PANELS_BESIDE_WIDTH ? TOOLBOX_WIDTH : MIDDLE_MIN_WIDTH + beside;
+  const beside = settings.panels[other].collapsed ? 0 : fitPanels(settings, windowWidth, taken)[other];
+  const kept = windowWidth < PANELS_BESIDE_WIDTH ? TOOLBOX_WIDTH : MIDDLE_MIN_WIDTH + beside + taken;
 
   return Math.max(min, Math.min(max, windowWidth - kept));
 }

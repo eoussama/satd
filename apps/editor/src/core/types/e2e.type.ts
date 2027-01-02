@@ -3,6 +3,7 @@ import type { useDialogStore } from "../../state/dialog.state.ts";
 import type { useDocumentStore } from "../../state/document.state.ts";
 import type { useGameStore } from "../../state/game.state.ts";
 import type { useGuideStore } from "../../state/guide.state.ts";
+import type { useHelpStore } from "../../state/help.state.ts";
 import type { useHoverStore } from "../../state/hover.state.ts";
 import type { useIssuesStore } from "../../state/issues.state.ts";
 import type { useLayersStore } from "../../state/layers.state.ts";
@@ -132,6 +133,12 @@ export interface IE2eHook {
    * The store of what the editor shows over itself
    */
   readonly dialog: typeof useDialogStore;
+
+  /**
+   * @description
+   * The store of the help
+   */
+  readonly help: typeof useHelpStore;
 
   /**
    * @description

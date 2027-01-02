@@ -26,6 +26,7 @@ function createTheme(id: TCommand, title: string, theme: TTheme): ICommand {
     group: ECommandGroup.VIEW,
     shortcuts: [],
     whileTyping: false,
+    whileStart: true,
     repeats: false,
     isAvailable: () => true,
     run: () => useSettingsStore.getState().setEditor({ theme }),

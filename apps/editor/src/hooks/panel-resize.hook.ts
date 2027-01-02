@@ -7,6 +7,7 @@ import type { IPanelResize } from "../core/types/panel.type.ts";
 import { useRef, useState } from "react";
 import { PANEL_RESIZE_STEP, PANELS } from "../core/consts/panel.const.ts";
 import { EPanel } from "../core/enums/panel.enum.ts";
+import { getHelpRoom } from "../core/help/room.helper.ts";
 import { fitPanels, getMaxPanelWidth } from "../core/panel/panel.helper.ts";
 import { getWay } from "../core/utils/direction.ts";
 import { holdPress, isMainPress } from "../core/utils/press.ts";
@@ -34,7 +35,7 @@ export function usePanelResize(panel: TPanel): IPanelResize {
    *
    * @returns Its width, in CSS pixels
    */
-  const readWidth = (): number => fitPanels(useSettingsStore.getState().settings, window.innerWidth)[panel];
+  const readWidth = (): number => fitPanels(useSettingsStore.getState().settings, window.innerWidth, getHelpRoom())[panel];
 
   /**
    * @description
@@ -48,10 +49,10 @@ export function usePanelResize(panel: TPanel): IPanelResize {
     const other = panel === EPanel.SIDE ? EPanel.SHEET : EPanel.SIDE;
 
     if (!settings.panels[other].collapsed) {
-      resizePanel(other, fitPanels(settings, window.innerWidth)[other]);
+      resizePanel(other, fitPanels(settings, window.innerWidth, getHelpRoom())[other]);
     }
 
-    resizePanel(panel, Math.min(width, getMaxPanelWidth(settings, panel, window.innerWidth)));
+    resizePanel(panel, Math.min(width, getMaxPanelWidth(settings, panel, window.innerWidth, getHelpRoom())));
   };
 
   /**

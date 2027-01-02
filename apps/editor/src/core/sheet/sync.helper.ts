@@ -9,6 +9,7 @@ import type { ITabWork } from "../types/tab.type.ts";
 
 import { isDefined, wait } from "@eoussama/core";
 import { applySheetChanges, findLineEnd, findLineStart, isSameSheetNames, parseSheet, printSheetPalette, renameSheetColors } from "@satd/dsl";
+import { unfoldSheet } from "@satd/link";
 import { ESeverity, isSamePalette } from "@satd/model";
 import { claimPieces } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -1361,6 +1362,17 @@ function isOfTextDraws(source: string): boolean {
   const read = said.filter(({ property, values }) => property !== null && values.length > 0 && values.every(({ value }) => value !== null));
 
   return read.length > said.length / 2;
+}
+
+/**
+ * @description
+ * Write out what comes ready-made in a text from elsewhere that only says what it is, as an AI chat writes it: the editor has all the TextDraws of it in the text
+ *
+ * @param source - The text
+ * @returns The text with those
+ */
+export function writeWhole(source: string): string {
+  return unfoldSheet(source);
 }
 
 /**

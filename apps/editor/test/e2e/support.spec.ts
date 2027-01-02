@@ -6,6 +6,7 @@ import { TIP_PAUSE, TIP_THANKS } from "../../src/core/consts/support.const.ts";
 import { addTextDraw } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromMenu, toast, withoutFilePickers } from "./helpers/project.helper.ts";
+import { startPage } from "./helpers/start.helper.ts";
 import { download, haveUsed, readUse, reminder, setInstalled, waitForReminder } from "./helpers/support.helper.ts";
 import { setupDialog } from "./helpers/visit.helper.ts";
 
@@ -116,7 +117,7 @@ test.describe("the window of the editor once it is installed", () => {
 
     // Nobody was in this browser before.
     await setupDialog(page).getByRole("button", { name: "Skip" }).click();
-    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await expect(startPage(page)).toBeVisible();
 
     const logo = page.getByRole("banner").locator("img");
     const developer = await context.newCDPSession(page);

@@ -7,6 +7,7 @@ import { canvasToWindow, readSteps, readTextDraws, tool } from "./helpers/docume
 import { groupRow, readNest, readUnits, setNest } from "./helpers/group.helper.ts";
 import { command, openMenu } from "./helpers/menu.helper.ts";
 import { onTab, openEditor, pickFromMenu, tab } from "./helpers/project.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 import { clickCanvas, dragCanvas, readPlaces, showUnits } from "./helpers/tool.helper.ts";
 
@@ -355,7 +356,7 @@ test.describe("repeating in a grid", () => {
 
     const name = (await onTab(page).textContent())!.trim();
 
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await tab(page, name).click();
     await select(page, ["over"]);
     await askGrid(page, 3, 1);

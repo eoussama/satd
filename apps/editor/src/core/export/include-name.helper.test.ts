@@ -1,8 +1,7 @@
 import { createTextDraw, EIssueCode, ESeverity, isVariableName, RESERVED_NAMES } from "@satd/model";
-import { MAX_NAME_LENGTH } from "@satd/pawn";
+import { INCLUDE_NAMES, MAX_NAME_LENGTH } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
-import { INCLUDE_NAMES } from "../consts/include-name.const.ts";
 import { findNameIssues, isIncludeName, toOwnName, withOwnNames } from "./include-name.helper.ts";
 
 

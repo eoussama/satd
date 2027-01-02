@@ -11,6 +11,7 @@ import { t } from "@satd/language";
 import { EAxis } from "@satd/snap";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { canRun } from "../commands/command.helper.ts";
 import { readContexts } from "../commands/context.helper.ts";
 import { formatCommandShortcut } from "../commands/keymap.helper.ts";
 import { COMMAND_GROUP_TITLES } from "../consts/command-group.const.ts";
@@ -85,7 +86,7 @@ function toCommandItem(command: ICommand): IMenuItem {
   // It is found by what it is called at other times as well.
   const words = title === command.title ? command.words : [command.title, command.words].filter(isDefined).join(", ");
   const detail = command.detail?.() ?? null;
-  const available = command.isAvailable();
+  const available = canRun(command);
   const active = isSwitch(command) ? command.isActive?.() : undefined;
   const level = GUIDE_CONTROLS.find(control => control.id === LEVELS[id]);
 

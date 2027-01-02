@@ -10,7 +10,8 @@ import { EPawnTarget, exportPawn } from "@satd/pawn";
 
 import { codeField, openPawn, openText, readPawn, SCRIPT_FIELD, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { layer, property, putInMiddle, readSelection, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
-import { openEditor, pickFromMenu, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { openEditor, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { beginProject } from "./helpers/start.helper.ts";
 import { clickCanvas, dragCanvas, readTextDraw } from "./helpers/tool.helper.ts";
 
 
@@ -192,7 +193,7 @@ test.describe("the Pawn code beside the canvas", () => {
     await expectCurrent(page);
     await expect(marked(page).first()).toBeInViewport();
 
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await expect(codeField(page, SCRIPT_FIELD)).toContainText("There is no code yet");
     await page.keyboard.press("t");
     await putInMiddle(page);

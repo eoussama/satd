@@ -9,6 +9,7 @@ import { createDocument, createTextDraw, readDocument } from "@satd/model";
 import { addTextDraw, readSteps, readTextDraws } from "./helpers/document.helper.ts";
 import { buildPng } from "./helpers/game.helper.ts";
 import { nameNextFile, onTab, openEditor, openRecent, pickFromMenu, readPrivateFile, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers, withPrivateFiles, writePrivateFile } from "./helpers/project.helper.ts";
+import { beginProject, startPage } from "./helpers/start.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 
 
@@ -112,7 +113,7 @@ test.describe("the file of a project", () => {
     expect(saved.document.textdraws[0]?.letterSize).toEqual({ x: 0.48, y: 1.12 });
     expect(saved.editor.screen).toEqual({ width: 1920, height: 1080 });
 
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
     await openFrom(page, path);
 
@@ -327,7 +328,7 @@ test.describe("the file of a project", () => {
 
     const question = page.getByRole("alertdialog", { name: "Save the changes to Untitled.satd.json?" });
 
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
     await expect(page.getByRole("tab", { name: "Untitled, its file is behind" })).toBeVisible();
 
@@ -361,7 +362,7 @@ test.describe("the file of a project", () => {
     await pickFromMenu(page, /^Close project/);
     await page.getByRole("alertdialog").getByRole("button", { name: "Don't save" }).click();
 
-    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    await expect(startPage(page)).toBeVisible();
     await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Open recent" }).click();
     await expect(page.getByRole("menuitem", { name: /^Speedometer\s*2 TextDraws/ })).toBeVisible();
@@ -444,7 +445,7 @@ test.describe("a browser that writes back to files", () => {
     await page.keyboard.press("ControlOrMeta+s");
     await expect(saveStatus(page)).toHaveText("Saved to shared.satd.json");
 
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await addTextDraw(page, "Box");
     await renameDocument(page, "Menu");
     await tab(page, "Hud").click({ button: "middle" });
@@ -474,7 +475,7 @@ test.describe("a file of a project the browser has", () => {
     await page.keyboard.press("ControlOrMeta+o");
     await expect(toast(page, "Speedometer is open already, just as Speedometer.satd.json has it")).toBeVisible();
 
-    await pickFromMenu(page, /^New project/);
+    await beginProject(page);
     await addTextDraw(page, "Sprite");
     await waitUntilSaved(page);
     await page.reload();
@@ -543,7 +544,7 @@ test.describe("a file of a project the browser has", () => {
   test("is not written over by the undo of its deletion, once it was opened again from the file and changed", async ({ page }) => {
     await pickFromMenu(page, /^Delete/);
     await page.getByRole("alertdialog", { name: "Delete Speedometer?" }).getByRole("button", { name: "Delete" }).click();
-    await expect(onTab(page)).toHaveText("Untitled");
+    await expect(onTab(page)).toHaveText("Start");
     await page.keyboard.press("ControlOrMeta+o");
     await expect(onTab(page)).toHaveText("Speedometer");
     await addTextDraw(page, "Sprite");

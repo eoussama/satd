@@ -19,6 +19,7 @@ export const settingsCommand: ICommand = {
   group: ECommandGroup.FILE,
   shortcuts: ["mod+,"],
   whileTyping: true,
+  whileStart: true,
   repeats: false,
   isAvailable: () => true,
   isActive: () => useDialogStore.getState().settings,

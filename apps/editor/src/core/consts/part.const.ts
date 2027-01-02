@@ -1,5 +1,6 @@
 import type { IPart } from "../types/part.type.ts";
 
+import { loadHelp } from "@satd/language";
 import { createPart } from "../app/part.helper.ts";
 
 
@@ -272,6 +273,36 @@ export const SETUP_PART = createPart(async () => import("../../components/setup/
 
 /**
  * @description
+ * The templates of the start page, with the dialog that shows one of them
+ */
+export const TEMPLATES_PART = createPart(async () => import("../../components/start/start-templates/StartTemplates.tsx"));
+
+/**
+ * @description
+ * What the help shows and everything it says, in the language that is spoken
+ */
+export const HELP_PART = createPart(async () => {
+  await loadHelp();
+
+  return import("../../components/help/help-view/HelpView.tsx");
+});
+
+/**
+ * @description
+ * What the user saved for every project, on the start page. What is done with a palette there is loaded with it.
+ */
+export const SAVED_PART = createPart(async () => {
+  const [error] = await PALETTES_PART.load();
+
+  if (error !== null) {
+    throw error;
+  }
+
+  return import("../../components/start/start-saved/StartSaved.tsx");
+});
+
+/**
+ * @description
  * What shows around the editor, a card at a time
  */
 export const TOUR_PART = createPart(async () => import("../../components/setup/tour-card/TourCard.tsx"));
@@ -285,6 +316,12 @@ export const ISSUES_PART = createPart(async () => {
 
   return { ...component, ...validation };
 });
+
+/**
+ * @description
+ * What makes a screen a link, and opens one
+ */
+export const LINK_PART = createPart(async () => import("../link/pack.helper.ts"));
 
 /**
  * @description
@@ -326,6 +363,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   ANNOUNCE_PART,
   SELECTION_PART,
   OPENING_PART,
+  LINK_PART,
   CATALOG_PART,
   PALETTES_PART,
   PALETTE_SECTION_PART,
@@ -358,6 +396,9 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   HUD_PART,
   CUSTOM_MODELS_PART,
   SETUP_PART,
+  HELP_PART,
+  SAVED_PART,
+  TEMPLATES_PART,
   TOUR_PART,
   REMINDER_PART,
   CLEANING_PART,

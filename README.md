@@ -24,6 +24,9 @@ SATD, the San Andreas Textdraw Editor, is a browser editor for them. Lay a scree
 ## What it does
 
 - **A canvas** to pan and zoom without end, with the game's screen on it at any resolution. Texts, boxes, sprites and model previews are drawn on it or dragged onto it from the toolbox, moved, resized, aligned and spread, one or thousands at once, and catch on each other, on a grid, on the edges of the screen and on guides you drag out of the rulers. Double click a text, or the words of a button or a window, and type right on it, in the letters and lines of the game. Select a word of it, and a click on a dot over it gives it one of the colors the game knows within a text, with no code to type.
+- **A start page with templates.** A new tab begins with an empty project, a file, a script, what you worked on last, or one of eight whole screens: a login, a shop, an inventory, a speedometer, player stats, a scoreboard, a dialog and a phone. Each takes the color you pick for it, all of it can be changed, and its Pawn code has one function that shows it to a player and one that hides it. Any project of yours can be saved as a template too, and is there beside your prefabs and palettes.
+- **Help where you work.** The button under the tools, or `?`, opens it beside the canvas: six tutorials you follow step by step, short guides and answers to what people ask first. It can point at the part of the editor a step is about, is searched as you type, and works offline.
+- **A screen as a link.** Copy link puts the whole screen into the link itself, packed small enough for one chat message, and whoever opens it has it as a project of their own. Nothing is uploaded, and the link works for good. With a password it is encrypted in your browser, and opens for those who know it.
 - **A zoom tool.** Z zooms in where you click, and out with Alt, or Option on a Mac. A frame you drag fills the view. Hold Z for as long as you need it, and the tool you had is back.
 - **A color picker.** I, and a click on anything on the screen, gives its color to what is selected: from a TextDraw the color it was given, alpha included, and not the shade that is left of it on the screen, and from the picture behind it or the HUD the one you see.
 - **Distances.** Hold Alt, or Option on a Mac, and point at something: how far it is from what is selected, on every side, or how far that is from the edges of the screen.
@@ -36,8 +39,9 @@ SATD, the San Andreas Textdraw Editor, is a browser editor for them. Lay a scree
 - **A preview as in the game.** The Preview button, Ctrl+Enter, or ⌘Enter on a Mac, shows the screen as a player sees it over the whole window. What can be clicked takes the hover color under the pointer, where the game tests it, and a click says what the script is told.
 - **What else is on the screen.** The HUD of the game, its map, and the chat and the list of kills of SA-MP show under and over the TextDraws where a player has them, on the canvas and in the preview, on every shape of screen, each turned on by itself. Pictures of San Andreas lie behind them, or one of your own.
 - **Every property** a TextDraw has on either server, with pickers for the models, by name and with their pictures, the sprites and the vehicle colors.
-- **Pawn code** for SA-MP and for open.mp, live beside the canvas, copied, or downloaded as a script. The code of an existing script is read back, with what it computes kept as it was written, and goes out again under the script's own variables. Colors of a palette are written as their values or by names of their own, from `#define` lines, and the names a script has for its colors come in as a palette.
+- **Pawn code** for SA-MP and for open.mp, live beside the canvas, copied, or downloaded as a script. The code of an existing script is read back, with what it computes kept as it was written, and goes out again under the script's own variables. It can be written ready for a gamemode, with one function that shows the screen to a player, one that hides it and one for the clicks. Colors of a palette are written as their values or by names of their own, from `#define` lines, and the names a script has for its colors come in as a palette.
 - **Text.** A screen can be [written as text](docs/dsl.md) beside the canvas, and each follows the other. A [guide](docs/ai.md), which the Export menu copies, has an AI chat write screens in it, and its answer is pasted back as it is.
+- **An AI that sees what it makes.** The [MCP server](apps/mcp) of SATD, [`@eoussama/satd-mcp`](https://www.npmjs.com/package/@eoussama/satd-mcp) on npm, gives the AI app you use the tools to design a screen: it writes it, sees it as the game draws it, is told what does not fit, holds it against a screenshot with a score, and exports the Pawn code. It runs on your computer, opens screens in the editor by link, and sends nothing anywhere.
 - **One search for everything.** Ctrl+K, or ⌘K on a Mac, finds whatever the editor does and sets by typing what it is called, and does it from there. Ctrl+F, or ⌘F, finds a layer by its name, by what it says, or by what it is.
 - **What would go wrong**, said while you work: a text the client refuses, a limit of the server, a name that does not compile.
 - **Seventeen languages**: English, French, Spanish, Brazilian Portuguese, Italian, German, Indonesian, Romanian, Russian, Polish, Bosnian, Serbian, Turkish, Chinese, Thai, Arabic and Persian. The editor starts in the one your browser asks for, another is a choice in the settings, and in Arabic and Persian it is laid out from the right. Pawn code and the text of a screen are the same in all of them. None was written by a native speaker, so [a better word is welcome](CONTRIBUTING.md#the-languages).
@@ -54,7 +58,7 @@ To see a screen as players do, give it the folder GTA San Andreas is installed i
 ## What it never does
 
 - It sends nothing anywhere. There is no server behind it, no account and no tracking: your projects, your settings and what it reads of the game stay in your browser. So does the count of how much you used it, by which it reminds you now and then that you can leave a tip, until you tell it not to.
-- It ships no file made by Rockstar Games, whole or in part, and fetches none: no font, no sprite and no model. Five pictures of the game that others took come with it as backgrounds. They are in [a folder of their own](apps/editor/public/backgrounds), which says whose they are.
+- It ships no file made by Rockstar Games, whole or in part, and fetches none: no font, no sprite and no model. Five pictures of the game that others took come with it as backgrounds. They are in [a folder of their own](apps/editor/public/backgrounds), which says whose they are. The pictures of its templates have letters and icons of the game on them, and are in [a folder of their own](apps/editor/public/templates) too.
 - It changes nothing in the folder of your game, and needs no plugin on your server.
 
 ## Packages
@@ -66,6 +70,7 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 | [`@satd/model`](packages/model)       | What a TextDraw is: its properties, in the game's own units                                                                                                               |
 | [`@satd/piece`](packages/piece)       | What comes ready-made, such as a button with round corners or a progress bar: which TextDraws make it at any place, in any size and with any settings                     |
 | [`@satd/prefab`](packages/prefab)     | Groups that are saved to be put again and again, and what comes ready-made: how a copy of one follows it, and what of a group stays its own                               |
+| [`@satd/template`](packages/template) | Whole screens to begin a project with, such as a login and a shop, each with a palette of its own                                                                         |
 | [`@satd/fonts`](packages/fonts)       | The game's two font sheets as data: the glyph a byte draws in each font, how wide it is, and where it is on the sheet                                                     |
 | [`@satd/layout`](packages/layout)     | Where the game puts a TextDraw on a screen, and in what order it paints a screen of them: lines, glyphs, boxes, click areas and the display list, by the game's own rules |
 | [`@satd/raster`](packages/raster)     | What the game puts on the screen, pixel for pixel: a display list painted into an image by the rules of its Direct3D 9 pass, and which color is on top at a pixel         |
@@ -78,12 +83,15 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 | [`@satd/preview`](packages/preview)   | The picture of a model preview: a model of the game drawn the way the client's preview camera sees it                                                                     |
 | [`@satd/catalog`](packages/catalog)   | What SA-MP and open.mp add and what they call things, as data: the vehicle colors, the models by number and by name, the sprites and the text colors                      |
 | [`@satd/dsl`](packages/dsl)           | A screen of TextDraws as a text: read, printed, and changed where a person wrote it                                                                                       |
+| [`@satd/link`](packages/link)         | A screen as a link, and back: its text made short, packed, and locked with a password where one is wanted                                                                 |
+| [`@satd/picture`](packages/picture)   | Pictures as files: a PNG written and read pixel for pixel, and a JPEG read                                                                                                |
 | [`@satd/viewport`](packages/viewport) | The camera of the infinite canvas: what it shows of the world, and how it pans and zooms                                                                                  |
 | [`@satd/history`](packages/history)   | Undo and redo: a timeline of states, each kept as it was                                                                                                                  |
 | [`@satd/snap`](packages/snap)         | What a rectangle catches on as it is moved or resized, how a handle resizes one, how several are aligned and spread, and how far one is from another, as pure geometry    |
 | [`@satd/keymap`](packages/keymap)     | Keyboard shortcuts the user can change: what one is, how a key press makes one, and which command it runs                                                                 |
 | [`@satd/language`](packages/language) | What the editor says, in every language it speaks: one file of texts for each, and what puts names and numbers into them                                                  |
 | [`@satd/editor`](apps/editor)         | The editor itself, where the packages come together                                                                                                                       |
+| [`@eoussama/satd-mcp`](apps/mcp)      | The MCP server: the packages as tools for an AI app, published on npm                                                                                                     |
 
 ## Documentation
 
@@ -112,7 +120,7 @@ The editor builds to a static site in `apps/editor/dist/`, which works from any 
 | Script           | Description                                                                       |
 | ---------------- | --------------------------------------------------------------------------------- |
 | `pnpm dev`       | Start the development server                                                      |
-| `pnpm build`     | Build the editor into `apps/editor/dist/`                                         |
+| `pnpm build`     | Build the editor into `apps/editor/dist/`, and the server into `apps/mcp/dist/`   |
 | `pnpm preview`   | Serve the built editor locally                                                    |
 | `pnpm typecheck` | Type check every package                                                          |
 | `pnpm lint`      | Lint the workspace                                                                |
@@ -129,4 +137,4 @@ SATD is free and open source. If you find it useful, you can [support its develo
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details. The five backgrounds in [`apps/editor/public/backgrounds`](apps/editor/public/backgrounds) are not under it: they show GTA San Andreas, which belongs to Rockstar Games and Take-Two Interactive, and are there for non-commercial use. SATD has nothing to do with either company. The work of others that is in the editor, and the licenses it is under, are listed in the editor itself, in the about section of the settings.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details. The five backgrounds in [`apps/editor/public/backgrounds`](apps/editor/public/backgrounds) and the pictures of the templates in [`apps/editor/public/templates`](apps/editor/public/templates) are not under it: they show GTA San Andreas, or letters and icons of it, which belongs to Rockstar Games and Take-Two Interactive, and are there for non-commercial use. SATD has nothing to do with either company. The work of others that is in the editor, and the licenses it is under, are listed in the editor itself, in the about section of the settings.

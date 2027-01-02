@@ -11,7 +11,7 @@ import type { TPaletteColors } from "../enums/palette-colors.enum.ts";
  * How a project is written as Pawn code: every option the pawn package has for a whole script,
  * and what is done with what was read of code that was imported
  */
-export interface IPawnSettings extends Omit<IPawnExportOptions, "defines" | "design" | "explicit" | "groups" | "homes" | "named" | "pieces" | "taken" | "verbatim"> {
+export interface IPawnSettings extends Omit<IPawnExportOptions, "defines" | "design" | "explicit" | "groups" | "homes" | "hoverColor" | "named" | "pieces" | "taken" | "verbatim"> {
 
   /**
    * @description

@@ -23,7 +23,7 @@ import { isDefined } from "@eoussama/core";
 import { encodeText } from "@satd/fonts";
 import { isSpriteFont, MAX_TEXT_LENGTH } from "@satd/model";
 
-import { EMPTY_FONT_BUFFER, NO_KEY_NAMES } from "../consts/index.ts";
+import { DEFAULT_KEY_NAMES, EMPTY_FONT_BUFFER } from "../consts/index.ts";
 import { ELayoutKind } from "../enums/index.ts";
 import { getBoxRectangle } from "./box.helper.ts";
 import { getClickArea } from "./click.helper.ts";
@@ -245,6 +245,6 @@ export function layoutWhole(textdraw: ITextDraw, data: IFontData, screen: IScree
  * @param hasSlot - Whether the client holds a texture slot for it, which only a sprite or a model preview can lack
  * @returns The layout of the TextDraw, or null if its text is 800 bytes or more, which the client creates nothing for
  */
-export function layoutTextDraw(textdraw: ITextDraw, data: IFontData, screen: IScreen, keyNames: TKeyNames = NO_KEY_NAMES, buffer: IFontBuffer = EMPTY_FONT_BUFFER, hasSlot: boolean = true): TNullable<TLayout> {
+export function layoutTextDraw(textdraw: ITextDraw, data: IFontData, screen: IScreen, keyNames: TKeyNames = DEFAULT_KEY_NAMES, buffer: IFontBuffer = EMPTY_FONT_BUFFER, hasSlot: boolean = true): TNullable<TLayout> {
   return layoutWhole(textdraw, data, screen, keyNames, buffer, hasSlot)[0];
 }

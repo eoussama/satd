@@ -3,6 +3,7 @@ import type { ISize } from "@satd/viewport";
 
 import type { IContentFrame } from "../types/frame.type.ts";
 
+import { CANVAS_WIDTH } from "@satd/model";
 import { useGameStore } from "../../state/game.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
@@ -12,6 +13,7 @@ import { takeShot } from "../shot/shot.helper.ts";
 import { createOutlinePainter } from "../stage/outline-painter.helper.ts";
 import { readStageTheme } from "../stage/theme.helper.ts";
 import { getJointBounds } from "../textdraw/joint.helper.ts";
+import { getScreenRect } from "../view/units.helper.ts";
 
 
 
@@ -29,14 +31,16 @@ const MARGIN = 6;
  * @param document - What is in it
  * @param size - How large the picture is, in CSS pixels
  * @param ratio - How many pixels of the screen a CSS pixel takes
+ * @param isScreen - Whether it is a picture of the whole screen and not of what is in it, which fills it then
  */
-function paintOutline(canvas: HTMLCanvasElement, document: IDocument, size: ISize, ratio: number): void {
+function paintOutline(canvas: HTMLCanvasElement, document: IDocument, size: ISize, ratio: number, isScreen: boolean = false): void {
   const context = canvas.getContext("2d");
   const { data } = useGameStore.getState();
   const { screen } = useViewStore.getState();
+  const margin = isScreen ? 0 : MARGIN;
   const hidden = new Set<string>();
   const layout = createLayouter().layout(document.textdraws, hidden, data, screen);
-  const bounds = getJointBounds(document.textdraws, layout, document.groups);
+  const bounds = isScreen ? getScreenRect(screen) : getJointBounds(document.textdraws, layout, document.groups);
 
   canvas.width = Math.round(size.width * ratio);
   canvas.height = Math.round(size.height * ratio);
@@ -45,7 +49,7 @@ function paintOutline(canvas: HTMLCanvasElement, document: IDocument, size: ISiz
     return;
   }
 
-  const zoom = Math.min((size.width - MARGIN * 2) / Math.max(bounds.width, 1), (size.height - MARGIN * 2) / Math.max(bounds.height, 1));
+  const zoom = Math.min((size.width - margin * 2) / Math.max(bounds.width, 1), (size.height - margin * 2) / Math.max(bounds.height, 1));
   const frame: IContentFrame = {
     document,
     hidden,
@@ -101,4 +105,41 @@ export async function paintPicture(canvas: HTMLCanvasElement, document: IDocumen
   context.clearRect(0, 0, canvas.width, canvas.height);
   context.imageSmoothingQuality = "high";
   context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+}
+
+/**
+ * @description
+ * Draw a small picture of a whole screen, which fills the canvas: as the game draws it where the user's game is known, and in outline otherwise, or where it could not be painted.
+ * What lies behind the TextDraws is left to the page.
+ *
+ * @param canvas - The canvas to draw on, which is as large as the page shows it
+ * @param document - What is on the screen
+ * @param signal - Told when the picture is no longer wanted
+ * @returns A promise that settles once the picture is drawn, or is no longer wanted
+ */
+export async function paintScreen(canvas: HTMLCanvasElement, document: IDocument, signal: AbortSignal): Promise<void> {
+  const { clientHeight: height, clientWidth: width } = canvas;
+
+  const ratio = Math.max(1, devicePixelRatio);
+
+  paintOutline(canvas, document, { width, height }, ratio, true);
+
+  if (useGameStore.getState().game === null) {
+    return;
+  }
+
+  // It is painted larger than it shows, up to that of a usual screen: what is round, and small letters, come out smooth then.
+  const scale = Math.min(Math.max(Math.ceil(width * ratio * 2 / CANVAS_WIDTH), 2), 3);
+  const image = await takeShot({ scale, background: false, hud: false, around: null, document }, signal).then(async shot => createImageBitmap(shot.file)).catch(() => null);
+  const context = canvas.getContext("2d");
+
+  if (signal.aborted || image === null || context === null) {
+    return;
+  }
+
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.globalAlpha = 1;
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
 }

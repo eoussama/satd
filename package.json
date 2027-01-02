@@ -1,7 +1,7 @@
 {
   "name": "satd",
   "type": "module",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "packageManager": "pnpm@12.30.1",
   "description": "San Andreas Textdraw Editor, an online TextDraw editor for SA-MP and open.mp",
@@ -30,7 +30,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter @satd/editor dev",
-    "build": "pnpm --filter @satd/editor build",
+    "build": "pnpm -r build",
     "preview": "pnpm --filter @satd/editor preview",
     "typecheck": "tsc --noEmit && pnpm -r typecheck",
     "lint": "dx lint",

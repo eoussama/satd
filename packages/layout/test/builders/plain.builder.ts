@@ -17,6 +17,7 @@ import { isDefined, isNil } from "@eoussama/core";
 import { encodeText } from "@satd/fonts";
 
 import { EMPTY_FONT_BUFFER } from "../../src/consts/buffer.const.ts";
+import { DEFAULT_KEY_NAMES } from "../../src/consts/text.const.ts";
 import { ECommandKind } from "../../src/enums/command-kind.enum.ts";
 import { EFlushCause } from "../../src/enums/flush-cause.enum.ts";
 import { ELayoutKind } from "../../src/enums/layout-kind.enum.ts";
@@ -59,7 +60,7 @@ export type TPlainLayout = Omit<ITextLayout, "extent"> | ISpriteLayout | IPrevie
  * @param hasSlot - Whether the client holds a texture slot for it
  * @returns The layout, or null for a TextDraw the client does not create
  */
-export function layoutPlainly(textdraw: ITextDraw, data: IFontData, screen: IScreen, keyNames: TKeyNames = {}, buffer: IFontBuffer = EMPTY_FONT_BUFFER, hasSlot: boolean = true): TNullable<TPlainLayout> {
+export function layoutPlainly(textdraw: ITextDraw, data: IFontData, screen: IScreen, keyNames: TKeyNames = DEFAULT_KEY_NAMES, buffer: IFontBuffer = EMPTY_FONT_BUFFER, hasSlot: boolean = true): TNullable<TPlainLayout> {
   const state = toFontState(textdraw, data, screen, keyNames, hasSlot);
   const { bytes } = encodeText(textdraw.text);
 
@@ -107,7 +108,7 @@ export function layoutPlainly(textdraw: ITextDraw, data: IFontData, screen: IScr
  * @param keyNames - The name of the key to show for each action a key token can name
  * @returns Each TextDraw with its layout, and whether it was left without a texture slot, in the order the game draws them
  */
-export function layoutScreenPlainly(textdraws: ReadonlyArray<ITextDraw>, data: IFontData, screen: IScreen, keyNames: TKeyNames = {}): Array<readonly [textdraw: ITextDraw, layout: TNullable<TPlainLayout>, slotless: boolean]> {
+export function layoutScreenPlainly(textdraws: ReadonlyArray<ITextDraw>, data: IFontData, screen: IScreen, keyNames: TKeyNames = DEFAULT_KEY_NAMES): Array<readonly [textdraw: ITextDraw, layout: TNullable<TPlainLayout>, slotless: boolean]> {
   const ordered = toDrawOrder(textdraws);
   const slotless = new Set(findSlotless(ordered));
   let buffer: IFontBuffer = EMPTY_FONT_BUFFER;
@@ -131,7 +132,7 @@ export function layoutScreenPlainly(textdraws: ReadonlyArray<ITextDraw>, data: I
  * @param keyNames - The name of the key to show for each action a key token can name
  * @returns The display list
  */
-export function listPlainly(textdraws: ReadonlyArray<ITextDraw>, data: IFontData, screen: IScreen, keyNames: TKeyNames = {}): IDisplayList {
+export function listPlainly(textdraws: ReadonlyArray<ITextDraw>, data: IFontData, screen: IScreen, keyNames: TKeyNames = DEFAULT_KEY_NAMES): IDisplayList {
   const commands: Array<TCommand> = [];
   const flushes: Array<IFlush> = [];
   const drawn: Array<IDrawnTextDraw> = [];

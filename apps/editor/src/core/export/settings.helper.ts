@@ -85,6 +85,7 @@ function readPawnSettings(value: unknown): IPawnSettings {
     declarations: readFlag(given.declarations, initial.declarations),
     functions: readFlag(given.functions, initial.functions),
     functionName: readText(given.functionName, initial.functionName),
+    gamemode: readFlag(given.gamemode, initial.gamemode),
     comments: readFlag(given.comments, initial.comments),
     floatStyle: readOneOf(given.floatStyle, Object.values(EFloatStyle), initial.floatStyle),
     decimals: isCount(given.decimals, MAX_FIXED_DECIMALS) ? given.decimals : initial.decimals,
@@ -266,9 +267,9 @@ export function toWrittenExport(settings: TNullable<IExportSettings>): TNullable
     return null;
   }
 
-  const { paletteColors, ...pawn } = settings.pawn;
+  const { gamemode, paletteColors, ...pawn } = settings.pawn;
 
-  return { ...settings, pawn: paletteColors === EPaletteColors.VALUES ? pawn : { ...pawn, paletteColors } };
+  return { ...settings, pawn: { ...pawn, ...gamemode && { gamemode }, ...paletteColors !== EPaletteColors.VALUES && { paletteColors } } };
 }
 
 /**

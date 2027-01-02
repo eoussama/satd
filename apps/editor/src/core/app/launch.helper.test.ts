@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { takeAddress } from "../link/address.helper.ts";
+import { createLink } from "../link/pack.helper.ts";
 import { keepProject } from "../project/autosave.helper.ts";
 import { createProject, serializeProject } from "../project/project.helper.ts";
 import { startProject } from "../project/session.helper.ts";
@@ -139,6 +141,23 @@ describe("the files the installed editor is launched with", () => {
 
     expect(shown()).toBe("Untitled");
     expect(useProjectStore.getState().id).toBe("one");
+
+    stop();
+  });
+
+  it("should open the screen of a link it takes while it is open, and not again the one its own page was opened with", async () => {
+    const stop = watchLaunches();
+    const link = (name: string): string => createLink(window.location.href, `@name "${name}";\n\na {\n  text: "x";\n}\n`);
+
+    window.history.replaceState(null, "", link("Own"));
+    takeAddress();
+    queue.launch({ targetURL: link("Own") });
+    queue.launch({ targetURL: window.location.href, files: [] });
+    queue.launch({ targetURL: link("Bank") });
+
+    await vi.waitFor(() => expect(shown()).toBe("Bank"));
+
+    expect(useProjectStore.getState().projects.map(({ name }) => name)).toEqual(["Bank"]);
 
     stop();
   });

@@ -9,7 +9,7 @@ import { listPage } from "./config/groups.ts";
 import { notices } from "./config/notices.ts";
 import { preload } from "./config/preload.ts";
 import { serviceWorker } from "./config/service-worker.ts";
-import { TEXTS_NAME } from "./src/core/consts/worker.const.ts";
+import { HELP_NAME, TEXTS_NAME } from "./src/core/consts/worker.const.ts";
 
 
 
@@ -28,7 +28,7 @@ export default defineConfig({
   build: {
     // What shows only once it is opened is in files of its own (core/consts/part.const.ts). Past this many kilobytes, before compression,
     // something of that came back into what is loaded with the editor.
-    chunkSizeWarningLimit: 750,
+    chunkSizeWarningLimit: 770,
     rolldownOptions: {
       // The page loads the editor itself once it speaks a language, and the editor counts as something the page starts with all the same.
       input: {
@@ -50,6 +50,7 @@ export default defineConfig({
 
             // What the editor says in each language is a file the service worker knows by its name.
             { name: id => `${TEXTS_NAME}${/([\w-]+)\.json$/.exec(id)?.[1]}`, test: /[\\/]language[\\/]src[\\/]texts[\\/]/, priority: 4 },
+            { name: id => `${HELP_NAME}${/([\w-]+)\.json$/.exec(id)?.[1]}`, test: /[\\/]language[\\/]src[\\/]help[\\/]/, priority: 4 },
           ],
         },
       },

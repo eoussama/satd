@@ -11,7 +11,7 @@ import { withAlpha } from "@satd/model";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { listBackgroundOptions, readBackgroundOption, withBackgroundOption } from "../background/option.helper.ts";
-import { findCommand, runCommand } from "../commands/command.helper.ts";
+import { canRun, findCommand, runCommand } from "../commands/command.helper.ts";
 import { HUD_CLIENT_OPTIONS, HUD_OFFERS } from "../consts/hud.const.ts";
 import { SCOPE_OPTIONS } from "../consts/options.const.ts";
 import { HALF_DEFAULT_SHARE, PANELS } from "../consts/panel.const.ts";
@@ -194,7 +194,7 @@ export const VIEW_CONTROLS: Readonly<Record<keyof IViewOptions, TMenuControl>> =
     problem: () => {
       const command = findCommand(ECommand.TOGGLE_OUTLINE);
 
-      return command === null || command.isAvailable() ? null : explainCommand(command);
+      return command === null || canRun(command) ? null : explainCommand(command);
     },
     options: () => [[EViewMode.GAME, t("common.game")], [EViewMode.OUTLINE, t("common.inOutline")]].map(([id = "", label = ""]) => ({
       id,
