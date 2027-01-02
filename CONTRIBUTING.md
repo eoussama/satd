@@ -184,6 +184,16 @@ A file's name says what it holds, as in a package:
 - A new screen or dialog has its place in `test/e2e/accessibility.spec.ts`, where axe reads it, and what the keyboard does in it in `keyboard.spec.ts`.
 - The components under `components/ui` are shadcn/ui's, copied in from its registry as `components.json` sets it up. They are left the way the registry writes them: file names in kebab-case, named exports, imports through the `@/` alias, and no `@description` blocks, which the linter does not ask of that folder. Only their looks are changed there, which props of Base UI they pass on, and when what opens has the focus. What the editor adds is built on them in the other folders.
 
+### The help
+
+What the help has to read is in `core/consts/help-entry.const.ts`, and what is on each page of it in `core/consts/help.const.ts`: words, lists, code, notes, buttons, and what "Show me where" points at. What it says is in `packages/language/src/help/`, in one file for each language, which is loaded once somebody opens it.
+
+- In a text, `[[common.box]]` stands for a button or a field of the editor and shows what it is called in the language, by the key it has in `src/texts/`. `[[!edit.group]]` stands for a command and shows its shortcut, also one the user set. Code is in backticks. So a text says nothing about the editor twice, and is right again as soon as a button is renamed.
+- A tutorial is followed in a browser by `test/e2e/help.spec.ts`, which does what each step says. Whoever changes a tutorial, or what one is about, changes that with it.
+- Something is pointed at by what finds it on the page, or by what its field is called. What only shows after another step says so when it is not there yet.
+- What somebody is told to type on a screen has only letters the game's fonts have. Where a language has others, the English words stand there.
+- The browser keeps what is open and how far somebody is in each tutorial, under `satd.help`.
+
 ### The languages
 
 Everything the editor says is in `packages/language/src/texts/`, in one file for each language. To change a translation, change it there: no code has to be touched. Each file has the same keys in the same order, and `en.json` is the one the others are held to.
