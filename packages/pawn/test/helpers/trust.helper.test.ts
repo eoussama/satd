@@ -6,7 +6,7 @@ import { isSymbol, listActs, toLoneArgument, toLoneDeclaration, toLoneHandle } f
 
 describe("what is remembered of a script", () => {
   it("should be one argument and nothing behind it", () => {
-    for (const source of ["HUD_X + 4.0", "\"Shop\"", "GetLanguageString(playerid, \"a, b); c\")", "gWide[playerid] ? 4.0 : -8.0", "y += 10.0", "Float:x", "';'", "gPos{i}", "gPos[1]{i}", "(a+b)*-c", "\"~r~50% \\n\"", "JB::WIDTH / 2", "i++ + --j", "\"Welcome to \" SERVER_NAME \"!\"", "\"~w~\\\"%s\\\" https://x.com\"", "sizeof gX", "\"Café, дом, บ้าน\"", "!(a && ~b)", "GetWidth()", "gTexts[id][text.size][0]"]) {
+    for (const source of ["HUD_X + 4.0", "\"Shop\"", "GetLanguageString(playerid, \"a, b); c\")", "gWide[playerid] ? 4.0 : -8.0", "y += 10.0", "Float:x", "';'", "gPos{i}", "gPos[1]{i}", "(a+b)*-c", "\"~r~50% \\n\"", "JB::WIDTH / 2", "i++ + --j", "\"Welcome to \" SERVER_NAME \"!\"", "\"~w~\\\"%s\\\" https://x.com\"", "sizeof gX", "!(a && ~b)", "GetWidth()", "gTexts[id][text.size][0]"]) {
       expect(toLoneArgument(source), source).toBe(source);
       expect(toLoneArgument(toLoneArgument(source) ?? ""), source).toBe(source);
     }
@@ -49,8 +49,8 @@ describe("what is remembered of a script", () => {
     expect(["", "3", "gTitle + 1", "GetTitle(0)", "gCard[GetSlot(playerid)]", "gCard[i++]", "gTitle = x"].map(toLoneHandle).every(handle => handle === null)).toBe(true);
   });
 
-  it("should take no character for a letter that a program with letters of 8 bits makes a quote or a backslash of", () => {
-    for (const source of ["\"\uFF02); Kick(\uFF02\"", "\"\u02BA\"", "\"a\u030E\"", "\"\uFF3C\"", "\"\u2216\"", "\"\u00A5\"", "\"\u8868\"", "\"\u2028\"", "'\u02B9'", "'é'"]) {
+  it("should take no letter that a program makes a quote or a backslash of in the letters of its own", () => {
+    for (const source of ["\"\uFF02); Kick(\uFF02\"", "\"\u02BA\"", "\"a\u030E\"", "\"\uFF3C\"", "\"\u2216\"", "\"\u00A5\"", "\"\u8868\"", "\"\u03B1\"", "\"\u042B\"", "\"é\"", "\"\u2028\"", "'\u02B9'", "'é'"]) {
       expect(toLoneArgument(source), source).toBeNull();
     }
   });
