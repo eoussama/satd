@@ -7,7 +7,7 @@ import { EditorView, ViewPlugin } from "@codemirror/view";
 
 /**
  * @description
- * What a field of code does with the characters that come into it that look like others or do not show (core/consts/character.const.ts)
+ * What a field of code does with the characters that come into it that look like others or do not show (@satd/plain)
  */
 export interface IPlainOptions {
 

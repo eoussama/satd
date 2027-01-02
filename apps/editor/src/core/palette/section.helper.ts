@@ -1,8 +1,8 @@
 import type { IPalette } from "@satd/model";
+
 import type { IPaletteStep } from "../types/palette.type.ts";
 
 import { t } from "@satd/language";
-
 import { toPlainName } from "@satd/plain";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteListStore } from "../../state/palette-list.state.ts";

@@ -1,9 +1,9 @@
 import type { TResult } from "@eoussama/core";
 import type { TColor } from "@satd/model";
+
 import type { IHsvColor } from "../types/color.type.ts";
 
 import { t } from "@satd/language";
-
 import { parseColor, toChannels, toColor } from "@satd/model";
 import { toPlainText } from "@satd/plain";
 

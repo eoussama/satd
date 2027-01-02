@@ -3,10 +3,10 @@ import type { IFontData } from "@satd/fonts";
 import type { ITextLayout } from "@satd/layout";
 import type { ITextDraw } from "@satd/model";
 import type { IInsets, ISize } from "@satd/viewport";
+
 import type { ILettersExtent } from "../types/resize.type.ts";
 
 import { toSentTextDraw } from "@satd/fonts";
-
 import { ELayoutKind, EPrintKind, getPixelsPerUnit, layoutTextDraw, toFontState, toTextPosition } from "@satd/layout";
 import { CANVAS_WIDTH, EAlignment, isTextFont } from "@satd/model";
 import { toDrawnRectangles, unite } from "../textdraw/letters.helper.ts";

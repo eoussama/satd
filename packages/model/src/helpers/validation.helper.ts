@@ -12,8 +12,8 @@ import {
   MAX_PLAYER_TEXTDRAWS,
   MAX_SPRITE_LIBRARY_LENGTH,
   MAX_SPRITE_TEXT_LENGTH,
-  MAX_TEXTURES,
   MAX_TEXT_LENGTH,
+  MAX_TEXTURES,
   MAX_TILDE_CODE_LENGTH,
 } from "../consts/index.ts";
 import { EIssueCode, EKeyAction, EScope } from "../enums/index.ts";

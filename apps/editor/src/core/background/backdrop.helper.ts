@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { CSSProperties } from "react";
+
 import type { IBackground } from "../types/background.type.ts";
 
 import { toCssColor } from "../color/color.helper.ts";

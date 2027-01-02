@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
-import { toSentTextDraw } from "@satd/fonts";
 
+import { toSentTextDraw } from "@satd/fonts";
 import { validateDocument } from "@satd/model";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";

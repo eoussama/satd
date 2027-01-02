@@ -3,10 +3,10 @@ import type { IFontData } from "@satd/fonts";
 import type { IDisplayList, IScreenLayout as ILaidScreen, TLayout } from "@satd/layout";
 import type { ITextDraw } from "@satd/model";
 import type { ISize } from "@satd/viewport";
+
 import type { ILayouter, IScreenLayout } from "../types/layout.type.ts";
 
 import { toSentTextDraw } from "@satd/fonts";
-
 import { layoutScreenFrom } from "@satd/layout";
 
 

@@ -1,6 +1,8 @@
-import { THUMBNAIL_MARGIN } from "../consts/sprite.const.ts";
-
-
+/**
+ * @description
+ * How far from what shows of the page an element is near it: about what somebody scrolls before they look
+ */
+const MARGIN = "160px";
 
 /**
  * @description
@@ -22,7 +24,7 @@ export function onceNear(element: Element, act: () => void): () => void {
       observer.disconnect();
       act();
     }
-  }, { rootMargin: THUMBNAIL_MARGIN });
+  }, { rootMargin: MARGIN });
 
   observer.observe(element);
 

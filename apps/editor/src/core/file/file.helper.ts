@@ -1,8 +1,8 @@
 import type { TNullable, TResult } from "@eoussama/core";
+
 import type { IFileKind, IHandedFile, IOpenedFile, ISavedFile } from "../types/file.type.ts";
 
 import { tryCatch } from "@eoussama/core";
-
 import { readText } from "@satd/plain";
 import { FILE_NAME_FALLBACK } from "../consts/file.const.ts";
 

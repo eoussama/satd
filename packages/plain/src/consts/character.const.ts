@@ -18,7 +18,7 @@
  * | U+2028, U+2029, a lone CR, CR LF       | Pages, older files of a Mac, Windows                                                         | The end of a line   |
  * | A letter and its accent in two pieces  | macOS, in names of files above all, and some keyboards                                       | The letter in one   |
  *
- * Which of them count where is for core/character/ to say. A character that is written as an escape is meant, and stays.
+ * Which of them count where is for the helpers of this package to say. A character that is written as an escape is meant, and stays.
  */
 
 /**
