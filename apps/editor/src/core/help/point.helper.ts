@@ -25,10 +25,13 @@ function isShown(element: Element): boolean {
  * Find the row of a field at the right by what it is called
  *
  * @param title - What it is called
+ * @param heading - What it is under, or null where only one is called so
  * @returns The row, or null while there is none
  */
-function findField(title: string): TNullable<Element> {
-  const labels = document.querySelectorAll("[data-panel=side] label, [data-panel=side] span, [data-panel=side] h3");
+function findField(title: string, heading: TNullable<string>): TNullable<Element> {
+  const panel = document.querySelector("[data-panel=side]");
+  const section = heading === null ? panel : Array.from(panel?.querySelectorAll("h3") ?? []).find(one => one.textContent.trim() === heading && isShown(one))?.closest("section") ?? panel;
+  const labels = section?.querySelectorAll("label, span, h3") ?? [];
   const label = Array.from(labels).find(one => one.childElementCount === 0 && one.textContent.trim() === title && isShown(one));
 
   return label?.closest("[data-slot=property-row]") ?? label ?? null;
@@ -42,7 +45,7 @@ function findField(title: string): TNullable<Element> {
  * @returns The first that shows of it, or null while none does
  */
 export function findPointed(target: THelpTarget): TNullable<Element> {
-  return "find" in target ? Array.from(document.querySelectorAll(target.find)).find(isShown) ?? null : findField(t(target.field));
+  return "find" in target ? Array.from(document.querySelectorAll(target.find)).find(isShown) ?? null : findField(t(target.field), target.under === undefined ? null : t(target.under));
 }
 
 /**

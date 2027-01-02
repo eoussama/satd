@@ -213,6 +213,8 @@ test.describe("the toolbox", () => {
     await page.keyboard.press("Shift+Tab");
     await expect(tool(page, "Select")).toBeFocused();
     await page.keyboard.press("End");
+    await expect(page.getByRole("toolbar", { name: "Tools" }).getByRole("button", { name: "Help" })).toBeFocused();
+    await page.keyboard.press("ArrowUp");
     await expect(tool(page, "Prefab")).toBeFocused();
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("ArrowUp");
@@ -233,8 +235,11 @@ test.describe("the toolbox", () => {
     await page.setViewportSize({ width: 640, height: 256 });
     await tool(page, "Select").focus();
     await page.keyboard.press("End");
-    await expect(tool(page, "Prefab")).toBeFocused();
-    await expect(tool(page, "Prefab")).toBeInViewport({ ratio: 1 });
+
+    const last = page.getByRole("toolbar", { name: "Tools" }).getByRole("button", { name: "Help" });
+
+    await expect(last).toBeFocused();
+    await expect(last).toBeInViewport({ ratio: 1 });
   });
 
   test("leaves a tool that shows only in part in a low window under the pointer that presses it, where it moved away and Firefox lost the click", async ({ page }) => {

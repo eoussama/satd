@@ -5,7 +5,7 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
 
 import { DEFAULT_LANGUAGE } from "@satd/language";
-import { CACHE_PREFIX, HELD_MESSAGE, PICTURE_CACHE, SERVE_MESSAGE, TAKE_OVER_MESSAGE, TEXTS_FILE, WORKER_FILE } from "../src/core/consts/worker.const.ts";
+import { CACHE_PREFIX, HELD_MESSAGE, HELP_FILE, PICTURE_CACHE, SERVE_MESSAGE, TAKE_OVER_MESSAGE, TEXTS_FILE, WORKER_FILE } from "../src/core/consts/worker.const.ts";
 
 
 
@@ -31,14 +31,14 @@ const LATER_FILES = /^(?:backgrounds\/[^/]+|templates\/[a-z]+-[2-9])\.webp$/;
 
 /**
  * @description
- * Tell whether a file of a build is kept once it was asked for, and not before: a picture of San Andreas, and what the editor says in a language.
+ * Tell whether a file of a build is kept once it was asked for, and not before: a picture of San Andreas, and what the editor and its help say in a language.
  * English is kept with everything else, which the editor speaks where another language is not there.
  *
  * @param file - The file, relative to the root of the build
  * @returns True if it is, false otherwise
  */
 function isLater(file: string): boolean {
-  const [, language = DEFAULT_LANGUAGE] = TEXTS_FILE.exec(file) ?? [];
+  const [, language = DEFAULT_LANGUAGE] = TEXTS_FILE.exec(file) ?? HELP_FILE.exec(file) ?? [];
 
   return LATER_FILES.test(file) || language !== DEFAULT_LANGUAGE;
 }

@@ -40,9 +40,9 @@ export interface IHelpEntry {
 
 /**
  * @description
- * Where in the editor something is: what finds it on the page, or what the field is called that it is set in
+ * Where in the editor something is: what finds it on the page, or what the field is called that it is set in, and under which heading where several are called so
  */
-export type THelpTarget = { readonly find: string } | { readonly field: TTextKey };
+export type THelpTarget = { readonly find: string } | { readonly field: TTextKey; readonly under?: TTextKey };
 
 /**
  * @description

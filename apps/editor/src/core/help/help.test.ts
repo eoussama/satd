@@ -157,7 +157,7 @@ describe("the command of the help", () => {
 
 describe("what the help points at", () => {
   beforeEach(() => {
-    document.body.innerHTML = "<div data-panel='side'><div data-slot='property-row' id='row'><span>Full</span></div></div><button data-tool='box' id='hidden'></button><button data-tool='box' id='box'></button>";
+    document.body.innerHTML = "<div data-panel='side'><section><h3>Text</h3><div data-slot='property-row' id='text'><span>Color</span></div></section><section><h3>Box</h3><div data-slot='property-row' id='box-color'><span>Color</span></div></section><div data-slot='property-row' id='row'><span>Full</span></div></div><button data-tool='box' id='hidden'></button><button data-tool='box' id='box'></button>";
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
       return new DOMRect(0, 0, this.id === "hidden" ? 0 : 20, 20);
     });
@@ -168,6 +168,8 @@ describe("what the help points at", () => {
     expect(getLanguage()).toBe("en");
     expect(findPointed({ find: "[data-tool=box]" })?.id).toBe("box");
     expect(findPointed({ field: "pieceFields.full" })?.id).toBe("row");
+    expect(findPointed({ field: "common.color" })?.id).toBe("text");
+    expect(findPointed({ field: "common.color", under: "common.box" })?.id).toBe("box-color");
     expect(findPointed({ field: "common.scope" })).toBeNull();
   });
 

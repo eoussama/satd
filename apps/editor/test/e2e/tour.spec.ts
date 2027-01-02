@@ -329,7 +329,7 @@ test.describe("the tour, for whoever was here before", () => {
     await expect(card(page).getByRole("heading")).toHaveText(TITLES[2]);
 
     // Started while it is under way it begins anew.
-    await command(page, "tutorial", /^Take the tour/);
+    await command(page, "introduction", /^Take the tour/);
     await expect(card(page).getByRole("heading")).toHaveText(TITLES[0]);
     await expect(card(page).getByRole("button", { name: "Next" })).toBeFocused();
     await page.keyboard.press("Escape");

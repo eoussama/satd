@@ -140,7 +140,7 @@ export const HELP_PAGES: Readonly<Record<string, ReadonlyArray<IHelpPage>>> = {
   firstScreen: [
     { title: "firstScreen.1.title", blocks: [say("firstScreen.1.a"), list("firstScreen.1.b", "firstScreen.1.c"), show({ find: "[data-tool=box]" })] },
     { title: "firstScreen.2.title", blocks: [list("firstScreen.2.a", "firstScreen.2.b"), note("firstScreen.2.c"), show({ find: "[data-tool=text]" })] },
-    { title: "firstScreen.3.title", blocks: [say("firstScreen.3.a"), list("firstScreen.3.b", "firstScreen.3.c"), show({ field: "common.boxColor" })] },
+    { title: "firstScreen.3.title", blocks: [say("firstScreen.3.a"), list("firstScreen.3.b", "firstScreen.3.c"), show({ field: "common.color", under: "common.box" })] },
     { title: "firstScreen.4.title", blocks: [list("firstScreen.4.a", "firstScreen.4.b", "firstScreen.4.c")] },
     { title: "firstScreen.5.title", blocks: [say("firstScreen.5.a"), say("firstScreen.5.b"), say("firstScreen.5.c"), show({ find: "[data-tour=outcome]" })] },
   ],
@@ -156,7 +156,7 @@ export const HELP_PAGES: Readonly<Record<string, ReadonlyArray<IHelpPage>>> = {
     { title: "shop.1.title", blocks: [list("shop.1.a", "shop.1.b", "shop.1.c"), show({ find: "[data-tool=prefab]" })] },
     { title: "shop.2.title", blocks: [list("shop.2.a", "shop.2.b")] },
     { title: "shop.3.title", blocks: [list("shop.3.a", "shop.3.b", "shop.3.c"), note("shop.3.d")] },
-    { title: "shop.4.title", blocks: [list("shop.4.a", "shop.4.b"), show({ field: "fields.selectable" }), note("shop.4.c")] },
+    { title: "shop.4.title", blocks: [say("shop.4.a"), say("shop.4.b"), note("shop.4.c")] },
     { title: "shop.5.title", blocks: [say("shop.5.a"), say("shop.5.b"), code(SHOP_CLICK_CODE), say("shop.5.c"), say("shop.5.d"), act(EHelpAct.TEMPLATES)] },
   ],
   copies: [
