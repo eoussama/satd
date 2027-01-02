@@ -24,6 +24,7 @@ import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { listPlain, listTemplates } from "../project/kind.helper.ts";
 import { restoreSession, showStart, startProject } from "../project/session.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
+import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
 import { parseTabs, readTabs } from "../tabs/record.helper.ts";
 import { isUntouched } from "../tabs/show.helper.ts";
@@ -315,6 +316,33 @@ describe("the start page", () => {
 
       expect(asked).toHaveBeenCalledWith(expect.objectContaining({ title: "Replace the template Talk?" }));
       expect(list().map(({ id }) => id)).toEqual([before!.id]);
+    });
+
+    it("should have the picture of the project it is saved from, and not that of the one whose place it takes", async () => {
+      const picture = { name: "server.png", type: "image/png", bytes: Uint8Array.from([1]) };
+
+      startProject();
+      await writePicture(useProjectStore.getState().id, picture);
+      useDocumentStore.getState().open(createDocument({ name: "Talk", textdraws: [createTextDraw({ id: "a", name: "A" })] }));
+      await saveAsTemplate();
+
+      const { id } = list()[0]!;
+
+      expect((await readPicture(id))[1]?.name).toBe("server.png");
+
+      answer(EAnswer.CONFIRM);
+      await save("Talk");
+
+      expect(list().map(template => template.id)).toEqual([id]);
+      expect((await readPicture(id))[1]).toBeNull();
+    });
+
+    it("should have a number behind a name another one has, which would be replaced by it otherwise", async () => {
+      await save("Talk");
+      await save("Shop");
+      await renameTemplate(list().find(({ name }) => name === "Shop")!, "Talk");
+
+      expect(list().map(({ name }) => name).toSorted()).toEqual(["Talk", "Talk 2"]);
     });
 
     it("should take another name, and keep the one it has for none", async () => {
