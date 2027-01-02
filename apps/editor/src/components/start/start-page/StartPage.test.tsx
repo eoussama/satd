@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SAVED_PART, TEMPLATES_PART } from "../../../core/consts/part.const.ts";
+import { EDialog } from "../../../core/enums/dialog.enum.ts";
 import { createProject } from "../../../core/project/project.helper.ts";
 import { showStart } from "../../../core/project/session.helper.ts";
 import { isAtStart } from "../../../core/start/shown.helper.ts";
@@ -122,6 +123,18 @@ describe("the start page", () => {
     await waitFor(() => expect(isAtStart()).toBe(false));
 
     expect(useDocumentStore.getState().history.present.state.name).toBe("Welcome");
+    expect(useDialogStore.getState().dialog).toBeNull();
+  });
+
+  it("should leave no dialog said to be open as it goes with a template in one, which the keys would wait for", () => {
+    const { unmount } = render(<TooltipProvider><StartPage /></TooltipProvider>);
+
+    fireEvent.click(document.querySelector("[data-slot=template-tile] button, button[data-slot=template-tile]")!);
+
+    expect(useDialogStore.getState().dialog).toBe(EDialog.TEMPLATE);
+
+    unmount();
+
     expect(useDialogStore.getState().dialog).toBeNull();
   });
 

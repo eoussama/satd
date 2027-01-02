@@ -51,15 +51,19 @@ const HIDE_CODE = "HideShop(playerid);";
 
 /**
  * @description
- * Hand on the clicks on both kinds of TextDraws
+ * Hand on the clicks on TextDraws that are the same for everybody, and the Escape key
  */
 const CLICKS_CODE = `public OnPlayerClickTextDraw(playerid, Text:clickedid)
 {
   if (ClickShop(playerid, clickedid)) return 1;
   return 0;
-}
+}`;
 
-public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
+/**
+ * @description
+ * Hand on the clicks on TextDraws each player has of their own, which there is a function for only where one of those can be clicked
+ */
+const PLAYER_CLICKS_CODE = `public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
   if (ClickPlayerShop(playerid, playertextid)) return 1;
   return 0;
@@ -185,7 +189,7 @@ const PAGES = {
     { title: "intoGamemode.2.title", blocks: [say("intoGamemode.2.a")] },
     { title: "intoGamemode.3.title", blocks: [say("intoGamemode.3.a"), code(SHOW_CODE)] },
     { title: "intoGamemode.4.title", blocks: [say("intoGamemode.4.a"), code(HIDE_CODE)] },
-    { title: "intoGamemode.5.title", blocks: [say("intoGamemode.5.a"), code(CLICKS_CODE), say("intoGamemode.5.b")] },
+    { title: "intoGamemode.5.title", blocks: [say("intoGamemode.5.a"), code(CLICKS_CODE), say("intoGamemode.5.b"), code(PLAYER_CLICKS_CODE), say("intoGamemode.5.c")] },
     { title: "intoGamemode.6.title", blocks: [say("intoGamemode.6.a"), code(TEXTS_CODE), say("intoGamemode.6.b")] },
   ],
   groups: [{ title: null, blocks: [say("groups.a"), say("groups.b"), say("groups.c"), show({ find: "[data-area=layers]" }), say("groups.d"), say("groups.e"), say("groups.f")] }],

@@ -23,12 +23,12 @@ export const FUNCTION_PREFIXES: Readonly<Record<TScope, TFunctionNames>> = {
 
 /**
  * @description
- * What the names of the functions a gamemode calls start with
+ * What the names of the functions a gamemode calls start with, and that of the variable they share
  */
-export const GAMEMODE_PREFIXES: IGamemodeNames = { show: "Show", hide: "Hide", click: "Click", clickPlayer: "ClickPlayer" };
+export const GAMEMODE_PREFIXES: IGamemodeNames = { show: "Show", hide: "Hide", click: "Click", clickPlayer: "ClickPlayer", made: "Made" };
 
 /**
  * @description
- * What the functions a gamemode calls name something of their own, which a TextDraw of that name would be hidden behind: what was clicked, and whether the TextDraws are made
+ * What the functions a gamemode calls name something of their own, which a TextDraw of that name would be hidden behind: what was clicked
  */
-export const GAMEMODE_LOCALS: ReadonlyArray<string> = ["clickedid", "playertextid", "made"];
+export const GAMEMODE_LOCALS: ReadonlyArray<string> = ["clickedid", "playertextid"];

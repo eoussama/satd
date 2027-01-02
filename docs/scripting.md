@@ -769,6 +769,8 @@ The per-player names are `CreateDynamicPlayerTextDraw`, `DestroyDynamicPlayerTex
 
 An argument is computed when its value cannot be worked out from the file. The importer shows what it can, locks the property against editing, and writes the argument back exactly as it was.
 
+A project file can have come from anybody, and what it says a script computed would run on the server of whoever compiles the code. So it is read and written anew from its pieces, without comments and ends of lines, and only where it is made of what an argument is made of. Where one calls a function or changes a variable, the editor writes the plain values until the user turns "Computed values" on in the export.
+
 | Case                                                          | Example                                                                                                                 |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | A variable or an array element                                | `TextDrawCreate(baseX, baseY, text)`                                                                                    |

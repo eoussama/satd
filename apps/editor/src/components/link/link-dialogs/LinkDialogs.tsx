@@ -22,12 +22,12 @@ function LinkDialogs(): JSX.Element {
 
   return (
     <>
-      <PasswordDialog dialog={EDialog.LOCK_LINK} title={t("link.copyLinkWithAPassword")} description={t("link.itOpensWithThePasswordOnly")} onSubmit={async password => copyLockedLink(password).then(() => null)}>
+      <PasswordDialog dialog={EDialog.LOCK_LINK} title={t("link.copyLinkWithAPassword")} description={t("link.itOpensWithThePasswordOnly")} onSubmit={async (password, isAsked) => copyLockedLink(password, isAsked).then(() => null)}>
         <Link />
         {t("link.copyLink")}
       </PasswordDialog>
 
-      <PasswordDialog dialog={EDialog.OPEN_LINK} title={t("link.thisScreenIsLocked")} description={t("link.whoeverSentItHasThePassword")} onSubmit={async password => locked === null || await unlockScreen(locked, password) ? null : t("link.thatIsNotThePassword")}>
+      <PasswordDialog dialog={EDialog.OPEN_LINK} title={t("link.thisScreenIsLocked")} description={t("link.whoeverSentItHasThePassword")} onSubmit={async (password, isAsked) => locked === null || await unlockScreen(locked, password, isAsked) ? null : t("link.thatIsNotThePassword")}>
         {t("common.open")}
       </PasswordDialog>
     </>

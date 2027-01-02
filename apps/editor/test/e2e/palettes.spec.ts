@@ -1186,6 +1186,7 @@ test.describe("a project with other colors than the browser", () => {
   test("keeps a palette that is deleted while it is closed, which the browser gets back only when it is asked to", async ({ page }) => {
     await page.keyboard.press("Escape");
     await pickFromMenu(page, "Close project");
+    await page.getByRole("button", { name: /^Empty project/ }).click();
     await section(page).getByRole("button", { name: "More of Los Santos" }).press("Enter");
     await page.getByRole("menuitem", { name: "Delete" }).click();
     expect(await readPalettes(page)).toEqual([]);

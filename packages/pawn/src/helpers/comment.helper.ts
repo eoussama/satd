@@ -56,7 +56,8 @@ function writeHeading(group: IGroup, parts: ReadonlyArray<IPawnPart>, options: T
   const { accents } = options;
   const { id, name, piece } = group;
   const line = writeComment(name, accents);
-  const [lead, lines] = (piece === undefined ? null : describePiece({ id, piece }, parts, options)) ?? [null, []];
+  // What a script calls something by can go on over several lines, and a comment cannot.
+  const [lead, lines] = (piece === undefined ? null : describePiece({ id, piece }, parts.map(part => ({ ...part, handle: part.handle.replaceAll(/\s*[\r\n]\s*/g, " ") })), options)) ?? [null, []];
   const first = lead === null ? line : line === null ? `// ${lead}` : `${line}, ${lead}`;
 
   return [...first === null ? [] : [first], ...lines.map(said => `// ${said}`)];

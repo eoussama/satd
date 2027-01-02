@@ -85,9 +85,17 @@ async function makeLink(password: TNullable<string>): Promise<TNullable<ICopy>> 
  * Copy a link to the screen that opens with a password only, and close the dialog that asked for it
  *
  * @param password - The password
+ * @param isAsked - Tells whether it is still to be copied once it is made, which it always is unless given
  * @returns A promise that settles once the clipboard has it, or the user was told that it does not
  */
-export async function copyLockedLink(password: string): Promise<void> {
-  await copyMade(async () => makeLink(password));
-  useDialogStore.getState().closeDialog();
+export async function copyLockedLink(password: string, isAsked: () => boolean = () => true): Promise<void> {
+  await copyMade(async () => {
+    const copy = await makeLink(password);
+
+    return isAsked() ? copy : null;
+  });
+
+  if (isAsked()) {
+    useDialogStore.getState().closeDialog();
+  }
 }

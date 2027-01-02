@@ -4,7 +4,7 @@ import type { JSX } from "react";
 
 import { t } from "@satd/language";
 import { TEMPLATES } from "@satd/template";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TEMPLATE_WORDS } from "../../../core/consts/template.const.ts";
 import { EDialog } from "../../../core/enums/dialog.enum.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
@@ -24,6 +24,15 @@ import TemplateView from "../template-view/TemplateView.tsx";
 function StartTemplates(): JSX.Element {
   const isOpen = useDialogStore(state => state.dialog === EDialog.TEMPLATE);
   const [picked, setPicked] = useState<TNullable<ITemplate>>(null);
+
+  // A file that is dropped or a link that is opened puts the start page away, and the dialog with it. The keys wait for one that is said to be open.
+  useEffect(() => () => {
+    const { closeDialog, dialog } = useDialogStore.getState();
+
+    if (dialog === EDialog.TEMPLATE) {
+      closeDialog();
+    }
+  }, []);
 
   return (
     <StartSection title={t("start.templates")} note={t("start.wholeScreensWithTheirPawnCode")}>

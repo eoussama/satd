@@ -179,7 +179,7 @@ describe("opening a project file", () => {
       await openProjectFile();
 
       expect(useExportStore.getState().settings).toMatchObject({ pawn: { keepsArguments: false }, read });
-      expect(toasts.map(({ description }) => description)).toEqual(["Menu has values that functions of a script compute: GetTitle. An export writes them as plain values until you turn on Computed values there."]);
+      expect(toasts.map(({ description }) => description)).toEqual(["Menu has values that need code of its script to run: GetTitle. An export writes them as plain values until you turn on Computed values there."]);
     });
 
     it("should still have to keep what changes while the browser keeps the project of the file", async () => {

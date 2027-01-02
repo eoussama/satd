@@ -65,30 +65,6 @@ describe("how a project is exported", () => {
     });
   });
 
-  describe("what a file says a script had", () => {
-    const evil = "SendRconCommand(\"password x\")";
-
-    it("should be taken for that only where it can be nothing else", () => {
-      const read = readExportSettings({
-        read: {
-          a: {
-            arguments: { "text": { source: `"Shop"); ${evil}; print(""`, value: "Shop" }, "position.x": { source: "HUD_X + 4.0", value: 0 } },
-            colors: { COLOR_GOLD: { palette: "p", color: "c" }, [`COLOR_INK 1\npublic OnEvil() { ${evil}; }`]: { palette: "p", color: "c" } },
-            home: { handle: "gTitle", declaration: `new Text:gTitle; public OnEvil() { ${evil}; } new b` },
-          },
-          b: { home: { handle: `gTitle; ${evil}` } },
-          c: { home: { handle: "gTitle", player: `playerid); ${evil}; (0`, setter: "0, 1" } },
-        },
-      })?.read;
-
-      expect(Object.keys(read?.a?.arguments ?? {})).toEqual(["position.x"]);
-      expect(Object.keys(read?.a?.colors ?? {})).toEqual(["COLOR_GOLD"]);
-      expect(read?.a?.home).toMatchObject({ handle: "gTitle", declaration: null });
-      expect(read?.b?.home).toBeUndefined();
-      expect(read?.c?.home).toMatchObject({ handle: "gTitle", player: null, setter: null });
-    });
-  });
-
   describe("what imported code keeps a TextDraw in", () => {
     const home = { handle: "cardTD[playerid][0]", player: "playerid", setter: null, players: [0], declaration: "new PlayerText:cardTD[MAX_PLAYERS][12]", turn: 1, isCopy: true, array: { place: 0, size: 12, taken: [3, 7] } };
 

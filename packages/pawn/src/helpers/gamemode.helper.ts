@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { IGamemodeFunction, IGamemodeScreen } from "../types/index.ts";
+import type { IGamemodeFunction, IGamemodeNames, IGamemodeScreen } from "../types/index.ts";
 
 
 
@@ -31,9 +31,27 @@ const ANSWER_TIME = 500;
 
 /**
  * @description
+ * When the TextDraws of a screen nobody was shown were made, which no variable of a player has
+ */
+const NEVER = -1;
+
+/**
+ * @description
+ * Write the variable that has when the TextDraws of the screen were made
+ *
+ * @param names - The names of the functions, and its own
+ * @returns The lines, the first of which is a comment
+ */
+export function writeMade(names: IGamemodeNames): ReadonlyArray<string> {
+  return ["// When its TextDraws were made: whoever saw those from before the script was loaded again is shown these", `static ${names.made} = ${NEVER};`];
+}
+
+/**
+ * @description
  * Write the function that shows the screen. The TextDraws that are the same for everybody are created as the first player sees them,
  * and those of a player as that player does, so nothing has to be called before it.
- * What a player sees already is left alone. That is kept in a variable of the player, which the server takes away as they leave.
+ * What a player sees already is left alone. That is kept in a variable of the player, which the server takes away as they leave but not as the script is loaded again,
+ * whose TextDraws are others then. So the variable has when they were made, which is never the same twice.
  *
  * @param screen - What the screen is made of
  * @returns The function
@@ -46,19 +64,12 @@ function writeShow(screen: IGamemodeScreen): IGamemodeFunction {
     parameters: player,
     comment: `// Shows it to a player. Nothing has to be called before.`,
     body: [
-      ...writeBlock(`if (GetPVarInt(${player}, "${names.show}") != 0)`, ["return 0;"], indent),
+      ...writeBlock(`if (GetPVarInt(${player}, "${names.show}") == ${names.made})`, ["return 0;"], indent),
       "",
-      `SetPVarInt(${player}, "${names.show}", 1);`,
-      ...global === null
-        ? []
-        : [
-            "",
-            "static bool:made;",
-            "",
-            ...writeBlock("if (!made)", ["made = true;", `${global.create}();`], indent),
-            "",
-            `${global.show}(${player});`,
-          ],
+      ...writeBlock(`if (${names.made} == ${NEVER})`, [`${names.made} = GetTickCount();`, ...global === null ? [] : [`${global.create}();`]], indent),
+      "",
+      `SetPVarInt(${player}, "${names.show}", ${names.made});`,
+      ...global === null ? [] : [`${global.show}(${player});`],
       ...owner === null ? [] : [`${owner.create}(${player});`, `${owner.show}(${player});`],
       ...hoverColor === null ? [] : [`SelectTextDraw(${player}, ${hoverColor});`],
       "return 1;",
@@ -82,7 +93,7 @@ function writeHide(screen: IGamemodeScreen): IGamemodeFunction {
     parameters: player,
     comment: "// Hides it from a player",
     body: [
-      ...writeBlock(`if (GetPVarInt(${player}, "${names.show}") == 0)`, ["return 0;"], indent),
+      ...writeBlock(`if (GetPVarInt(${player}, "${names.show}") != ${names.made})`, ["return 0;"], indent),
       "",
       `DeletePVar(${player}, "${names.show}");`,
       ...global === null ? [] : [`${global.hide}(${player});`],
@@ -119,7 +130,7 @@ function writeClick(screen: IGamemodeScreen, isOwned: boolean): TNullable<IGamem
     parameters: `${player}, ${tag}:${clicked}`,
     comment: `// What a click does. Call it in ${callback}: if (${called}(${player}, ${clicked})) return 1;`,
     body: [
-      ...writeBlock(`if (GetPVarInt(${player}, "${names.show}") == 0)`, ["return 0;"], indent),
+      ...writeBlock(`if (GetPVarInt(${player}, "${names.show}") != ${names.made})`, ["return 0;"], indent),
       ...isOwned
         ? []
         : ["", ...writeBlock(`if (${clicked} == Text:INVALID_TEXT_DRAW)`, [

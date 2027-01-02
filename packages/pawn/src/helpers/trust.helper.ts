@@ -1,23 +1,22 @@
+import type { TNullable } from "@eoussama/core";
 import type { IPawnToken } from "../types/index.ts";
 
 import { DECLARATORS } from "../consts/index.ts";
 import { EPawnTokenKind } from "../enums/index.ts";
-import { findPartners, splitAtCommas } from "./syntax.helper.ts";
+import { splitHandle } from "./home.helper.ts";
+import { findPartners, partnerAt, splitAtCommas } from "./syntax.helper.ts";
 import { tokenize } from "./token.helper.ts";
 
 
 
 /*
- * What is remembered of a script is written back as the script had it, and a project can have come from anybody. What a file says a script had
- * is only taken for that where it can be nothing else: an argument that ends where the argument does, and a declaration that declares something and no more.
+ * What is remembered of a script is written back as the script had it, and a project can have come from anybody. So what a file says a script had is not taken
+ * as it stands: it is read, held to the little that an argument or a declaration is made of, and written anew from the pieces that were read.
+ * Nobody has to know then where the compiler reads something otherwise than the editor does, as it does where a comment starts after a string that ends in a backslash:
+ * there is no comment, no backslash before a quote and no end of a line in what comes out. What is anything else is not taken at all.
+ *
  * An argument can do something all the same, as GetLanguageString(playerid, "TITLE") calls a function. What one does is told here, and whoever opens a project from elsewhere holds that back.
  */
-
-/**
- * @description
- * What ends a statement, opens a block of them or gives the compiler an order, none of which stands in an argument
- */
-const ENDING: ReadonlySet<string> = new Set([";", "{", "}", "#", "\\"]);
 
 /**
  * @description
@@ -27,26 +26,147 @@ const SETTING: ReadonlySet<string> = new Set(["=", "+=", "-=", "*=", "/=", "%=",
 
 /**
  * @description
+ * The signs an argument can have, which are none that end a statement or give the compiler an order
+ */
+const SIGNS: ReadonlySet<string> = new Set([...SETTING, "+", "-", "*", "/", "%", "&", "|", "^", "~", "!", "<", ">", "<<", ">>", ">>>", "<=", ">=", "==", "!=", "&&", "||", "?", ":", ",", ".", "(", ")", "[", "]", "{", "}"]);
+
+/**
+ * @description
+ * The signs a value can start with, and those behind which it still is one
+ */
+const [BEGINNING, ENDING]: readonly [ReadonlySet<string>, ReadonlySet<string>] = [new Set(["-", "!", "~", "(", "++", "--"]), new Set([")", "]", "}", "++", "--"])];
+
+/**
+ * @description
+ * The words that are no name of anything: those of statements, and those that put something right into what the compiler writes. The names that start with two underscores are the compiler's own too.
+ */
+const WORDS: ReadonlySet<string> = new Set([
+  ...DECLARATORS,
+  ...["assert", "break", "case", "char", "continue", "default", "do", "else", "emit", "enum", "exit", "for", "forward", "goto", "if", "native", "operator", "return", "sleep", "state", "switch", "while"],
+]);
+
+/**
+ * @description
  * What only computes something, or is told by the compiler, whatever it is given
  */
 const HARMLESS: ReadonlySet<string> = new Set(["sizeof", "tagof", "defined", "float", "floatabs", "floatadd", "floatcos", "floatdiv", "floatfract", "floatmul", "floatround", "floatsin", "floatsqroot", "floatsub", "max", "min", "random"]);
 
 /**
  * @description
- * Read a piece of code, as far as it is whole by itself: nothing in it is cut off, and what is written behind it is read as it stands
+ * What a string and a constant of one character look like in which no reader sees a comment, or its end somewhere else
+ */
+const [STRING, CHARACTER] = [/^"(?:[^"\\/*\p{Cc}]|\\[a-z0-9]|\/(?![/*])|\*(?!\/))*"$/iu, /^'(?:[^'"\\/*\p{Cc}]|\\[a-z0-9])'$/iu];
+
+/**
+ * @description
+ * Check if a piece of code is one an argument can have
+ *
+ * @param token - The piece
+ * @param token.kind - What kind of piece it is
+ * @param token.text - The piece as it is written
+ * @returns True if it is, false otherwise
+ */
+function isPlain({ kind, text }: IPawnToken): boolean {
+  switch (kind) {
+    case EPawnTokenKind.STRING:
+      return STRING.test(text);
+
+    case EPawnTokenKind.CHARACTER:
+      return CHARACTER.test(text);
+
+    case EPawnTokenKind.IDENTIFIER:
+      return !text.startsWith("__") && !WORDS.has(text);
+
+    case EPawnTokenKind.PUNCTUATOR:
+      return SIGNS.has(text);
+
+    default:
+      return true;
+  }
+}
+
+/**
+ * @description
+ * Check if pieces of code are values with the signs between them that go there: two values have one between them, parentheses behind a name are those of a call,
+ * and brackets and braces behind one are those of an index. A point stands within a name, as in text.color, which a script can define.
+ *
+ * @param tokens - The pieces
+ * @param isDeclared - Whether they are what a declaration has behind its words, where an array can have no size and is given its values between braces, the last of which can go on for the rest of it
+ * @returns True if they are, and end in a value, false otherwise
+ */
+function isExpression(tokens: ReadonlyArray<IPawnToken>, isDeclared: boolean): boolean {
+  const given = isDeclared ? tokens.findIndex(({ text }) => text === "=") : -1;
+  let isValue = false;
+
+  for (const [index, token] of tokens.entries()) {
+    const { kind, text } = token;
+    const before = tokens[index - 1];
+    const isName = before?.kind === EPawnTokenKind.IDENTIFIER;
+
+    if (isDeclared && (text === "{" || text === "...")) {
+      if (given === -1 || index < given || !["{", ",", text === "{" ? "=" : ","].includes(before?.text ?? "")) {
+        return false;
+      }
+
+      isValue = text === "...";
+    }
+    else if (!isPlain(token)) {
+      return false;
+    }
+    else if (kind !== EPawnTokenKind.PUNCTUATOR) {
+      if (isValue) {
+        return false;
+      }
+
+      isValue = true;
+    }
+    else if (isValue) {
+      if ((text === "(" && !isName) || ((text === "[" || text === "{") && !isName && before?.text !== "]" && before?.text !== "}") || (text === "." && (!isName || before.end !== token.start)) || text === "!" || text === "~") {
+        return false;
+      }
+
+      isValue = ENDING.has(text);
+    }
+    else if (!BEGINNING.has(text) && !(text === ")" && before?.text === "(") && !(isDeclared && text === "]" && before?.text === "[")) {
+      return false;
+    }
+    else {
+      isValue = text === ")" || text === "]";
+    }
+  }
+
+  return isValue;
+}
+
+/**
+ * @description
+ * Write pieces of code anew, with a space or the end of a line where there was anything between two of them, and without what that was
+ *
+ * @param tokens - The pieces
+ * @param hasLines - Whether they stay on the lines they are on
+ * @returns The code
+ */
+function write(tokens: ReadonlyArray<IPawnToken>, hasLines: boolean): string {
+  return tokens.map((token, index) => {
+    const before = tokens[index - 1];
+
+    return before === undefined || before.end === token.start ? token.text : `${hasLines && before.line !== token.line ? "\n\t" : " "}${token.text}`;
+  }).join("");
+}
+
+/**
+ * @description
+ * Read a piece of code from anywhere as what an argument is made of
  *
  * @param source - The code
- * @returns Its pieces, or none where it is not whole
+ * @returns Its pieces, or none where it is cut off, has a bracket without its partner, or has anything in it an argument does not have
  */
-function readWhole(source: string): ReadonlyArray<IPawnToken> {
-  const { comments, issues, tokens } = tokenize(source);
+function readPlain(source: string): ReadonlyArray<IPawnToken> {
+  const { issues, tokens } = tokenize(source);
   const partners = findPartners(tokens);
-  const end = tokens.at(-1)?.end ?? 0;
-  // A comment to the end of the line takes along whatever comes to stand behind it.
-  const isOpen = comments.some(comment => comment.start >= end && source.startsWith("//", comment.start));
-  const isPaired = tokens.every(({ kind, text }, index) => kind !== EPawnTokenKind.PUNCTUATOR || !/^[()[\]{}]$/.test(text) || (partners[index] ?? -1) !== -1);
+  const isPaired = tokens.every(({ kind, text }, index) => kind !== EPawnTokenKind.PUNCTUATOR || !/^[()[\]{}]$/.test(text) || partnerAt(partners, index) !== -1);
 
-  return issues.length > 0 || isOpen || !isPaired ? [] : tokens;
+  return issues.length === 0 && isPaired ? tokens : [];
 }
 
 /**
@@ -75,33 +195,46 @@ export function listActs(source: string): ReadonlyArray<string> {
 
 /**
  * @description
- * Check if a text is one argument of a call and nothing besides
+ * Take a text from anywhere for one argument of a call
  *
  * @param source - The text
  * @param isText - Whether it is what a TextDraw says, which a script can have arguments of its own behind
- * @returns True if it is, false for what would go on behind the argument
+ * @returns The argument, written anew, or null for anything that is not one and nothing besides
  */
-export function isLoneArgument(source: string, isText: boolean = false): boolean {
-  const tokens = readWhole(source);
-
-  return tokens.length > 0
-    && tokens.every(({ kind, text }) => kind !== EPawnTokenKind.PUNCTUATOR || !ENDING.has(text))
+export function toLoneArgument(source: string, isText: boolean = false): TNullable<string> {
+  const tokens = readPlain(source);
+  const isArgument = isExpression(tokens, false)
     && (isText || splitAtCommas(tokens, findPartners(tokens), 0, tokens.length).length === 1);
+
+  return isArgument ? write(tokens, false) : null;
 }
 
 /**
  * @description
- * Check if a text declares a variable and is nothing besides
+ * Take a text from anywhere for what a TextDraw is kept in
+ *
+ * @param source - The text
+ * @returns The variable with its indexes, written anew, or null for anything else, as one that only a function finds
+ */
+export function toLoneHandle(source: string): TNullable<string> {
+  const handle = toLoneArgument(source);
+
+  return handle === null || splitHandle(handle) === null || listActs(handle).length > 0 ? null : handle;
+}
+
+/**
+ * @description
+ * Take a text from anywhere for the declaration of a variable
  *
  * @param source - The text, without what ends the statement
- * @returns True if it is, false for anything else
+ * @returns The declaration, written anew on as many lines, or null for anything that is not one and nothing besides
  */
-export function isLoneDeclaration(source: string): boolean {
-  const tokens = readWhole(source);
-  const given = tokens.findIndex(({ text }) => text === "=");
+export function toLoneDeclaration(source: string): TNullable<string> {
+  const tokens = readPlain(source);
+  const words = tokens.findIndex(({ text }) => !DECLARATORS.includes(text));
+  const isDeclaration = words > 0 && isExpression(tokens.slice(words), true) && listActs(source).length === 0;
 
-  return DECLARATORS.includes(tokens[0]?.text ?? "")
-    && tokens.every(({ kind, text }, index) => kind !== EPawnTokenKind.PUNCTUATOR || !ENDING.has(text) || ((text === "{" || text === "}") && given !== -1 && index > given));
+  return isDeclaration ? write(tokens, true) : null;
 }
 
 /**
