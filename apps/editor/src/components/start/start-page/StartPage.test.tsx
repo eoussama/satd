@@ -126,6 +126,19 @@ describe("the start page", () => {
     expect(useDialogStore.getState().dialog).toBeNull();
   });
 
+  it("should begin nothing with a template whose dialog is closed before what reads it is there", async () => {
+    mount();
+    fireEvent.click(document.querySelector("[data-slot=template-tile] button, button[data-slot=template-tile]")!);
+    fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
+    act(() => useDialogStore.getState().closeDialog());
+    await act(async () => new Promise((resolve) => {
+      setTimeout(resolve, 200);
+    }));
+
+    expect(isAtStart()).toBe(true);
+    expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(0);
+  });
+
   it("should leave no dialog said to be open as it goes with a template in one, which the keys would wait for", () => {
     const { unmount } = render(<TooltipProvider><StartPage /></TooltipProvider>);
 
