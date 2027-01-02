@@ -58,9 +58,13 @@ export function lookAround(own: ILights, spot: IPart, other: ILights): TNullable
 
   // Between two pixels it is where a curve through the best and the two beside it is highest.
   const settle = (before: TNullable<number>, after: TNullable<number>): number => {
-    const bend = before === null || after === null ? 0 : before - 2 * best + after;
+    if (before === null || after === null) {
+      return 0;
+    }
 
-    return before === null || after === null || bend >= 0 ? 0 : Math.max(-0.5, Math.min(0.5, (before - after) / (2 * bend)));
+    const bend = before - 2 * best + after;
+
+    return bend >= 0 ? 0 : Math.max(-0.5, Math.min(0.5, (before - after) / (2 * bend)));
   };
   const beside = (across: number, down: number): TNullable<number> => getLikeness(own, other, spot.x + x + across, spot.y + y + down, 1);
 

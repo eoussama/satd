@@ -1,7 +1,7 @@
 /**
  * @description
  * What there is to say of the text of a TextDraw that the model package does not know, each named after what it is.
- * They go by what the editor writes of a text (core/textdraw/sent.helper.ts), and by the characters the game's fonts have.
+ * They go by what the editor writes of a text (toSentText of @satd/fonts), and by the characters the game's fonts have.
  */
 export const ETextIssue = {
 

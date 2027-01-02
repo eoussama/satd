@@ -40,6 +40,7 @@ describe("the problem codes", () => {
       "arithmetic-outside-parentheses",
       "invalid-expression",
       "missing-separator",
+      "incomplete-piece",
     ]);
   });
 

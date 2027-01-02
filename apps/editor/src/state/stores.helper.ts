@@ -8,6 +8,7 @@ import { useDocumentStore } from "./document.state.ts";
 import { useGameStore } from "./game.state.ts";
 import { useGuideStore } from "./guide.state.ts";
 import { useHalvesStore } from "./halves.state.ts";
+import { useHelpStore } from "./help.state.ts";
 import { usePaletteStore } from "./palette.state.ts";
 import { usePrefabStore } from "./prefab.state.ts";
 import { useSettingsStore } from "./settings.state.ts";
@@ -76,7 +77,7 @@ export function followDrag(follow: (state: IDocumentState) => void): () => void 
 /**
  * @description
  * Listen for a change of any store a command reads: the document, the settings, the view, what shows over the editor, the projects that are open,
- * the prefabs and the palettes there are, what is known of the user's game, and which half of the side panel gives way to the other.
+ * the prefabs and the palettes there are, what is known of the user's game, whether the help is open, and which half of the side panel gives way to the other.
  * It is for what reads more than one of them, as a command does to tell whether it is available.
  * A drag on the canvas is told of once it ends, as nothing around the canvas renders during one, and of what the pointer does there
  * only that a tool is taken up, or put down, and that another guide is selected.
@@ -99,6 +100,7 @@ export function subscribeToStores(listener: () => void): () => void {
     useDialogStore.subscribe(told),
     useGameStore.subscribe(told),
     useTabsStore.subscribe(told),
+    useHelpStore.subscribe(({ isOpen }, previous) => isOpen !== previous.isOpen && told()),
     usePrefabStore.subscribe(told),
     // While a color of a palette is dragged it is another with every move, and is told of with the document once that ends.
     usePaletteStore.subscribe(() => useToolStore.getState().held === null && told()),

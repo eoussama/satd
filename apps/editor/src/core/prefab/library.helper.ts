@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+
 import type { IKnownPrefab } from "../types/prefab.type.ts";
 import type { IProject } from "../types/project.type.ts";
 import type { IProjectSummary } from "../types/storage.type.ts";
@@ -6,6 +7,7 @@ import type { IProjectSummary } from "../types/storage.type.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
+import { listKeptPrefabs } from "../project/kind.helper.ts";
 import { createProject } from "../project/project.helper.ts";
 import { readProject } from "../storage/projects.helper.ts";
 import { followEverywhere } from "./follow.helper.ts";
@@ -97,7 +99,7 @@ export function watchLibrary(): () => void {
    * @param projects - The list
    */
   const follow = (projects: ReadonlyArray<IProjectSummary>): void => {
-    const listed = projects.filter(({ isPrefab }) => isPrefab === true);
+    const listed = listKeptPrefabs(projects);
     const ids = new Set(listed.map(({ id }) => id));
 
     taken.filter(({ id }) => !ids.has(id)).forEach(({ id }) => usePrefabStore.getState().forget(id));

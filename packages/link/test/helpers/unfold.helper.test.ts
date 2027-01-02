@@ -1,5 +1,5 @@
 import { parseSheet } from "@satd/dsl";
-import { EPieceKind, EScope } from "@satd/model";
+import { EPieceKind, EScope, isVariableName } from "@satd/model";
 import { describe, expect, it } from "vitest";
 import { blankPartNames, unfoldSheet } from "../../src/index.ts";
 
@@ -112,6 +112,41 @@ describe("unfoldSheet", () => {
     const text = unfoldSheet(write("buy"));
 
     expect(unfoldSheet(text)).toBe(text);
+  });
+
+  it("should name thousands of the same in no time, and write out no more than a server and a player can have", () => {
+    const text = "@group a{piece:panel 1;piece-place:0 0 99 99;piece-screen:640 448;}\n".repeat(3000);
+    const begun = performance.now();
+    const { textdraws } = parseSheet(unfoldSheet(text)).document;
+
+    expect(new Set(textdraws.map(({ name }) => name)).size).toBe(textdraws.length);
+    expect(textdraws.length).toBeGreaterThan(4096);
+    expect(textdraws.length).toBeLessThan(4200);
+    expect(performance.now() - begun).toBeLessThan(5000);
+    expect(parseSheet(unfoldSheet(text.replaceAll("piece:panel", "piece-names:\"x_*\";piece:panel"))).document.textdraws.length).toBeLessThan(4200);
+  });
+
+  it("should call the parts what a variable can be called, whatever the group is called", () => {
+    const name = (called: string, count: number = 1): Array<string> => read(write(JSON.stringify(called)).repeat(count)).textdraws.map(textdraw => textdraw.name);
+
+    expect(name("Buy button")).toEqual(["Buy_button_fill", "Buy_button_label"]);
+    expect(name("24/7 Café")).toEqual(["_24_7_Cafe_fill", "_24_7_Cafe_label"]);
+    expect(name("a_rather_long_name_for_a_button", 2)).toEqual(["a_rather_long_name_for_a__fill", "a_rather_long_name_for_a__label", "a_rather_long_name_for__fill_2", "a_rather_long_name_for__label_2"]);
+    expect([...name("Город"), ...name("?"), ...name("a_rather_long_name_for_a_button", 12)].every(isVariableName)).toBe(true);
+  });
+
+  it("should write only into the part of a text it is told, by what stands around that", () => {
+    const button = "@group buy { piece: button 1; piece-place: 20 30 80 24; piece-screen: 1920 1080; piece-settings: \"color\" $gold; }";
+    const before = `$gold: #F2C14E;\n${button}\n@group shop {\n  origin: 100 50;\n  `;
+    const after = "\n}\n";
+    const whole = unfoldSheet(`${before}${button}${after}`, { start: before.length, end: before.length + button.length });
+    const { document } = parseSheet(whole);
+
+    expect(whole.startsWith(before)).toBe(true);
+    expect(whole.endsWith(after)).toBe(true);
+    expect(document.textdraws.every(({ color, name }) => name.endsWith("label") || color === 0xF2C14EFF)).toBe(true);
+    expect(document.textdraws.find(({ name }) => name === "buy_fill")?.position.x).toBeGreaterThan(120);
+    expect(unfoldSheet(whole)).not.toBe(whole);
   });
 });
 

@@ -72,6 +72,12 @@ describe("compareScreen", () => {
     expect(off.back).toEqual([expect.stringMatching(/^Its right edge is at 44[12](?:\.5)? in the picture, and at 42[12](?:\.5)? here\.$/)]);
   });
 
+  it("should find nothing off in what reaches to the border of the screen, whatever else is near that", async () => {
+    const bar = "bar { font: 4; text: \"LD_SPAC:white\"; position: 0 0; text-size: 640 24; color: #E8ECF2; }\nstrip { font: 4; text: \"LD_SPAC:white\"; position: 0 0; text-size: 20 24; color: #10141F; }\nfoot { font: 4; text: \"LD_SPAC:white\"; position: 0 424; text-size: 640 24; color: #E8ECF2; }\n";
+
+    await expect(compare(bar, await takePicture(bar))).resolves.toEqual({ score: 100, off: {} });
+  });
+
   it("should miss a text the picture does not have, also one that is seen through", async () => {
     const text = (color: string): string => `${BANK}\nghost { text: "Not there"; position: 60 60; letter-size: 0.4 1.6; color: ${color}; shadow: 0; }\n`;
 

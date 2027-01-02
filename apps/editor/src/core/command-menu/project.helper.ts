@@ -12,11 +12,12 @@ import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { openScriptFile } from "../import/source.helper.ts";
-import { listPlain } from "../prefab/plain.helper.ts";
+import { listPlain } from "../project/kind.helper.ts";
 import { duplicateProject, removeProject, switchProject } from "../project/manage.helper.ts";
 import { renameProject, toProjectWord } from "../project/rename.helper.ts";
 import { formatAge, formatCount } from "../project/time.helper.ts";
 import { exportSettings, importSettings, resetSettings, resetShortcuts } from "../settings/file.helper.ts";
+import { explainStart } from "../start/shown.helper.ts";
 import { remember } from "./library.helper.ts";
 
 
@@ -44,6 +45,7 @@ export function toProjectNameControl(): IMenuText {
     words: t("commandMenu.projectNameDocumentNameTitle"),
     kind: EMenuControl.TEXT,
     isFreeName: true,
+    problem: explainStart,
     read: () => useDocumentStore.getState().history.present.state.name,
     check: name => name.trim() === "" ? t(word === "prefab" ? "commandMenu.aPrefabNeedsAName" : "commandMenu.aProjectNeedsAName") : null,
     write: renameProject,
@@ -72,10 +74,12 @@ async function importScript(): Promise<void> {
  */
 export function listProjectActions(): ReadonlyArray<IMenuItem> {
   const word = toProjectWord(useProjectStore.getState());
+  // What is under the start page is no project yet.
+  const problem = explainStart();
 
   return [
-    { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.duplicatePrefab" : "project.duplicateProject"), place: t("common.fileMenu"), words: t("commandMenu.copyCloneProject"), run: () => void duplicateProject() },
-    { id: "project:delete", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.deletePrefab" : "project.deleteProject"), place: t("common.fileMenu"), words: t("commandMenu.removeEraseTrashProject"), run: () => void removeProject() },
+    { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.duplicatePrefab" : "project.duplicateProject"), place: t("common.fileMenu"), words: t("commandMenu.copyCloneProject"), problem, run: () => void duplicateProject() },
+    { id: "project:delete", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.deletePrefab" : "project.deleteProject"), place: t("common.fileMenu"), words: t("commandMenu.removeEraseTrashProject"), problem, run: () => void removeProject() },
     { id: "project:script", group: EMenuGroup.COMMANDS, title: t("commandMenu.importAScriptFile"), place: t("common.importFromPawn"), words: t("commandMenu.openScriptPwnIncReadCode"), run: () => void importScript() },
   ];
 }

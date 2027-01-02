@@ -1,6 +1,6 @@
 import type { IReading } from "../types/reading.type.ts";
-import { t } from "@satd/language";
 
+import { t } from "@satd/language";
 import { EVariableShape } from "@satd/pawn";
 import { toPlainName } from "@satd/plain";
 import { useDialogStore } from "../../state/dialog.state.ts";

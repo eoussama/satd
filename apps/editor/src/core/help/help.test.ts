@@ -3,7 +3,6 @@ import type { THelpKey } from "@satd/language";
 import { getLanguage } from "@satd/language";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import help from "../../../../../packages/language/src/help/en.json" with { type: "json" };
-
 import { useHelpStore } from "../../state/help.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { recordToasts } from "../../test/toasts.ts";
@@ -33,7 +32,7 @@ describe("what the help has to read", () => {
 
   it("should have several steps with a name in each tutorial, and one page without in all else", () => {
     for (const { id, kind, minutes } of HELP_ENTRIES) {
-      const pages = HELP_PAGES[id]!;
+      const pages = HELP_PAGES[id];
 
       expect(pages.length > 1, id).toBe(kind === EHelpKind.TUTORIAL);
       expect(pages.every(({ title }) => (title !== null) === (kind === EHelpKind.TUTORIAL)), id).toBe(true);

@@ -15,6 +15,7 @@ import { SCREEN_GROUPS, SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts
 import { EBackground } from "../enums/background.enum.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
+import { explainStart } from "../start/shown.helper.ts";
 import { formatScreen } from "../view/screen.helper.ts";
 import { toControlItem } from "./control.helper.ts";
 import { beginViewTrial, readView } from "./trial.helper.ts";
@@ -187,6 +188,7 @@ export function toPictureItem(): IMenuItem {
     place: t("common.screen"),
     words: t("commandMenu.imageWallpaperScreenshotPhotoPreviewReplaceThe"),
     value: picture?.name,
+    problem: explainStart(),
     run: () => void choosePicture(),
   };
 }

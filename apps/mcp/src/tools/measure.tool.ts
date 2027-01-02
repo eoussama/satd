@@ -2,6 +2,7 @@ import type { IGameSource } from "../types/index.ts";
 
 import { createDocument, createTextDraw } from "@satd/model";
 import * as z from "zod/v4";
+import { writeNumber } from "../core/number.helper.ts";
 import { placeAll } from "../core/place.helper.ts";
 import { createTool } from "./create.helper.ts";
 
@@ -35,18 +36,6 @@ function measure(text: string, font: 0 | 1 | 2 | 3, size: readonly [x: number, y
 
 /**
  * @description
- * Write a number with no more of its decimals than are of use
- *
- * @param value - The number
- * @param decimals - How many that are
- * @returns The number
- */
-function write(value: number, decimals: number): string {
-  return String(Number(value.toFixed(decimals)));
-}
-
-/**
- * @description
  * Tells how large texts are
  */
 export const measureTool = createTool({
@@ -64,7 +53,7 @@ export const measureTool = createTool({
     const lines = texts.map((text) => {
       const [width, top, bottom] = measure(text, font, size, game);
 
-      return `- ${JSON.stringify(text)}: ${write(width, 1)} wide, its letters from ${write(top, 1)} to ${write(bottom, 1)} under its position${room === undefined || width <= room ? "" : `, which is ${write(width - room, 1)} too wide`}`;
+      return `- ${JSON.stringify(text)}: ${writeNumber(width, 1)} wide, its letters from ${writeNumber(top, 1)} to ${writeNumber(bottom, 1)} under its position${room === undefined || width <= room ? "" : `, which is ${writeNumber(width - room, 1)} too wide`}`;
     });
     const widest = Math.max(...texts.map(text => measure(text, font, [1, 1], game)[0]));
     const most = room === undefined || widest === 0 ? null : Math.floor(room / widest * 1000) / 1000;
@@ -73,7 +62,7 @@ export const measureTool = createTool({
     return {
       text: [
         `At letter-size: ${size.join(" ")}; in font ${font}:\n${lines.join("\n")}`,
-        ...most === null || letters === null ? [] : [`The largest that fits all in ${write(room ?? 0, 1)} units is ${most} across${letters < size[0] ? `: letter-size: ${letters} ${write(size[1] * letters / size[0], 3)}; keeps the shape of the letters` : ", so they fit"}.`],
+        ...most === null || letters === null ? [] : [`The largest that fits all in ${writeNumber(room ?? 0, 1)} units is ${most} across${letters < size[0] ? `: letter-size: ${letters} ${writeNumber(size[1] * letters / size[0], 3)}; keeps the shape of the letters` : ", so they fit"}.`],
         ...game.folder === null ? ["Measured with letters that stand in for the game's: leave a tenth of room."] : [],
       ].join("\n\n"),
       picture: null,

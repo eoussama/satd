@@ -4,7 +4,7 @@ import type { IPiece, ITextDraw } from "@satd/model";
 
 import { applySheetChanges, createOutlineNamer, ESheetProperty, formatSheetValue, getIndent, parseSheet, printSheet, printSheetRule, SHEET_INDENT, SHEET_PROPERTY_SPECS } from "@satd/dsl";
 import { EScope } from "@satd/model";
-import { layParts, NAMES_PROPERTY, PART_MARK, readAround, toRest } from "./parts.helper.ts";
+import { layParts, NAMES_PROPERTY, PART_MARK, readAround, toNamed, toRest } from "./parts.helper.ts";
 import { unfoldSheet } from "./unfold.helper.ts";
 
 
@@ -78,7 +78,7 @@ function foldGroup(text: string, sheet: ISheet, group: ISheetGroup, index: numbe
   const namer = createOutlineNamer(outline);
   const scope = parts[0]?.scope ?? EScope.GLOBAL;
   const print = (textdraw: ITextDraw): string => printSheetRule({ ...textdraw, scope, group: null }, textdraw.id, namer).join("\n");
-  const laid = layParts(piece, names);
+  const laid = layParts(piece).map(([part, textdraw]) => toNamed(textdraw, names, part));
   const isSame = laid.length === parts.length && laid.every((one, at) => print(one) === print(parts[at] ?? one)) && parts.every(part => part.scope === scope);
 
   if (!isSame || offset.x !== 0 || offset.y !== 0 || shared.size > 0) {

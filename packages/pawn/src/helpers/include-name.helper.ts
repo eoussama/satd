@@ -7,7 +7,7 @@ import { EIssueCode, EScope, ESeverity } from "@satd/model";
 import { FUNCTION_PREFIXES, GAMEMODE_PREFIXES, INCLUDE_NAMES, MAX_NAME_LENGTH } from "../consts/index.ts";
 import { EPawnIssueCode, EVariableShape } from "../enums/index.ts";
 import { createPawnIssue } from "./issue.helper.ts";
-import { toFreePawnName, toPawnName } from "./name.helper.ts";
+import { toFreePawnName, toFunctionBase, toPawnName } from "./name.helper.ts";
 
 
 
@@ -57,7 +57,7 @@ export function isIncludeName(name: string): boolean {
  * @param taken - The names other variables have
  * @returns The name as it is, or another when the includes have it
  */
-export function toOwnName(name: string, taken: ReadonlySet<string> = new Set()): string {
+function toOwnName(name: string, taken: ReadonlySet<string> = new Set()): string {
   return isIncludeName(name) ? toFreePawnName(`${toPawnName(name).slice(0, MAX_NAME_LENGTH - 1)}_`, taken) : name;
 }
 
@@ -129,7 +129,7 @@ export interface IOwnOptions {
  */
 export function withOwnOptions(options: TNamingOptions, textdraws: ReadonlyArray<ITextDraw>): IOwnOptions {
   const scopes = Object.values(EScope).filter(scope => textdraws.some(textdraw => textdraw.scope === scope));
-  const base = toPawnName(options.functionName);
+  const base = toFunctionBase(options.functionName);
   const taken = options.functions ? [...scopes.flatMap(scope => FUNCTION_PREFIXES[scope]), ...options.gamemode ? Object.values(GAMEMODE_PREFIXES) : []].map(start => `${start}${base}`).find(isIncludeName) : undefined;
   const issues: Array<IPawnIssue> = [];
 
@@ -166,11 +166,16 @@ export function withOwnOptions(options: TNamingOptions, textdraws: ReadonlyArray
 
   const [globalArray, playerArray] = [nameArray(options.globalArray, EScope.GLOBAL), nameArray(options.playerArray, EScope.PLAYER)];
 
-  if (taken !== undefined) {
-    tell(taken, t("export.theFunctionsAreNamedAfterBase", { base }));
+  if (taken === undefined) {
+    return { names: { functionName: options.functionName, globalArray, playerArray }, issues };
   }
 
-  return { names: { functionName: taken === undefined ? options.functionName : `${base}_`, globalArray, playerArray }, issues };
+  // The underscore has to be in what is left of a name that is cut.
+  const own = toFunctionBase(`${base}_`) === base ? base.slice(0, -1) : base;
+
+  tell(taken, t("export.theFunctionsAreNamedAfterBase", { base: own }));
+
+  return { names: { functionName: `${own}_`, globalArray, playerArray }, issues };
 }
 
 /**

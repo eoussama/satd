@@ -24,6 +24,7 @@ import { isSameOptions } from "../export/settings.helper.ts";
 import { listVariableChoices, toInitialPawn, toUsedVariables } from "../export/variables.helper.ts";
 import { isAnyHudShown } from "../hud/parts.helper.ts";
 import { getShotScreen } from "../shot/shot.helper.ts";
+import { explainStart } from "../start/shown.helper.ts";
 import { formatScreen } from "../view/screen.helper.ts";
 import { readNumbers } from "./value.helper.ts";
 
@@ -337,7 +338,7 @@ export function toResetOptionsItem(): IMenuItem {
     title: t("common.resetTheOptions"),
     place: PLACES.pawn,
     words: t("commandMenu.export.defaults"),
-    problem: isSameOptions(used, defaults) ? t("commandMenu.theyAreAsTheyCome") : null,
+    problem: explainStart() ?? (isSameOptions(used, defaults) ? t("commandMenu.theyAreAsTheyCome") : null),
     returns: true,
     run: () => useExportStore.getState().setPawn(defaults),
   };

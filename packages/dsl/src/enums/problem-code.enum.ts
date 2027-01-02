@@ -210,6 +210,12 @@ export const ESheetProblemCode = {
    * Two values touch, with neither a blank nor a comma between them. Both are read.
    */
   MISSING_SEPARATOR: "missing-separator",
+
+  /**
+   * @description
+   * A group says that it is ready-made, and not all of what that takes: what it is, where it is and for what screen. Nothing of it is drawn.
+   */
+  INCOMPLETE_PIECE: "incomplete-piece",
 } as const;
 
 export type TSheetProblemCode = (typeof ESheetProblemCode)[keyof typeof ESheetProblemCode];

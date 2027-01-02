@@ -5,7 +5,7 @@ import { readPicture } from "@satd/picture";
 import { SCREEN_HEIGHT, SCREEN_MAX, SCREEN_WIDTH } from "../consts/index.ts";
 import { checkScreen, writeFindings } from "./check.helper.ts";
 import { readBytes } from "./file.helper.ts";
-import { paintScreen } from "./paint.helper.ts";
+import { paintScreen, toPart } from "./paint.helper.ts";
 
 
 
@@ -65,7 +65,8 @@ export async function showScreen(screen: IReadScreen, game: IGameSource, init: I
   }
 
   const zoom = area === undefined ? 1 : Math.max(1, Math.floor(Math.min(CANVAS_WIDTH / area.width, CANVAS_HEIGHT / area.height, SCREEN_MAX / width, SCREEN_MAX / height)));
-  const { notes, ...picture } = await paintScreen(screen.document, game, { width: width * zoom, height: height * zoom, area, behind: behind === undefined ? undefined : await readPictureFile(behind) });
+  const size = { width: width * zoom, height: height * zoom };
+  const { notes, ...picture } = await paintScreen(screen.document, game, { ...size, part: area && toPart(area, size), behind: behind === undefined ? undefined : await readPictureFile(behind) });
 
   return { text: [...said, ...game.problem === null ? [] : [game.problem], ...notes].join("\n\n"), picture };
 }

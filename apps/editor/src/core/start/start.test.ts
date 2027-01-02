@@ -1,10 +1,9 @@
 import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
-
 import type { TAnswer } from "../enums/answer.enum.ts";
+
 import { createDocument, createTextDraw } from "@satd/model";
 import { EPawnTarget } from "@satd/pawn";
 import { TEMPLATES } from "@satd/template";
-
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -15,19 +14,21 @@ import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
+import { listProjectActions } from "../command-menu/project.helper.ts";
 import { canRun, findCommand, runCommand } from "../commands/command.helper.ts";
 import { PALETTES_PART } from "../consts/part.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
-import { listPlain } from "../prefab/plain.helper.ts";
+import { listPlain, listTemplates } from "../project/kind.helper.ts";
 import { restoreSession, showStart, startProject } from "../project/session.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
+import { goToTab } from "../tabs/going.helper.ts";
 import { parseTabs, readTabs } from "../tabs/record.helper.ts";
 import { isUntouched } from "../tabs/show.helper.ts";
+import { renameTab } from "../tabs/strip.helper.ts";
 import { beginEmpty, leaveStart, watchStart } from "./leave.helper.ts";
-import { listTemplates } from "./list.helper.ts";
 import { beginOwn, removeTemplate, renameTemplate, saveAsTemplate } from "./own.helper.ts";
 import { removeSavedPalette, renameSavedPalette } from "./palette.helper.ts";
 import { getTemplatePicture } from "./picture.helper.ts";
@@ -126,6 +127,27 @@ describe("the start page", () => {
       await restoreSession();
 
       expect(isAtStart()).toBe(true);
+    });
+
+    it("should be there still once one comes back from another tab, and have no name to be typed over", async () => {
+      startProject("one");
+      add();
+      runCommand(ECommand.NEW_PROJECT);
+
+      const { id } = useProjectStore.getState();
+
+      await goToTab("one");
+
+      expect(isAtStart()).toBe(false);
+
+      await goToTab(id);
+
+      expect([useProjectStore.getState().id, isAtStart()]).toEqual([id, true]);
+
+      await renameTab(id);
+
+      expect(useTabsStore.getState().renaming).toBe(false);
+      expect(listProjectActions().map(({ problem }) => problem)).toEqual(["Begin a project first", "Begin a project first", undefined]);
     });
 
     it("should be read only of a tab whose project is new", () => {

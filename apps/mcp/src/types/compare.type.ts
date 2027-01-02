@@ -70,9 +70,9 @@ export interface IView {
 
 /**
  * @description
- * Something on the screen that is looked at by itself
+ * Something on the screen that is looked at by itself: a rectangle of one color, as a panel, a bar and a button are, a text, or a picture of the game or a model
  */
-export interface IThing {
+export type TThing = {
 
   /**
    * @description
@@ -85,25 +85,7 @@ export interface IThing {
    * Where it is on the canvas
    */
   readonly area: IArea;
-
-  /**
-   * @description
-   * Where it stands in the order of drawing
-   */
-  readonly order: number;
-
-  /**
-   * @description
-   * What it is where it is a text, or null for anything else
-   */
-  readonly text: TNullable<ITextDraw>;
-
-  /**
-   * @description
-   * Whether it is a rectangle of one color, as a panel, a bar and a button are
-   */
-  readonly isPlain: boolean;
-}
+} & ({ readonly kind: "figure" | "plain" } | { readonly kind: "text"; readonly text: ITextDraw });
 
 /**
  * @description
@@ -170,7 +152,7 @@ export interface IColorsCompared {
    * @description
    * The color most of the part has on the screen, as red, green and blue, and the one it has in the picture. Null where that is not known for certain.
    */
-  readonly most: TNullable<readonly [own: TChannels, there: TChannels]>;
+  readonly most: TNullable<TColorPair>;
 }
 
 /**
@@ -178,6 +160,12 @@ export interface IColorsCompared {
  * The red, the green and the blue of a color, from 0 to 255
  */
 export type TChannels = readonly [red: number, green: number, blue: number];
+
+/**
+ * @description
+ * The color something has on the screen, and the one it has in the picture
+ */
+export type TColorPair = readonly [own: TChannels, there: TChannels];
 
 /**
  * @description
@@ -208,12 +196,6 @@ export interface ICompared {
    * What to change for it to be closer, none where it is right
    */
   readonly hints: ReadonlyArray<string>;
-
-  /**
-   * @description
-   * Whether it is a text the picture has nothing like, in no size and no font
-   */
-  readonly isMissed: boolean;
 }
 
 /**

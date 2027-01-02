@@ -212,3 +212,19 @@ describe("what comes ready-made in a sheet", () => {
     expect(write("piece-settings: \"corner\" 1 \"corner\" $r;", { values: { corner: 4 } })).toBe("piece-settings: \"text\" \"Button\" \"text-color\" #FFFFFFFF \"color\" #2F7DEBFF \"corner\" 4;");
   });
 });
+
+describe("a group that only says a part of what makes it ready-made", () => {
+  it("should be told of where its first line stands, for nothing of it is drawn", () => {
+    for (const lines of [LINES.slice(0, 1), LINES.slice(1), LINES.slice(0, 2)]) {
+      const { document, problems } = parseSheet(`@group buy {\n  ${lines.join("\n  ")}\n}\n`);
+
+      expect(document.textdraws).toEqual([]);
+      expect(problems).toMatchObject([{ code: "incomplete-piece", line: 2, column: 3 }]);
+    }
+  });
+
+  it("should be left alone where it has TextDraws, or says all there is to say", () => {
+    expect(parseSheet(`@group buy {\n  ${LINES[0]}\n  a { text: "x"; }\n}\n`).problems).toEqual([]);
+    expect(parseSheet(`@group buy {\n  ${LINES.join("\n  ")}\n}\n`).problems).toEqual([]);
+  });
+});

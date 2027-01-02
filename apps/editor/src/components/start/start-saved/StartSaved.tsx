@@ -4,7 +4,7 @@ import { t } from "@satd/language";
 import { Search } from "lucide-react";
 import { useState } from "react";
 import { editPrefab } from "../../../core/prefab/copies.helper.ts";
-import { listTemplates } from "../../../core/start/list.helper.ts";
+import { listTemplates } from "../../../core/project/kind.helper.ts";
 import { usePaletteStore } from "../../../state/palette.state.ts";
 import { usePrefabStore } from "../../../state/prefab.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";

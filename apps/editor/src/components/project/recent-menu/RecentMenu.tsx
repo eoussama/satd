@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import { t } from "@satd/language";
 import { History } from "lucide-react";
 import { useState } from "react";
-import { listPlain } from "../../../core/prefab/plain.helper.ts";
+import { listPlain } from "../../../core/project/kind.helper.ts";
 import { switchProject } from "../../../core/project/manage.helper.ts";
 import { formatAge, formatCount } from "../../../core/project/time.helper.ts";
 import { useProjectStore } from "../../../state/project.state.ts";

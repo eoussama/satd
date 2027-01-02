@@ -15,6 +15,7 @@ import { saveFile, toFileName } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { deleteInTurn } from "../project/autosave.helper.ts";
 import { serializeFile } from "../project/content.helper.ts";
+import { listTemplates } from "../project/kind.helper.ts";
 import { snapshotProject } from "../project/snapshot.helper.ts";
 import { deletePicture } from "../storage/pictures.helper.ts";
 import { readProject, toProjectRecord, writeProjectRecord } from "../storage/projects.helper.ts";
@@ -22,7 +23,6 @@ import { endWork } from "../tabs/show.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
 import { beginWith } from "./begin.helper.ts";
-import { listTemplates } from "./list.helper.ts";
 
 
 

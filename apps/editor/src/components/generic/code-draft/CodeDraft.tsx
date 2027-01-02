@@ -1,8 +1,8 @@
 import type { ClipboardEvent, JSX, SyntheticEvent } from "react";
+
 import type { ICodeDraftProps } from "../../../core/types/props/code-draft.props.type.ts";
 
 import { toMeantScript } from "@satd/plain";
-
 import { useLayoutEffect, useRef } from "react";
 
 

@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
-import { encodeText } from "@satd/fonts";
 
+import { encodeText } from "@satd/fonts";
 import { listWords, t } from "@satd/language";
 import { isByte, NEAREST_CHARACTERS, ODD_SPACES, toPlainCharacter } from "@satd/plain";
 

@@ -1,4 +1,5 @@
 import type { THelpKey } from "@satd/language";
+
 import type { THelpAct } from "../enums/help-act.enum.ts";
 import type { THelpBlock, THelpPages, THelpTarget } from "../types/help.type.ts";
 

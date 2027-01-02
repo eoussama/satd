@@ -7,7 +7,6 @@ import { createTextDraw, EFont } from "@satd/model";
 import { cutPicture } from "@satd/picture";
 import { createSurface, ESkipReason, paintDisplayList, toPlainPixels } from "@satd/raster";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
 import { buildGameFiles } from "../../test/game.ts";
 import { inflate, readPng } from "../../test/png.ts";

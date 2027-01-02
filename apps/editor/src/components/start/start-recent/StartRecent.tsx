@@ -4,7 +4,7 @@ import type { JSX } from "react";
 import { t } from "@satd/language";
 import { useState } from "react";
 import { RECENT_SHOWN } from "../../../core/consts/start.const.ts";
-import { listPlain } from "../../../core/prefab/plain.helper.ts";
+import { listPlain } from "../../../core/project/kind.helper.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import { useTabsStore } from "../../../state/tabs.state.ts";
 import { Button } from "../../ui/button.tsx";

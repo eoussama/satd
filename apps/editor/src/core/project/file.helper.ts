@@ -1,9 +1,9 @@
 import type { TNullable } from "@eoussama/core";
+
 import type { TAnswer } from "../enums/answer.enum.ts";
-
 import type { IProjectFile } from "../types/project.type.ts";
-import { isDefined, tryCatch } from "@eoussama/core";
 
+import { isDefined, tryCatch } from "@eoussama/core";
 import { t } from "@satd/language";
 import { readText } from "@satd/plain";
 import { useDialogStore } from "../../state/dialog.state.ts";

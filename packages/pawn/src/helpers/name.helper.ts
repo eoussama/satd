@@ -1,6 +1,6 @@
-import { isVariableName } from "@satd/model";
+import { EScope, isVariableName } from "@satd/model";
 
-import { FALLBACK_NAME, MAX_NAME_LENGTH, RESERVED_WORDS } from "../consts/index.ts";
+import { FALLBACK_NAME, FUNCTION_PREFIXES, MAX_NAME_LENGTH, RESERVED_WORDS } from "../consts/index.ts";
 
 
 
@@ -55,6 +55,19 @@ export function toPawnName(name: string): string {
   }
 
   return RESERVED_WORDS.includes(cut) ? `${cut}_` : cut;
+}
+
+/**
+ * @description
+ * Tell what the functions of an export are named after, behind what the name of each starts with: a valid symbol, cut so that every one fits in what the compiler keeps of a name
+ *
+ * @param functionName - What the user has them named after
+ * @returns The end of all of their names
+ */
+export function toFunctionBase(functionName: string): string {
+  const [longest] = FUNCTION_PREFIXES[EScope.GLOBAL];
+
+  return toPawnName(functionName).slice(0, MAX_NAME_LENGTH - longest.length);
 }
 
 /**

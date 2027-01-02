@@ -8,7 +8,7 @@ import { letModelsGo, letUnusedGo } from "../../../core/cleaning/sweep.helper.ts
 import { EPersistence } from "../../../core/enums/persistence.enum.ts";
 import { EStorageFailure } from "../../../core/enums/storage-failure.enum.ts";
 import { formatBytes, formatFiles } from "../../../core/game/format.helper.ts";
-import { listTemplates } from "../../../core/start/list.helper.ts";
+import { listKeptPrefabs, listTemplates } from "../../../core/project/kind.helper.ts";
 import { askPersistence } from "../../../core/storage/persistence.helper.ts";
 import { useStorageSurvey } from "../../../hooks/storage-survey.hook.ts";
 import { useAppStore } from "../../../state/app.state.ts";
@@ -69,7 +69,7 @@ function StorageSettings(): JSX.Element {
     </div>
   );
 
-  const prefabs = useProjectStore(state => state.projects.filter(({ isPrefab }) => isPrefab === true).length);
+  const prefabs = useProjectStore(state => listKeptPrefabs(state.projects).length);
   const templates = useProjectStore(state => listTemplates(state.projects).length);
   const count = Math.max(0, (survey?.projects.count ?? 0) - prefabs - templates);
   const all = survey === null ? [] : [survey.projects, survey.game, survey.models, survey.customs, survey.pictures];

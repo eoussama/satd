@@ -2,6 +2,7 @@ import type { Plugin } from "vite";
 
 import { invariant } from "@eoussama/core";
 import { STORAGE_PREFIX } from "../src/core/consts/storage-prefix.const.ts";
+import { PROJECT_STORAGE_KEY, TABS_STORAGE_KEY } from "../src/core/consts/storage.const.ts";
 import { TEXTS_FILE } from "../src/core/consts/worker.const.ts";
 
 
@@ -44,9 +45,24 @@ export const SHOWN_FILES: ReadonlyArray<string> = [
 
 /**
  * @description
+ * What it waits for where the start page shows, which has none of what a project has
+ */
+export const START_FILES: ReadonlyArray<string> = [
+  "components/start/start-templates/StartTemplates.tsx",
+  "core/announce/watch.helper.ts",
+];
+
+/**
+ * @description
  * What it waits for on the very first use, which is what asks how it is to start
  */
 export const FIRST_FILES: ReadonlyArray<string> = ["components/setup/setup-view/SetupView.tsx"];
+
+/**
+ * @description
+ * What the address of a page that opens the screen of a link ends with starts with, which is LINK_MARK of @satd/link. That package speaks, and a build has no language yet.
+ */
+export const LINK_START = "#screen=";
 
 /**
  * @description
@@ -123,22 +139,30 @@ export function listNeeded(files: ReadonlyArray<string>, chunks: TChunks, there:
  * @description
  * Write the script by which the page asks for the parts the editor waits for before it shows, along with the editor and not once that runs:
  * on a slow line each thing that is only asked for after another has come is waited for twice. Which parts those are goes by whether the editor was in this browser before,
- * as isSetupDue of core/setup/setup.helper.ts tells it. A browser that does not say what it keeps is asked for nothing ahead.
+ * as isSetupDue of core/setup/setup.helper.ts tells it, and by whether the tab that was on last had the start page, as restoreSession of core/project/session.helper.ts brings it back.
+ * A browser that does not say what it keeps is asked for nothing ahead.
  *
- * @param shown - The files for a browser the editor was in before
- * @param first - The files for one it was never in
+ * @param shown - The files for a browser that shows a project
+ * @param start - The files for one that shows the start page
+ * @param first - The files for one the editor was never in
  * @param texts - The file of each language, by its tag. The page is marked with the language it is most likely to speak by then.
  * @returns The script, as it stands in the page
  */
-export function writePreload(shown: ReadonlyArray<string>, first: ReadonlyArray<string>, texts: Readonly<Record<string, string>>): string {
-  const [before, never] = [shown, first].map(files => JSON.stringify(files.map(file => `./${file}`)));
+export function writePreload(shown: ReadonlyArray<string>, start: ReadonlyArray<string>, first: ReadonlyArray<string>, texts: Readonly<Record<string, string>>): string {
+  const [project, page, never] = [shown, start, first].map(files => JSON.stringify(files.map(file => `./${file}`)));
 
   return `<script>
       try {
         const texts = ${JSON.stringify(texts)};
         const { lang } = document.documentElement;
 
-        for (const file of (Object.keys(localStorage).some(key => key.startsWith(${JSON.stringify(STORAGE_PREFIX)})) ? ${before} : ${never}).concat(texts[lang] ?? texts[Object.keys(texts).find(tag => tag.split("-")[0] === lang.split("-")[0]) ?? "en"])) {
+        const read = key => JSON.parse(sessionStorage.getItem(key) ?? localStorage.getItem(key) ?? "null");
+        const isKnown = Object.keys(localStorage).some(key => key.startsWith(${JSON.stringify(STORAGE_PREFIX)}));
+        const id = read(${JSON.stringify(PROJECT_STORAGE_KEY)});
+        const { tabs = [] } = read(${JSON.stringify(TABS_STORAGE_KEY)}) ?? {};
+        const isStart = !location.hash.startsWith(${JSON.stringify(LINK_START)}) && (id === null || tabs.some(tab => tab.id === id && tab.isStart === true));
+
+        for (const file of (isKnown ? isStart ? ${page} : ${project} : ${never}).concat(texts[lang] ?? texts[Object.keys(texts).find(tag => tag.split("-")[0] === lang.split("-")[0]) ?? "en"])) {
           document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", crossOrigin: "", href: file }));
         }
       }
@@ -171,7 +195,7 @@ export function preload(): Plugin {
           return language === undefined ? [] : [[language, `./${file}`]];
         }));
         const links = start.map(file => `    <link rel="modulepreload" crossorigin href="./${file}">\n`).join("");
-        const script = writePreload(listNeeded(SHOWN_FILES, chunks, [PAGE_FILE, EDITOR_FILE]), listNeeded(FIRST_FILES, chunks, [PAGE_FILE, EDITOR_FILE]), texts);
+        const script = writePreload(listNeeded(SHOWN_FILES, chunks, [PAGE_FILE, EDITOR_FILE]), listNeeded(START_FILES, chunks, [PAGE_FILE, EDITOR_FILE]), listNeeded(FIRST_FILES, chunks, [PAGE_FILE, EDITOR_FILE]), texts);
 
         // The build counts the editor as something the page starts with, and has the page run it. It is only asked for here: main.tsx runs it once it can speak.
         return html.replace(SCRIPT, (run, file) => file === page ? `    ${script}${links}${run}` : "");

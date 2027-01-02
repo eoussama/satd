@@ -8,6 +8,7 @@ import { trackHover } from "../core/stage/hover.helper.ts";
 import { attachNavigation } from "../core/stage/navigation.helper.ts";
 import { createRenderer } from "../core/stage/renderer.helper.ts";
 import { attachPointer } from "../core/tool/pointer.helper.ts";
+import { useViewStore } from "../state/view.state.ts";
 
 
 
@@ -46,6 +47,7 @@ export function useCanvas<T extends HTMLElement>(): RefObject<TNullable<T>> {
       untrack();
       detach();
       renderer.dispose();
+      useViewStore.getState().leaveStage();
     };
   }, []);
 

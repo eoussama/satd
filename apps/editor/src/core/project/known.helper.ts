@@ -10,6 +10,7 @@ import { listTies } from "../storage/ties.helper.ts";
 import { findWork, listLoaded } from "../tabs/work.helper.ts";
 import { hasUnkeptEdits } from "./autosave.helper.ts";
 import { isSameProject } from "./content.helper.ts";
+import { listOpenable } from "./kind.helper.ts";
 import { readProjectValue } from "./project.helper.ts";
 import { snapshotProject } from "./snapshot.helper.ts";
 import { isSameFile, toFileTie } from "./tie.helper.ts";
@@ -90,8 +91,7 @@ async function readKnown(id: string): Promise<TNullable<Pick<IKnownProject, "pro
  * @returns A promise that settles with the project, or with null when this browser has none of it
  */
 export async function findKnownProject(file: IOpenedFile, filed: IFiledProject): Promise<TNullable<IKnownProject>> {
-  // A template is begun with, and never opened: whoever edited it as a project would have it no more.
-  const projects = useProjectStore.getState().projects.filter(({ isTemplate }) => isTemplate !== true);
+  const projects = listOpenable(useProjectStore.getState().projects);
   const [, kept] = await listTies();
   const open = listLoaded();
   const ids = new Set([...open, ...projects.map(project => project.id)]);

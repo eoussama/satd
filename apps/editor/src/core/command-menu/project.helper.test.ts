@@ -12,6 +12,7 @@ import { EDialog } from "../enums/dialog.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { openScriptFile } from "../import/source.helper.ts";
 import { duplicateProject, removeProject, switchProject } from "../project/manage.helper.ts";
+import { showStart } from "../project/session.helper.ts";
 import { resetSettings, resetShortcuts } from "../settings/file.helper.ts";
 import { toControlPage } from "./control.helper.ts";
 import { listOpenItems, listProjectActions, listProjectItems, listSettingsActions, toProjectNameControl } from "./project.helper.ts";
@@ -45,6 +46,12 @@ describe("the projects in the command menu", () => {
 
     expect(duplicateProject).toHaveBeenCalledTimes(1);
     expect(removeProject).toHaveBeenCalledTimes(1);
+  });
+
+  it("should rename nothing while the start page shows, under which there is no project yet", () => {
+    showStart("one");
+
+    expect(toRows(toControlPage(toProjectNameControl()).list("Server hud"))[0]?.problem).toBe("Begin a project first");
   });
 
   it("should call a prefab one while that is on, as the File menu does", () => {

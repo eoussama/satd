@@ -108,3 +108,14 @@ export function getScreenShape(size: ISize): string {
 export function labelScreen(size: ISize): string {
   return `${formatScreen(size)} · ${getScreenShape(size)}`;
 }
+
+/**
+ * @description
+ * Check if a stage has been measured and has room to show anything
+ *
+ * @param stage - The stage
+ * @returns True if it is wider and taller than nothing, false otherwise
+ */
+export function hasSize(stage: ISize): boolean {
+  return stage.width > 0 && stage.height > 0;
+}

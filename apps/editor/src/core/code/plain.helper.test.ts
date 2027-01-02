@@ -1,11 +1,10 @@
 import type { Extension } from "@codemirror/state";
-import { closeBrackets } from "@codemirror/autocomplete";
 
+import { closeBrackets } from "@codemirror/autocomplete";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { toPlainSheet, toPlainText } from "@satd/plain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
 import { isInText, passEnds } from "../sheet/pass.helper.ts";
 import { createPlainInput } from "./plain.helper.ts";
 

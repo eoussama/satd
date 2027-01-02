@@ -133,8 +133,12 @@ describe("the start page", () => {
     expect(screen.getByText("Nothing is saved yet")).toBeDefined();
     expect(document.querySelectorAll("[data-slot=template-tile]")).toHaveLength(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    const start = screen.getByRole("button", { name: "Start" });
+
+    start.focus();
+    fireEvent.click(start);
 
     expect(document.querySelectorAll("[data-slot=template-tile]")).toHaveLength(TEMPLATES.length);
+    expect(document.activeElement).toBe(start);
   });
 });

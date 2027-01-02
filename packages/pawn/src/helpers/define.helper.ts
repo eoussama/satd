@@ -9,6 +9,7 @@ import { EPawnIssueCode, EPawnTokenKind, EPawnValue } from "../enums/index.ts";
 import { evaluateExpression } from "./expression.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
 import { findPartners, partnerAt, tokenAt } from "./syntax.helper.ts";
+import { isSymbol } from "./trust.helper.ts";
 
 
 
@@ -127,7 +128,7 @@ export function toDefineName(name: string, heading?: string): string {
  */
 function isNamedAfter(name: string, origin: string): boolean {
   return isDefineName(name)
-    ? name.length === MAX_NAME_LENGTH && origin.length > MAX_NAME_LENGTH && origin.startsWith(name.replace(/_\d+$/, ""))
+    ? name.length === MAX_NAME_LENGTH && origin.length > MAX_NAME_LENGTH && isSymbol(origin) && origin.startsWith(name.replace(/_\d+$/, ""))
     : toDefineName(name) === `${FRONT}${origin}`;
 }
 

@@ -2,18 +2,13 @@ import type { TNullable } from "@eoussama/core";
 
 import type { IPawnDeclaration, IPawnHandleIndex, IPawnHandleParts, IPawnHome, IPawnKept, IPawnRange, IPawnToken, TPawnConstants } from "../types/index.ts";
 
+import { DECLARATORS } from "../consts/index.ts";
 import { EPawnTokenKind, EPawnValue } from "../enums/index.ts";
 import { evaluateExpression } from "./expression.helper.ts";
 import { findDirectives, findPartners, findStatementStart, partnerAt, tokenAt } from "./syntax.helper.ts";
 import { tokenize } from "./token.helper.ts";
 
 
-
-/**
- * @description
- * The words a variable is declared behind
- */
-const DECLARATORS: ReadonlyArray<string> = ["new", "static", "stock", "const", "public"];
 
 /**
  * @description

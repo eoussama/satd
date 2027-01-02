@@ -1,8 +1,8 @@
 import type { ChangeEvent, JSX, KeyboardEvent } from "react";
+
 import type { ITextPropertyProps } from "../../../core/types/props/text-property.props.type.ts";
 
 import { countSentBytes } from "@satd/fonts";
-
 import { inOrder, t } from "@satd/language";
 import { isSpriteFont, MAX_SPRITE_TEXT_LENGTH, MAX_TEXT_LENGTH } from "@satd/model";
 import { useId, useLayoutEffect, useRef } from "react";

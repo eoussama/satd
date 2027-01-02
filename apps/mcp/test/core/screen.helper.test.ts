@@ -33,7 +33,7 @@ describe("parseScreen", () => {
     const { document, problems } = parseScreen("a { text: \"x\"; }\n\n@group card { piece: panel 1; piece-place: 0 0 100 50; }\n");
 
     expect(document.textdraws).toHaveLength(1);
-    expect(problems).toMatchObject([{ line: 3, column: 1, message: expect.stringContaining("piece-screen") as string }]);
+    expect(problems).toMatchObject([{ line: 3, column: 15, message: expect.stringContaining("piece-screen") as string }]);
   });
 
   it("should take the text out of the code block an AI puts around it", () => {

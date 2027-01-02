@@ -1,5 +1,6 @@
 import type { TColor } from "@satd/model";
 import type { TTemplateId } from "@satd/template";
+
 import type { ITemplateWords } from "../types/template.type.ts";
 
 import { t } from "@satd/language";

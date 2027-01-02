@@ -1,6 +1,7 @@
 export * from "./argument.const.ts";
 export * from "./color-argument.const.ts";
 export * from "./constant.const.ts";
+export * from "./declarator.const.ts";
 export * from "./encoding.const.ts";
 export * from "./export.const.ts";
 export * from "./float.const.ts";

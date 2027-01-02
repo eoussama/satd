@@ -7,6 +7,7 @@ import { useAppStore } from "./app.state.ts";
 import { useCursorStore } from "./cursor.state.ts";
 import { useDialogStore } from "./dialog.state.ts";
 import { useDocumentStore } from "./document.state.ts";
+import { useHelpStore } from "./help.state.ts";
 import { useSettingsStore } from "./settings.state.ts";
 import { followDrag, subscribeToStores } from "./stores.helper.ts";
 import { useToolStore } from "./tool.state.ts";
@@ -50,6 +51,16 @@ describe("the stores", () => {
     const unsubscribe = subscribeToStores(listener);
 
     useDialogStore.getState().openSettings();
+    unsubscribe();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("should tell a listener that the help opens, which its button goes by", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeToStores(listener);
+
+    useHelpStore.getState().open();
     unsubscribe();
 
     expect(listener).toHaveBeenCalledTimes(1);

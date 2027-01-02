@@ -4,11 +4,11 @@ import type { IPrefabTileProps } from "../../../core/types/props/prefab-tile.pro
 
 import { t } from "@satd/language";
 import { ClipboardCopy, Component, Ellipsis, FileDown, PencilLine, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
 import { editPrefab } from "../../../core/prefab/copies.helper.ts";
 import { copyPrefab, savePrefab } from "../../../core/prefab/file.helper.ts";
 import { removePrefab, renamePrefab } from "../../../core/prefab/manage.helper.ts";
 import { explainUnplaceable } from "../../../core/prefab/own.helper.ts";
+import { useRenaming } from "../../../hooks/renaming.hook.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import NameField from "../../generic/name-field/NameField.tsx";
 import { Button } from "../../ui/button.tsx";
@@ -31,8 +31,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
   const { prefab, selected, isStop, onPick, onHold, onLeave } = props;
   const { document, id } = prefab;
   const { name } = document;
-  const menuRef = useRef<HTMLButtonElement>(null);
-  const [isRenaming, setIsRenaming] = useState(false);
+  const { begin, isRenaming, menuRef, onClose } = useRenaming(text => void renamePrefab(id, text));
   const problem = useProjectStore(() => explainUnplaceable(id));
 
   /**
@@ -56,14 +55,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
           <NameField
             name={name}
             label={t("common.prefabName")}
-            onClose={(text, isLeft) => {
-              void renamePrefab(id, text);
-              setIsRenaming(false);
-
-              if (!isLeft) {
-                menuRef.current?.focus();
-              }
-            }}
+            onClose={onClose}
           />
         </div>
       )}
@@ -83,7 +75,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
             {t("common.editTheOriginal")}
           </DropdownMenuItem>
 
-          <DropdownMenuItem onClick={() => setIsRenaming(true)}>
+          <DropdownMenuItem onClick={begin}>
             <PencilLine />
             {t("common.rename")}
           </DropdownMenuItem>

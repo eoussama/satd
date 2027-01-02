@@ -1,6 +1,5 @@
 import { EditorState } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
-
 import { commentsField } from "./field-state.helper.ts";
 import { toPastedSheet, toTypedSheet } from "./plain.helper.ts";
 
@@ -67,6 +66,12 @@ describe("what is meant by what is pasted in the text of a document", () => {
 
     expect(toPastedSheet(`Here:\n\`\`\`text\n${button}\`\`\``, open("|"))).toContain("buy_label {");
     expect(toPastedSheet(button, open("// |"))).toBe(button);
+
+    const beside = toPastedSheet(button.replace("1080;", "1080;\n  piece-settings: \"color\" $gold;"), open("$gold: #F2C14E;\nbuy_label { text: \"x\"; }\n@group shop { origin: 10 20;\n|\n}"));
+
+    expect(beside).toContain("buy_label_2 {");
+    expect(beside).toContain("color: #F2C14EFF;");
+    expect(beside.trimEnd().endsWith("}")).toBe(true);
   });
 
   it("should stay in the text it is pasted in, and be whole rules anywhere else", () => {

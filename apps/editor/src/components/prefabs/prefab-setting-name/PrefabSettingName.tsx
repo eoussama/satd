@@ -1,8 +1,8 @@
 import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
+
 import type { IPrefabSettingNameProps } from "../../../core/types/props/prefab-setting-name.props.type.ts";
 
 import { toPlainName } from "@satd/plain";
-
 import { useEffect, useRef } from "react";
 import { isFieldLeft } from "../../../core/command-menu/field.helper.ts";
 import { isFieldEnter, isShortcutPress } from "../../../core/utils/keyboard.ts";

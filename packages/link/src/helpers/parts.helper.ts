@@ -15,12 +15,6 @@ export const NAMES_PROPERTY = "piece-names";
 
 /**
  * @description
- * The line that says how the parts are called
- */
-export const NAMES_LINE = new RegExp(`\\b${NAMES_PROPERTY}\\s*:\\s*"([^"\\\\\\n]*)"[ \\t]*;?`);
-
-/**
- * @description
  * What stands for the part in how the parts are called: card_* for card_fill and card_top_left
  */
 export const PART_MARK = "*";
@@ -58,18 +52,28 @@ export function toRest(piece: Pick<IPiece, "kind">, part: string): string {
 
 /**
  * @description
- * Lay out what a group says it is, each part under the name it has
+ * Lay out what a group says it is
  *
  * @param piece - What the group says it is
- * @param names - How the parts are called, with the mark in the place of each
- * @returns Its TextDraws in the order they are drawn, without those that were taken out of it. Each has its name as its id, and is in no group.
+ * @returns Its TextDraws in the order they are drawn, without those that were taken out of it, each with what its part is called. They are in no group.
  */
-export function layParts(piece: IPiece, names: string): ReadonlyArray<ITextDraw> {
-  return createPieceContent(piece, "", EScope.GLOBAL).textdraws.filter(({ part }) => !piece.without.includes(part ?? "")).map((textdraw) => {
-    const name = names.replace(PART_MARK, () => toRest(piece, textdraw.part ?? ""));
+export function layParts(piece: IPiece): ReadonlyArray<readonly [part: string, textdraw: ITextDraw]> {
+  return createPieceContent(piece, "", EScope.GLOBAL).textdraws.filter(({ part }) => !piece.without.includes(part ?? "")).map(textdraw => [toRest(piece, textdraw.part ?? ""), { ...textdraw, group: null }]);
+}
 
-    return { ...textdraw, id: name, name, group: null };
-  });
+/**
+ * @description
+ * Name a part after what it is a part of
+ *
+ * @param textdraw - The part
+ * @param names - How the parts are called, with the mark in the place of each
+ * @param part - What it is called among them
+ * @returns The part under its name, which is its id as well
+ */
+export function toNamed(textdraw: ITextDraw, names: string, part: string): ITextDraw {
+  const name = names.replace(PART_MARK, () => part);
+
+  return { ...textdraw, id: name, name };
 }
 
 /**

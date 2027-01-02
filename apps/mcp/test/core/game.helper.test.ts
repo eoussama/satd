@@ -1,5 +1,6 @@
-import { writeFile } from "node:fs/promises";
+import { chmod, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import process from "node:process";
 import { describe, expect, it } from "vitest";
 import { createStandIn, openGame } from "../../src/core/game.helper.ts";
 import { paintScreen } from "../../src/core/paint.helper.ts";
@@ -35,6 +36,16 @@ describe("openGame", () => {
 
     expect(at(pixels, 340, 225)).toEqual([255, 0, 0]);
     expect(notes).toEqual([expect.stringContaining("hud:radar_gym"), expect.stringMatching(/^Model 411 shows as a plain shape/)]);
+  });
+
+  it.skipIf(process.getuid?.() === 0 || process.platform === "win32")("should draw with the rest where a folder of the game cannot be read, and say so of the game itself", async () => {
+    const folder = await buildGame();
+
+    await mkdir(join(folder, "models/closed"), { mode: 0o000 });
+    await expect(openGame(folder)).resolves.toMatchObject({ problem: null });
+    await chmod(folder, 0o000);
+    await expect(openGame(folder)).resolves.toMatchObject({ folder: null, problem: `The folder ${folder} cannot be read.` });
+    await chmod(folder, 0o700);
   });
 
   it("should measure with the letters of the folder, which are as wide as its file says", async () => {

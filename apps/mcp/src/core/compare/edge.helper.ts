@@ -61,6 +61,11 @@ function findEdge(view: IView, area: IArea, isUpright: boolean, isEnd: boolean):
   const edge = Math.round(isEnd ? from + size : from);
   const [inside, outside] = isEnd ? [edge - 2, edge + 1] : [edge + 1, edge - 2];
 
+  // At the edge of the picture there is nothing beside it, and it can be farther out.
+  if (mean(other, inside) === null || mean(other, outside) === null) {
+    return null;
+  }
+
   const getOwnStep = (beside: number): number => {
     // What lies behind the screen is told from what is seen of it there, through as much of the screen as there is.
     const [seen, darkest, lightest] = [mean(other, beside), mean(dark, beside), mean(light, beside)];
@@ -94,7 +99,7 @@ function findEdge(view: IView, area: IArea, isUpright: boolean, isEnd: boolean):
   for (let by = -EDGE_REACH; by <= EDGE_REACH; by++) {
     const there = getStep(by);
 
-    if (by === -EDGE_REACH || there > best) {
+    if (there > best) {
       [found, best] = [by, there];
     }
   }

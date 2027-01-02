@@ -92,6 +92,12 @@ interface IHeader {
 
   /**
    * @description
+   * How many samples a pixel has
+   */
+  readonly samples: number;
+
+  /**
+   * @description
    * Whether the picture comes in seven turns, each finer than the last
    */
   readonly isInTurns: boolean;
@@ -129,11 +135,13 @@ function readHeader(data: Uint8Array): IHeader {
     throw new PictureError(`The PNG says it is ${width} by ${height} pixels, which is none or too many.`);
   }
 
-  if (SAMPLES[kind] === undefined || ![1, 2, 4, 8, 16].includes(depth)) {
+  const samples = SAMPLES[kind];
+
+  if (samples === undefined || ![1, 2, 4, 8, 16].includes(depth)) {
     throw new PictureError("The PNG has pixels of a kind that is not known.");
   }
 
-  return { width, height, depth, kind, isInTurns };
+  return { width, height, depth, kind, samples, isInTurns };
 }
 
 /**
@@ -259,9 +267,8 @@ interface IPass {
  * @param pass - Which of its pixels the rows have, and how many bytes each row takes
  */
 function fill(rows: Uint8Array, header: IHeader, lists: ILists, pixels: Uint8Array, pass: IPass): void {
-  const { depth, height, kind, width } = header;
+  const { depth, height, kind, samples, width } = header;
   const { stride, turn: [left, top, across, down] } = pass;
-  const samples = SAMPLES[kind] ?? 1;
   const most = 2 ** depth - 1;
   const read = (start: number, place: number): number => {
     if (depth >= 8) {
@@ -299,7 +306,10 @@ function fill(rows: Uint8Array, header: IHeader, lists: ILists, pixels: Uint8Arr
       const at = (y * width + x) * CHANNELS;
       const place = column * samples;
       const first = read(start, place);
-      let [red, green, blue, alpha] = [first, first, first, 255];
+      let red = first;
+      let green: number;
+      let blue: number;
+      let alpha: number;
 
       if (kind === EKind.LISTED) {
         red = lists.colors[first * 3] ?? 0;
@@ -372,8 +382,8 @@ export async function decodePng(bytes: Uint8Array): Promise<IReadPicture> {
     throw new PictureError("The PNG has no picture in it.");
   }
 
-  const { depth, height, isInTurns, kind, width } = header;
-  const bits = (SAMPLES[kind] ?? 1) * depth;
+  const { depth, height, isInTurns, samples, width } = header;
+  const bits = samples * depth;
   const turns = (isInTurns ? TURNS : [[0, 0, 1, 1] as const]).map((turn) => {
     const [columns, count] = [Math.ceil((width - turn[0]) / turn[2]), Math.ceil((height - turn[1]) / turn[3])];
 

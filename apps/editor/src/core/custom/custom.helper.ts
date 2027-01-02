@@ -1,8 +1,8 @@
 import type { ICustomModel } from "@satd/game";
+
 import type { ICustomEntry, ICustomStatus } from "../types/custom.type.ts";
 
 import { toError, tryCatch } from "@eoussama/core";
-
 import { t } from "@satd/language";
 import { toPlainName } from "@satd/plain";
 import { useCustomStore } from "../../state/custom.state.ts";

@@ -11,6 +11,8 @@ import { SETTINGS_STORAGE_KEY } from "../core/consts/storage-prefix.const.ts";
 import { DEFAULT_VIEW_OPTIONS, FIT_PADDING, GRID_SIZE_MAX, RULER_SIZE } from "../core/consts/view.const.ts";
 import { EBackground } from "../core/enums/background.enum.ts";
 import { EViewOption } from "../core/enums/view-option.enum.ts";
+import { fitView } from "../core/view/camera.helper.ts";
+import { getScreenRect } from "../core/view/units.helper.ts";
 import { useSettingsStore } from "./settings.state.ts";
 import { useViewStore } from "./view.state.ts";
 
@@ -241,6 +243,27 @@ describe("the view store", () => {
       useViewStore.getState().resizeStage(STAGE);
 
       expect(shownScreen().width / shownScreen().height).toBeCloseTo(640 / 480, 6);
+    });
+
+    it("should be fitted to the next stage where it was fitted to the one that went, and stay as it is otherwise", () => {
+      useViewStore.getState().resizeStage(STAGE);
+      useViewStore.getState().restore({ width: 1280, height: 720 }, null);
+      useViewStore.getState().leaveStage();
+
+      expect(useViewStore.getState()).toMatchObject({ placed: false, stage: { width: 0, height: 0 } });
+
+      const smaller = { ...STAGE, width: STAGE.width / 2 };
+      const { options, screen } = useViewStore.getState();
+
+      useViewStore.getState().resizeStage(smaller);
+
+      expect(useViewStore.getState().camera).toEqual(fitView(getScreenRect(screen), smaller, options));
+
+      useViewStore.getState().restore({ width: 1280, height: 720 }, { x: -40, y: 12, zoom: 2 });
+      useViewStore.getState().leaveStage();
+      useViewStore.getState().resizeStage(STAGE);
+
+      expect(useViewStore.getState().camera).toEqual({ x: -40, y: 12, zoom: 2 });
     });
 
     it("should bring the screen of the project to a size a screen can have", () => {

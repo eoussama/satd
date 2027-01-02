@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { LucideIcon } from "lucide-react";
+import type { Ref } from "react";
 
 
 
@@ -35,9 +36,15 @@ export interface IStartButtonProps {
 
   /**
    * @description
-   * Whether it is what Enter does as the page shows, and has the focus then
+   * Whether it is what Enter does as the page shows, and stands out for it
    */
   readonly isFirst?: boolean;
+
+  /**
+   * @description
+   * What is told of its element, for the page to put the focus on it
+   */
+  readonly ref?: Ref<HTMLButtonElement>;
 
   /**
    * @description

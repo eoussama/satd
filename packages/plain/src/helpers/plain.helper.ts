@@ -4,7 +4,7 @@ import { DASHES, ODD_SPACES, PLAIN_CHARACTERS, SILENT_CHARACTERS } from "../cons
 
 /*
  * What is meant by a text that comes in from a keyboard, a paste or a file, by the kind of place it comes into.
- * The characters themselves are listed once, in core/consts/character.const.ts.
+ * The characters themselves are listed once, in consts/character.const.ts.
  */
 
 /**

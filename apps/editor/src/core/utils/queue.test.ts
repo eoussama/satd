@@ -4,7 +4,7 @@ import { createQueue } from "./queue.ts";
 
 
 describe("a queue", () => {
-  it("should have no more going on at a time than it may, and begin with what was asked for first", async () => {
+  it("should have no more going on at a time than it may, and go on with what was asked for last", async () => {
     const inQueue = createQueue(2);
     const begun: Array<number> = [];
     let [going, most] = [0, 0];
@@ -19,7 +19,7 @@ describe("a queue", () => {
       return index * 2;
     })));
 
-    expect([begun, most, given]).toEqual([[0, 1, 2, 3, 4], 2, [0, 2, 4, 6, 8]]);
+    expect([begun, most, given]).toEqual([[0, 1, 4, 3, 2], 2, [0, 2, 4, 6, 8]]);
   });
 
   it("should go on after something that failed, which whoever asked for it is told", async () => {

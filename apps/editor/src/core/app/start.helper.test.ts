@@ -3,7 +3,6 @@ import type { IPart } from "../types/part.type.ts";
 import { EHudPart } from "@satd/hud";
 import { createDocument, createTextDraw, EFont } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";

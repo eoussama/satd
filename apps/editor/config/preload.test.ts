@@ -5,9 +5,10 @@ import type { TChunks } from "./preload.ts";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
+import { LINK_MARK } from "@satd/link";
 import { describe, expect, it } from "vitest";
 
-import { FIRST_FILES, listNeeded, preload, SHOWN_FILES, writePreload } from "./preload.ts";
+import { FIRST_FILES, LINK_START, listNeeded, preload, SHOWN_FILES, START_FILES, writePreload } from "./preload.ts";
 
 
 
@@ -24,6 +25,7 @@ const CHUNKS: TChunks = {
   "assets/libraries.js": { imports: [], moduleIds: ["/satd/node_modules/react/index.js"] },
   "assets/Setup.js": { imports: ["assets/libraries.js", "assets/Dot.js"], moduleIds: [`/satd/apps/editor/src/${FIRST_FILES[0]}`] },
   "assets/Dot.js": { imports: ["assets/index.js", "assets/Setup.js"], moduleIds: ["/satd/apps/editor/src/components/Dot.tsx"] },
+  "assets/start.js": { imports: [], moduleIds: [`/satd/apps/editor/src/${START_FILES[0]}`] },
   "assets/shown.js": { imports: ["assets/Dot.js"], moduleIds: SHOWN_FILES.map(file => `/satd/apps/editor/src/${file}`) },
 };
 
@@ -31,12 +33,13 @@ const CHUNKS: TChunks = {
  * @description
  * Run the script of the page in a browser
  *
- * @param kept - What the browser kept something under, or an error for one that does not say
+ * @param kept - What the browser kept, by what it kept it under, or an error for one that does not say
  * @param lang - The language the page is marked with
+ * @param hash - What the address of the page ends with
  * @returns The files the page asks for ahead
  */
-function run(kept: Error | ReadonlyArray<string>, lang: string = "en"): Array<unknown> {
-  const [, script = ""] = /<script>([\s\S]*?)<\/script>/.exec(writePreload(["assets/a.js", "assets/b.js"], ["assets/c.js"], { "en": "./en.js", "pt-BR": "./pt.js" })) ?? [];
+function run(kept: Error | Readonly<Record<string, unknown>>, lang: string = "en", hash: string = ""): Array<unknown> {
+  const [, script = ""] = /<script>([\s\S]*?)<\/script>/.exec(writePreload(["assets/a.js", "assets/b.js"], ["assets/d.js"], ["assets/c.js"], { "en": "./en.js", "pt-BR": "./pt.js" })) ?? [];
   const links: Array<Record<string, unknown>> = [];
   const page = { documentElement: { lang }, createElement: () => ({}), head: { append: (link: Record<string, unknown>) => void links.push(link) } };
 
@@ -51,12 +54,16 @@ function run(kept: Error | ReadonlyArray<string>, lang: string = "en"): Array<un
       throw kept;
     }
 
-    return Object.fromEntries(kept.map(key => [key, "true"]));
+    return Object.defineProperty(Object.fromEntries(Object.entries(kept).map(([key, value]) => [key, JSON.stringify(value)])), "getItem", {
+      value(this: Readonly<Record<string, string>>, key: string) {
+        return this[key] ?? null;
+      },
+    });
   };
 
   // The script is run as the page runs it: as text of its own, with nothing of the editor within its reach.
   // eslint-disable-next-line no-new-func
-  new Function("window", "document", `with (window) {${script}}`)(Object.defineProperty({}, "localStorage", { get: read }), page);
+  new Function("window", "document", `with (window) {${script}}`)(Object.defineProperty({ sessionStorage: { getItem: () => null }, location: { hash } }, "localStorage", { get: read }), page);
 
   expect(links.every(link => link.rel === "modulepreload" && link.crossOrigin === "")).toBe(true);
 
@@ -71,7 +78,7 @@ const STARTS: ReadonlyArray<string> = ["main.tsx", "editor.tsx"];
 
 describe("what the page asks for along with the editor", () => {
   it("should be made of files there are", () => {
-    expect([...SHOWN_FILES, ...FIRST_FILES].filter(file => !existsSync(join(import.meta.dirname, "../src", file)))).toEqual([]);
+    expect([...SHOWN_FILES, ...START_FILES, ...FIRST_FILES].filter(file => !existsSync(join(import.meta.dirname, "../src", file)))).toEqual([]);
   });
 
   it("should be each file of a part once, and none the editor starts with", () => {
@@ -84,15 +91,27 @@ describe("what the page asks for along with the editor", () => {
   });
 
   it("should go by whether the editor was in the browser before", () => {
-    expect(run([])).toEqual(["./assets/c.js", "./en.js"]);
-    expect(run(["other"])).toEqual(["./assets/c.js", "./en.js"]);
-    expect(run(["other", "satd.settings"])).toEqual(["./assets/a.js", "./assets/b.js", "./en.js"]);
+    expect(run({})).toEqual(["./assets/c.js", "./en.js"]);
+    expect(run({ other: 1 })).toEqual(["./assets/c.js", "./en.js"]);
+    expect(run({ "other": 1, "satd.settings": {}, "satd.project": "a", "satd.tabs": { tabs: [{ id: "a" }] } })).toEqual(["./assets/a.js", "./assets/b.js", "./en.js"]);
+  });
+
+  it("should go by whether the start page shows, which is not over the screen of a link", () => {
+    expect(LINK_START).toBe(LINK_MARK);
+
+    const tabs = [{ id: "a" }, { id: "b", isStart: true }];
+
+    expect(run({ "satd.settings": {} })).toEqual(["./assets/d.js", "./en.js"]);
+    expect(run({ "satd.project": "b", "satd.tabs": { tabs } })).toEqual(["./assets/d.js", "./en.js"]);
+    expect(run({ "satd.project": "a" })).toEqual(["./assets/a.js", "./assets/b.js", "./en.js"]);
+    expect(run({ "satd.project": "a", "satd.tabs": { tabs } })).toEqual(["./assets/a.js", "./assets/b.js", "./en.js"]);
+    expect(run({ "satd.project": "b", "satd.tabs": { tabs } }, "en", "#screen=1abc")).toEqual(["./assets/a.js", "./assets/b.js", "./en.js"]);
   });
 
   it("should have the language the page is marked with, or the nearest one there is", () => {
-    expect(run([], "pt-BR").at(-1)).toBe("./pt.js");
-    expect(run([], "pt-PT").at(-1)).toBe("./pt.js");
-    expect(run([], "nl").at(-1)).toBe("./en.js");
+    expect(run({}, "pt-BR").at(-1)).toBe("./pt.js");
+    expect(run({}, "pt-PT").at(-1)).toBe("./pt.js");
+    expect(run({}, "nl").at(-1)).toBe("./en.js");
   });
 
   it("should be nothing where the browser does not say what it keeps", () => {

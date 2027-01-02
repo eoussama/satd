@@ -10,7 +10,7 @@ import { encodeText } from "@satd/fonts";
 import { t } from "@satd/language";
 import { DEFAULT_TEXTDRAW, EScope, formatDecimalColor, formatHexColor, isPreviewFont, isSpriteFont, toFloat32 } from "@satd/model";
 
-import { ALIGNMENT_NAMES, ARGUMENT_NAMES, CREATE_PARAMETERS, DEFAULT_EXPORT_OPTIONS, FONT_NAMES, FUNCTION_PREFIXES, GAMEMODE_PREFIXES, MAX_LINE_LENGTH, MAX_NAME_LENGTH, PAWN_CONSTANTS, PAWN_NATIVES, PREVIEW_PROPERTIES, RING_COLORS, SAMP_UNKNOWN_DEFAULTS, SETTER_NAMES, SETTER_ORDER, SETTER_PARAMETERS, SPRITE_PROPERTIES, TEXT_PROPERTIES } from "../consts/index.ts";
+import { ALIGNMENT_NAMES, ARGUMENT_NAMES, CREATE_PARAMETERS, DEFAULT_EXPORT_OPTIONS, FONT_NAMES, FUNCTION_PREFIXES, GAMEMODE_LOCALS, GAMEMODE_PREFIXES, MAX_LINE_LENGTH, PAWN_CONSTANTS, PAWN_NATIVES, PREVIEW_PROPERTIES, RING_COLORS, SAMP_UNKNOWN_DEFAULTS, SETTER_NAMES, SETTER_ORDER, SETTER_PARAMETERS, SPRITE_PROPERTIES, TEXT_PROPERTIES } from "../consts/index.ts";
 import { EColorStyle, ELineEnding, EPawnIssueCode, EPawnProperty, EPawnTarget, EPawnType, ESetterPolicy, EVariableShape } from "../enums/index.ts";
 import { getArgumentValue } from "./argument.helper.ts";
 import { toCell } from "./cell.helper.ts";
@@ -19,7 +19,7 @@ import { nameDefines, writeDefined } from "./define.helper.ts";
 import { formatFloat, parseFloatLiteral } from "./float.helper.ts";
 import { writeGamemode } from "./gamemode.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
-import { isPawnName, toFreePawnName, toPawnName, toPawnNames, withPawnNames } from "./name.helper.ts";
+import { isPawnName, toFreePawnName, toFunctionBase, toPawnName, toPawnNames, withPawnNames } from "./name.helper.ts";
 import { findRings } from "./piece.helper.ts";
 import { listNames, placeTextDraws, PLAYER_PARAMETER, withPlayer } from "./placement.helper.ts";
 import { formatString } from "./string.helper.ts";
@@ -562,8 +562,7 @@ function listGivenNames(options: IPawnExportOptions, homes: IPawnExportOptions["
  * @returns For each scope, the names of the functions that create, show and hide
  */
 function toFunctionNames(options: IPawnExportOptions, given: ReadonlyArray<string> = []): Record<TScope, TFunctionNames> {
-  const [longest] = FUNCTION_PREFIXES[EScope.GLOBAL];
-  const base = toPawnName(options.functionName).slice(0, MAX_NAME_LENGTH - longest.length);
+  const base = toFunctionBase(options.functionName);
   const taken = new Set([...Object.keys(PAWN_NATIVES), ...given]);
   const free = (prefix: string): string => toFreePawnName(`${prefix}${base}`, taken);
   const name = ([create, show, hide]: TFunctionNames): TFunctionNames => [free(create), free(show), free(hide)];
@@ -1049,8 +1048,7 @@ function appendFunctions(output: IOutput, blocks: ReadonlyArray<IBlock>, scope: 
  * @returns The names
  */
 function toGamemodeNames(options: IPawnExportOptions, taken: Set<string>): IGamemodeNames {
-  const [longest] = FUNCTION_PREFIXES[EScope.GLOBAL];
-  const base = toPawnName(options.functionName).slice(0, MAX_NAME_LENGTH - longest.length);
+  const base = toFunctionBase(options.functionName);
   const { click, clickPlayer, hide, show } = GAMEMODE_PREFIXES;
   const free = (prefix: string): string => toFreePawnName(`${prefix}${base}`, taken);
 
@@ -1085,10 +1083,10 @@ function appendGamemode(output: IOutput, blocks: ReadonlyArray<IBlock>, options:
   });
 
   for (const { body, comment, name, parameters } of written) {
+    const lines = [comment, `stock ${name}(${parameters})`, "{", ...body.map(line => line === "" ? "" : `${options.indent}${line}`), "}"];
+
     appendGap(output);
-    append(output, [...options.comments ? [comment] : [], `stock ${name}(${parameters})`, "{"]);
-    append(output, body.map(line => line === "" ? "" : `${options.indent}${line}`));
-    append(output, ["}"]);
+    append(output, options.comments ? lines : lines.filter(line => !line.trimStart().startsWith("//")));
   }
 }
 
@@ -1134,7 +1132,7 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
   const functions = toFunctionNames(options, options.functions ? listGivenNames(options, isScript ? options.homes : {}) : []);
   const gamemode = options.functions && options.gamemode ? toGamemodeNames(options, new Set([...Object.keys(PAWN_NATIVES), ...Object.values(functions).flat(), ...listGivenNames(options, isScript ? options.homes : {})])) : null;
   const issues: Array<IPawnIssue> = options.functions ? tellFunctions(textdraws, options, functions) : [];
-  const reserved = [PLAYER_PARAMETER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : []), ...(gamemode === null ? [] : Object.values(gamemode))];
+  const reserved = [PLAYER_PARAMETER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : []), ...(gamemode === null ? [] : [...Object.values(gamemode), ...GAMEMODE_LOCALS])];
   const { blocks, colors, declarations, given, hasGlobalPlayer, player, variables } = isScript ? toScriptBlocks(textdraws, options, reserved, issues) : toBlocks(textdraws, options, reserved, issues);
   const known = new Set([...reserved.filter(name => name !== PLAYER_PARAMETER || !options.functions), ...variables, ...colors.names.values(), player]);
   const spaces = variables.flatMap(variable => variable.match(/^.*::/) ?? []);

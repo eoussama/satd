@@ -1,10 +1,10 @@
 import type { IGroup, IPalette, ITextDraw, TColor } from "@satd/model";
 import type { IPawnIssue, TAccentStyle, TPawnIssueCode } from "@satd/pawn";
+
 import type { IExportSettings } from "../types/export.type.ts";
-
 import type { IScript, IScriptIssue } from "../types/script.type.ts";
-import { toSentTextDraw } from "@satd/fonts";
 
+import { toSentTextDraw } from "@satd/fonts";
 import { t } from "@satd/language";
 import { createPawnIssue, EAccentStyle, encodeCp1252, EPawnIssueCode, EVariableShape, exportPawn, INCLUDE_NAMES, isIncludeName, withOwnNames, withOwnOptions } from "@satd/pawn";
 import { describeUnknown, listThings, showHidden } from "../character/describe.helper.ts";

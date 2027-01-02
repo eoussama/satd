@@ -1,13 +1,13 @@
 import type { EditorState as TEditorState } from "@codemirror/state";
 import type { DecorationSet } from "@codemirror/view";
 import type { TNullable } from "@eoussama/core";
+
 import type { ICodeMark, ILineRange, IPawnFieldOptions, IPawnFieldView } from "../types/code.type.ts";
 
 import { history, historyKeymap } from "@codemirror/commands";
-
 import { EditorSelection, EditorState, RangeSet, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, gutter, keymap } from "@codemirror/view";
-import { toPlainScript, toPlainText, toUnfenced } from "@satd/plain";
+import { toMeantScript, toPlainText } from "@satd/plain";
 import { createCodeField } from "./field.helper.ts";
 import { LineMark, PAWN_COLORS } from "./pawn-look.helper.ts";
 import { createPlainInput } from "./plain.helper.ts";
@@ -88,7 +88,7 @@ export function attachPawn(parent: HTMLElement, options: IPawnFieldOptions): IPa
     extensions: [
       gutter({ class: "w-5 pl-1.5", markers: view => view.state.field(marksField) }),
       marksField,
-      createPlainInput({ toTyped: toPlainText, toPasted: text => toPlainScript(toUnfenced(text)) }),
+      createPlainInput({ toTyped: toPlainText, toPasted: toMeantScript }),
       createCodeField({ label, hint, isFirst: true }),
       EditorState.tabSize.of(4),
       history(),

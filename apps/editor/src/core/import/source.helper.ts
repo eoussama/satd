@@ -1,8 +1,8 @@
 import type { TNullable } from "@eoussama/core";
-import { tryCatch } from "@eoussama/core";
 
+import { tryCatch } from "@eoussama/core";
 import { t } from "@satd/language";
-import { readText, toPlainScript, toUnfenced } from "@satd/plain";
+import { readText, toMeantScript } from "@satd/plain";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
@@ -107,7 +107,7 @@ export async function holdsScript(text: string): Promise<TNullable<boolean>> {
 
   const reader = await askForPart(READER_PART, t("import.thePawnImport"));
 
-  return reader === null ? null : reader.createsTextDraws(toPlainScript(toUnfenced(text)));
+  return reader === null ? null : reader.createsTextDraws(toMeantScript(text));
 }
 
 /**

@@ -2,7 +2,6 @@ import type { JSX } from "react";
 
 import type { IStartButtonProps } from "../../../core/types/props/start-button.props.type.ts";
 
-import { useEffect, useRef } from "react";
 import { cn } from "../../../core/utils/cn.ts";
 import { Kbd } from "../../ui/kbd.tsx";
 
@@ -11,20 +10,13 @@ import { Kbd } from "../../ui/kbd.tsx";
 /**
  * @description
  * A button of the start page that begins a project: its icon, what it does, what there is to say of that, and the keys that do the same.
- * The first one stands out and has the focus as the page shows, for Enter to begin with nothing more than that.
+ * The first one stands out, as the one Enter begins with while the page shows.
  *
  * @param props - The start button props
  * @returns The rendered button
  */
 function StartButton(props: IStartButtonProps): JSX.Element {
-  const { icon: Icon, title, note, keys, isFirst = false, onClick } = props;
-  const ref = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (isFirst) {
-      ref.current?.focus({ preventScroll: true });
-    }
-  }, [isFirst]);
+  const { icon: Icon, title, note, keys, isFirst = false, ref, onClick } = props;
 
   return (
     <button

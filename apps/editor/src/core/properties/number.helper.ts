@@ -1,8 +1,8 @@
 import type { TNullable } from "@eoussama/core";
+
 import type { INumberLimits, IStepKeys } from "../types/number.type.ts";
 
 import { inOrder } from "@satd/language";
-
 import { formatFloat32, toFloat32 } from "@satd/model";
 import { toPlainNumber } from "@satd/plain";
 import { tidy } from "@satd/snap";
