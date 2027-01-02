@@ -45,6 +45,12 @@ function toEscape(byte: number): string {
 
 /**
  * @description
+ * The bytes that are always escaped, a long dash and a yen in Windows-1252: where a computer has Japanese letters, code that is copied has a backslash in the place of them
+ */
+const SLASHED: ReadonlySet<number> = new Set([0x97, 0xA5]);
+
+/**
+ * @description
  * Write one byte of a string
  *
  * @param byte - The byte to write, a whole number from 0 to 255
@@ -67,7 +73,7 @@ function formatByte(byte: number, options: IStringOptions): string {
   }
 
   // The five bytes Windows-1252 has no character at are control characters there, as every byte below 32 is.
-  return options.accents === EAccentStyle.RAW && character.charCodeAt(0) >= 0xA0 ? character : toEscape(byte);
+  return options.accents === EAccentStyle.RAW && character.charCodeAt(0) >= 0xA0 && !SLASHED.has(byte) ? character : toEscape(byte);
 }
 
 /**

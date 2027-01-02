@@ -46,6 +46,8 @@ describe("formatString", () => {
   it("should write a byte above 127 as its Windows-1252 character when asked to", () => {
     expect(formatString([67, 97, 109, 105, 166, 110], { accents: EAccentStyle.RAW })).toBe("\"Cami¦n\"");
     expect(formatString([158, 174, 128], { accents: EAccentStyle.RAW })).toBe("\"ž®€\"");
+    // Copied where a computer has Japanese letters, these two end in a backslash, which a quote behind it would be no end of a string with.
+    expect(formatString([165, 151], { accents: EAccentStyle.RAW })).toBe("\"\\xA5;\\x97;\"");
   });
 
   it("should still escape the five bytes Windows-1252 has no character at", () => {
