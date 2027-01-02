@@ -165,4 +165,12 @@ describe("the functions a gamemode calls", () => {
     expect(write(textdraws, { functions: false })).toBe("");
     expect(write([])).toBe("");
   });
+
+  it("should call no TextDraw as what its functions call something of their own, which would hide it", () => {
+    const code = write([make("clickedid", { selectable: true }), make("made"), make("playertextid", { selectable: true, scope: EScope.PLAYER })]);
+
+    expect(code).not.toContain("if (clickedid == clickedid)");
+    expect(code).not.toContain("if (playertextid == playertextid[");
+    expect(code).toContain("if (clickedid == clickedid_2)");
+  });
 });
