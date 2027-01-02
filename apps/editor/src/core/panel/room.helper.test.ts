@@ -3,6 +3,7 @@ import type { ISettings } from "../types/settings.type.ts";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useHelpStore } from "../../state/help.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { DEFAULT_SETTINGS } from "../consts/settings.const.ts";
 import { SETTINGS_STORAGE_KEY } from "../consts/storage-prefix.const.ts";
@@ -115,6 +116,21 @@ describe("the room there is for the text", () => {
     toggle(EPanel.SHEET);
 
     expect(open()).toEqual(["side"]);
+  });
+
+  it("should be less while the help takes some of it, and as much again once that closes", () => {
+    resize(1100);
+    toggle(EPanel.SHEET);
+
+    expect(open()).toEqual(["sheet", "side"]);
+
+    useHelpStore.getState().open();
+
+    expect(open()).toEqual(["sheet"]);
+
+    useHelpStore.getState().close();
+
+    expect(open()).toEqual(["sheet", "side"]);
   });
 
   it("should be given to the side panel where that is opened last", () => {

@@ -11,7 +11,7 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
-import { LINK_PART } from "../consts/part.const.ts";
+import { LINK_PART, OPENING_PART } from "../consts/part.const.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { EPartFailure } from "../enums/part-failure.enum.ts";
 import { PartError } from "../errors/part.error.ts";
@@ -139,6 +139,19 @@ describe("a screen that comes by link", () => {
 
     expect(window.location.hash).toBe("");
     expect(readShown()[0]).toBe("Bank");
+  });
+
+  it("should be in the address again as well where its password was right and what opens a screen could not be loaded", async () => {
+    const link = await createLockedLink(ADDRESS, TEXT, "open sesame");
+
+    await openLinked(link);
+    vi.spyOn(OPENING_PART, "load").mockResolvedValueOnce([new PartError(EPartFailure.REPLACED), null]);
+
+    expect(await unlockScreen(useLinkStore.getState().locked!, "open sesame")).toBe(true);
+    expect(window.location.hash).toBe(link.slice(link.indexOf("#")));
+    expect(readShown()[0]).toBe("Mine");
+
+    window.history.replaceState(null, "", "/");
   });
 
   it("should offer to try again where what opens it could not be loaded", async () => {

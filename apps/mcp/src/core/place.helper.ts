@@ -58,16 +58,17 @@ function toArea(rectangle: TNullable<IRectangle>, screen: ISize): TNullable<IAre
  * @param shown - What of the canvas the picture is of
  * @param picture - The picture
  * @param room - How many pixels are added all around it
+ * @param least - How many pixels wide and high it has to be, as many as it takes for a pattern unless given
  * @returns The part in whole pixels, as far as it is in the picture, or null where nothing of it is
  */
-export function toSpot(area: IArea, shown: IArea, picture: ISize, room: number): TNullable<IPart> {
+export function toSpot(area: IArea, shown: IArea, picture: ISize, room: number, least: number = 3): TNullable<IPart> {
   const [across, down] = [picture.width / shown.width, picture.height / shown.height];
   const x = Math.max(0, Math.floor((area.x - shown.x) * across) - room);
   const y = Math.max(0, Math.floor((area.y - shown.y) * down) - room);
   const width = Math.min(picture.width, Math.ceil((area.x + area.width - shown.x) * across) + room) - x;
   const height = Math.min(picture.height, Math.ceil((area.y + area.height - shown.y) * down) + room) - y;
 
-  return width < 3 || height < 3 ? null : { x, y, width, height };
+  return width < least || height < least ? null : { x, y, width, height };
 }
 
 /**

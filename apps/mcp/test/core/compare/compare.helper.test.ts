@@ -57,6 +57,27 @@ describe("compareScreen", () => {
     expect(off).toMatchObject({ take: ["Its color is #E8B23A in the picture, and #3A7BE8 here."] });
   });
 
+  it("should look at each rectangle of a bar and of a frame, which nothing is laid on", async () => {
+    const bar = (color: string, place = "200 200"): string => `@group health {\n  piece: bar 1;\n  piece-place: ${place} 120 14;\n  piece-screen: 1920 1080;\n  piece-settings: "full" 60 "color" ${color} "background" #202020FF;\n}\n`;
+    const picture = await takePicture(bar("#40C060FF"));
+
+    await expect(compare(bar("#40C060FF"), picture)).resolves.toEqual({ score: 100, off: {} });
+
+    const { off, score } = await compare(bar("#C04040FF"), picture);
+
+    expect(off).toEqual({ health_fill: ["Its color is #40C060 in the picture, and #C04040 here."] });
+    expect(score).toBeLessThan(80);
+    expect((await compare(bar("#40C060FF", "340 300"), picture)).score).toBeLessThan(40);
+  });
+
+  it("should miss a line of a pixel or two that the picture has in another color, also where that is large", async () => {
+    const line = (color: string): string => `line { font: 4; text: "LD_SPAC:white"; position: 100 200; text-size: 200 1; color: ${color}; }\n`;
+    const { off, score } = await compare(line("#FF0000"), await takePicture(line("#2040FF"), 1920, 1080));
+
+    expect(Object.keys(off)).toEqual(["line"]);
+    expect(score).toBeLessThan(60);
+  });
+
   it("should say which color a picture of the game has that is in its place", async () => {
     const dot = (color: string): string => `dot { font: 4; text: "LD_BEAT:chit"; position: 300 200; text-size: 30 36; color: ${color}; }\n`;
     const { off, score } = await compare(dot("#FF0000"), await takePicture(dot("#2040FF")));

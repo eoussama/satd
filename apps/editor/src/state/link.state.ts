@@ -18,11 +18,18 @@ export const useLinkStore = create<ILinkState>(set => ({
 
   /**
    * @description
+   * The link it came by
+   */
+  address: null,
+
+  /**
+   * @description
    * Keep a screen until its password is typed
    *
    * @param locked - The screen
+   * @param address - The link it came by
    */
-  hold(locked): void {
-    set({ locked });
+  hold(locked, address): void {
+    set({ locked, address: address ?? null });
   },
 }));

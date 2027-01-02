@@ -84,7 +84,7 @@ function markOwners(things: ReadonlyArray<TThing>, shown: IArea, picture: ISize)
   const owners = new Int32Array(picture.width * picture.height).fill(-1);
 
   for (const [index, { area }] of things.entries()) {
-    const { height, width, x, y } = toSpot(area, shown, picture, 0) ?? { height: 0, width: 0, x: 0, y: 0 };
+    const { height, width, x, y } = toSpot(area, shown, picture, 0, 1) ?? { height: 0, width: 0, x: 0, y: 0 };
 
     for (let row = y; row < y + height; row++) {
       owners.fill(index, row * picture.width + x, row * picture.width + x + width);
