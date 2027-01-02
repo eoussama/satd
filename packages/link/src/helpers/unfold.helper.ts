@@ -1,4 +1,5 @@
-import type { ISheetChange, ISheetRange } from "@satd/dsl";
+import type { TNullable } from "@eoussama/core";
+import type { ISheet, ISheetChange, ISheetRange } from "@satd/dsl";
 
 import { applySheetChanges, createOutlineNamer, ESheetProperty, ESheetPropertyKind, ESheetTokenKind, formatSheetValue, getIndent, insertSheetRule, parseSheet, printSheetRule, SHEET_INDENT, tokenizeSheet } from "@satd/dsl";
 import { MAX_NAME_LENGTH, moveTextDraw, toFloat32 } from "@satd/model";
@@ -78,6 +79,24 @@ function chooseNames(called: string, parts: ReadonlyArray<string>, names: INames
 
 /**
  * @description
+ * Find what a part is a part of: the nearest group around it that is something ready-made or a copy of a prefab
+ *
+ * @param outline - What stands where in the text
+ * @param group - The group the part stands in, by its place among those of the text, or null for one that stands in none
+ * @returns The group by its place, or null where there is none
+ */
+function findHolder(outline: ISheet["outline"], group: TNullable<number>): TNullable<number> {
+  let index = group;
+
+  while (index !== null && outline.groups[index]?.piece === undefined && outline.groups[index]?.copy === undefined) {
+    index = outline.groups[index]?.parent ?? null;
+  }
+
+  return index;
+}
+
+/**
+ * @description
  * Write out what comes ready-made in a text that only says what it is: a group that says so and has no part of it gets those it is made of, before anything else that is in it.
  * So a text can have a panel with round corners in four lines, as a link does and as an AI chat does best. Everything else stays as it is written.
  * A group that has any of its parts is as whoever wrote it meant it to be. What is in a group with an origin is placed from there, as anything in it is.
@@ -113,7 +132,7 @@ export function unfoldSheet(text: string, range: ISheetRange = { start: 0, end: 
   for (const [index, group] of outline.groups.entries()) {
     const { end, name: called, piece, start } = group;
 
-    if (piece === undefined || group.rules.some(at => document.textdraws[at]?.part !== undefined) || start < range.start || end > range.end || count > MOST_TEXTDRAWS) {
+    if (piece === undefined || group.rules.some(at => document.textdraws[at]?.part !== undefined && findHolder(outline, outline.rules[at]?.group ?? null) === index) || start < range.start || end > range.end || count > MOST_TEXTDRAWS) {
       continue;
     }
 
