@@ -11,7 +11,7 @@ import { LINK_PART, OPENING_PART } from "../consts/part.const.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { notify } from "../toast/toast.helper.ts";
-import { isLinked, takeAddress } from "./address.helper.ts";
+import { giveAddress, isLinked, takeAddress } from "./address.helper.ts";
 
 
 
@@ -32,12 +32,14 @@ const PROBLEMS = {
  * as long as that is as the link has it.
  *
  * @param text - The screen, as text
- * @returns A promise that settles once it shows, or the user was told why it does not
+ * @returns A promise that settles with whether there was what opens it, once it shows or the user was told why it does not
  */
-async function showLinked(text: string): Promise<void> {
+async function showLinked(text: string): Promise<boolean> {
   const opener = await askForPart(OPENING_PART, t("project.whatOpensFiles"), () => void showLinked(text));
 
   await opener?.openText({ name: `${t("link.sharedScreen")}${SHEET_FILE.extension}`, text, modifiedAt: Date.now(), handle: null });
+
+  return opener !== null;
 }
 
 /**
@@ -45,17 +47,18 @@ async function showLinked(text: string): Promise<void> {
  * Take what came of opening a link
  *
  * @param opened - The text of the screen, or what is wrong with the link
- * @returns A promise that settles once the screen shows, or the user was told why it does not
+ * @returns A promise that settles with whether the link is done with, once the screen shows or the user was told why it does not. It is not where the page has to be loaded anew for it.
  */
-async function takeOpened(opened: TResult<LinkError, string>): Promise<void> {
+async function takeOpened(opened: TResult<LinkError, string>): Promise<boolean> {
   const [error, text] = opened;
 
   if (error === null) {
-    await showLinked(text);
+    return showLinked(text);
   }
-  else {
-    notify(PROBLEMS[error.problem], { tone: EToastTone.ERROR });
-  }
+
+  notify(PROBLEMS[error.problem], { tone: EToastTone.ERROR });
+
+  return error.problem !== ELinkProblem.UNKNOWN_FORM;
 }
 
 /**
@@ -66,23 +69,32 @@ async function takeOpened(opened: TResult<LinkError, string>): Promise<void> {
  * @returns A promise that settles once it shows, asks for its password, or the user was told why it does neither
  */
 export async function openLinked(address: string): Promise<void> {
+  // One that could not be opened before is in the address still.
+  if (isLinked()) {
+    takeAddress();
+  }
+
   const links = await askForPart(LINK_PART, t("link.whatOpensLinks"), () => void openLinked(address));
 
   if (links === null) {
+    giveAddress(address);
+
     return;
   }
 
   const [error, screen] = links.readLink(address);
 
   if (error !== null) {
-    await takeOpened([error, null]);
+    if (!await takeOpened([error, null])) {
+      giveAddress(address);
+    }
   }
   else if (screen?.form === ELinkForm.LOCKED) {
     useLinkStore.getState().hold(screen);
     useDialogStore.getState().openDialog(EDialog.OPEN_LINK);
   }
-  else if (screen !== null) {
-    await takeOpened(await links.openLink(screen));
+  else if (screen !== null && !await takeOpened(await links.openLink(screen))) {
+    giveAddress(address);
   }
 }
 

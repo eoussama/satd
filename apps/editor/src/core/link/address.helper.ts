@@ -44,6 +44,16 @@ export function takeAddress(): string {
 
 /**
  * @description
+ * Put a link back into the address of the page whose screen only shows once the page is loaded anew, for that to open it
+ *
+ * @param address - The link
+ */
+export function giveAddress(address: string): void {
+  window.history.replaceState(window.history.state, "", address.slice(address.indexOf("#")));
+}
+
+/**
+ * @description
  * Check if a link the browser tells of is the one that was taken out of the address of the page a moment ago, which it tells the installed editor of twice
  *
  * @param address - The link
