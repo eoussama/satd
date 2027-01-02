@@ -5,6 +5,7 @@ import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { TAB_MIN_WIDTH } from "../consts/tab.const.ts";
+import { isAtStart } from "../start/shown.helper.ts";
 import { getWay } from "../utils/direction.ts";
 import { findCanvas } from "../utils/focus.ts";
 import { closeTab } from "./closing.helper.ts";
@@ -27,13 +28,13 @@ export function findTab(target: TNullable<EventTarget>): TNullable<HTMLElement> 
 
 /**
  * @description
- * Turn the name of a project into a field on its tab, which is gone to first. One another window has is not renamed here.
+ * Turn the name of a project into a field on its tab, which is gone to first. One another window has is not renamed here, and neither is one nobody began yet.
  *
  * @param id - The id of the project
  * @returns A promise that settles once the field is there, or the project cannot be shown
  */
 export async function renameTab(id: string): Promise<void> {
-  if (await goToTab(id) && useProjectStore.getState().away === null) {
+  if (await goToTab(id) && useProjectStore.getState().away === null && !isAtStart()) {
     useTabsStore.getState().rename(true);
   }
 }

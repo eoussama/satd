@@ -17,6 +17,7 @@ import { duplicateProject, removeProject, switchProject } from "../project/manag
 import { renameProject, toProjectWord } from "../project/rename.helper.ts";
 import { formatAge, formatCount } from "../project/time.helper.ts";
 import { exportSettings, importSettings, resetSettings, resetShortcuts } from "../settings/file.helper.ts";
+import { isAtStart } from "../start/shown.helper.ts";
 import { remember } from "./library.helper.ts";
 
 
@@ -72,10 +73,12 @@ async function importScript(): Promise<void> {
  */
 export function listProjectActions(): ReadonlyArray<IMenuItem> {
   const word = toProjectWord(useProjectStore.getState());
+  // What is under the start page is no project yet.
+  const problem = isAtStart() ? t("start.beginAProjectFirst") : null;
 
   return [
-    { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.duplicatePrefab" : "project.duplicateProject"), place: t("common.fileMenu"), words: t("commandMenu.copyCloneProject"), run: () => void duplicateProject() },
-    { id: "project:delete", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.deletePrefab" : "project.deleteProject"), place: t("common.fileMenu"), words: t("commandMenu.removeEraseTrashProject"), run: () => void removeProject() },
+    { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.duplicatePrefab" : "project.duplicateProject"), place: t("common.fileMenu"), words: t("commandMenu.copyCloneProject"), problem, run: () => void duplicateProject() },
+    { id: "project:delete", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.deletePrefab" : "project.deleteProject"), place: t("common.fileMenu"), words: t("commandMenu.removeEraseTrashProject"), problem, run: () => void removeProject() },
     { id: "project:script", group: EMenuGroup.COMMANDS, title: t("commandMenu.importAScriptFile"), place: t("common.importFromPawn"), words: t("commandMenu.openScriptPwnIncReadCode"), run: () => void importScript() },
   ];
 }

@@ -33,8 +33,16 @@ let arriving: TNullable<Promise<boolean>> = null;
  * @param index - How many tabs are to stand before its own when it has none, all of them unless given
  */
 export function showWork(id: string, work: ITabWork, index?: number): void {
+  const isStart = useTabsStore.getState().tabs.some(tab => tab.id === id && tab.isStart === true);
+
   showOnTab(id, () => {
     giveWork(work);
+
+    // Nothing was begun on it while it was not on.
+    if (isStart) {
+      useTabsStore.getState().change(id, { isStart });
+    }
+
     // The worker is handed the custom models before anyone hears of the document, which asks for previews of them.
     void settleCustoms();
   }, index);
