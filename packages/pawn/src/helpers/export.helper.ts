@@ -17,7 +17,7 @@ import { toCell } from "./cell.helper.ts";
 import { createHeadings, writeComment } from "./comment.helper.ts";
 import { nameDefines, writeDefined } from "./define.helper.ts";
 import { formatFloat, parseFloatLiteral } from "./float.helper.ts";
-import { writeGamemode } from "./gamemode.helper.ts";
+import { writeGamemode, writeMade } from "./gamemode.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
 import { isPawnName, toFreePawnName, toFunctionBase, toPawnName, toPawnNames, withPawnNames } from "./name.helper.ts";
 import { findRings } from "./piece.helper.ts";
@@ -1049,10 +1049,10 @@ function appendFunctions(output: IOutput, blocks: ReadonlyArray<IBlock>, scope: 
  */
 function toGamemodeNames(options: IPawnExportOptions, taken: Set<string>): IGamemodeNames {
   const base = toFunctionBase(options.functionName);
-  const { click, clickPlayer, hide, show } = GAMEMODE_PREFIXES;
+  const { click, clickPlayer, hide, made, show } = GAMEMODE_PREFIXES;
   const free = (prefix: string): string => toFreePawnName(`${prefix}${base}`, taken);
 
-  return { show: free(show), hide: free(hide), click: free(click), clickPlayer: free(clickPlayer) };
+  return { show: free(show), hide: free(hide), click: free(click), clickPlayer: free(clickPlayer), made: free(made) };
 }
 
 /**
@@ -1082,9 +1082,9 @@ function appendGamemode(output: IOutput, blocks: ReadonlyArray<IBlock>, options:
     indent: options.indent,
   });
 
-  for (const { body, comment, name, parameters } of written) {
-    const lines = [comment, `stock ${name}(${parameters})`, "{", ...body.map(line => line === "" ? "" : `${options.indent}${line}`), "}"];
+  const functionLines = written.map(({ body, comment, name, parameters }) => [comment, `stock ${name}(${parameters})`, "{", ...body.map(line => line === "" ? "" : `${options.indent}${line}`), "}"]);
 
+  for (const lines of [writeMade(names), ...functionLines]) {
     appendGap(output);
     append(output, options.comments ? lines : lines.filter(line => !line.trimStart().startsWith("//")));
   }

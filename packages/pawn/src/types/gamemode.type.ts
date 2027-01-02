@@ -4,7 +4,7 @@ import type { TNullable } from "@eoussama/core";
 
 /**
  * @description
- * The names of the functions a gamemode calls for a screen
+ * The names of the functions a gamemode calls for a screen, and of the variable they share
  */
 export interface IGamemodeNames {
 
@@ -31,6 +31,12 @@ export interface IGamemodeNames {
    * The one that is asked which of their own TextDraws a player clicked
    */
   readonly clickPlayer: string;
+
+  /**
+   * @description
+   * The variable that has when the TextDraws were made
+   */
+  readonly made: string;
 }
 
 /**

@@ -40,21 +40,18 @@ describe("the functions a gamemode calls", () => {
     expect(write([make("back"), make("money", { scope: EScope.PLAYER })])).toBe([
       "stock ShowShop(playerid)",
       "{",
-      "\tif (GetPVarInt(playerid, \"ShowShop\") != 0)",
+      "\tif (GetPVarInt(playerid, \"ShowShop\") == MadeShop)",
       "\t{",
       "\t\treturn 0;",
       "\t}",
       "",
-      "\tSetPVarInt(playerid, \"ShowShop\", 1);",
-      "",
-      "\tstatic bool:made;",
-      "",
-      "\tif (!made)",
+      "\tif (MadeShop == -1)",
       "\t{",
-      "\t\tmade = true;",
+      "\t\tMadeShop = GetTickCount();",
       "\t\tCreateGlobalShop();",
       "\t}",
       "",
+      "\tSetPVarInt(playerid, \"ShowShop\", MadeShop);",
       "\tShowGlobalShop(playerid);",
       "\tCreatePlayerShop(playerid);",
       "\tShowPlayerShop(playerid);",
@@ -63,7 +60,7 @@ describe("the functions a gamemode calls", () => {
       "",
       "stock HideShop(playerid)",
       "{",
-      "\tif (GetPVarInt(playerid, \"ShowShop\") == 0)",
+      "\tif (GetPVarInt(playerid, \"ShowShop\") != MadeShop)",
       "\t{",
       "\t\treturn 0;",
       "\t}",
@@ -81,7 +78,7 @@ describe("the functions a gamemode calls", () => {
     const [global, owned] = [write([make("back")]), write([make("money", { scope: EScope.PLAYER })])];
 
     expect(global).not.toMatch(/PlayerShop|PlayerTextDrawDestroy/);
-    expect(owned).not.toMatch(/GlobalShop|static bool/);
+    expect(owned).not.toMatch(/GlobalShop/);
     expect(owned).toContain("CreatePlayerShop(playerid);");
   });
 
@@ -167,7 +164,7 @@ describe("the functions a gamemode calls", () => {
   });
 
   it("should call no TextDraw as what its functions call something of their own, which would hide it", () => {
-    const code = write([make("clickedid", { selectable: true }), make("made"), make("playertextid", { selectable: true, scope: EScope.PLAYER })]);
+    const code = write([make("clickedid", { selectable: true }), make("playertextid", { selectable: true, scope: EScope.PLAYER })]);
 
     expect(code).not.toContain("if (clickedid == clickedid)");
     expect(code).not.toContain("if (playertextid == playertextid[");
