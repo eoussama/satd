@@ -1,7 +1,7 @@
 import type { ISheetChange, ISheetRange } from "@satd/dsl";
 
 import { applySheetChanges, createOutlineNamer, ESheetProperty, ESheetPropertyKind, formatSheetValue, getIndent, parseSheet, printSheetRule, SHEET_INDENT } from "@satd/dsl";
-import { moveTextDraw, toFloat32 } from "@satd/model";
+import { MAX_NAME_LENGTH, moveTextDraw, toFloat32 } from "@satd/model";
 import { layParts, NAMES_PROPERTY, PART_MARK, readAround, toNamed } from "./parts.helper.ts";
 
 
@@ -47,25 +47,33 @@ interface INames {
 /**
  * @description
  * Tell how the parts of something are called that says nothing of it: after its group, or after what it is where the group has no name.
+ * A group is called anything, and a TextDraw only what a variable is: what none can have is left out, and a name too long for the part behind it is cut.
  * Where another TextDraw is called as one of them, they are numbered.
  *
- * @param stem - What they are named after
+ * @param called - What they are named after
  * @param parts - What each is called behind that
  * @param names - The names there are
  * @returns The names, with the mark in the place of the part
  */
-function chooseNames(stem: string, parts: ReadonlyArray<string>, names: INames): string {
+function chooseNames(called: string, parts: ReadonlyArray<string>, names: INames): string {
   const { counts, taken } = names;
-  const toEnd = (count: number): string => count === 1 ? "" : `_${count}`;
+  const plain = called.normalize("NFD").replaceAll(/\p{M}+/gu, "").replaceAll(/\W+/g, "_");
+  const room = MAX_NAME_LENGTH - Math.max(...parts.map(part => part.length)) - 1;
+  const stem = `${/^\d/.test(plain) ? "_" : ""}${plain}`.slice(0, room);
+  const toPattern = (count: number): string => {
+    const end = count === 1 ? "" : `_${count}`;
+
+    return `${stem.slice(0, room - end.length)}_${PART_MARK}${end}`;
+  };
   let count = counts.get(stem) ?? 1;
 
-  while (parts.some(part => taken.has(`${stem}${part}${toEnd(count)}`))) {
+  while (parts.some(part => taken.has(toPattern(count).replace(PART_MARK, () => part)))) {
     count++;
   }
 
   counts.set(stem, count + 1);
 
-  return `${stem}${PART_MARK}${toEnd(count)}`;
+  return toPattern(count);
 }
 
 /**
@@ -90,11 +98,12 @@ export function unfoldSheet(text: string, range: ISheetRange = { start: 0, end: 
   const names: INames = { taken: new Set(document.textdraws.map(({ name }) => name)), counts: new Map() };
   const parents = new Set(outline.groups.map(({ parent }) => parent));
   const changes: Array<ISheetChange> = [];
+  let count = document.textdraws.length;
 
   for (const [index, group] of outline.groups.entries()) {
     const { closed, end, name: called, piece, rules, start } = group;
 
-    if (piece === undefined || rules.length > 0 || start < range.start || end > range.end || parents.has(index) || names.taken.size > MOST_TEXTDRAWS) {
+    if (piece === undefined || rules.length > 0 || start < range.start || end > range.end || parents.has(index) || count > MOST_TEXTDRAWS) {
       continue;
     }
 
@@ -105,7 +114,7 @@ export function unfoldSheet(text: string, range: ISheetRange = { start: 0, end: 
     const place = isMoved ? { x: toFloat32(piece.place.x + offset.x), y: toFloat32(piece.place.y + offset.y) } : piece.place;
     const line = group.declarations.findLast(({ property }) => property === ESheetProperty.PIECE_PLACE);
     const laid = layParts({ ...piece, place });
-    const pattern = said?.[1] ?? chooseNames(`${called === null || called === "" ? piece.kind : called}_`, laid.map(([part]) => part), names);
+    const pattern = said?.[1] ?? chooseNames(called === null || called === "" ? piece.kind : called, laid.map(([part]) => part), names);
     const parts = laid.map(([part, textdraw]) => moveTextDraw(toNamed(textdraw, pattern, part), { x: -offset.x, y: -offset.y }));
     const indent = getIndent(text, start);
     const lines = parts.map(part => printSheetRule(part, part.id, namer, shared).map(line => `${indent}${SHEET_INDENT}${line}`).join("\n"));
@@ -124,6 +133,7 @@ export function unfoldSheet(text: string, range: ISheetRange = { start: 0, end: 
     }
 
     parts.forEach(({ name }) => names.taken.add(name));
+    count += parts.length;
     changes.push({ start: last, end: close, text: `\n\n${lines.join("\n\n")}\n${indent}` });
   }
 

@@ -1,5 +1,5 @@
 import { parseSheet } from "@satd/dsl";
-import { EPieceKind, EScope } from "@satd/model";
+import { EPieceKind, EScope, isVariableName } from "@satd/model";
 import { describe, expect, it } from "vitest";
 import { blankPartNames, unfoldSheet } from "../../src/index.ts";
 
@@ -123,6 +123,16 @@ describe("unfoldSheet", () => {
     expect(textdraws.length).toBeGreaterThan(4096);
     expect(textdraws.length).toBeLessThan(4200);
     expect(performance.now() - begun).toBeLessThan(5000);
+    expect(parseSheet(unfoldSheet(text.replaceAll("piece:panel", "piece-names:\"x_*\";piece:panel"))).document.textdraws.length).toBeLessThan(4200);
+  });
+
+  it("should call the parts what a variable can be called, whatever the group is called", () => {
+    const name = (called: string, count: number = 1): Array<string> => read(write(JSON.stringify(called)).repeat(count)).textdraws.map(textdraw => textdraw.name);
+
+    expect(name("Buy button")).toEqual(["Buy_button_fill", "Buy_button_label"]);
+    expect(name("24/7 Café")).toEqual(["_24_7_Cafe_fill", "_24_7_Cafe_label"]);
+    expect(name("a_rather_long_name_for_a_button", 2)).toEqual(["a_rather_long_name_for_a__fill", "a_rather_long_name_for_a__label", "a_rather_long_name_for__fill_2", "a_rather_long_name_for__label_2"]);
+    expect([...name("Город"), ...name("?"), ...name("a_rather_long_name_for_a_button", 12)].every(isVariableName)).toBe(true);
   });
 
   it("should write only into the part of a text it is told, by what stands around that", () => {
