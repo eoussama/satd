@@ -4,6 +4,12 @@ import type { TColor } from "@satd/model";
 
 /**
  * @description
+ * What tells the screens a project can begin with from one another
+ */
+export type TTemplateId = "dialog" | "inventory" | "login" | "phone" | "scoreboard" | "shop" | "speedometer" | "stats";
+
+/**
+ * @description
  * A screen a project can begin with. What it is called and what is said of it is up to whoever offers it.
  */
 export interface ITemplate {
@@ -12,7 +18,7 @@ export interface ITemplate {
    * @description
    * What tells it from the others, which the names of its TextDraws begin with
    */
-  readonly id: string;
+  readonly id: TTemplateId;
 
   /**
    * @description

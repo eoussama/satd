@@ -33,7 +33,7 @@ function TemplateView(props: ITemplateViewProps): JSX.Element {
   const { template } = props;
   const { colors, functionName, id } = template;
   const words = TEMPLATE_WORDS[id];
-  const [name, setName] = useState(words?.title ?? "");
+  const [name, setName] = useState(words.title);
   const [color, setColor] = useState(colors[0]);
   const [target, setTarget] = useState(useSettingsStore.getState().settings.editor.server);
   const document = useMemo(() => readTemplate(template), [template]);
@@ -50,13 +50,13 @@ function TemplateView(props: ITemplateViewProps): JSX.Element {
    */
   const onSubmit = (event: SubmitEvent): void => {
     event.preventDefault();
-    void beginTemplate(template, { name: name.trim() === "" ? words?.title ?? "" : name.trim(), color, target }).then(isBegun => isBegun && useDialogStore.getState().closeDialog());
+    void beginTemplate(template, { name: name.trim() === "" ? words.title : name.trim(), color, target }).then(isBegun => isBegun && useDialogStore.getState().closeDialog());
   };
 
   return (
     <form className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_17rem] overflow-y-auto max-md:grid-cols-1" onSubmit={onSubmit}>
       <div className="flex flex-col border-e bg-stage max-md:border-e-0">
-        <TemplatePicture template={template} color={color} label={t("start.nameAsItLooksInTheGame", { name: words?.title ?? "" })} isLarge />
+        <TemplatePicture template={template} color={color} label={t("start.nameAsItLooksInTheGame", { name: words.title })} isLarge />
 
         <div className="flex flex-col gap-1.5 border-t bg-panel px-4 py-3">
           <h3 className="text-xs font-semibold">{t("start.inYourGamemode")}</h3>
@@ -66,11 +66,11 @@ function TemplateView(props: ITemplateViewProps): JSX.Element {
       </div>
 
       <div className="flex flex-col gap-4 bg-panel p-4">
-        <p className="text-xs text-pretty text-muted-foreground">{t("start.noteCountSprites", { note: words?.note ?? "", count: document.textdraws.length, sprites })}</p>
+        <p className="text-xs text-pretty text-muted-foreground">{t("start.noteCountSprites", { note: words.note, count: document.textdraws.length, sprites })}</p>
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor={nameId} className="text-xs font-medium">{t("common.name")}</label>
-          <Input id={nameId} dir="auto" autoComplete="off" value={name} onChange={event => setName(event.target.value)} />
+          <Input id={nameId} dir="auto" autoComplete="off" data-free-name="" value={name} onChange={event => setName(event.target.value)} />
         </div>
 
         <div className="flex flex-col gap-1.5">
