@@ -246,7 +246,8 @@ test.describe("the projects", () => {
     await pickFromMenu(page, "Delete project");
     await question.getByRole("button", { name: "Delete" }).click();
 
-    await expect(onTab(page)).toHaveText("Untitled");
+    await expect(onTab(page)).toHaveText("Start");
+    await beginEmpty(page);
 
     // With the question turned off in the settings, a project goes at once.
     await addTextDraw(page);
@@ -554,6 +555,7 @@ test.describe("a browser whose storage gives out", () => {
     await renameDocument(page, "Menu");
     await waitUntilSaved(page);
     await pickFromMenu(page, /^Close project/);
+    await beginEmpty(page);
     await addTextDraw(page);
     await renameDocument(page, "Radar");
     await waitUntilSaved(page);
@@ -680,7 +682,7 @@ test.describe("two windows", () => {
     await page.evaluate("window.dispatchEvent(new Event('focus'))");
 
     await expect(toast(page, "Speedometer is no longer in this browser. It was deleted in another window.")).toBeVisible();
-    await expect(onTab(page)).toHaveText("Untitled");
+    await expect(onTab(page)).toHaveText("Start");
     await expect(page.locator("[data-slot=toast]")).toHaveCount(1);
   });
 

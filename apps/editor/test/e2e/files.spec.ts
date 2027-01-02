@@ -9,7 +9,7 @@ import { createDocument, createTextDraw, readDocument } from "@satd/model";
 import { addTextDraw, readSteps, readTextDraws } from "./helpers/document.helper.ts";
 import { buildPng } from "./helpers/game.helper.ts";
 import { nameNextFile, onTab, openEditor, openRecent, pickFromMenu, readPrivateFile, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers, withPrivateFiles, writePrivateFile } from "./helpers/project.helper.ts";
-import { beginProject } from "./helpers/start.helper.ts";
+import { beginProject, startPage } from "./helpers/start.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 
 
@@ -362,7 +362,7 @@ test.describe("the file of a project", () => {
     await pickFromMenu(page, /^Close project/);
     await page.getByRole("alertdialog").getByRole("button", { name: "Don't save" }).click();
 
-    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    await expect(startPage(page)).toBeVisible();
     await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Open recent" }).click();
     await expect(page.getByRole("menuitem", { name: /^Speedometer\s*2 TextDraws/ })).toBeVisible();
@@ -544,7 +544,7 @@ test.describe("a file of a project the browser has", () => {
   test("is not written over by the undo of its deletion, once it was opened again from the file and changed", async ({ page }) => {
     await pickFromMenu(page, /^Delete/);
     await page.getByRole("alertdialog", { name: "Delete Speedometer?" }).getByRole("button", { name: "Delete" }).click();
-    await expect(onTab(page)).toHaveText("Untitled");
+    await expect(onTab(page)).toHaveText("Start");
     await page.keyboard.press("ControlOrMeta+o");
     await expect(onTab(page)).toHaveText("Speedometer");
     await addTextDraw(page, "Sprite");

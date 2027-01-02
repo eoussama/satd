@@ -33,7 +33,7 @@ export const NEVER_VISITED = { cookies: [], origins: [] };
 /**
  * @description
  * Have the editor have been in the browser before at whatever address a page is opened, and whatever became of its storage since the test began,
- * with an empty project open where nothing was kept of any.
+ * with an empty project open where nothing was kept of any, which is another one in every browser.
  * The configuration of the tests says so for the one they are at.
  *
  * @param page - The page the editor is to open on
@@ -45,7 +45,9 @@ export async function visitBefore(page: Page): Promise<void> {
     localStorage.setItem(${JSON.stringify(VISITED.name)}, ${JSON.stringify(VISITED.value)});
 
     if (localStorage.getItem("satd.tabs") === null) {
-      ${EMPTY_TAB.map(({ name, value }) => `localStorage.setItem(${JSON.stringify(name)}, ${JSON.stringify(value)});`).join(" ")}
+      const id = Math.random().toString(36).slice(2);
+
+      ${EMPTY_TAB.map(({ name, value }) => `localStorage.setItem(${JSON.stringify(name)}, ${JSON.stringify(value)}.replace("first", id));`).join(" ")}
     }
   }`);
 }

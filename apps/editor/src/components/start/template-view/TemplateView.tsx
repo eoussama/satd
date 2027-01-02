@@ -82,6 +82,7 @@ function TemplateView(props: ITemplateViewProps): JSX.Element {
                   render={(
                     <button
                       type="button"
+                      tabIndex={0}
                       aria-label={TEMPLATE_COLORS.get(one)}
                       aria-pressed={one === color}
                       className={cn("size-7 cursor-pointer rounded-full border border-input ring-offset-2 ring-offset-panel forced-color-adjust-none focus-frame", one === color && "ring-2 ring-primary")}

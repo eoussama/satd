@@ -16,7 +16,7 @@ describe("getBackdrop", () => {
   });
 
   it("should be a color for everything else, and nothing where nothing is known", () => {
-    expect(getBackdrop({ ...DEFAULT_BACKGROUND, kind: EBackground.PICTURE, scene: null })).toHaveProperty("backgroundColor");
+    expect(getBackdrop({ ...DEFAULT_BACKGROUND, kind: EBackground.PICTURE, scene: "none" })).toHaveProperty("backgroundColor");
     expect(getBackdrop({ ...DEFAULT_BACKGROUND, kind: EBackground.WHITE })).toHaveProperty("backgroundColor");
     expect(getBackdrop(null)).toEqual({});
   });

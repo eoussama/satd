@@ -34,7 +34,7 @@ function SavedTemplate(props: ISavedTemplateProps): JSX.Element {
 
   return (
     <div data-slot="saved-template" className="relative flex min-w-0 flex-col overflow-hidden rounded-lg border bg-panel transition-colors hover:border-muted-foreground">
-      <button type="button" aria-label={t("start.beginWithName", { name })} className="aspect-video w-full cursor-pointer bg-screen bg-cover bg-center forced-color-adjust-none focus-frame [--frame-offset:-2px]" style={kept === null ? undefined : getBackdrop(kept.editor.background)} onClick={() => void beginOwn(template)}>
+      <button type="button" tabIndex={0} aria-label={t("start.beginWithName", { name })} className="aspect-video w-full cursor-pointer bg-screen bg-cover bg-center forced-color-adjust-none focus-frame [--frame-offset:-2px]" style={kept === null ? undefined : getBackdrop(kept.editor.background)} onClick={() => void beginOwn(template)}>
         <canvas ref={canvasRef} aria-hidden="true" className="block size-full" />
       </button>
 

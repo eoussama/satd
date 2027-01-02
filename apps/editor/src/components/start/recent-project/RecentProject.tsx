@@ -27,6 +27,7 @@ function RecentProject(props: IRecentProjectProps): JSX.Element {
   return (
     <button
       type="button"
+      tabIndex={0}
       data-slot="recent-project"
       title={project.name}
       className="flex min-w-0 cursor-pointer items-center gap-3 overflow-hidden rounded-lg border bg-panel text-start transition-colors focus-frame hover:border-muted-foreground"

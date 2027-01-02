@@ -30,6 +30,7 @@ function StartButton(props: IStartButtonProps): JSX.Element {
     <button
       ref={ref}
       type="button"
+      tabIndex={0}
       data-slot="start-button"
       className={cn(
         "flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border bg-panel px-3.5 py-3 text-start transition-colors focus-frame hover:border-muted-foreground",

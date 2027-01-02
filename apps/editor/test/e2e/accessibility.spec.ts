@@ -18,7 +18,7 @@ import { pick } from "./helpers/piece.helper.ts";
 import { editOriginal, makePrefab, prefabNotice, prefabPicker, sayText } from "./helpers/prefab.helper.ts";
 import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 import { givenField, makeCard, settingButton, settingsSection } from "./helpers/setting.helper.ts";
-import { beginProject } from "./helpers/start.helper.ts";
+import { beginEmpty, beginProject } from "./helpers/start.helper.ts";
 import { haveUsed, reminder } from "./helpers/support.helper.ts";
 import { goToStep, NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
@@ -991,6 +991,7 @@ test.describe("the first use, for everybody", () => {
 
     await goToStep(page, "Assets");
     await dialog.getByRole("button", { name: "Later" }).click();
+    await beginEmpty(page);
 
     const card = page.locator("[data-area=tour]");
 

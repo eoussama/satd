@@ -14,7 +14,7 @@ import { menuField } from "./helpers/menu.helper.ts";
 import { keepShop } from "./helpers/palette.helper.ts";
 import { prefabPicker, prefabSection, readParts } from "./helpers/prefab.helper.ts";
 import { closeSettings, onTab, openEditor, openSettings, renameDocument, tab, toast, withoutFilePickers } from "./helpers/project.helper.ts";
-import { beginProject } from "./helpers/start.helper.ts";
+import { beginEmpty, beginProject } from "./helpers/start.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
 import { NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
@@ -327,11 +327,16 @@ test.describe("the editor without a mouse", () => {
     await expect(tab(page, "Radar")).toHaveCount(0);
     await expect(tab(page, "Third")).toBeFocused();
 
-    // The last one leaves an empty project in its place, whose tab has the keys then.
+    // The last one leaves the start page in its place, whose tab has the keys then.
     await press(page, "Delete");
     await expect(page.locator("[data-tab]")).toHaveCount(1);
     await press(page, "Delete");
-    await expect(tab(page, "Untitled")).toBeFocused();
+    await expect(tab(page, "Start")).toBeFocused();
+
+    // The page itself is the next area, with what begins a project first.
+    await press(page, "F6");
+    expect(await readStop(page)).toMatchObject({ isFramed: true });
+    await expect(page.getByRole("main", { name: "Start" }).locator(":focus")).toHaveCount(1);
   });
 
   test("keeps the focus in a menu and in a list of choices until they are closed, which F6 would leave open behind it", async ({ page }) => {
@@ -821,6 +826,7 @@ test.describe("the first use without a mouse", () => {
     expect((await walk(page)).map(stop => stop.name)).toEqual(["button Back", "button Later", "button Editor", "button Game", "button 3Assets", "button Choose folder"]);
     await press(page, "Escape");
     await expect(dialog).toHaveCount(0);
+    await beginEmpty(page);
     await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
 
     // The keys are the canvas's from there on.
@@ -839,6 +845,7 @@ test.describe("the first use without a mouse", () => {
     await press(page, "Tab", "Tab");
     await expect(dialog.getByRole("button", { name: "Later" })).toBeFocused();
     await press(page, "Enter");
+    await beginEmpty(page);
     await expect(card.getByRole("button", { name: "Next" })).toBeFocused();
 
     await press(page, "Enter");

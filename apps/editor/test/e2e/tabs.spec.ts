@@ -6,7 +6,7 @@ import { openText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, readTextDraws } from "./helpers/document.helper.ts";
 import { command, menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { onTab, openEditor, openRecent, pickFromMenu, readTabs, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
-import { beginProject } from "./helpers/start.helper.ts";
+import { beginProject, startPage } from "./helpers/start.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 
 
@@ -191,7 +191,7 @@ test.describe("the tabs of the open projects", () => {
     expect(await readTabs(page)).toEqual(["First", "Second", "First copy"]);
   });
 
-  test("are closed by the cross and the middle button, opened again in their place with their history, and leave an empty project at last", async ({ page }) => {
+  test("are closed by the cross and the middle button, opened again in their place with their history, and leave the start page at last", async ({ page }) => {
     await openProjects(page, "First", "Second", "Third");
     await tab(page, "Second").hover();
     await tab(page, "Second").locator("[data-tab-close]").click();
@@ -211,7 +211,7 @@ test.describe("the tabs of the open projects", () => {
     }
 
     await pickFromMenu(page, /^Close project/);
-    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    await expect(startPage(page)).toBeVisible();
     await page.getByRole("button", { name: "File", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: /^Close project/ })).toBeDisabled();
   });

@@ -49,8 +49,8 @@ function followWithTour(): void {
     const stop = useTabsStore.subscribe(() => {
       if (!isAtStart()) {
         stop();
-        // The canvas is there once the page is gone, which React sees to first.
-        requestAnimationFrame(followWithTour);
+        // The canvas takes the keys once it is there, and the card after it.
+        requestAnimationFrame(() => requestAnimationFrame(followWithTour));
       }
     });
 

@@ -16,6 +16,7 @@ import { openEditor, openRecent, pickFromMenu, readTabs, tab, toast, waitUntilSa
 import { beginEmpty } from "./helpers/start.helper.ts";
 import { readScreen } from "./helpers/stores.helper.ts";
 import { clickCanvas, readPlaces, showUnits } from "./helpers/tool.helper.ts";
+import { NEVER_VISITED, visitBefore } from "./helpers/visit.helper.ts";
 
 
 
@@ -282,9 +283,10 @@ test.describe("prefabs", () => {
   test("go to another browser and back with the screen they were made on, and no copy says that it is behind for that", async ({ page, context }) => {
     await makePrefab(page, "Card");
 
-    const other = await context.browser()!.newContext();
+    const other = await context.browser()!.newContext({ storageState: NEVER_VISITED });
     const page2 = await other.newPage();
 
+    await visitBefore(page2);
     await openEditor(page2);
     await dropText(page2, "Card.tdp", await savePrefab(page, "Card"));
     await expect(toast(page2, "Card is among your prefabs.")).toBeVisible();
