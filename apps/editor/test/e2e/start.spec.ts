@@ -116,7 +116,8 @@ test.describe("the start page", () => {
     await expect(onTab(page)).toHaveText("Welcome");
     expect((await readTextDraws(page)).length).toBe(39);
     await waitUntilSaved(page);
-    await expect(await openPawn(page)).toContainText("#include <a_samp>");
+    await expect(await openPawn(page)).toContainText("#define TD_COLOR_ACCENT 0x8B6CF0FF");
+    await expect(page.getByRole("complementary", { name: "Text" }).getByRole("button", { name: "SA-MP" })).toHaveAttribute("aria-pressed", "true");
 
     // All of it is there after a reload, as of any project.
     await page.reload();

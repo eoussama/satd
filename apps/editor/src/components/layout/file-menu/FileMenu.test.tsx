@@ -44,6 +44,7 @@ describe("the file menu", () => {
       "Open file…Ctrl+O",
       "Save fileCtrl+S",
       "Save file as…Ctrl+Shift+S",
+      "Save as a template",
       "Import from Pawn…Ctrl+I",
       "Open recent",
       "Reopen closed projectAlt+Shift+Z",
