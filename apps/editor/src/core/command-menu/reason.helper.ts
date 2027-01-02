@@ -19,7 +19,7 @@ import { hasLayers } from "../layers/search.helper.ts";
 import { listHeldBy, readMeantPieces } from "../piece/own.helper.ts";
 import { readPieces } from "../piece/read.helper.ts";
 import { explainKept, listMeantChanges, readCopies } from "../prefab/copies.helper.ts";
-import { isAtStart } from "../start/shown.helper.ts";
+import { waitsForProject } from "../start/shown.helper.ts";
 import { readPlace } from "../tabs/going.helper.ts";
 import { isPinned } from "../tabs/pin.helper.ts";
 import { readOutlineReason } from "../view/mode.helper.ts";
@@ -306,7 +306,7 @@ export function explainCommand(command: ICommand): string {
   const reason = REASONS[command.id];
 
   // Nothing else is said of what waits for a project to be begun.
-  if (isAtStart() && command.whileStart !== true && command.whileAway !== true) {
+  if (waitsForProject(command)) {
     return t("start.beginAProjectFirst");
   }
 
