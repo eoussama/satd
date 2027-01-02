@@ -184,6 +184,16 @@ A file's name says what it holds, as in a package:
 - A new screen or dialog has its place in `test/e2e/accessibility.spec.ts`, where axe reads it, and what the keyboard does in it in `keyboard.spec.ts`.
 - The components under `components/ui` are shadcn/ui's, copied in from its registry as `components.json` sets it up. They are left the way the registry writes them: file names in kebab-case, named exports, imports through the `@/` alias, and no `@description` blocks, which the linter does not ask of that folder. Only their looks are changed there, which props of Base UI they pass on, and when what opens has the focus. What the editor adds is built on them in the other folders.
 
+### Links to a screen
+
+A link holds the text of the screen behind `#screen=`, which no browser sends to a server. `packages/link` makes one and opens one, and `core/link/` has the editor do so.
+
+- What comes ready-made goes into a link as the lines that say what it is, and `unfoldSheet` lays its TextDraws out again. It does the same for any text that comes in from elsewhere, so an AI chat can write a button in four lines. `foldSheet` gives back the whole text unless every letter of the document comes back out of the short one.
+- The first character after the mark says how the rest is packed: `1` is open, and `2` is locked with a password. What they mean never changes, and that goes for the words in `words.const.ts` too: people have links in their messages. Another way to pack a screen is another form, beside these. The tests hold two links that were made on the first day.
+- A link is not trusted. It is refused when a byte of it is missing or another, and it cannot make more of itself than a screen can be.
+- `LINK_EASY_LENGTH` is how long one can be and still go everywhere: a message on Discord takes 2,000 characters, and a program on Windows opens no link that is longer than 2,081. A longer one is copied all the same, with a word on that.
+- The password is typed in a field with `data-as-typed`, in which nothing is made of a character that is usually meant.
+
 ### The help
 
 What the help has to read is in `core/consts/help-entry.const.ts`, and what is on each page of it in `core/consts/help.const.ts`: words, lists, code, notes, buttons, and what "Show me where" points at. What it says is in `packages/language/src/help/`, in one file for each language, which is loaded once somebody opens it.
