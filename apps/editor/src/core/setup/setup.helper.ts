@@ -5,6 +5,7 @@ import { SETUP_STORAGE_KEY } from "../consts/storage.const.ts";
 import { isCovered } from "../dialog/dialog.helper.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { EStorageArea } from "../enums/storage-area.enum.ts";
+import { isLinked } from "../link/address.helper.ts";
 import { listStorage, readStorage, removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { isUntouched } from "../tabs/show.helper.ts";
 
@@ -22,15 +23,44 @@ export function isFirstUse(): boolean {
 
 /**
  * @description
+ * What the browser keeps where the first thing anybody did with the editor was to open a link: how it is to start is asked another time then
+ */
+const LATER = "later";
+
+/**
+ * @description
+ * Check if the browser was never used with the editor before, but for the screens of links it opened
+ *
+ * @returns True if it was not, false otherwise
+ */
+function isNew(): boolean {
+  return listStorage(STORAGE_PREFIX).length === 0 || readStorage(SETUP_STORAGE_KEY, value => value === LATER);
+}
+
+/**
+ * @description
  * Check if this window is one the editor asks in how it is to start, since the browser was never used with it: nothing of the editor's is kept there.
  * It has to be asked before anything of the editor is written, which the first look at it does already, so nobody who was here before is ever asked.
  * The window keeps that it asks until it was answered, so a reload in the middle asks again, and another window that is opened meanwhile does not.
  * A browser that keeps nothing is told by that, which it does not keep: it would be asked each time.
+ * Whoever opens a link for the first thing came to see a screen, which shows right away. They are asked the next time.
  *
  * @returns True if it is to be asked here, false otherwise
  */
 export function isSetupDue(): boolean {
-  return isFirstUse() || (listStorage(STORAGE_PREFIX).length === 0 && writeStorage(SETUP_STORAGE_KEY, true, EStorageArea.WINDOW));
+  const isDue = isFirstUse() || isNew();
+
+  if (isDue && isLinked()) {
+    writeStorage(SETUP_STORAGE_KEY, LATER);
+
+    return false;
+  }
+
+  if (isDue) {
+    removeStorage(SETUP_STORAGE_KEY);
+  }
+
+  return isFirstUse() || (isDue && writeStorage(SETUP_STORAGE_KEY, true, EStorageArea.WINDOW));
 }
 
 /**

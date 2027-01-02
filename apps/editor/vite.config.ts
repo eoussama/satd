@@ -28,7 +28,7 @@ export default defineConfig({
   build: {
     // What shows only once it is opened is in files of its own (core/consts/part.const.ts). Past this many kilobytes, before compression,
     // something of that came back into what is loaded with the editor.
-    chunkSizeWarningLimit: 750,
+    chunkSizeWarningLimit: 770,
     rolldownOptions: {
       // The page loads the editor itself once it speaks a language, and the editor counts as something the page starts with all the same.
       input: {

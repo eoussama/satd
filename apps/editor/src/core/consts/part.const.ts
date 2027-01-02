@@ -319,6 +319,12 @@ export const ISSUES_PART = createPart(async () => {
 
 /**
  * @description
+ * What makes a screen a link, and opens one
+ */
+export const LINK_PART = createPart(async () => import("../link/pack.helper.ts"));
+
+/**
+ * @description
  * What opens the files somebody hands over, each for what it is: one that is picked, dropped on the window or opened with the editor from the system
  */
 export const OPENING_PART = createPart(async () => import("../project/batch.helper.ts"));
@@ -357,6 +363,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   ANNOUNCE_PART,
   SELECTION_PART,
   OPENING_PART,
+  LINK_PART,
   CATALOG_PART,
   PALETTES_PART,
   PALETTE_SECTION_PART,

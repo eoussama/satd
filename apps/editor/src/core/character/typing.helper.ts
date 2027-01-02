@@ -16,6 +16,7 @@ import { toPlainName, toPlainNumber, toPlainText } from "./plain.helper.ts";
  *
  * - One that takes numbers says so with its input mode.
  * - One for a name that is free to be anything, such as that of a project, is marked with data-free-name.
+ * - One that takes every character as it is, such as that of a password, is marked with data-as-typed.
  * - Any other takes something of the game or of Pawn.
  *
  * The fields of code are for core/code/plain.helper.ts.
@@ -60,6 +61,12 @@ const FREE_NAME = "data-free-name";
 
 /**
  * @description
+ * What a field is marked with that takes every character as it is typed, as that of a password does
+ */
+const AS_TYPED = "data-as-typed";
+
+/**
+ * @description
  * The kinds of input that are typed in as text
  */
 const TEXT_TYPES: ReadonlyArray<string> = ["text", "search"];
@@ -100,7 +107,7 @@ let isVerbatim = false;
 function findField(target: TNullable<EventTarget>): TNullable<TField> {
   const isField = target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && TEXT_TYPES.includes(target.type));
 
-  return isField && !target.readOnly ? target : null;
+  return isField && !target.readOnly && !target.hasAttribute(AS_TYPED) ? target : null;
 }
 
 /**

@@ -36,6 +36,7 @@ export const HELP_ENTRIES: ReadonlyArray<IHelpEntry> = [
   { id: "screens", kind: EHelpKind.QUESTION, title: t("helpTitle.screens") },
   { id: "import", kind: EHelpKind.QUESTION, title: t("helpTitle.import") },
   { id: "pictures", kind: EHelpKind.QUESTION, title: t("helpTitle.pictures") },
+  { id: "share", kind: EHelpKind.QUESTION, title: t("helpTitle.share") },
   { id: "move", kind: EHelpKind.QUESTION, title: t("helpTitle.move") },
   { id: "offline", kind: EHelpKind.QUESTION, title: t("helpTitle.offline") },
 ];

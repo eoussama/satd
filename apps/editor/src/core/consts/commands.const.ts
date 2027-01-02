@@ -11,6 +11,8 @@ import { commandMenuCommand } from "../commands/command-menu.command.ts";
 import { copyAsPawnCommand } from "../commands/copy-as-pawn.command.ts";
 import { copyAsTextCommand } from "../commands/copy-as-text.command.ts";
 import { copyGuideCommand } from "../commands/copy-guide.command.ts";
+import { copyLinkCommand } from "../commands/copy-link.command.ts";
+import { copyLockedLinkCommand } from "../commands/copy-locked-link.command.ts";
 import { copyCommand } from "../commands/copy.command.ts";
 import { cutCommand } from "../commands/cut.command.ts";
 import { deleteCommand } from "../commands/delete.command.ts";
@@ -118,6 +120,8 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   exportPawnCommand,
   copyAsPawnCommand,
   downloadAsPawnCommand,
+  copyLinkCommand,
+  copyLockedLinkCommand,
   exportPictureCommand,
   copyAsTextCommand,
   saveAsTextCommand,

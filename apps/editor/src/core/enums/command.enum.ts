@@ -91,6 +91,18 @@ export const ECommand = {
 
   /**
    * @description
+   * Copy a link to the screen
+   */
+  COPY_LINK: "file.copy-link",
+
+  /**
+   * @description
+   * Open the dialog that copies a link with a password, or close it
+   */
+  COPY_LOCKED_LINK: "file.copy-locked-link",
+
+  /**
+   * @description
    * Copy the document as text
    */
   COPY_AS_TEXT: "file.copy-as-text",

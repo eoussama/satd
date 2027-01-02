@@ -29,6 +29,7 @@ import CommandMenu from "../../command-menu/command-menu/CommandMenu.tsx";
 import PawnDialog from "../../export/pawn-dialog/PawnDialog.tsx";
 import PictureDialog from "../../export/picture-dialog/PictureDialog.tsx";
 import ImportDialog from "../../import/import-dialog/ImportDialog.tsx";
+import LinkDialogs from "../../link/link-dialogs/LinkDialogs.tsx";
 import CustomDialog from "../../models/custom-dialog/CustomDialog.tsx";
 import PlayDialog from "../../play/play-dialog/PlayDialog.tsx";
 import AwayNotice from "../../project/away-notice/AwayNotice.tsx";
@@ -125,6 +126,7 @@ function App(): JSX.Element {
           <ImportDialog />
           <PawnDialog />
           <PictureDialog />
+          <LinkDialogs />
           <SetupDialog />
           <Tour />
           <CommandMenu />

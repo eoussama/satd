@@ -46,7 +46,7 @@ describe("the help", () => {
     expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Search the help" }));
     expect(screen.queryByRole("button", { name: /^Does it work without/ })).toBeNull();
 
-    press("All 15");
+    press("All 16");
 
     expect(screen.getByRole("button", { name: /^Does it work without/ })).toBeDefined();
     expect(screen.getByRole("link", { name: "Report a problem" }).getAttribute("href")).toMatch(/\/issues\/new/);

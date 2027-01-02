@@ -199,6 +199,7 @@ export const HELP_PAGES: Readonly<Record<string, ReadonlyArray<IHelpPage>>> = {
   screens: [{ title: null, blocks: [say("screens.a"), say("screens.b")] }],
   import: [{ title: null, blocks: [say("import.a"), say("import.b")] }],
   pictures: [{ title: null, blocks: [say("pictures.a"), say("pictures.b")] }],
+  share: [{ title: null, blocks: [say("share.a"), say("share.b"), say("share.c")] }],
   move: [{ title: null, blocks: [say("move.a"), say("move.b")] }],
   offline: [{ title: null, blocks: [say("offline.a"), say("offline.b")] }],
 };

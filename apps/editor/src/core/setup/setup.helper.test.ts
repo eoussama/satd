@@ -61,6 +61,24 @@ describe("the setup", () => {
       expect(isSetupDue()).toBe(false);
     });
 
+    it("should wait for another time where the first thing anybody does is to open a link, which shows its screen at once", () => {
+      window.history.replaceState(null, "", "/#screen=1abc");
+
+      expect(isSetupDue()).toBe(false);
+      expect(isAsking()).toBe(false);
+
+      // The screen is kept by then, and the address is the plain one.
+      localStorage.setItem(PROJECT_STORAGE_KEY, "\"one\"");
+      window.history.replaceState(null, "", "/");
+
+      expect(isSetupDue()).toBe(true);
+      expect(isAsking()).toBe(true);
+
+      sessionStorage.clear();
+
+      expect(isSetupDue()).toBe(false);
+    });
+
     it("should not be a browser that keeps nothing at all, which would be asked each time", () => {
       vi.stubGlobal("localStorage", undefined);
       vi.stubGlobal("sessionStorage", undefined);

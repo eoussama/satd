@@ -228,6 +228,8 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.FLIP_VERTICALLY]: () => explainSelection() ?? explainFlip(),
   [ECommand.COPY_AS_PAWN]: () => t("commandMenu.thereIsNoTextdrawToWrite"),
   [ECommand.DOWNLOAD_AS_PAWN]: () => t("commandMenu.thereIsNoTextdrawToWrite"),
+  [ECommand.COPY_LINK]: () => t("commandMenu.thereIsNoTextdrawToShare"),
+  [ECommand.COPY_LOCKED_LINK]: () => t("commandMenu.thereIsNoTextdrawToShare"),
   [ECommand.TOGGLE_OUTLINE]: () => OUTLINE_REASONS[readOutlineReason() ?? ""] ?? NOT_NOW,
   [ECommand.REMOVE_GUIDES]: () => t("commandMenu.theProjectHasNoGuides"),
   [ECommand.ZOOM_IN]: () => t("commandMenu.itIsAsCloseAsItGoes"),
