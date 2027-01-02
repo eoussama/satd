@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "В имени настройки может быть не больше {maxNameLength, plural, one {# символа} few {# символов} many {# символов} other {# символа}}. Это имя не прочитано.",
   "dsl.theNameOfASettingHasNo": "В имени настройки не может быть точки. Это имя не прочитано.",
   "dsl.theOriginsAroundNamePutItsName2": "Из-за точек отсчёта вокруг «{name}» значение {name2} не помещается в 32-битный float. Оставлено значение по умолчанию.",
+  "dsl.thePartsOfThisGroupAreNotThere": "Из этой группы пока ничего не рисуется, потому что в тексте нет её частей. Вырежьте группу и вставьте её снова, и они будут записаны.",
   "dsl.theRuleWasMadeAllTheSame": "Правило всё же создано под именем «{name}».",
   "dsl.theSecondValueOfNameIsThe": "Второе значение {name} — это версия рецепта, а версии {written} не существует. Последняя: {pieceVersion}.",
   "dsl.theSettingsOpenWithOnTheLine": "Настройки открываются знаком \\{ — на строке с {settings} или в начале одной из следующих. Эта строка пропущена.",

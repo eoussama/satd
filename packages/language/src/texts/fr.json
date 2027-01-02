@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "Le nom d’un paramètre a {maxNameLength, plural, one {# caractère} other {# caractères}} au maximum. Celui-ci n’a pas été lu.",
   "dsl.theNameOfASettingHasNo": "Le nom d’un paramètre ne contient pas de point. Celui-ci n’a pas été lu.",
   "dsl.theOriginsAroundNamePutItsName2": "Les origines autour de « {name} » placent sa valeur {name2} au-delà de ce que peut contenir un flottant de 32 bits. La valeur par défaut a été gardée.",
+  "dsl.thePartsOfThisGroupAreNotThere": "Rien de ce groupe n’est encore dessiné, car ses parties ne sont pas dans le texte. Coupez le groupe et collez-le à nouveau, et elles seront écrites.",
   "dsl.theRuleWasMadeAllTheSame": "La règle a tout de même été créée, sous le nom « {name} ».",
   "dsl.theSecondValueOfNameIsThe": "La deuxième valeur de {name} est la version de sa recette, et la version {written} n’existe pas. La plus récente est {pieceVersion}.",
   "dsl.theSettingsOpenWithOnTheLine": "Les paramètres s’ouvrent avec \\{, sur la ligne de leur {settings} ou au début d’une des lignes suivantes. La ligne a été ignorée.",

@@ -136,6 +136,13 @@ describe("a text that was copied", () => {
     expect(await read("Here is your title:\n\na { text: \"Hi\"; position: 10 20; colour: red; }")).toEqual([true, ["a 10 20"]]);
   });
 
+  it("should give what comes ready-made by itself, as an AI chat answers with one button", async () => {
+    const [isTaken, found] = await read("@group buy { piece: button 1; piece-place: 240 300 90 26; piece-screen: 1920 1080; piece-settings: \"text\" \"Buy\" \"corner\" 0; }") as readonly [boolean, ReadonlyArray<string>];
+
+    expect(isTaken).toBe(true);
+    expect(found.map(one => one.split(" ")[0])).toEqual(["buy_fill", "buy_label"]);
+  });
+
   it("should give the palettes of a text that has nothing else, with what can be read of them", async () => {
     const take = async (text: string): Promise<unknown> => {
       const found: Array<unknown> = [];

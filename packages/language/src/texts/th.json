@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "ชื่อการตั้งค่ายาวได้ไม่เกิน {maxNameLength} อักขระ จึงไม่ได้อ่านชื่อนี้",
   "dsl.theNameOfASettingHasNo": "ชื่อการตั้งค่าต้องไม่มีจุด จึงไม่ได้อ่านชื่อนี้",
   "dsl.theOriginsAroundNamePutItsName2": "จุดอ้างอิงของกลุ่มที่ครอบ \"{name}\" ทำให้ {name2} ของมันเกินกว่าที่ float แบบ 32 บิตเก็บได้ จึงใช้ค่าเริ่มต้นแทน",
+  "dsl.thePartsOfThisGroupAreNotThere": "ยังไม่มีส่วนใดของกลุ่มนี้ถูกวาด เพราะชิ้นส่วนของกลุ่มไม่อยู่ในข้อความ ตัดกลุ่มนี้แล้ววางอีกครั้ง ชิ้นส่วนจะถูกเขียนให้",
   "dsl.theRuleWasMadeAllTheSame": "ยังคงสร้างกฎให้ โดยใช้ชื่อ \"{name}\"",
   "dsl.theSecondValueOfNameIsThe": "ค่าที่สองของ {name} คือเวอร์ชันของสูตร และไม่มีเวอร์ชัน {written} เวอร์ชันล่าสุดคือ {pieceVersion}",
   "dsl.theSettingsOpenWithOnTheLine": "การตั้งค่าต้องเปิดด้วย \\{ ในบรรทัดเดียวกับ {settings} หรือเป็นอย่างแรกของบรรทัดถัดมา จึงข้ามบรรทัดนี้ไป",

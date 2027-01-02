@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "O nome de uma configuração tem no máximo {maxNameLength, plural, one {# caractere} other {# caracteres}}. Este não foi lido.",
   "dsl.theNameOfASettingHasNo": "O nome de uma configuração não tem ponto. Este não foi lido.",
   "dsl.theOriginsAroundNamePutItsName2": "As origens em volta de \"{name}\" levam a propriedade {name2} além do que um float de 32 bits comporta. Ela ficou com o valor padrão.",
+  "dsl.thePartsOfThisGroupAreNotThere": "Nada deste grupo é desenhado ainda, pois as partes dele não estão no texto. Recorte o grupo e cole-o de novo, e elas serão escritas.",
   "dsl.theRuleWasMadeAllTheSame": "A regra foi criada mesmo assim, com o nome \"{name}\".",
   "dsl.theSecondValueOfNameIsThe": "O segundo valor de {name} é a versão da receita, e a versão {written} não existe. A mais recente é {pieceVersion}.",
   "dsl.theSettingsOpenWithOnTheLine": "As configurações abrem com \\{, na linha de {settings} ou no começo de uma linha depois dela. A linha foi ignorada.",

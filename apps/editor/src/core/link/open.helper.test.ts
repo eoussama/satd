@@ -127,6 +127,20 @@ describe("a screen that comes by link", () => {
     expect(toasts.toasts.map(({ description }) => description)).toEqual([expect.stringContaining("Shared screen.tds was not opened")]);
   });
 
+  it("should be in the address again where the page has to be loaded anew for it, and gone from there once it is opened", async () => {
+    const link = createLink(ADDRESS, TEXT);
+    const newer = link.replace("#screen=1", "#screen=9");
+
+    await openLinked(newer);
+
+    expect(window.location.hash).toBe(newer.slice(newer.indexOf("#")));
+
+    await openLinked(link);
+
+    expect(window.location.hash).toBe("");
+    expect(readShown()[0]).toBe("Bank");
+  });
+
   it("should offer to try again where what opens it could not be loaded", async () => {
     vi.spyOn(LINK_PART, "load").mockResolvedValueOnce([new PartError(EPartFailure.UNREACHED), null]);
     await openLinked(createLink(ADDRESS, TEXT));

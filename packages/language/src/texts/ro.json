@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "Numele unei setări are cel mult {maxNameLength, plural, one {# caracter} few {# caractere} other {# de caractere}}. Acesta nu a fost citit.",
   "dsl.theNameOfASettingHasNo": "Numele unei setări nu conține punct. Acesta nu a fost citit.",
   "dsl.theOriginsAroundNamePutItsName2": "Originile din jurul „{name}” îi duc {name2} dincolo de ce poate păstra un float pe 32 de biți. A rămas la valoarea implicită.",
+  "dsl.thePartsOfThisGroupAreNotThere": "Nimic din acest grup nu se desenează încă, deoarece părțile lui nu sunt în text. Decupați grupul și lipiți-l din nou, iar ele vor fi scrise.",
   "dsl.theRuleWasMadeAllTheSame": "Regula a fost totuși creată, cu numele „{name}”.",
   "dsl.theSecondValueOfNameIsThe": "A doua valoare pentru {name} este versiunea rețetei, iar {written} nu există. Cea mai nouă este {pieceVersion}.",
   "dsl.theSettingsOpenWithOnTheLine": "Setările se deschid cu \\{, pe rândul cu {settings} sau la începutul unui rând de după el. Rândul cu această acoladă a fost omis.",

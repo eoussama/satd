@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "لا يزيد اسم الإعداد على {maxNameLength, plural, zero {# حرف} one {حرف واحد} two {حرفين} few {# أحرف} many {# حرفًا} other {# حرف}}. لم يُقرأ هذا الاسم.",
   "dsl.theNameOfASettingHasNo": "لا تُستعمل النقطة في اسم الإعداد. لم يُقرأ هذا الاسم.",
   "dsl.theOriginsAroundNamePutItsName2": "نقاط الأصل المحيطة بـ«{name}» تجعل {name2} خارج ما يتسع له عدد عشري من 32 بت. بقيت القيمة الافتراضية.",
+  "dsl.thePartsOfThisGroupAreNotThere": "لا يُرسم أي شيء من هذه المجموعة بعد، لأن أجزاءها ليست في النص. قص المجموعة ثم الصقها من جديد، فتُكتب أجزاؤها.",
   "dsl.theRuleWasMadeAllTheSame": "أُنشئت القاعدة مع ذلك باسم «{name}».",
   "dsl.theSecondValueOfNameIsThe": "القيمة الثانية لـ{name} هي إصدار وصفته، ولا يوجد إصدار {written}. أحدث إصدار هو {pieceVersion}.",
   "dsl.theSettingsOpenWithOnTheLine": "تُفتح الإعدادات بالقوس \\{ في سطر {settings} نفسه، أو في أول سطر يليه. جرى تخطّي سطرها.",

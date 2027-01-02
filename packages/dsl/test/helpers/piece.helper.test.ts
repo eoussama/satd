@@ -223,8 +223,13 @@ describe("a group that only says a part of what makes it ready-made", () => {
     }
   });
 
-  it("should be left alone where it has TextDraws, or says all there is to say", () => {
-    expect(parseSheet(`@group buy {\n  ${LINES[0]}\n  a { text: "x"; }\n}\n`).problems).toEqual([]);
-    expect(parseSheet(`@group buy {\n  ${LINES.join("\n  ")}\n}\n`).problems).toEqual([]);
+  it("should be told of as well where it says all there is to say and has none of its parts, as when it is typed by hand", () => {
+    expect(parseSheet(`@group buy {\n  ${LINES.join("\n  ")}\n}\n`).problems).toMatchObject([{ code: "partless-piece", line: 2, column: 3 }]);
+  });
+
+  it("should be left alone where it has TextDraws", () => {
+    for (const lines of [LINES.slice(0, 1), LINES]) {
+      expect(parseSheet(`@group buy {\n  ${lines.join("\n  ")}\n  a { text: "x"; }\n}\n`).problems).toEqual([]);
+    }
   });
 });

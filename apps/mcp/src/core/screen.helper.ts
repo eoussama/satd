@@ -2,7 +2,7 @@ import type { ISheet } from "@satd/dsl";
 
 import type { IReadScreen, IScreenSource } from "../types/index.ts";
 
-import { parseSheet } from "@satd/dsl";
+import { ESheetProblemCode, parseSheet } from "@satd/dsl";
 import { blankPartNames, unfoldSheet } from "@satd/link";
 import { toMeantSheet } from "@satd/plain";
 import { findTextFile, readTextFile, toFullPath, writeTextFile } from "./file.helper.ts";
@@ -45,7 +45,8 @@ export function parseScreen(given: string): IReadScreen {
     text,
     isScreen: saysScreen(outline),
     document: text === plain ? document : parseSheet(text).document,
-    problems,
+    // The parts of what comes ready-made are written here.
+    problems: problems.filter(({ code }) => code !== ESheetProblemCode.PARTLESS_PIECE),
   };
 }
 

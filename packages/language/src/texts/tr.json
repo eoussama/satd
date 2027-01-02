@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "Bir ayarın adı en fazla {maxNameLength} karakter olabilir. Bu ad okunmadı.",
   "dsl.theNameOfASettingHasNo": "Ayar adında nokta bulunmaz. Bu ad okunmadı.",
   "dsl.theOriginsAroundNamePutItsName2": "“{name}” çevresindeki başlangıç noktaları, {name2} değerini 32 bitlik float sayının tutabileceğinin ötesine taşıyor. Değer varsayılanında bırakıldı.",
+  "dsl.thePartsOfThisGroupAreNotThere": "Bu grubun henüz hiçbir şeyi çizilmiyor, çünkü parçaları metinde yok. Grubu kesip yeniden yapıştırın; parçalar metne yazılır.",
   "dsl.theRuleWasMadeAllTheSame": "Kural yine de “{name}” adıyla oluşturuldu.",
   "dsl.theSecondValueOfNameIsThe": "{name} için ikinci değer tarifinin sürümüdür ve {written} diye bir sürüm yok. En yenisi: {pieceVersion}.",
   "dsl.theSettingsOpenWithOnTheLine": "Ayarlar \\{ ile açılır: ya {settings} satırında ya da sonraki bir satırın başında. Bu satır atlandı.",

@@ -19,6 +19,7 @@ import { canRun, findCommand, runCommand } from "../commands/command.helper.ts";
 import { PALETTES_PART } from "../consts/part.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { listPlain, listTemplates } from "../project/kind.helper.ts";
@@ -335,6 +336,26 @@ describe("the start page", () => {
 
       expect(list().map(template => template.id)).toEqual([id]);
       expect((await readPicture(id))[1]).toBeNull();
+    });
+
+    it("should begin the first of two that are asked for at once, over its own picture", async () => {
+      const keep = async (name: string): Promise<void> => {
+        startProject();
+        await writePicture(useProjectStore.getState().id, { name: `${name}.png`, type: "image/png", bytes: Uint8Array.from([1]) });
+        useDocumentStore.getState().open(createDocument({ name, textdraws: [createTextDraw({ id: "a", name: "A" })] }));
+        useViewStore.getState().setBackground({ ...useViewStore.getState().background, kind: EBackground.PICTURE });
+        await saveAsTemplate();
+      };
+
+      await keep("Talk");
+      await keep("Shop");
+      showStart("one");
+
+      const [talk, shop] = ["Talk", "Shop"].map(name => list().find(template => template.name === name)!);
+
+      expect(await Promise.all([beginOwn(talk!), beginOwn(shop!)])).toEqual([true, false]);
+      expect(read()[0]).toBe("Talk");
+      expect((await readPicture("one"))[1]?.name).toBe("Talk.png");
     });
 
     it("should have a number behind a name another one has, which would be replaced by it otherwise", async () => {

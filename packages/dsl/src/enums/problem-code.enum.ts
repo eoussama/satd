@@ -216,6 +216,12 @@ export const ESheetProblemCode = {
    * A group says that it is ready-made, and not all of what that takes: what it is, where it is and for what screen. Nothing of it is drawn.
    */
   INCOMPLETE_PIECE: "incomplete-piece",
+
+  /**
+   * @description
+   * A group says all of what something ready-made takes and has nothing in it. Its parts are written by whoever takes in the text, and not as it is typed. Nothing of it is drawn.
+   */
+  PARTLESS_PIECE: "partless-piece",
 } as const;
 
 export type TSheetProblemCode = (typeof ESheetProblemCode)[keyof typeof ESheetProblemCode];

@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "Der Name einer Einstellung hat höchstens {maxNameLength} Zeichen. Dieser wurde nicht gelesen.",
   "dsl.theNameOfASettingHasNo": "Der Name einer Einstellung enthält keinen Punkt. Dieser wurde nicht gelesen.",
   "dsl.theOriginsAroundNamePutItsName2": "Durch die Ursprünge um „{name}“ liegt {name2} außerhalb dessen, was ein 32-Bit-Float fasst. Es gilt weiter der Standardwert.",
+  "dsl.thePartsOfThisGroupAreNotThere": "Von dieser Gruppe wird noch nichts gezeichnet, weil ihre Teile nicht im Text stehen. Schneide die Gruppe aus und füge sie wieder ein, dann werden die Teile hineingeschrieben.",
   "dsl.theRuleWasMadeAllTheSame": "Die Regel wurde trotzdem angelegt, mit dem Namen „{name}“.",
   "dsl.theSecondValueOfNameIsThe": "Der zweite Wert von {name} ist die Version des Rezepts, und {written} gibt es nicht. Die neueste ist {pieceVersion}.",
   "dsl.theSettingsOpenWithOnTheLine": "Die Einstellungen beginnen mit \\{, in der Zeile von {settings} oder am Anfang einer späteren Zeile. Die Zeile wurde übersprungen.",

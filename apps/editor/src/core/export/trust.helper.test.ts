@@ -1,4 +1,4 @@
-import type { IReadTextDraw } from "../types/export.type.ts";
+import type { IPawnSettings, IReadTextDraw } from "../types/export.type.ts";
 import type { IProject } from "../types/project.type.ts";
 
 import { createDocument, createTextDraw } from "@satd/model";
@@ -122,6 +122,19 @@ describe("what a project from a file has of its script", () => {
     expect(isDeclared(file)).toBe(true);
     expect(isDeclared(file, make({}))).toBe(true);
     expect([file, moved, renamed].map(project => isDeclared(project, file))).toEqual([false, false, true]);
+  });
+
+  it("should be declared where a name is free by now that something else in the code had before", () => {
+    const write = (source: string | null, init: Partial<IPawnSettings> = {}): IProject => {
+      const project = make({ b: { setters: [], arguments: source === null ? {} : { text: { source, value: "Shop" } } } });
+
+      return { ...project, editor: { ...project.editor, export: { ...project.editor.export!, pawn: { ...project.editor.export!.pawn, declarations: false, ...init } } } };
+    };
+    const isDeclared = (project: IProject, known: IProject): boolean | undefined => takeForeign(project, known)[0].editor.export?.pawn.declarations;
+
+    expect(isDeclared(write("a"), write("a"))).toBe(false);
+    expect(isDeclared(write(null), write("a"))).toBe(true);
+    expect(isDeclared(write("a", { functions: true, functionName: "a" }), write("a", { functions: true, functionName: "b" }))).toBe(true);
   });
 
   it("should keep together in a variable nobody declares only what can be declared with it", () => {

@@ -115,6 +115,21 @@ describe("unfoldSheet", () => {
     }
   });
 
+  it("should stay in its group where that says what it is only behind what else stands in it", () => {
+    for (const [hello, lines] of [["\n  hello {\n    text: \"Hi\";\n  }\n", "  piece: panel 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n  piece-names: \"x_*\";\n"], [" hello { text: \"Hi\"; } ", "piece: panel 1; piece-place: 200 140 80 24; piece-screen: 1920 1080; piece-names: \"x_*\"; "]] as const) {
+      const whole = unfoldSheet(`@name "Shop";\n\n@palette Main {\n  $gold: #F2C14E;\n}\n\n@group card {${hello}${lines}}\n`);
+      const { document, problems } = parseSheet(whole);
+      const names = document.textdraws.map(({ name }) => name);
+
+      expect(problems).toEqual([]);
+      expect(whole.startsWith("@name \"Shop\";\n\n@palette Main {\n  $gold: #F2C14E;\n}\n\n@group card {")).toBe(true);
+      expect(names.at(-1)).toBe("hello");
+      expect(names.slice(0, -1).length).toBeGreaterThan(1);
+      expect(names.slice(0, -1).every(name => name.startsWith("x_"))).toBe(true);
+      expect(document.textdraws.every(({ group }) => group === "card")).toBe(true);
+    }
+  });
+
   it("should call the parts of a panel after it, and not as a button in it says of its own", () => {
     const { textdraws } = read("@group card {\n  piece: panel 1;\n  piece-place: 200 140 180 90;\n  piece-screen: 1920 1080;\n\n  @group buy {\n    piece: button 1;\n    piece-place: 210 150 80 24;\n    piece-screen: 1920 1080;\n    piece-names: \"shop_*\";\n  }\n}\n");
 
@@ -185,6 +200,7 @@ describe("blankPartNames", () => {
     const plain = blankPartNames(text);
 
     expect(plain).toHaveLength(text.length);
-    expect(parseSheet(plain).problems).toMatchObject([{ line: 4, column: 3 }]);
+    // That it has no parts yet is told of as well.
+    expect(parseSheet(plain).problems).toMatchObject([{ code: "partless-piece", line: 2 }, { code: "unknown-property", line: 4, column: 3 }]);
   });
 });

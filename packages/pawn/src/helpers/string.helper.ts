@@ -39,7 +39,7 @@ type TRead = readonly [cell: number, next: number];
  * @param byte - The byte to write
  * @returns The escape, such as \xAE;
  */
-function toEscape(byte: number): string {
+export function toEscape(byte: number): string {
   return `\\x${byte.toString(16).toUpperCase().padStart(2, "0")};`;
 }
 

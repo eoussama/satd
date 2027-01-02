@@ -73,6 +73,6 @@ export const SHEET_MAX_LENGTH = 8_000_000;
 
 /**
  * @description
- * What the text of a document has in it: a brace, and a property hardly any TextDraw goes without, or else a palette. Text without it is not read as one.
+ * What the text of a document has in it: a brace, and a property hardly any TextDraw goes without or what something ready-made is, or else a palette. Text without it is not read as one.
  */
-export const SHEET_SIGN = /\{[^{}]*\b(?:text|position|letter-size|text-size|font)\s*:|@palette\b/;
+export const SHEET_SIGN = /\{[^{}]*\b(?:text|position|letter-size|text-size|font|piece)\s*:|@palette\b/;

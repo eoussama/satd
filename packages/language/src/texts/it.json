@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "Il nome di un'impostazione ha al massimo {maxNameLength, plural, one {# carattere} other {# caratteri}}. Questo non è stato letto.",
   "dsl.theNameOfASettingHasNo": "Il nome di un'impostazione non può contenere punti. Questo non è stato letto.",
   "dsl.theOriginsAroundNamePutItsName2": "Con le origini intorno a \"{name}\", il valore di {name2} supera ciò che un float a 32 bit può contenere. È rimasto quello predefinito.",
+  "dsl.thePartsOfThisGroupAreNotThere": "Di questo gruppo non viene ancora disegnato niente, perché le sue parti non sono nel testo. Taglia il gruppo e incollalo di nuovo, e verranno scritte.",
   "dsl.theRuleWasMadeAllTheSame": "La regola è stata creata lo stesso, con il nome \"{name}\".",
   "dsl.theSecondValueOfNameIsThe": "Il secondo valore di {name} è la versione della sua ricetta, e {written} non è tra quelle esistenti. L'ultima è {pieceVersion}.",
   "dsl.theSettingsOpenWithOnTheLine": "Le impostazioni si aprono con \\{, sulla riga di {settings} o all'inizio di una riga successiva. La riga è stata saltata.",

@@ -5,6 +5,7 @@ import type { IExportSettings, IReadArgument, IReadTextDraw } from "../types/exp
 import type { IProject } from "../types/project.type.ts";
 
 import { EPawnArgument, isSymbol, listActs, splitHandle, toLoneArgument, toLoneDeclaration, toLoneHandle } from "@satd/pawn";
+import { findKeptArguments } from "./options.helper.ts";
 
 
 
@@ -16,11 +17,11 @@ type TRead = IExportSettings["read"];
 
 /**
  * @description
- * Tell how the code of a project calls what it keeps its TextDraws in, which is all that goes into that
+ * Tell what a project says of what its code keeps the TextDraws in
  *
  * @param project - The project
  * @param read - What is remembered of its script
- * @returns All of it as one text, which is the same for two projects whose code has the same variables
+ * @returns All of it as one text, which is the same for two projects that say the same of that
  */
 function toVariablesKey(project: IProject, read: TRead): string {
   const { document, editor } = project;
@@ -29,6 +30,26 @@ function toVariablesKey(project: IProject, read: TRead): string {
   const homes = Object.entries(read).map(([id, { home }]) => [id, home]);
 
   return JSON.stringify([globalArray, playerArray, variables, document.groups, textdraws, homes]);
+}
+
+/**
+ * @description
+ * Tell which names the code of a project has for something else than a TextDraw, which then has another: those of its functions, and those in what it writes back of its script
+ *
+ * @param project - The project, as its code is written
+ * @returns All that decides them as one text, which is the same for two projects whose code has the same
+ */
+function toTakenKey(project: IProject): string {
+  const { document, editor } = project;
+  const { functionName, functions, gamemode, keepsArguments } = editor.export?.pawn ?? {};
+  const read = editor.export?.read ?? {};
+  const written = document.textdraws.flatMap((textdraw) => {
+    const known = Object.hasOwn(read, textdraw.id) ? read[textdraw.id] : undefined;
+
+    return keepsArguments !== true || known === undefined ? [] : [[textdraw.id, findKeptArguments(textdraw, known)]];
+  });
+
+  return JSON.stringify([functionName, functions, gamemode, written]);
 }
 
 /**
@@ -137,14 +158,16 @@ export function takeForeign(project: IProject, known: TNullable<IProject> = null
   const isSame = toVariablesKey(project, given) === ownKey;
   // What is held back here is trusted only as long as the file says to hold it back too.
   const trusted = new Set(own?.pawn.keepsArguments === true || !pawn.keepsArguments ? Object.values(own?.read ?? {}).flatMap(textdraw => Object.values(textdraw.arguments)).map(({ source }) => source) : []);
-  const taken = Object.entries(given).map(([id, textdraw]): [string, IReadTextDraw] => {
-    const all = takeTextDraw(textdraw, trusted);
+  const all = Object.entries(given).map(([id, textdraw]): [string, IReadTextDraw] => {
+    const one = takeTextDraw(textdraw, trusted);
 
-    return [id, isSame && textdraw.home !== undefined ? { ...all, home: textdraw.home } : all];
+    return [id, isSame && textdraw.home !== undefined ? { ...one, home: textdraw.home } : one];
   });
-  const read = isSame ? Object.fromEntries(taken) : takeAlike(Object.fromEntries(taken));
+  const read = isSame ? Object.fromEntries(all) : takeAlike(Object.fromEntries(all));
   const acts = [...new Set(Object.values(read).flatMap(textdraw => Object.values(textdraw.arguments)).map(({ source }) => source).filter(source => !trusted.has(source)).flatMap(listActs))];
-  const isUndeclared = !pawn.declarations && own?.pawn.declarations === false && toVariablesKey(project, read) === ownKey;
+  const exported = { ...editor.export, read, pawn: { ...pawn, keepsArguments: pawn.keepsArguments && acts.length === 0, declarations: true } };
+  const taken = { ...project, editor: { ...editor, export: exported } };
+  const isUndeclared = known !== null && !pawn.declarations && own?.pawn.declarations === false && toVariablesKey(taken, read) === ownKey && toTakenKey(taken) === toTakenKey(known);
 
-  return [{ ...project, editor: { ...editor, export: { ...editor.export, pawn: { ...pawn, keepsArguments: pawn.keepsArguments && acts.length === 0, declarations: !isUndeclared }, read } } }, acts];
+  return [isUndeclared ? { ...taken, editor: { ...editor, export: { ...exported, pawn: { ...exported.pawn, declarations: false } } } } : taken, acts];
 }

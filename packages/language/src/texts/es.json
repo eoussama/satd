@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "El nombre de un ajuste tiene como máximo {maxNameLength} caracteres. Este no se ha leído.",
   "dsl.theNameOfASettingHasNo": "El nombre de un ajuste no puede llevar puntos. Este no se ha leído.",
   "dsl.theOriginsAroundNamePutItsName2": "Los orígenes que rodean a “{name}” llevan su {name2} más allá de lo que admite un float de 32 bits. Se ha dejado el valor predeterminado.",
+  "dsl.thePartsOfThisGroupAreNotThere": "Todavía no se dibuja nada de este grupo, porque sus partes no están en el texto. Corta el grupo y pégalo de nuevo, y se escribirán.",
   "dsl.theRuleWasMadeAllTheSame": "La regla se ha creado de todos modos, con el nombre “{name}”.",
   "dsl.theSecondValueOfNameIsThe": "El segundo valor de {name} es la versión de su receta, y no existe ninguna versión {written}. La más reciente es la {pieceVersion}.",
   "dsl.theSettingsOpenWithOnTheLine": "Los ajustes se abren con \\{, en la misma línea que {settings} o al principio de una línea posterior. Su línea se ha omitido.",

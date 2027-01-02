@@ -671,7 +671,7 @@ Bytes 160 to 255 survive either encoding when the file shows them as their cp125
 What follows for the exporter:
 
 - The escape `\xNN;`, with the semicolon, is right in every encoding and should be the default for bytes from 128 up. It is ugly but cannot go wrong.
-- Raw bytes are what older tools write and what scripters are used to seeing in an ANSI editor. They need a file that is not valid UTF-8, which in practice means saving as cp1252. SA-Map-Studio defaults to that.
+- Raw bytes are what older tools write and what scripters are used to seeing in an ANSI editor. They need a file that is not valid UTF-8, which in practice means saving as cp1252. SA-Map-Studio defaults to that. The bytes 0x97 and 0xA5 stay escapes even so: copied on a computer with Japanese letters, the long dash and the yen they show as become a backslash, which takes the quote behind it along.
 - A UTF-8 file with the visible stand-in characters works only for bytes 160 to 255.
 - The file as a whole must stay in one encoding. Adding one raw byte from 128 up to a file that was pure ASCII changes nothing else; adding it to a UTF-8 file that holds other non-ASCII text stops the compiler from reading that text as UTF-8.
 

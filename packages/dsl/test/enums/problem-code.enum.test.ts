@@ -41,6 +41,7 @@ describe("the problem codes", () => {
       "invalid-expression",
       "missing-separator",
       "incomplete-piece",
+      "partless-piece",
     ]);
   });
 

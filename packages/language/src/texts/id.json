@@ -1094,6 +1094,7 @@
   "dsl.theNameOfASettingHasMaxnamelength": "Nama setelan paling panjang {maxNameLength} karakter. Yang ini tidak dibaca.",
   "dsl.theNameOfASettingHasNo": "Nama setelan tidak boleh mengandung titik. Yang ini tidak dibaca.",
   "dsl.theOriginsAroundNamePutItsName2": "Titik asal di sekitar \"{name}\" membuat {name2} miliknya melampaui batas float 32-bit. Nilainya dibiarkan bawaan.",
+  "dsl.thePartsOfThisGroupAreNotThere": "Belum ada bagian grup ini yang digambar, karena komponennya tidak ada dalam teks. Potong grup ini lalu tempel lagi, maka komponennya akan ditulis.",
   "dsl.theRuleWasMadeAllTheSame": "Aturannya tetap dibuat, dengan nama \"{name}\".",
   "dsl.theSecondValueOfNameIsThe": "Nilai kedua {name} adalah versi resepnya, dan versi {written} tidak ada. Yang terbaru adalah {pieceVersion}.",
   "dsl.theSettingsOpenWithOnTheLine": "Blok setelan dibuka dengan \\{, di baris {settings} atau di awal baris sesudahnya. Barisnya dilewati.",

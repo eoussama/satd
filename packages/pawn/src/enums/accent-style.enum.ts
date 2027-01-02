@@ -13,8 +13,8 @@ export const EAccentStyle = {
   /**
    * @description
    * As the character Windows-1252 has at that byte, which is what older tools write.
-   * It is right only in a file saved as Windows-1252, and the five bytes that have no character there
-   * are still written as escapes.
+   * It is right only in a file saved as Windows-1252. The five bytes that have no character there are still written as escapes,
+   * and so are 0x97 and 0xA5, which become a backslash where code is copied on a computer with Japanese letters.
    */
   RAW: "raw",
 } as const;

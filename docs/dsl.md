@@ -669,6 +669,7 @@ The language reports the text and nothing else. A shadow of 300, a text of 900 b
 | `invalid-expression`             | Error    | `(1 + )`, `(2 * red)`, a parenthesis that is not closed or closes nothing                                      | The value sets nothing                                                                                                        |
 | `missing-separator`              | Warning  | Two values that touch, as in `8(4)`                                                                            | Reads both                                                                                                                    |
 | `incomplete-piece`               | Error    | A group with no TextDraw in it that says some of `piece`, `piece-place` and `piece-screen`, and not all three | Draws nothing of it                                                                                                           |
+| `partless-piece`                 | Error    | A group with no TextDraw in it that says all three: it was typed, where its parts are only written as a text is taken in| Draws nothing of it                                                                                                           |
 
 ### Messages that teach
 

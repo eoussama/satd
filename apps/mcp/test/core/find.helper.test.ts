@@ -39,7 +39,6 @@ describe("findColors", () => {
     expect(findColors("red")).toContainEqual({ value: "#FF0000FF", about: "Bright red" });
     expect(findColors("").some(({ about }) => about.startsWith("vehicle paint"))).toBe(true);
     expect(findColors("vehicle paint")).toHaveLength(256);
-    expect(findColors("paint 200").map(({ value }) => value)).toContain("200");
-    expect(findColors("paint 200").length).toBeLessThan(9);
+    expect(findColors("paint 6").map(({ value }) => value)).toEqual(["6"]);
   });
 });
