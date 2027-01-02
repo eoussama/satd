@@ -58,6 +58,9 @@ describe("checkScreen", () => {
 
   it("should tell of what is off the screen, runs off it, or is hidden", () => {
     expect(check("a { text: \"x\"; position: 700 20; }")).toEqual([expect.stringMatching(/^error a: It is off the screen/)]);
+    // One the client makes nothing of is where it was put.
+    expect(check(`a { text: "${"x".repeat(900)}"; position: 200 100; }`).join("\n")).not.toContain("off the screen");
+    expect(check(`a { text: "${"x".repeat(900)}"; position: 200 100; }`).length).toBeGreaterThan(0);
     expect(check("a { text: \"A long text\"; position: 600 200; text-size: 900 0; }")).toEqual([expect.stringMatching(/^warning a: The text runs off the screen, [\d.]+ units over its right edge/)]);
     expect(check("a { text: \"Hidden\"; position: 320 200; }\nb { font: 4; text: \"LD_SPAC:white\"; position: 300 190; text-size: 200 80; }")).toEqual(["warning a: It is hidden: b is written after it and lies over it. Write it after b."]);
   });
