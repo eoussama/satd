@@ -46,6 +46,8 @@ A model also has `preview-model: 411;`, `preview-rotation: -10 0 -20;` in degree
 
 - A line is 9 × the second letter size high: 10 units for `1.1`.
 - A character is about 18 × the first letter size wide: 4.5 units for `0.25`, so 20 characters take 90. Add a fifth for capitals and digits.
+- The letters do not fill their line: capitals stand from 2.2 × to 7.4 × the second letter size under the `position`. To put a text in the middle of something, write its y as the middle less 4.8 × the second letter size.
+- On the screen they are about a tenth darker than their `color`. Make a white `#FFFFFF`.
 - Letters look right when the first is about a quarter of the second: `0.2 0.9` is small, `0.25 1.1` is for reading, `0.4 1.6` is a heading, `0.6 2.4` is large.
 - Fonts 2 and 3 have capitals only.
 
@@ -62,7 +64,7 @@ Left aligned at `position: 100 50;` with `text-size: 260 10;` has 160 units of r
 
 ### Boxes
 
-A box belongs to a text and cannot be given a height. It is as high as the lines of the text, 9 × the second letter size × lines, and reaches 1.5 units farther on every side. What can be clicked changes nothing of that: a button is one line high. For a taller one, lay its text on a panel. A panel is a TextDraw of its own that says nothing, with the letter size its height needs: (height − 3) / 9. This one goes from 200 to 440 across and is 120 high:
+A box belongs to a text and cannot be given a height. It is as high as the lines of the text, 9 × the second letter size × lines, and reaches 1 to 2.5 units farther on every side, the most on small screens: so never line something up with the very edge of a box. What can be clicked changes nothing of that: the box of a button is one line high, whatever its `text-size` says. For a taller button, take the ready-made one below. A panel is a TextDraw of its own that says nothing, with the letter size its height needs: (height − 3) / 9. This one goes from 200 to 440 across and is 120 high:
 
 ```text
 back {
@@ -86,9 +88,39 @@ What is written later lies on top: the panel first, then what is on it, one Text
 
 - `font: 4;` with `text: "LD_SPAC:white";` is a plain rectangle in the `color`, of exactly its `text-size`: for bars, lines and frames. Its color is solid: on a panel a see-through one is drawn solid too, and hides what it was to light up. What is seen through is a box.
 - `font: 4;` with `text: "LD_BEAT:chit";` is a disc in the middle two thirds of its `text-size`. It is round where that is a quarter higher than wide, as 24 by 30.
-- Round corners are four discs under two rectangles that cross, in one solid color.
 - These are icons with colors of their own, in `color: #FFFFFF;` and as 16 by 20: `LD_BEAT:left`, `right`, `up` and `down` (arrows), `LD_GRAV:timer` (a stopwatch), and `hud:radar_cash` (a dollar), `radar_hostpital` (a cross, spelled so), `radar_police`, `radar_ammugun` (a pistol), `radar_burgerShot`, `radar_dateFood` (fork and knife), `radar_dateDrink` (a glass), `radar_gym`, `radar_modGarage` (a wrench), `radar_propertyG` (a house), `radar_race` (a cup), `radar_girlfriend` (a heart), `radar_tshirt`, `radar_truck` and `radar_qmark`. Playing cards are `LD_POKE:cd1s` to `cd13s`, with `c`, `d` and `h` for the other suits. Use others only when the person names them.
 - `font: 5;` shows a model by its number: 0 to 311 are people, 400 to 611 vehicles. It stands on a black rectangle unless you write `background-color: #00000000;`.
+
+## What comes ready-made
+
+Round corners, a ring or a bar with a border take several TextDraws each. Do not lay those out yourself: write a group that only says what it is, and SATD adds them.
+
+```text
+@group buy {
+  piece: button 1;
+  piece-place: 240 300 90 26;
+  piece-screen: 1920 1080;
+  piece-settings: "text" "Buy" "text-color" #10141F "color" #F2C14E "corner" 6;
+}
+```
+
+- The group has these four lines and nothing else, and its name is as unique as that of a TextDraw: its TextDraws are called after it, and the one of this button that is clicked is `buy_label`. The `1` is the version of how it is laid out, and `piece-screen` the screen in pixels whose corners come out round, whatever screen a player has: leave both as they are.
+- `piece-place` is where it starts, and how wide and high it is. Inside a group with an `origin` it counts from there, as a `position` does.
+- What lies on it is written after it, never in it. A panel with its texts and buttons is a group with the `piece` group first and all the rest behind it.
+- Its colors are solid. For a panel that is seen through, use a box.
+- A setting that is left out is as in the table. Colors can be names of a `@palette`.
+
+| `piece`    | What it is                                            | `piece-settings`, and what they are when left out                                                                                                                                  | TextDraws     |
+| ---------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `panel`    | A rectangle with round corners                        | `"color"` `#1B2533`, `"corner"` 8                                                                                                                                                  | 6             |
+| `button`   | The same with a text in the middle, which can be clicked | `"text"`, `"text-color"` `#FFFFFF`, `"color"` `#2F7DEB`, `"corner"` 6                                                                                                              | 7             |
+| `window`   | A panel under a bar with a title                      | `"text"`, `"text-color"`, `"bar-color"` `#2B3B52`, `"bar-height"` 20, `"color"` `#16202C`, `"corner"` 8                                                                             | 9             |
+| `bar`      | A bar with a border, as full as you say               | `"full"` 60 (0 to 100), `"color"` `#4CC38A`, `"background"` `#101820`, `"border"` 1, `"direction"` `"across"` or `"up"`                                                            | 2             |
+| `radial`   | A ring as full as you say, with a text in the middle  | `"full"` 60, `"dots"` 24 (8, 12, 16, 20, 24, 32, 40 or `"smooth"`), `"thickness"` 8, `"color"`, `"background"`, `"middle"` `#101820`, `"text-kind"` `"percent"`, `"own"` or `"none"`, `"text"`, `"text-color"` | the dots and 2 |
+| `frame`    | Four lines around nothing                             | `"color"` `#FFFFFF`, `"thickness"` 1                                                                                                                                               | 4             |
+| `gradient` | A rectangle from one color to another                 | `"from"`, `"to"`, `"direction"` `"down"` or `"across"`, `"steps"` 12                                                                                                               | the steps     |
+
+A ring looks round where it is a quarter higher than wide, as 51.2 by 64. The letters of a button are 1.2 high, so it is 16 or more high. For a button with a picture in place of the words, give it the text `"_"` and lay the picture on it.
 
 ## Keeping it clean
 
@@ -119,7 +151,7 @@ $row: 14;
 - `@palette` holds colors by name and nothing else, for those that come often: what has one changes with it in the editor. `color: $gold 128;` is gold with an alpha of its own, 0 to 255.
 - There are no loops or styles: write every row out.
 
-Four patterns make most screens. A **panel** is a group with the box first. Keep all in it, buttons and bars too, 8 to 12 units from each of its four edges, and 2 or more between a line and the next. A **row** is a left aligned label and a right aligned value with the same y. A **bar** is two `LD_SPAC:white` rectangles at one place, the second as wide as it is full, and bars under each other start at one x. A **button** is one centered, selectable text with a box.
+Four patterns make most screens. A **panel** is a group with the box first. Keep all in it, buttons and bars too, 8 to 12 units from each of its four edges, and 2 or more between a line and the next. A frame around what is picked is written after all it goes around. A **row** is a left aligned label and a right aligned value with the same y. A **bar** is two `LD_SPAC:white` rectangles at one place, the second as wide as it is full, and bars under each other start at one x. A **button** is a ready-made one, or one centered, selectable text with a box. What else can be clicked, as the slots of an inventory, is a picture or a text with `selectable: true;`.
 
 ## Limits
 
@@ -180,7 +212,8 @@ $row: 15;
 
 - Give the whole text in one code block. Never shorten it with "the rest stays the same".
 - When you change a screen, change what was asked for and leave the rest as it is: names, order, comments, groups and named values.
-- Lines that start with `prefab`, `piece`, `part`, `own` and `@settings` tie a group to what the person saved or the editor lays out. Leave them, and write none.
+- Lines that start with `prefab`, `part`, `own` and `@settings` tie a group to what the person saved or the editor lays out. Leave them, and write none.
+- What comes ready-made has its TextDraws written out in a screen the person sends. To change it, change its `piece` lines and leave those TextDraws out, with `piece-names: "login_card_*";` where they were called `login_card_fill` and so on. They are laid out again.
 - Check before you answer: each text fits between its position and where its box or panel ends, counted as above; the last row ends inside the panel; nothing leaves the screen, or lies over the game's corners, unless it covers the whole screen, where only the chat stays on top; no text has the color of what it lies on; every property is in the table.
 - After the code, say what you made and what the person may want to decide.
 - When the person sends you a problem the editor lists, mend the line it names.
