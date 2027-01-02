@@ -5,8 +5,7 @@ import type { IPawnSettings } from "../types/export.type.ts";
 
 import { t } from "@satd/language";
 import { EIssueCode, EScope, ESeverity } from "@satd/model";
-import { createPawnIssue, EPawnIssueCode, EVariableShape, MAX_NAME_LENGTH, toFreePawnName, toPawnName } from "@satd/pawn";
-import { INCLUDE_NAMES } from "../consts/include-name.const.ts";
+import { createPawnIssue, EPawnIssueCode, EVariableShape, INCLUDE_NAMES, MAX_NAME_LENGTH, toFreePawnName, toPawnName } from "@satd/pawn";
 
 
 

@@ -5,9 +5,8 @@ import type { IExportSettings } from "../types/export.type.ts";
 import type { IScript, IScriptIssue } from "../types/script.type.ts";
 
 import { t } from "@satd/language";
-import { createPawnIssue, EAccentStyle, encodeCp1252, EPawnIssueCode, EVariableShape, exportPawn } from "@satd/pawn";
+import { createPawnIssue, EAccentStyle, encodeCp1252, EPawnIssueCode, EVariableShape, exportPawn, INCLUDE_NAMES } from "@satd/pawn";
 import { describeUnknown, listThings, showHidden } from "../character/describe.helper.ts";
-import { INCLUDE_NAMES } from "../consts/include-name.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 import { toSentTextDraw } from "../textdraw/sent.helper.ts";
