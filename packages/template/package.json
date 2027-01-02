@@ -1,7 +1,7 @@
 {
   "name": "@satd/template",
   "type": "module",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Whole screens to begin a project with, such as a login and a shop, each with a palette of its own",
   "license": "MIT",

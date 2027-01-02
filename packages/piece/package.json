@@ -1,7 +1,7 @@
 {
   "name": "@satd/piece",
   "type": "module",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "What comes ready-made, such as a button with round corners or a progress bar: which TextDraws make it at any place, in any size and with any settings",
   "license": "MIT",

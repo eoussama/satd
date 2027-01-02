@@ -1,7 +1,7 @@
 {
   "name": "@satd/prefab",
   "type": "module",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Groups that are saved to be put again and again, and what comes ready-made: how a copy of one follows it, and what of a group stays its own",
   "license": "MIT",
