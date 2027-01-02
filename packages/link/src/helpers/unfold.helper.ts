@@ -1,0 +1,90 @@
+import type { ISheetChange, ISheetGroup } from "@satd/dsl";
+
+import { applySheetChanges, createOutlineNamer, getIndent, parseSheet, printSheetRule, SHEET_INDENT } from "@satd/dsl";
+import { moveTextDraw } from "@satd/model";
+import { layParts, NAMES_PROPERTY, PART_MARK, readAround } from "./parts.helper.ts";
+
+
+
+/**
+ * @description
+ * What a text has to have for anything in it to be laid out
+ */
+const SIGN = /\bpiece\s*:/;
+
+/**
+ * @description
+ * The line that says how the parts are called
+ */
+const NAMES = new RegExp(`\\b${NAMES_PROPERTY}\\s*:\\s*"([^"\\\\\\n]*)"[ \\t]*;?`);
+
+/**
+ * @description
+ * Tell how the parts of something are called that says nothing of it: after its group, or after what it is where the group has no name.
+ * Where another TextDraw is called so already, they are numbered.
+ *
+ * @param group - Its group
+ * @param kind - What it is
+ * @param taken - The names there are
+ * @returns The names, with the mark in the place of the part
+ */
+function chooseNames(group: ISheetGroup, kind: string, taken: ReadonlySet<string>): string {
+  const { name } = group;
+  const stem = `${name === null || name === "" ? kind : name}_`;
+  const isTaken = (start: string, end: string): boolean => [...taken].some(one => one.startsWith(start) && one.endsWith(end));
+  let end = "";
+
+  for (let count = 2; isTaken(stem, end) && count <= taken.size + 2; count++) {
+    end = `_${count}`;
+  }
+
+  return `${stem}${PART_MARK}${end}`;
+}
+
+/**
+ * @description
+ * Write out what comes ready-made in a text that only says what it is: a group that says so and has no TextDraw in it gets those it is made of, at the end of it.
+ * So a text can have a panel with round corners in four lines, as a link does and as an AI chat does best. Everything else stays as it is written.
+ * A group that has anything in it is as whoever wrote it meant it to be.
+ *
+ * @param text - The text
+ * @returns The text with all of its TextDraws, which is the very one that was given where nothing is left out
+ */
+export function unfoldSheet(text: string): string {
+  if (!SIGN.test(text)) {
+    return text;
+  }
+
+  const { document, outline } = parseSheet(text);
+  const namer = createOutlineNamer(outline);
+  const taken = new Set(document.textdraws.map(({ name }) => name));
+  const changes: Array<ISheetChange> = [];
+
+  for (const [index, group] of outline.groups.entries()) {
+    const { closed, end, piece, rules, start } = group;
+
+    if (piece === undefined || rules.length > 0 || outline.groups.some(({ parent }) => parent === index)) {
+      continue;
+    }
+
+    const { offset, shared } = readAround(outline, group);
+    const said = NAMES.exec(text.slice(start, end));
+    const parts = layParts(piece, said?.[1] ?? chooseNames(group, piece.kind, taken)).map(textdraw => moveTextDraw(textdraw, { x: -offset.x, y: -offset.y }));
+    const indent = getIndent(text, start);
+    const lines = parts.map(part => printSheetRule(part, part.id, namer, shared).map(line => `${indent}${SHEET_INDENT}${line}`).join("\n"));
+    const close = closed ? text.lastIndexOf("}", end - 1) : end;
+    const last = text.slice(0, close).trimEnd().length;
+
+    if (said !== null) {
+      const at = start + said.index;
+
+      // It goes with the break before it, and what stands behind it on its line stays.
+      changes.push({ start: text.slice(0, at).trimEnd().length, end: at + said[0].length, text: "" });
+    }
+
+    parts.forEach(({ name }) => taken.add(name));
+    changes.push({ start: last, end: close, text: `\n\n${lines.join("\n\n")}\n${indent}` });
+  }
+
+  return changes.length === 0 ? text : applySheetChanges(text, changes);
+}

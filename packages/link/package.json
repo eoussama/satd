@@ -1,0 +1,27 @@
+{
+  "name": "@satd/link",
+  "type": "module",
+  "version": "0.4.0",
+  "private": true,
+  "description": "A screen as a link, and back: its text made short, packed, and locked with a password where one is wanted",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eoussama/core": "^0.1.2",
+    "@satd/dsl": "workspace:*",
+    "@satd/language": "workspace:*",
+    "@satd/model": "workspace:*",
+    "@satd/prefab": "workspace:*",
+    "fflate": "^0.8.4"
+  },
+  "devDependencies": {
+    "@satd/template": "workspace:*"
+  }
+}
