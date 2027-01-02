@@ -1,6 +1,7 @@
 import type { ITestClipboard } from "../../test/clipboard.ts";
 import type { IToastRecording } from "../../test/toasts.ts";
 
+import { parseSheet, printSheet } from "@satd/dsl";
 import { createDocument, createTextDraw } from "@satd/model";
 import { TEMPLATES } from "@satd/template";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -90,7 +91,7 @@ describe("a screen on its way out as a link", () => {
     await copyLink();
 
     expect(clipboard.text.length).toBeLessThan(2000);
-    expect(await read(clipboard.text)).toBe(TEMPLATES[1]?.sheet);
+    expect(printSheet(parseSheet(await read(clipboard.text) ?? "").document)).toBe(TEMPLATES[1]?.sheet);
   });
 
   it("should say of a long one where it does not go, and offer a file for there", async () => {
