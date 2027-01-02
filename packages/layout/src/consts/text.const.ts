@@ -46,6 +46,67 @@ export const RIGHT_JUSTIFY_WRAP = 0;
 
 /**
  * @description
- * What a key token shows when nobody says which key an action has: nothing
+ * What key tokens show in a game that has no key for any action: nothing
  */
 export const NO_KEY_NAMES: TKeyNames = {};
+
+/**
+ * @description
+ * What key tokens show in the English game on a PC, with the keys it has from the start, before the player changes any.
+ * Where an action has a button of the mouse and a key, the game shows the button, and of two keys the first.
+ * The actions that are missing here have neither, so their tokens show nothing.
+ * See "Key names" in docs/rendering/tokens.md.
+ */
+export const DEFAULT_KEY_NAMES: TKeyNames = {
+  PED_FIREWEAPON: "LMB",
+  PED_FIREWEAPON_ALT: "\\",
+  PED_LOCK_TARGET: "RMB",
+  PED_CYCLE_WEAPON_LEFT: "MS WHEEL UP",
+  PED_CYCLE_WEAPON_RIGHT: "MS WHEEL DN",
+  PED_CYCLE_TARGET_LEFT: "[",
+  PED_CYCLE_TARGET_RIGHT: "]",
+  PED_JUMPING: "LSHIFT",
+  PED_SPRINT: "SPACE",
+  PED_DUCK: "C",
+  PED_LOOKBEHIND: "MMB",
+  PED_ANSWER_PHONE: "TAB",
+  PED_SNIPER_ZOOM_IN: "MS WHEEL UP",
+  PED_SNIPER_ZOOM_OUT: "MS WHEEL DN",
+  PED_CENTER_CAMERA_BEHIND_PLAYER: "#",
+  PED_1RST_PERSON_LOOK_LEFT: "NUM4",
+  PED_1RST_PERSON_LOOK_RIGHT: "NUM6",
+  PED_1RST_PERSON_LOOK_UP: "NUM2",
+  PED_1RST_PERSON_LOOK_DOWN: "NUM8",
+  SNEAK_ABOUT: "LALT",
+  GO_LEFT: "LEFT",
+  GO_RIGHT: "RIGHT",
+  GO_FORWARD: "UP",
+  GO_BACK: "DOWN",
+  VEHICLE_FIREWEAPON: "LMB",
+  VEHICLE_FIREWEAPON_ALT: "LCTRL",
+  VEHICLE_ENTER_EXIT: "RETURN",
+  VEHICLE_STEERLEFT: "A",
+  VEHICLE_STEERRIGHT: "D",
+  VEHICLE_STEERUP: "UP",
+  VEHICLE_STEERDOWN: "DOWN",
+  VEHICLE_ACCELERATE: "W",
+  VEHICLE_BRAKE: "S",
+  VEHICLE_HANDBRAKE: "SPACE",
+  VEHICLE_HORN: "CAPSLOCK",
+  VEHICLE_LOOKLEFT: "Q",
+  VEHICLE_LOOKRIGHT: "E",
+  VEHICLE_LOOKBEHIND: "MMB",
+  VEHICLE_MOUSELOOK: "RMB",
+  VEHICLE_RADIO_STATION_UP: "MS WHEEL UP",
+  VEHICLE_RADIO_STATION_DOWN: "MS WHEEL DN",
+  VEHICLE_TURRETLEFT: "NUM4",
+  VEHICLE_TURRETRIGHT: "NUM6",
+  VEHICLE_TURRETUP: "NUM2",
+  VEHICLE_TURRETDOWN: "NUM8",
+  CONVERSATION_YES: "Y",
+  CONVERSATION_NO: "N",
+  GROUP_CONTROL_FWD: "G",
+  GROUP_CONTROL_BWD: "H",
+  TOGGLE_SUBMISSIONS: "2",
+  CAMERA_CHANGE_VIEW_ALL_SITUATIONS: "V",
+};

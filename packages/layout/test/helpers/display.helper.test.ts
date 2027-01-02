@@ -318,7 +318,9 @@ describe("buildDisplayList", () => {
       const list = buildDisplayList([make("a", { text: "~k~~PED_SPRINT~" })], DATA, CANVAS, { PED_SPRINT: "AB" });
 
       expect(runsOf(list)).toEqual(["a text x2"]);
-      expect(runsOf(build([make("a", { text: "~k~~PED_SPRINT~" })]))).toEqual([]);
+      expect(runsOf(buildDisplayList([make("a", { text: "~k~~PED_SPRINT~" })], DATA, CANVAS, {}))).toEqual([]);
+      // The key it has from the start is SPACE.
+      expect(runsOf(build([make("a", { text: "~k~~PED_SPRINT~" })]))).toEqual(["a text x5"]);
     });
 
     it("should lay a TextDraw out on the screen it is given", () => {
@@ -819,7 +821,7 @@ describe("buildDisplayList", () => {
       const textdraws = [make("a", { text: "AB" }), ...sprites, make("late", { font: EFont.PREVIEW, text: "~k~~PED_SPRINT~" }), make("b", { text: "_", useBox: true })];
 
       // With no name for the key the text comes to nothing, and the game prints nothing of it.
-      expect(runsOf(build(textdraws)).slice(200)).toEqual(["b box", "a text x2"]);
+      expect(runsOf(buildDisplayList(textdraws, DATA, CANVAS, {})).slice(200)).toEqual(["b box", "a text x2"]);
       expect(runsOf(buildDisplayList(textdraws, DATA, CANVAS, { PED_SPRINT: "AB" })).slice(200)).toEqual(["a text x2", "b box"]);
     });
 
