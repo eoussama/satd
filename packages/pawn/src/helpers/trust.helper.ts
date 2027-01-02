@@ -5,6 +5,7 @@ import { DECLARATORS } from "../consts/index.ts";
 import { EPawnTokenKind } from "../enums/index.ts";
 import { toCp1252Byte } from "./encoding.helper.ts";
 import { splitHandle } from "./home.helper.ts";
+import { toEscape } from "./string.helper.ts";
 import { findPartners, partnerAt, splitAtCommas } from "./syntax.helper.ts";
 import { tokenize } from "./token.helper.ts";
 
@@ -177,7 +178,7 @@ function toEscaped(text: string): string {
   return text.replaceAll(/\P{ASCII}/gu, (letter) => {
     const byte = toCp1252Byte(letter);
 
-    return byte === null ? letter : `\\x${byte.toString(16).toUpperCase()};`;
+    return byte === null ? letter : toEscape(byte);
   });
 }
 

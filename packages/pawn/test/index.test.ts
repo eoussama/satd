@@ -186,6 +186,7 @@ describe("the pawn package", () => {
       "toCp1252Character",
       "toDefineKey",
       "toDefineName",
+      "toEscape",
       "toFreePawnName",
       "toFunctionBase",
       "toLoneArgument",
