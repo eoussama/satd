@@ -34,7 +34,7 @@ function HelpFound(): JSX.Element {
             {answer.title}
           </h3>
 
-          <HelpBlocks blocks={HELP_PAGES[answer.id]?.[0]?.blocks ?? []} />
+          <HelpBlocks blocks={HELP_PAGES[answer.id][0].blocks} />
         </section>
       )}
 

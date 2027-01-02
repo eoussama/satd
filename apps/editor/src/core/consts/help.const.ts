@@ -1,6 +1,6 @@
 import type { THelpKey } from "@satd/language";
 import type { THelpAct } from "../enums/help-act.enum.ts";
-import type { IHelpPage, THelpBlock, THelpTarget } from "../types/help.type.ts";
+import type { THelpBlock, THelpPages, THelpTarget } from "../types/help.type.ts";
 
 import { EHelpAct } from "../enums/help-act.enum.ts";
 import { EHelpBlock } from "../enums/help-block.enum.ts";
@@ -143,7 +143,7 @@ const act = (what: THelpAct): THelpBlock => ({ kind: EHelpBlock.ACT, act: what }
  * The pages of everything there is to read, by its id: the steps of a tutorial, and one page for all else.
  * What is said is in the files of the help, a text for each.
  */
-export const HELP_PAGES: Readonly<Record<string, ReadonlyArray<IHelpPage>>> = {
+const PAGES = {
   firstScreen: [
     { title: "firstScreen.1.title", blocks: [say("firstScreen.1.a"), list("firstScreen.1.b", "firstScreen.1.c"), show({ find: "[data-tool=box]" })] },
     { title: "firstScreen.2.title", blocks: [list("firstScreen.2.a", "firstScreen.2.b"), note("firstScreen.2.c"), show({ find: "[data-tool=text]" })] },
@@ -209,4 +209,16 @@ export const HELP_PAGES: Readonly<Record<string, ReadonlyArray<IHelpPage>>> = {
   share: [{ title: null, blocks: [say("share.a"), say("share.b"), say("share.c")] }],
   move: [{ title: null, blocks: [say("move.a"), say("move.b")] }],
   offline: [{ title: null, blocks: [say("offline.a"), say("offline.b")] }],
-};
+} satisfies Readonly<Record<string, THelpPages>>;
+
+/**
+ * @description
+ * What something to read goes by, which the browser keeps of a tutorial somebody began
+ */
+export type THelpEntryId = keyof typeof PAGES;
+
+/**
+ * @description
+ * The pages of everything there is to read, by its id
+ */
+export const HELP_PAGES: Readonly<Record<THelpEntryId, THelpPages>> = PAGES;

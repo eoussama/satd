@@ -29,7 +29,7 @@ function HelpItem(props: IHelpEntryProps): JSX.Element {
   }
 
   if (step !== null) {
-    return <HelpLine icon={<CircleDot className="text-primary" />} title={title} label={t("help.titleBegun", { title })} note={t("common.countOfAll", { count: step + 1, all: HELP_PAGES[id]?.length ?? 0 })} onClick={open} />;
+    return <HelpLine icon={<CircleDot className="text-primary" />} title={title} label={t("help.titleBegun", { title })} note={t("common.countOfAll", { count: step + 1, all: HELP_PAGES[id].length })} onClick={open} />;
   }
 
   return <HelpLine icon={isDone ? <CircleCheck className="text-primary" /> : <CircleDashed className="text-muted-foreground" />} title={title} label={isDone ? t("help.titleDone", { title }) : undefined} note={t("help.countMinutes", { count: minutes })} onClick={open} />;

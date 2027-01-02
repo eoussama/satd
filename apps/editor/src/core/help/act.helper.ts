@@ -12,33 +12,12 @@ import { ESettingsSection } from "../enums/settings-section.enum.ts";
 
 /**
  * @description
- * What only opens a page on the web, and is a link for that
+ * What each button and each link of the help is called, and what it does: something in the editor, or a page on the web that it opens
  */
-type THelpPage = typeof EHelpAct.AI_TOOLS | typeof EHelpAct.REFERENCE;
-
-/**
- * @description
- * The page behind each link
- */
-export const HELP_PAGES: Readonly<Record<THelpPage, string>> = { [EHelpAct.REFERENCE]: FORMAT_URL, [EHelpAct.AI_TOOLS]: AI_TOOLS_URL };
-
-/**
- * @description
- * What each button of the help that does something is called, and what it does
- */
-export const HELP_ACTS: Readonly<Record<Exclude<THelpAct, THelpPage>, { readonly title: string; readonly run: () => void }>> = {
+export const HELP_ACTS = {
   [EHelpAct.GAME_FILES]: { title: t("help.openGameFiles"), run: () => useDialogStore.getState().openSettings(ESettingsSection.GAME) },
   [EHelpAct.TEMPLATES]: { title: t("help.beginWithATemplate"), run: () => runCommand(ECommand.NEW_PROJECT) },
   [EHelpAct.COPY_GUIDE]: { title: t("commands.copyGuideForAiChats"), run: () => runCommand(ECommand.COPY_GUIDE) },
-};
-
-/**
- * @description
- * Check if something in the help only opens a page on the web
- *
- * @param act - What it does
- * @returns True if it does, false for what does something in the editor
- */
-export function isHelpPage(act: THelpAct): act is THelpPage {
-  return act in HELP_PAGES;
-}
+  [EHelpAct.REFERENCE]: { title: t("help.readAllOfItInEnglish"), url: FORMAT_URL },
+  [EHelpAct.AI_TOOLS]: { title: t("help.readAllOfItInEnglish"), url: AI_TOOLS_URL },
+} as const satisfies Readonly<Record<THelpAct, { readonly title: string; readonly run: () => void } | { readonly title: string; readonly url: string }>>;
