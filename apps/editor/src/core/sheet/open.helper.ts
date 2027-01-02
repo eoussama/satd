@@ -59,7 +59,7 @@ async function readScreen(text: string): Promise<TResult<Error, TNullable<IReadS
 
   const engine = await loadEngine();
 
-  return engine === null ? [new Error(t("sheet.whatReadsItCouldNotBeLoaded")), null] : [null, engine.readCopied(toSource(text))];
+  return engine === null ? [new Error(t("sheet.whatReadsItCouldNotBeLoaded")), null] : [null, engine.readCopied(engine.writeWhole(toSource(text)))];
 }
 
 /**
@@ -126,7 +126,7 @@ export async function readSheetFile(file: Pick<IOpenedFile, "name" | "text">): P
     return [new Error(t("sheet.whatReadsItCouldNotBeLoaded")), null];
   }
 
-  const source = toSource(file.text);
+  const source = engine.writeWhole(toSource(file.text));
   const document = engine.readDocument(source, toPlainName(file.name.slice(0, -SHEET_FILE.extension.length)));
 
   return document === null ? [new Error(t("sheet.thereIsNoTextdrawInItThat")), null] : [null, createProject(document, { sheet: source })];
