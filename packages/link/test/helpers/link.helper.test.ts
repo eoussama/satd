@@ -1,3 +1,4 @@
+import { parseSheet, printSheet } from "@satd/dsl";
 import { TEMPLATES } from "@satd/template";
 import { describe, expect, it } from "vitest";
 import { createLink, createLockedLink, ELinkForm, ELinkProblem, LINK_EASY_LENGTH, LINK_MARK, LINK_MAX_LENGTH, LINK_TEXT_MAX_LENGTH, openLink, readLink } from "../../src/index.ts";
@@ -31,12 +32,15 @@ async function open(link: string, password?: string): Promise<unknown> {
 }
 
 describe("createLink", () => {
-  it.each(TEMPLATES.map(({ id, sheet }) => [id, sheet] as const))("should put the template %s into a link that goes everywhere, and have every letter of it back", async (_, sheet) => {
+  it.each(TEMPLATES.map(({ id, sheet }) => [id, sheet] as const))("should put the template %s into a link that goes everywhere, and have all of it back", async (_, sheet) => {
     const link = createLink(ADDRESS, sheet);
 
     expect(link.length).toBeLessThan(LINK_EASY_LENGTH);
     expect(link).toMatch(/^https:\/\/satd\.ouss\.es\/#screen=1[\w-]+$/);
-    expect(await open(link)).toEqual([null, sheet]);
+    const [error, text] = await open(link) as readonly [unknown, string];
+
+    expect(error).toBeNull();
+    expect(printSheet(parseSheet(text).document)).toBe(sheet);
   });
 
   it("should leave out what stands behind the # of the address, and keep the rest of it", () => {

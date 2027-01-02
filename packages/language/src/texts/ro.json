@@ -2153,6 +2153,7 @@
   "project.nameCouldNotBeDuplicatedMessage": "Nu s-a putut duplica {name}. {message}",
   "project.nameCouldNotBeOpenedMessage": "Nu s-a putut deschide {name}. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "Nu s-a putut deschide {name}. Acest browser nu îl mai păstrează.",
+  "project.nameDeclaresItsVariables": "Un export al proiectului {name} îi declară variabilele, deși fișierul spune să nu o facă. Dezactivați acolo opțiunea „{option}” dacă scriptul dumneavoastră le are deja.",
   "project.nameHasValuesThatNeedCode": "{name} conține valori pentru care trebuie rulat cod din script: {calls}. Exportul le scrie ca valori simple până când activați acolo opțiunea „{option}”.",
   "project.nameIsNoLongerInThisBrowser": "{name} nu mai este în acest browser. A fost șters în altă fereastră.",
   "project.nameIsNowAsName2HasIt": "{name} este acum ca în {name2}",

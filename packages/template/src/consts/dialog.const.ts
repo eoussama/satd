@@ -138,6 +138,7 @@ export const DIALOG_SHEET = `@name "Dialog";
   }
 
   dialog_name {
+    scope: player;
     text: "Mechanic";
     position: 208 294.5;
     letter-size: 0.282 1.2;
@@ -147,6 +148,7 @@ export const DIALOG_SHEET = `@name "Dialog";
   }
 
   dialog_words {
+    scope: player;
     text: "That engine has seen better days. I can have it~n~running by tonight, or you sell me the wreck.";
     position: 166 321;
     letter-size: 0.282 1.2;
@@ -174,6 +176,7 @@ export const DIALOG_SHEET = `@name "Dialog";
     }
 
     dialog_answer {
+      scope: player;
       text: "Repair it for $600";
       position: 190 359.5;
       letter-size: 0.259 1.1;
@@ -203,6 +206,7 @@ export const DIALOG_SHEET = `@name "Dialog";
     }
 
     dialog_answer_2 {
+      scope: player;
       text: "What is it worth?";
       position: 190 382;
       letter-size: 0.259 1.1;
@@ -232,6 +236,7 @@ export const DIALOG_SHEET = `@name "Dialog";
     }
 
     dialog_answer_3 {
+      scope: player;
       text: "Maybe later";
       position: 190 404.5;
       letter-size: 0.259 1.1;

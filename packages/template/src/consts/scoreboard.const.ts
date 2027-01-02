@@ -151,6 +151,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
 
   @group line1 {
     scores_line_id {
+      scope: player;
       text: "0";
       position: 148 183;
       letter-size: 0.247 1.05;
@@ -159,6 +160,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_name {
+      scope: player;
       text: "Leo_Brandt";
       position: 184 183;
       letter-size: 0.247 1.05;
@@ -169,6 +171,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_score {
+      scope: player;
       text: "412";
       position: 424 183;
       letter-size: 0.247 1.05;
@@ -178,6 +181,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_ping {
+      scope: player;
       text: "31";
       position: 492 183;
       letter-size: 0.247 1.05;
@@ -198,6 +202,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_id_2 {
+      scope: player;
       text: "3";
       position: 148 205.5;
       letter-size: 0.247 1.05;
@@ -206,6 +211,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_name_2 {
+      scope: player;
       text: "Ana_Kovac";
       position: 184 205.5;
       letter-size: 0.247 1.05;
@@ -216,6 +222,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_score_2 {
+      scope: player;
       text: "388";
       position: 424 205.5;
       letter-size: 0.247 1.05;
@@ -225,6 +232,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_ping_2 {
+      scope: player;
       text: "44";
       position: 492 205.5;
       letter-size: 0.247 1.05;
@@ -245,6 +253,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_id_3 {
+      scope: player;
       text: "4";
       position: 148 228;
       letter-size: 0.247 1.05;
@@ -253,6 +262,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_name_3 {
+      scope: player;
       text: "Mia_Torres";
       position: 184 228;
       letter-size: 0.247 1.05;
@@ -263,6 +273,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_score_3 {
+      scope: player;
       text: "365";
       position: 424 228;
       letter-size: 0.247 1.05;
@@ -272,6 +283,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_ping_3 {
+      scope: player;
       text: "28";
       position: 492 228;
       letter-size: 0.247 1.05;
@@ -292,6 +304,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_id_4 {
+      scope: player;
       text: "7";
       position: 148 250.5;
       letter-size: 0.247 1.05;
@@ -300,6 +313,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_name_4 {
+      scope: player;
       text: "Tom_Weller";
       position: 184 250.5;
       letter-size: 0.247 1.05;
@@ -310,6 +324,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_score_4 {
+      scope: player;
       text: "301";
       position: 424 250.5;
       letter-size: 0.247 1.05;
@@ -319,6 +334,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_ping_4 {
+      scope: player;
       text: "62";
       position: 492 250.5;
       letter-size: 0.247 1.05;
@@ -330,6 +346,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
 
   @group line5 {
     scores_line_id_5 {
+      scope: player;
       text: "9";
       position: 148 273;
       letter-size: 0.247 1.05;
@@ -338,6 +355,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_name_5 {
+      scope: player;
       text: "Nora_Lind";
       position: 184 273;
       letter-size: 0.247 1.05;
@@ -348,6 +366,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_score_5 {
+      scope: player;
       text: "274";
       position: 424 273;
       letter-size: 0.247 1.05;
@@ -357,6 +376,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_ping_5 {
+      scope: player;
       text: "51";
       position: 492 273;
       letter-size: 0.247 1.05;
@@ -377,6 +397,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_id_6 {
+      scope: player;
       text: "12";
       position: 148 295.5;
       letter-size: 0.247 1.05;
@@ -385,6 +406,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_name_6 {
+      scope: player;
       text: "Kenji_Mori";
       position: 184 295.5;
       letter-size: 0.247 1.05;
@@ -395,6 +417,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_score_6 {
+      scope: player;
       text: "233";
       position: 424 295.5;
       letter-size: 0.247 1.05;
@@ -404,6 +427,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_ping_6 {
+      scope: player;
       text: "118";
       position: 492 295.5;
       letter-size: 0.247 1.05;
@@ -415,6 +439,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
 
   @group line7 {
     scores_line_id_7 {
+      scope: player;
       text: "15";
       position: 148 318;
       letter-size: 0.247 1.05;
@@ -423,6 +448,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_name_7 {
+      scope: player;
       text: "Omar_Haddad";
       position: 184 318;
       letter-size: 0.247 1.05;
@@ -433,6 +459,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_score_7 {
+      scope: player;
       text: "190";
       position: 424 318;
       letter-size: 0.247 1.05;
@@ -442,6 +469,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_ping_7 {
+      scope: player;
       text: "39";
       position: 492 318;
       letter-size: 0.247 1.05;
@@ -462,6 +490,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_id_8 {
+      scope: player;
       text: "18";
       position: 148 340.5;
       letter-size: 0.247 1.05;
@@ -470,6 +499,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_name_8 {
+      scope: player;
       text: "Ivy_Chen";
       position: 184 340.5;
       letter-size: 0.247 1.05;
@@ -480,6 +510,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_score_8 {
+      scope: player;
       text: "124";
       position: 424 340.5;
       letter-size: 0.247 1.05;
@@ -489,6 +520,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
     }
 
     scores_line_ping_8 {
+      scope: player;
       text: "47";
       position: 492 340.5;
       letter-size: 0.247 1.05;
@@ -499,6 +531,7 @@ export const SCOREBOARD_SHEET = `@name "Scoreboard";
   }
 
   scores_page {
+    scope: player;
     text: "Page 1 of 6";
     position: 320 366;
     letter-size: 0.223 0.95;

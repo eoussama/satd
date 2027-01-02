@@ -95,14 +95,39 @@ describe("unfoldSheet", () => {
     expect(parseSheet(unfoldSheet("@group buy {\n  piece: button 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n")).document.textdraws.length).toBeGreaterThan(1);
   });
 
-  it("should leave alone what has something in it, and what does not say what it is, or not where", () => {
+  it("should write what a group is before what else stands in it, which lies over that, and nothing where a part is there", () => {
+    const group = (inside: string): string => `@group buy {\n  piece: panel 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n\n${inside}\n}\n`;
+
+    for (const inside of ["  hello {\n    text: \"Hi\";\n    position: 210 145;\n  }", "  @group row {\n    hello {\n      text: \"Hi\";\n    }\n  }"]) {
+      const names = read(group(inside)).textdraws.map(({ name }) => name);
+
+      expect(names.length).toBeGreaterThan(1);
+      expect(names.at(-1)).toBe("hello");
+      expect(names.slice(0, -1).every(name => name.startsWith("buy_"))).toBe(true);
+      expect(unfoldSheet(unfoldSheet(group(inside)))).toBe(unfoldSheet(group(inside)));
+      expect(unfoldSheet(group(`  // Mine\n${inside}`))).toContain("}\n\n  // Mine\n");
+      // On one line, with how the parts are called right before what else there is.
+      expect(read(`@group buy { piece: panel 1; piece-place: 200 140 80 24; piece-screen: 1920 1080; piece-names: "x_*"; ${inside.trim()} }`).textdraws.map(({ name }) => name)).toEqual([...names.slice(0, -1).map(name => name.replace("buy_", "x_")), "hello"]);
+    }
+
+    for (const inside of ["  a {\n    part: \"panel_fill\";\n    text: \"b\";\n  }", "  @group row {\n    a {\n      part: \"panel_fill\";\n      text: \"b\";\n    }\n  }"]) {
+      expect(unfoldSheet(group(inside))).toBe(group(inside));
+    }
+  });
+
+  it("should call the parts of a panel after it, and not as a button in it says of its own", () => {
+    const { textdraws } = read("@group card {\n  piece: panel 1;\n  piece-place: 200 140 180 90;\n  piece-screen: 1920 1080;\n\n  @group buy {\n    piece: button 1;\n    piece-place: 210 150 80 24;\n    piece-screen: 1920 1080;\n    piece-names: \"shop_*\";\n  }\n}\n");
+
+    expect([...new Set(textdraws.map(({ group, name }) => `${group} ${name.split("_")[0]}`))].toSorted()).toEqual(["buy shop", "card card"]);
+    expect(new Set(textdraws.map(({ name }) => name)).size).toBe(textdraws.length);
+  });
+
+  it("should leave alone what does not say what it is, or not where", () => {
     for (const text of [
       "",
       "buy {\n  text: \"piece: button 1\";\n}\n",
-      "@group buy {\n  piece: button 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n\n  a {\n    text: \"b\";\n  }\n}\n",
       "@group buy {\n  piece: button 1;\n  piece-screen: 1920 1080;\n}\n",
       "@group buy {\n  piece: lamp 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n}\n",
-      "@group buy {\n  piece: button 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n\n  @group a {\n  }\n}\n",
     ]) {
       expect(unfoldSheet(text)).toBe(text);
     }
@@ -117,14 +142,18 @@ describe("unfoldSheet", () => {
   it("should name thousands of the same in no time, and write out no more than a server and a player can have", () => {
     const text = "@group a{piece:panel 1;piece-place:0 0 99 99;piece-screen:640 448;}\n".repeat(3000);
     const begun = performance.now();
-    const { textdraws } = parseSheet(unfoldSheet(text)).document;
+    const whole = unfoldSheet(text);
+
+    expect(performance.now() - begun).toBeLessThan(5000);
+
+    const { textdraws } = parseSheet(whole).document;
 
     expect(new Set(textdraws.map(({ name }) => name)).size).toBe(textdraws.length);
     expect(textdraws.length).toBeGreaterThan(4096);
     expect(textdraws.length).toBeLessThan(4200);
-    expect(performance.now() - begun).toBeLessThan(5000);
-    expect(parseSheet(unfoldSheet(text.replaceAll("piece:panel", "piece-names:\"x_*\";piece:panel"))).document.textdraws.length).toBeLessThan(4200);
-  });
+    // Also where all of them have the same few names.
+    expect(unfoldSheet(text.replaceAll("piece:panel", "piece-names:\"x_*\";piece:panel")).split("part:").length).toBeLessThan(4200);
+  }, 30_000);
 
   it("should call the parts what a variable can be called, whatever the group is called", () => {
     const name = (called: string, count: number = 1): Array<string> => read(write(JSON.stringify(called)).repeat(count)).textdraws.map(textdraw => textdraw.name);
