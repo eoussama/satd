@@ -106,6 +106,13 @@ export interface IViewState {
 
   /**
    * @description
+   * Know of no stage anymore, as the page that begins a project shows in its place. The next one is measured anew,
+   * and a camera that was fitted to the one that went is fitted to that.
+   */
+  leaveStage: () => void;
+
+  /**
+   * @description
    * Set the target screen, at the nearest size a screen can have, and fit the camera to the game's screen at its new size
    *
    * @param screen - The size of the screen, in pixels

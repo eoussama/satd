@@ -14,7 +14,7 @@ import { DEFAULT_HOVER_COLOR } from "../core/consts/play.const.ts";
 import { isSameBackground } from "../core/view/background.helper.ts";
 import { fitView, getViewCenter, isSameCamera } from "../core/view/camera.helper.ts";
 import { clampGridSize, isSameViewOptions } from "../core/view/options.helper.ts";
-import { clampScreen, isSameSize } from "../core/view/screen.helper.ts";
+import { clampScreen, hasSize, isSameSize } from "../core/view/screen.helper.ts";
 import { getScreenRect } from "../core/view/units.helper.ts";
 import { useSettingsStore } from "./settings.state.ts";
 
@@ -22,14 +22,9 @@ import { useSettingsStore } from "./settings.state.ts";
 
 /**
  * @description
- * Check if a stage has been measured and has room to show anything
- *
- * @param stage - The stage
- * @returns True if it is wider and taller than nothing, false otherwise
+ * The stage while there is none
  */
-function hasSize(stage: ISize): boolean {
-  return stage.width > 0 && stage.height > 0;
-}
+const NO_STAGE: IRect = { x: 0, y: 0, width: 0, height: 0 };
 
 /**
  * @description
@@ -62,7 +57,7 @@ export const useViewStore = create<IViewState>((set, get) => {
      * @description
      * Where the stage is in the window and how large it is, in CSS pixels, as it was last measured with any room
      */
-    stage: { x: 0, y: 0, width: 0, height: 0 },
+    stage: NO_STAGE,
 
     /**
      * @description
@@ -140,6 +135,16 @@ export const useViewStore = create<IViewState>((set, get) => {
         // The stage's corner moved in the window by as much as the world has to move back in the stage.
         set({ stage, camera: panBy(camera, { x: previous.x - stage.x, y: previous.y - stage.y }) });
       }
+    },
+
+    /**
+     * @description
+     * Know of no stage anymore, as it went with the project that showed on it. A camera that was fitted is fitted again once there is one.
+     */
+    leaveStage(): void {
+      const { stage, camera, screen, options, placed } = get();
+
+      set({ stage: NO_STAGE, placed: placed && !(hasSize(stage) && isSameCamera(camera, fitView(getScreenRect(screen), stage, options))) });
     },
 
     /**

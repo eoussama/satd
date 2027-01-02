@@ -18,6 +18,7 @@ import { useSheetStore } from "../../state/sheet.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { fitView, isSameCamera } from "../view/camera.helper.ts";
+import { hasSize } from "../view/screen.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
 import { handBack, readKept } from "./keeper.helper.ts";
 
@@ -195,13 +196,20 @@ export function takeWork(): ITabWork {
  */
 export function giveWork(work: ITabWork): void {
   const { background, camera, hoverColor, hoverNamed, isFitted, screen, stage: before } = work.view;
-  const { restore, stage } = useViewStore.getState();
+  const { restore, stage: now } = useViewStore.getState();
+  // Without a stage, as on the start page, the view is as it was on the last one, and goes along with the next as that is measured.
+  const stage = hasSize(now) ? now : before;
 
   useCustomStore.setState(work.customs);
   // The text is there before the document, which is told of as soon as it is another.
   useSheetStore.setState(work.sheet);
   useDocumentStore.setState(work.document);
   restore(screen, isFitted ? null : panBy(camera, { x: before.x - stage.x, y: before.y - stage.y }), background, hoverColor, hoverNamed);
+
+  if (!isFitted) {
+    useViewStore.setState({ stage });
+  }
+
   useExportStore.setState(work.exported);
   usePictureStore.getState().show(work.picture);
   useLayersStore.setState({ ...work.layers, renaming: null });

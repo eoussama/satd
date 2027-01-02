@@ -187,6 +187,21 @@ describe("what the window has of a project", () => {
     expect(useViewStore.getState().camera.zoom).toBe(camera.zoom);
   });
 
+  it("should keep what shows in its place in the window when it is gone back to from the start page, which has no stage", () => {
+    work();
+
+    const { camera } = useViewStore.getState();
+    const taken = takeWork();
+
+    clear();
+    useViewStore.getState().leaveStage();
+    give(taken);
+    useViewStore.getState().resizeStage({ x: 0, y: 73, width: 1176, height: 803 });
+
+    expect(useViewStore.getState().camera.x).toBeCloseTo(camera.x - 264 / camera.zoom);
+    expect(useViewStore.getState().camera.y).toBeCloseTo(camera.y + 33 / camera.zoom);
+  });
+
   it("should fit a view again that was fitted, to the stage as it is by then", () => {
     useViewStore.getState().resizeStage({ x: 264, y: 40, width: 912, height: 836 });
 
