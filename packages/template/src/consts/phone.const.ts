@@ -230,6 +230,7 @@ export const PHONE_SHEET = `@name "Phone";
       color: #FFFFFFFF;
       shadow: 0;
       font: 4;
+      selectable: true;
     }
 
     phone_app_name {
@@ -311,6 +312,7 @@ export const PHONE_SHEET = `@name "Phone";
       color: #FFFFFFFF;
       shadow: 0;
       font: 4;
+      selectable: true;
     }
 
     phone_app_name_2 {
@@ -392,6 +394,7 @@ export const PHONE_SHEET = `@name "Phone";
       color: #FFFFFFFF;
       shadow: 0;
       font: 4;
+      selectable: true;
     }
 
     phone_app_name_3 {
@@ -473,6 +476,7 @@ export const PHONE_SHEET = `@name "Phone";
       color: #FFFFFFFF;
       shadow: 0;
       font: 4;
+      selectable: true;
     }
 
     phone_app_name_4 {
@@ -554,6 +558,7 @@ export const PHONE_SHEET = `@name "Phone";
       color: #FFFFFFFF;
       shadow: 0;
       font: 4;
+      selectable: true;
     }
 
     phone_app_name_5 {
@@ -635,6 +640,7 @@ export const PHONE_SHEET = `@name "Phone";
       color: #FFFFFFFF;
       shadow: 0;
       font: 4;
+      selectable: true;
     }
 
     phone_app_name_6 {
@@ -716,6 +722,7 @@ export const PHONE_SHEET = `@name "Phone";
       color: #FFFFFFFF;
       shadow: 0;
       font: 4;
+      selectable: true;
     }
 
     phone_app_name_7 {
@@ -797,6 +804,7 @@ export const PHONE_SHEET = `@name "Phone";
       color: #FFFFFFFF;
       shadow: 0;
       font: 4;
+      selectable: true;
     }
 
     phone_app_name_8 {
@@ -878,6 +886,7 @@ export const PHONE_SHEET = `@name "Phone";
       color: #FFFFFFFF;
       shadow: 0;
       font: 4;
+      selectable: true;
     }
 
     phone_app_name_9 {
