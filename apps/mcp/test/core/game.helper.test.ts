@@ -1,4 +1,5 @@
-import { chmod, mkdir, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rename, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import { describe, expect, it } from "vitest";
@@ -46,6 +47,19 @@ describe("openGame", () => {
     await chmod(folder, 0o000);
     await expect(openGame(folder)).resolves.toMatchObject({ folder: null, problem: `The folder ${folder} cannot be read.` });
     await chmod(folder, 0o700);
+  });
+
+  it.skipIf(process.platform === "win32")("should draw with folders and files that are only linked into the game, also with one that leads back", async () => {
+    const [folder, disk] = [await buildGame(), await mkdtemp(join(tmpdir(), "satd-disk-"))];
+
+    await rename(join(folder, "models"), join(disk, "models"));
+    await rename(join(disk, "models/fonts.txd"), join(disk, "fonts.txd"));
+    await symlink(join(disk, "fonts.txd"), join(disk, "models/fonts.txd"));
+    await symlink(join(disk, "models"), join(folder, "models"));
+    await symlink(folder, join(disk, "models/back"));
+    await symlink(join(disk, "gone"), join(disk, "models/gone.txd"));
+
+    await expect(openGame(folder)).resolves.toMatchObject({ problem: null });
   });
 
   it("should measure with the letters of the folder, which are as wide as its file says", async () => {

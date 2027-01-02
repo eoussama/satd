@@ -2,7 +2,7 @@ import type { IGameCache, IGameFile, IGameFolder } from "@satd/game";
 
 import type { IGameSource } from "../types/index.ts";
 
-import { open, readdir, stat } from "node:fs/promises";
+import { open, readdir, realpath, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { tryCatch } from "@eoussama/core";
 import { EFontSheet } from "@satd/fonts";
@@ -71,18 +71,42 @@ async function toGameFile(root: string, path: string): Promise<IGameFile> {
 
 /**
  * @description
+ * List what is in a folder. Of a link it is told what that leads to, as a large folder of the game can be on another disk.
+ *
+ * @param folder - The folder
+ * @returns A promise that settles with each folder and each file in it, without what cannot be read
+ */
+async function listEntries(folder: string): Promise<ReadonlyArray<{ readonly name: string; readonly path: string; readonly isFolder: boolean }>> {
+  const entries = await readdir(folder, { withFileTypes: true });
+  const listed = await Promise.all(entries.map(async (entry) => {
+    const path = join(folder, entry.name);
+    const kind = entry.isSymbolicLink() ? await stat(path).catch(() => null) : entry;
+
+    return kind === null || !(kind.isDirectory() || kind.isFile()) ? [] : [{ name: entry.name, path, isFolder: kind.isDirectory() }];
+  }));
+
+  return listed.flat();
+}
+
+/**
+ * @description
  * List the files of a folder and of those in it. What cannot be read is left out: the rest of the game is there all the same.
  *
  * @param folder - The folder
+ * @param seen - The folders that were looked into, by where they really are: a link can lead back to one
  * @returns A promise that settles with where each file is
  */
-async function listFiles(folder: string): Promise<Array<string>> {
-  const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
-  const listed = await Promise.all(entries.map(async (entry) => {
-    const path = join(folder, entry.name);
+async function listFiles(folder: string, seen: Set<string>): Promise<Array<string>> {
+  const real = await realpath(folder).catch(() => null);
 
-    return entry.isDirectory() ? listFiles(path) : entry.isFile() ? [path] : [];
-  }));
+  if (real === null || seen.has(real)) {
+    return [];
+  }
+
+  seen.add(real);
+
+  const entries = await listEntries(folder).catch(() => []);
+  const listed = await Promise.all(entries.map(async ({ isFolder, path }) => isFolder ? listFiles(path, seen) : [path]));
 
   return listed.flat();
 }
@@ -95,9 +119,9 @@ async function listFiles(folder: string): Promise<Array<string>> {
  * @returns A promise that settles with the folder as the game package reads it
  */
 async function readFolder(root: string): Promise<IGameFolder> {
-  const entries = await readdir(root, { withFileTypes: true });
-  const wanted = entries.filter(entry => entry.isDirectory() && FOLDERS.includes(entry.name.toLowerCase())).map(entry => join(root, entry.name));
-  const listed = await Promise.all(wanted.map(listFiles));
+  const entries = await listEntries(root);
+  const seen = new Set<string>();
+  const listed = await Promise.all(entries.filter(({ isFolder, name }) => isFolder && FOLDERS.includes(name.toLowerCase())).map(async ({ path }) => listFiles(path, seen)));
   const files = await Promise.all(listed.flat().map(async path => toGameFile(root, path).catch(() => null)));
 
   return findGameFolder(files.filter(file => file !== null));
