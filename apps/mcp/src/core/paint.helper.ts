@@ -6,7 +6,7 @@ import type { IGameSource, IPaintedScreen, IPaintInit } from "../types/index.ts"
 
 import { layoutScreenFrom } from "@satd/layout";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
-import { paintDisplayList, toPlainPixels } from "@satd/raster";
+import { paintDisplayList } from "@satd/raster";
 
 
 
@@ -117,13 +117,8 @@ export async function paintScreen(document: IDocument, game: IGameSource, init: 
     throw unpainted;
   }
 
-  const [unread, pixels] = toPlainPixels(painting.surface);
-
-  if (unread !== null) {
-    throw unread;
-  }
-
-  const picture = { width, height, pixels };
+  // What lies behind is solid, so every pixel is, and each color is there as it is.
+  const picture = { width, height, pixels: painting.surface.pixels };
 
   if (area === undefined) {
     return { ...picture, notes };
