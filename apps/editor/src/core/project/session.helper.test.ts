@@ -27,7 +27,8 @@ import { DEFAULT_BACKGROUND, NEW_PICTURE_ID } from "../consts/background.const.t
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
-import { DATABASE_NAME, EMPTY_STORAGE_KEY, PENDING_STORAGE_KEY, PENDING_STORAGE_PREFIX, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
+import { PROJECT_STORAGE_KEY } from "../consts/storage-prefix.const.ts";
+import { DATABASE_NAME, EMPTY_STORAGE_KEY, PENDING_STORAGE_KEY, PENDING_STORAGE_PREFIX, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { PROJECT_LOCK_PREFIX, WINDOW_CHANNEL } from "../consts/window.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAway } from "../enums/away.enum.ts";

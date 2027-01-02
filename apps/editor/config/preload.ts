@@ -1,8 +1,7 @@
 import type { Plugin } from "vite";
 
 import { invariant } from "@eoussama/core";
-import { STORAGE_PREFIX } from "../src/core/consts/storage-prefix.const.ts";
-import { PROJECT_STORAGE_KEY, TABS_STORAGE_KEY } from "../src/core/consts/storage.const.ts";
+import { PROJECT_STORAGE_KEY, STORAGE_PREFIX, TABS_STORAGE_KEY } from "../src/core/consts/storage-prefix.const.ts";
 import { TEXTS_FILE } from "../src/core/consts/worker.const.ts";
 
 

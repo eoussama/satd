@@ -113,7 +113,7 @@ describe("what a project from a file has of its script", () => {
   });
 
   it("should be declared where nothing is known of a script as well, by whatever name its variables have", () => {
-    const undeclared = (project: IProject): IProject => ({ ...project, editor: { ...project.editor, export: { ...project.editor.export!, pawn: { ...project.editor.export!.pawn, declarations: false } } } });
+    const undeclared = (project: IProject): IProject => ({ ...project, editor: { ...project.editor, export: { ...DEFAULT_EXPORT_SETTINGS, ...project.editor.export, pawn: { ...DEFAULT_EXPORT_SETTINGS.pawn, declarations: false } } } });
     const isDeclared = (project: IProject, known: IProject | null = null): boolean | undefined => takeForeign(project, known)[0].editor.export?.pawn.declarations;
     const file = undeclared(make({}));
     const renamed = { ...file, document: { ...file.document, textdraws: file.document.textdraws.map(textdraw => ({ ...textdraw, name: `${textdraw.name}Admin` })) } };

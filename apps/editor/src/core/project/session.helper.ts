@@ -23,7 +23,8 @@ import { DEFAULT_BACKGROUND, NEW_PICTURE_ID } from "../consts/background.const.t
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { RECOVERED_SUFFIX } from "../consts/project.const.ts";
-import { EMPTY_STORAGE_KEY, PENDING_STORAGE_KEY, PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
+import { PROJECT_STORAGE_KEY } from "../consts/storage-prefix.const.ts";
+import { EMPTY_STORAGE_KEY, PENDING_STORAGE_KEY } from "../consts/storage.const.ts";
 import { HOLD_WAIT } from "../consts/window.const.ts";
 import { openCustoms } from "../custom/custom.helper.ts";
 import { renameDocument } from "../document/document.helper.ts";

@@ -11,7 +11,7 @@ import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { FakeLocks } from "../../test/locks.ts";
 import { addToTab, openTabs, readOnTab, readTabIds, readTabNames } from "../../test/tabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
-import { PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
+import { PROJECT_STORAGE_KEY } from "../consts/storage-prefix.const.ts";
 import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
 import { EAway } from "../enums/away.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
