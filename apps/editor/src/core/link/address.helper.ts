@@ -54,11 +54,18 @@ export function giveAddress(address: string): void {
 
 /**
  * @description
- * Check if a link the browser tells of is the one that was taken out of the address of the page a moment ago, which it tells the installed editor of twice
+ * Check if a link the browser tells of is the one that was taken out of the address of the page a moment ago, which it tells the installed editor of twice.
+ * It is asked once for each that it tells of: one that comes again after that was clicked again.
  *
  * @param address - The link
  * @returns True if it is, false otherwise
  */
 export function wasJustTaken(address: string): boolean {
-  return taken !== null && taken.address === address && performance.now() - taken.at < ECHO_TIME;
+  const isEcho = taken !== null && taken.address === address && performance.now() - taken.at < ECHO_TIME;
+
+  if (isEcho) {
+    taken = null;
+  }
+
+  return isEcho;
 }

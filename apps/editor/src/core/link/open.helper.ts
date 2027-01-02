@@ -37,6 +37,11 @@ const PROBLEMS = {
 async function showLinked(text: string): Promise<boolean> {
   const opener = await askForPart(OPENING_PART, t("project.whatOpensFiles"), () => void showLinked(text));
 
+  // It is in the address again where it had to be tried more than once.
+  if (opener !== null && isLinked()) {
+    takeAddress();
+  }
+
   await opener?.openText({ name: `${t("link.sharedScreen")}${SHEET_FILE.extension}`, text, modifiedAt: Date.now(), handle: null });
 
   return opener !== null;
