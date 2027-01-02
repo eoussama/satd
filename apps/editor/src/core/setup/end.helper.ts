@@ -1,9 +1,11 @@
 import { useDialogStore } from "../../state/dialog.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { TOUR_PART } from "../consts/part.const.ts";
 import { SETUP_STORAGE_KEY } from "../consts/storage.const.ts";
 import { isCovered } from "../dialog/dialog.helper.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { EStorageArea } from "../enums/storage-area.enum.ts";
+import { isAtStart } from "../start/shown.helper.ts";
 import { removeStorage } from "../storage/storage.helper.ts";
 import { isUntouched } from "../tabs/show.helper.ts";
 import { findCanvas } from "../utils/focus.ts";
@@ -27,11 +29,24 @@ export function watchSetup(): () => void {
 
 /**
  * @description
- * Begin the tour after the setup of a first use. It is loaded by then, unless the line is slow: it begins as it arrives then, where nobody did anything yet.
+ * Begin the tour after the setup of a first use. It is about what a project shows, so it waits for one to be begun on the start page.
+ * It is loaded by then, unless the line is slow: it begins as it arrives then, where nobody did anything yet.
  * Nothing is said where it cannot be loaded, since nobody asked for it.
  */
 function followWithTour(): void {
   const { goTour } = useDialogStore.getState();
+
+  if (isAtStart()) {
+    const stop = useTabsStore.subscribe(() => {
+      if (!isAtStart()) {
+        stop();
+        // The canvas is there once the page is gone, which React sees to first.
+        requestAnimationFrame(followWithTour);
+      }
+    });
+
+    return;
+  }
 
   if (TOUR_PART.get() !== null) {
     goTour(0);

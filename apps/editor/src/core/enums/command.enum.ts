@@ -67,6 +67,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Save the project as a template, for new projects to begin with
+   */
+  SAVE_AS_TEMPLATE: "file.save-as-template",
+
+  /**
+   * @description
    * Open the dialog that reads TextDraws from Pawn code, or close it
    */
   IMPORT_PAWN: "file.import-pawn",

@@ -30,13 +30,14 @@ export function beginEmpty(): void {
 
 /**
  * @description
- * Put the start page away as soon as anything is in the project under it, whatever put it there, such as something that is pasted or a script that is imported
+ * Put the start page away as soon as anything is in the project under it, whatever put it there, such as something that is pasted or a script that is imported.
+ * A step that only changes what the browser keeps for every project, as the name of a palette does, puts nothing in it.
  *
  * @returns Stops watching for it
  */
 export function watchStart(): () => void {
-  return useDocumentStore.subscribe(({ history: { past, present } }) => {
-    if (past.length + present.state.textdraws.length > 0) {
+  return useDocumentStore.subscribe(({ history: { present: { state } } }) => {
+    if (state.textdraws.length + state.palettes.length > 0) {
       leaveStart();
     }
   });

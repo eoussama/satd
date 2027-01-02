@@ -4,6 +4,7 @@ import { t } from "@satd/language";
 import { ArrowLeftToLine, ArrowRightToLine, Copy, History, PencilLine, Pin, PinOff, X } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { duplicateProject } from "../../../core/project/manage.helper.ts";
+import { useAtStart } from "../../../hooks/at-start.hook.ts";
 import { useCommand } from "../../../hooks/command.hook.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import { useTabsStore } from "../../../state/tabs.state.ts";
@@ -21,7 +22,8 @@ import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuS
  * @returns The rendered menu
  */
 function TabMenu(): JSX.Element {
-  const isAway = useProjectStore(state => state.away !== null);
+  const isStart = useAtStart();
+  const isAway = useProjectStore(state => state.away !== null) || isStart;
   const isPinned = useCommand(ECommand.PIN_TAB).active === true;
 
   return (

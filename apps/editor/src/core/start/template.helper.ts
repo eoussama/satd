@@ -12,11 +12,8 @@ import { EBackground } from "../enums/background.enum.ts";
 import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { createProject } from "../project/project.helper.ts";
-import { showProject } from "../project/session.helper.ts";
-import { writeProject } from "../storage/projects.helper.ts";
-import { endWork } from "../tabs/show.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
-import { findCanvas } from "../utils/focus.ts";
+import { beginWith } from "./begin.helper.ts";
 
 
 
@@ -49,22 +46,5 @@ export async function beginTemplate(template: ITemplate, choice: ITemplateChoice
     },
   });
 
-  // Whoever went elsewhere meanwhile has begun something else.
-  if (useProjectStore.getState().id !== id) {
-    return false;
-  }
-
-  endWork();
-
-  const [, summary] = await writeProject(id, project, Date.now());
-
-  if (summary !== null) {
-    useProjectStore.getState().keep(summary, null);
-  }
-
-  showProject(id, project);
-  // The canvas is there once the page is gone, which React sees to first.
-  requestAnimationFrame(() => findCanvas()?.focus({ preventScroll: true }));
-
-  return true;
+  return beginWith(id, project);
 }

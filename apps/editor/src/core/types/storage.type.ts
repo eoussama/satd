@@ -37,6 +37,12 @@ export interface IProjectSummary {
    * Whether it is a prefab, which the lists of projects leave out. It is not there for one that is none.
    */
   readonly isPrefab?: true;
+
+  /**
+   * @description
+   * Whether it is a template of the user's own, which the lists of projects leave out too. It is not there for one that is none.
+   */
+  readonly isTemplate?: true;
 }
 
 /**

@@ -56,6 +56,7 @@ import { renameCommand } from "../commands/rename.command.ts";
 import { reopenProjectCommand } from "../commands/reopen-project.command.ts";
 import { repeatInGridCommand } from "../commands/repeat-in-grid.command.ts";
 import { RESIZE_COMMANDS } from "../commands/resize.command.ts";
+import { saveAsTemplateCommand } from "../commands/save-as-template.command.ts";
 import { saveAsTextCommand } from "../commands/save-as-text.command.ts";
 import { saveFileAsCommand } from "../commands/save-file-as.command.ts";
 import { saveFileCommand } from "../commands/save-file.command.ts";
@@ -111,6 +112,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   reopenProjectCommand,
   saveFileCommand,
   saveFileAsCommand,
+  saveAsTemplateCommand,
   importPawnCommand,
   exportPawnCommand,
   copyAsPawnCommand,

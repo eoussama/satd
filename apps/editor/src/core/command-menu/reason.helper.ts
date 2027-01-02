@@ -210,6 +210,7 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.REPEAT_IN_GRID]: () => explainNothing() ?? HIDDEN,
   [ECommand.EDIT_CONTENT]: () => explainNothing() ?? explainEdit(),
   [ECommand.COLOR_WORDS]: () => t("commandMenu.noWordsOfATextAreSelected"),
+  [ECommand.SAVE_AS_TEMPLATE]: () => t("start.aPrefabIsPutIntoProjects"),
   [ECommand.RENAME]: () => explainNothing() ?? t("commandMenu.aNameIsGivenToOneTextdraw"),
   [ECommand.GROUP]: () => explainNothing() ?? t("commandMenu.groupsGoMaxgroupdepthDeepAtMost", { maxGroupDepth: MAX_GROUP_DEPTH }),
   [ECommand.UNGROUP]: () => explainNothing() ?? NO_GROUP,

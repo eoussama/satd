@@ -278,6 +278,20 @@ export const TEMPLATES_PART = createPart(async () => import("../../components/st
 
 /**
  * @description
+ * What the user saved for every project, on the start page. What is done with a palette there is loaded with it.
+ */
+export const SAVED_PART = createPart(async () => {
+  const [error] = await PALETTES_PART.load();
+
+  if (error !== null) {
+    throw error;
+  }
+
+  return import("../../components/start/start-saved/StartSaved.tsx");
+});
+
+/**
+ * @description
  * What shows around the editor, a card at a time
  */
 export const TOUR_PART = createPart(async () => import("../../components/setup/tour-card/TourCard.tsx"));
@@ -364,6 +378,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   HUD_PART,
   CUSTOM_MODELS_PART,
   SETUP_PART,
+  SAVED_PART,
   TEMPLATES_PART,
   TOUR_PART,
   REMINDER_PART,
