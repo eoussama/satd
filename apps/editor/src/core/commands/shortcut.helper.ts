@@ -9,7 +9,7 @@ import { ENamedKey, readShortcut, resolveCommand, serializeShortcut } from "@sat
 import { ECommand } from "../enums/command.enum.ts";
 import { toKeyPress } from "../shortcuts/press.helper.ts";
 import { isPointerWorked, isPressable } from "../utils/keyboard.ts";
-import { findCommand, isNativeShortcut } from "./command.helper.ts";
+import { canRun, findCommand, isNativeShortcut } from "./command.helper.ts";
 import { readContexts } from "./context.helper.ts";
 
 
@@ -209,7 +209,7 @@ export function readTyped(value: string, shown: string, inputType: unknown): TNu
 function isPress(shortcut: IShortcut, target: TNullable<EventTarget>, command: ICommand): boolean {
   const isPressing = PRESSING_KEYS.includes(shortcut.key) && !shortcut.mod && !shortcut.alt && !shortcut.shift;
 
-  return isPressing && isPressable(target) && (!isPointerWorked() || !command.isAvailable());
+  return isPressing && isPressable(target) && (!isPointerWorked() || !canRun(command));
 }
 
 /**
@@ -365,7 +365,7 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
 
   event.preventDefault();
 
-  if (asking || (covered && !allowed) || (away && command.whileAway !== true) || (event.repeat && !command.repeats) || !command.isAvailable()) {
+  if (asking || (covered && !allowed) || (away && command.whileAway !== true) || (event.repeat && !command.repeats) || !canRun(command)) {
     return null;
   }
 

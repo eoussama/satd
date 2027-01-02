@@ -4,6 +4,7 @@ import { t } from "@satd/language";
 import { Braces, ChevronDown, Copy, FileOutput, ImageDown, MessageSquareText } from "lucide-react";
 import { readyCopies } from "../../../core/clipboard/ready.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { useAtStart } from "../../../hooks/at-start.hook.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
 import { Button } from "../../ui/button.tsx";
@@ -21,9 +22,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuT
  * @returns The rendered button and its menu
  */
 function ExportMenu(): JSX.Element {
+  const isStart = useAtStart();
+
   return (
     <DropdownMenu onOpenChange={isOpen => isOpen && readyCopies()}>
-      <DropdownMenuTrigger render={<Button data-tour="outcome" className="gap-1.5 pe-2 ps-2.5 text-xs font-semibold" />}>
+      <DropdownMenuTrigger disabled={isStart} render={<Button data-tour="outcome" className="gap-1.5 pe-2 ps-2.5 text-xs font-semibold" />}>
         <FileOutput className="size-3.5" />
         {t("layout.exportMenu.export")}
         <ChevronDown className="size-3.5 max-lg:hidden" />

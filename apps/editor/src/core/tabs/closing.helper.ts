@@ -11,7 +11,7 @@ import { withdrawFailure } from "../project/failure.helper.ts";
 import { isFileAsked, saveProjectFile, settleFile } from "../project/file.helper.ts";
 import { lookAtStorage } from "../project/loss.helper.ts";
 import { isSameContent, readProjectMark } from "../project/mark.helper.ts";
-import { showKept, startProject } from "../project/session.helper.ts";
+import { showKept, showStart } from "../project/session.helper.ts";
 import { isProjectKept } from "../project/snapshot.helper.ts";
 import { readProjectRecord } from "../storage/projects.helper.ts";
 import { claimProject } from "../window/claim.helper.ts";
@@ -70,7 +70,7 @@ export async function settleProject(id: string): Promise<boolean> {
 
 /**
  * @description
- * Show what is to show once the tab that is on is gone: the next one, or the one before the last, and a new project once there is no other.
+ * Show what is to show once the tab that is on is gone: the next one, or the one before the last, and the start page once there is no other.
  * One that cannot be read is passed over.
  *
  * @returns A promise that settles once another project shows
@@ -87,7 +87,7 @@ async function goAside(): Promise<void> {
     }
   }
 
-  startProject(undefined, index);
+  showStart(undefined, index);
 }
 
 /**

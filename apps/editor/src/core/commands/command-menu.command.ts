@@ -22,6 +22,7 @@ export const commandMenuCommand: ICommand = {
   group: ECommandGroup.FILE,
   shortcuts: ["mod+k"],
   whileTyping: true,
+  whileStart: true,
   repeats: false,
   isAvailable: () => true,
   isActive: () => useDialogStore.getState().menu,

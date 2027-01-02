@@ -22,6 +22,7 @@ export const installCommand: ICommand = {
   group: ECommandGroup.FILE,
   shortcuts: [],
   whileTyping: false,
+  whileStart: true,
   repeats: false,
   isAvailable: () => useAppStore.getState().installable,
   run: () => void promptInstall(),

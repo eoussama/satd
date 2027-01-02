@@ -39,7 +39,7 @@ import { listProjects, parseAsideProject, readProject, writeProject, writeProjec
 import { listStorage, readStorage, removeStorage } from "../storage/storage.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
 import { handBack } from "../tabs/keeper.helper.ts";
-import { readTabs } from "../tabs/record.helper.ts";
+import { keepTabs, readTabs } from "../tabs/record.helper.ts";
 import { isGivingWay, readName, showOnTab } from "../tabs/show.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { changeAtOnce } from "../utils/at-once.ts";
@@ -172,6 +172,22 @@ function findNewName(id: string, isInstead: boolean): string {
  */
 export function startProject(id: string = createId(), index?: number): void {
   showNewProject(id, findNewName(id, index !== undefined), index);
+}
+
+/**
+ * @description
+ * Show the start page, on a tab of a new project that nobody did anything with: it goes as that is begun with, in whichever way
+ *
+ * @param id - The id of the project, one of its own unless given
+ * @param index - How many tabs are to stand before its own when it comes in place of the one that is on, which goes then. It stands after all of them unless given.
+ */
+export function showStart(id: string = createId(), index?: number): void {
+  changeAtOnce(() => {
+    startProject(id, index);
+    useTabsStore.getState().change(id, { isStart: true });
+  });
+
+  keepTabs();
 }
 
 /**
@@ -425,7 +441,7 @@ function takeEmpty(): boolean {
  * A window that is reloaded has its own projects back, and a new one opens with those that were open in the one that was used last.
  * What the windows were last left with and the database did not have yet is moved to the database first.
  * With one that was open and the browser never came to keep, a new project is shown under its id. With none known to have been open
- * the one that was edited last is shown, and a new one when there is none.
+ * the one that was edited last is shown, and the start page when there is none.
  * The one that was on is shown as it is kept when another window has it, and is not edited here until it is taken over. Any other that another window has
  * is open there and not here, unless this window had left it to that one before.
  * When the project that was on cannot be read, it is left where it is and said so, and a new one is shown beside the others.
@@ -470,7 +486,9 @@ export async function restoreSession(): Promise<void> {
   const open = id === null ? await findFree(listPlain(projects)) : listed.get(id) ?? null;
 
   if (open === null) {
-    startProject(isOurs ? id ?? createId() : createId());
+    const begin = isEmpty || records.some(record => record.id === id && record.isStart !== true) ? startProject : showStart;
+
+    begin(isOurs ? id ?? createId() : createId());
   }
   else if (!await showKept(open.id, open.name)) {
     arrange(useTabsStore.getState().tabs.filter(tab => tab.id !== open.id));

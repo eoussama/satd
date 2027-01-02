@@ -21,6 +21,7 @@ export const pasteCommand: ICommand = {
   shortcuts: ["mod+v"],
   native: "mod+v",
   whileTyping: false,
+  whileStart: true,
   repeats: false,
   isAvailable: () => true,
   run: () => void pasteFromClipboard(),

@@ -3,7 +3,7 @@ import type { ICommandView } from "../core/types/command.type.ts";
 
 import { invariant } from "@eoussama/core";
 import { useCallback, useSyncExternalStore } from "react";
-import { findCommand, runCommand } from "../core/commands/command.helper.ts";
+import { canRun, findCommand, runCommand } from "../core/commands/command.helper.ts";
 import { formatCommandShortcut } from "../core/commands/keymap.helper.ts";
 import { getPlatform } from "../core/utils/platform.ts";
 import { subscribeToStores } from "../state/stores.helper.ts";
@@ -26,7 +26,7 @@ export function useCommand(id: TCommand): ICommandView {
   invariant(command, `The editor has no command under the id ${id}`);
 
   const title = useSyncExternalStore(subscribeToStores, () => command.toTitle?.() ?? command.title);
-  const available = useSyncExternalStore(subscribeToStores, command.isAvailable);
+  const available = useSyncExternalStore(subscribeToStores, () => canRun(command));
   const active = useSyncExternalStore(subscribeToStores, () => command.isActive?.() ?? null);
   const detail = useSyncExternalStore(subscribeToStores, () => command.detail?.() ?? null);
   const keymap = useKeymap();

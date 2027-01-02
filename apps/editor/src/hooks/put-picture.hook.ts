@@ -3,8 +3,8 @@ import type { RefObject } from "react";
 
 import { useEffect, useRef } from "react";
 import { PREFAB_PICTURE_SIZE } from "../core/consts/prefab.const.ts";
-import { THUMBNAIL_MARGIN } from "../core/consts/sprite.const.ts";
 import { paintPicture } from "../core/prefab/picture.helper.ts";
+import { onceNear } from "../core/utils/near.ts";
 import { useGameStore } from "../state/game.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 
@@ -31,26 +31,11 @@ export function usePutPicture(document: IDocument): RefObject<HTMLCanvasElement 
       return;
     }
 
-    const paint = (): void => void paintPicture(canvas, document, PREFAB_PICTURE_SIZE, controller.signal);
-
-    if (typeof IntersectionObserver === "undefined") {
-      paint();
-
-      return () => controller.abort();
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        observer.disconnect();
-        paint();
-      }
-    }, { rootMargin: THUMBNAIL_MARGIN });
-
-    observer.observe(canvas);
+    const stop = onceNear(canvas, () => void paintPicture(canvas, document, PREFAB_PICTURE_SIZE, controller.signal));
 
     return () => {
       controller.abort();
-      observer.disconnect();
+      stop();
     };
   }, [document, revision, look]);
 

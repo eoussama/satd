@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import { t } from "@satd/language";
 import { revealFocused } from "../../../core/utils/keyboard.ts";
+import { useAtStart } from "../../../hooks/at-start.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
 import { useTypingStore } from "../../../state/typing.state.ts";
@@ -34,21 +35,29 @@ function StatusBar(): JSX.Element {
   const tool = useToolStore(state => state.tool);
   const isTyping = useTypingStore(state => state.hint !== null);
   const textdraws = t("common.textdraws", { count });
+  const isStart = useAtStart();
 
   return (
     <footer data-area="status-bar" onFocus={revealFocused} className="box-content flex h-6 shrink-0 items-center justify-between gap-4 border-t bg-panel px-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums max-sm:h-auto max-sm:min-h-6 max-sm:overflow-x-auto max-sm:*:shrink-0 max-sm:scroll-px-2 max-sm:[scrollbar-width:thin]">
-      <div className="flex min-w-0 items-center gap-2">
-        {/* What is selected is told by the announcer, in more words than how many. */}
-        <span role="status" aria-live="off">{selected > 0 ? t("layout.statusBar.textdrawsSelectedSelected", { textdraws, selected }) : textdraws}</span>
-        <IssueCount />
-        <SaveStatus />
-        {isTyping ? <TypingStatus /> : tool === null ? <SelectionStatus /> : <ToolStatus tool={tool} />}
-      </div>
+      {isStart
+        ? <span>{t("start.everythingIsKeptInThisBrowser")}</span>
+        : (
+            <div className="flex min-w-0 items-center gap-2">
+              {/* What is selected is told by the announcer, in more words than how many. */}
+              <span role="status" aria-live="off">{selected > 0 ? t("layout.statusBar.textdrawsSelectedSelected", { textdraws, selected }) : textdraws}</span>
+              <IssueCount />
+              <SaveStatus />
+              {isTyping ? <TypingStatus /> : tool === null ? <SelectionStatus /> : <ToolStatus tool={tool} />}
+            </div>
+          )}
 
       <div data-slot="status-end" className="flex shrink-0 items-center gap-6">
-        <CursorPosition />
-
-        <ViewStatus />
+        {!isStart && (
+          <>
+            <CursorPosition />
+            <ViewStatus />
+          </>
+        )}
 
         <span>{`v${__APP_VERSION__}`}</span>
       </div>

@@ -85,6 +85,13 @@ export interface ICommand {
 
   /**
    * @description
+   * Whether the command runs while the start page shows. Beside what is not done to the project that is on, which `whileAway` says,
+   * only what begins one does, and what is of the editor as a whole.
+   */
+  readonly whileStart?: boolean;
+
+  /**
+   * @description
    * Whether holding one of its shortcuts down runs the command again and again, as holding mod+z keeps undoing
    */
   readonly repeats: boolean;

@@ -20,6 +20,7 @@ export const importPawnCommand: ICommand = {
   group: ECommandGroup.FILE,
   shortcuts: ["mod+i"],
   whileTyping: true,
+  whileStart: true,
   repeats: false,
   isAvailable: () => true,
   isActive: () => isDialogOpen(EDialog.IMPORT_PAWN),

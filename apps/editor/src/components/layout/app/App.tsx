@@ -6,6 +6,7 @@ import { toastManager } from "../../../core/toast/toast.helper.ts";
 import { isMirrored } from "../../../core/utils/direction.ts";
 import { useAnnouncements } from "../../../hooks/announcements.hook.ts";
 import { useApp } from "../../../hooks/app.hook.ts";
+import { useAtStart } from "../../../hooks/at-start.hook.ts";
 import { useClipboard } from "../../../hooks/clipboard.hook.ts";
 import { useFileDrop } from "../../../hooks/file-drop.hook.ts";
 import { useIssues } from "../../../hooks/issues.hook.ts";
@@ -17,6 +18,7 @@ import { usePrefabs } from "../../../hooks/prefabs.hook.ts";
 import { usePreviews } from "../../../hooks/previews.hook.ts";
 import { useProject } from "../../../hooks/project.hook.ts";
 import { useShortcuts } from "../../../hooks/shortcuts.hook.ts";
+import { useStart } from "../../../hooks/start.hook.ts";
 import { useSupport } from "../../../hooks/support.hook.ts";
 import { useText } from "../../../hooks/text.hook.ts";
 import { useToasts } from "../../../hooks/toasts.hook.ts";
@@ -78,6 +80,7 @@ function App(): JSX.Element {
   usePanelRoom();
   useText();
   useProject();
+  useStart();
   useWindows();
   usePrefabs();
   usePalettes();
@@ -89,6 +92,7 @@ function App(): JSX.Element {
 
   const dragging = useFileDrop();
   const isAway = useProjectStore(state => state.away !== null);
+  const isStart = useAtStart();
 
   return (
     <DirectionProvider direction={isMirrored() ? "rtl" : "ltr"}>
@@ -101,9 +105,11 @@ function App(): JSX.Element {
 
             <div className="relative flex min-h-0 flex-1">
               <ProjectArea />
-              <div inert={isAway} className="contents">
-                <SidePanel />
-              </div>
+              {!isStart && (
+                <div inert={isAway} className="contents">
+                  <SidePanel />
+                </div>
+              )}
             </div>
 
             <div inert={isAway} className="contents">

@@ -17,6 +17,7 @@ export const copyGuideCommand: ICommand = {
   group: ECommandGroup.FILE,
   shortcuts: [],
   whileTyping: true,
+  whileStart: true,
   repeats: false,
   isAvailable: () => true,
   run: () => void copyGuide(),
