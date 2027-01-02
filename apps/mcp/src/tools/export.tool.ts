@@ -19,7 +19,7 @@ export const exportTool = createTool({
   input: z.object({
     ...SOURCE,
     target: z.enum(Object.values(EPawnTarget)).default(EPawnTarget.OPEN_MP).describe("The server."),
-    name: z.string().regex(/^[A-Z]\w{0,19}$/i).default("Screen").describe("What the functions are named after: with \"Shop\" a script calls ShowShop and HideShop, which call the others."),
+    name: z.string().regex(/^(?:[A-Z]\w{0,19})?$/i).default("Screen").describe("What the functions are named after: with \"Shop\" a script calls ShowShop and HideShop, which call the others."),
     functions: z.boolean().default(true).describe("Whether the code has the functions that show and hide the screen and tell of clicks, beside the ones that create it."),
     colors: z.enum(["values", "names"]).default("values").describe("Whether the colors of a @palette are written as their values, or as #define lines by their names."),
     into: z.string().optional().describe("The path of the .inc or .pwn file the code is written into. Without it you get the code itself."),
