@@ -2153,6 +2153,7 @@
   "project.nameCouldNotBeDuplicatedMessage": "Impossibile duplicare {name}. {message}",
   "project.nameCouldNotBeOpenedMessage": "Impossibile aprire {name}. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "Impossibile aprire {name}. Questo browser non lo conserva più.",
+  "project.nameDeclaresItsVariables": "Un'esportazione di {name} ne dichiara le variabili, anche se il file dice di non farlo. Disattiva lì l'opzione «{option}» se il tuo script le ha già.",
   "project.nameHasValuesThatNeedCode": "{name} contiene valori per cui va eseguito del codice del suo script: {calls}. L'esportazione li scrive come valori semplici finché non attivi lì l'opzione «{option}».",
   "project.nameIsNoLongerInThisBrowser": "{name} non è più in questo browser: è stato eliminato in un'altra finestra.",
   "project.nameIsNowAsName2HasIt": "Ora {name} è come in {name2}",

@@ -2153,6 +2153,7 @@
   "project.nameCouldNotBeDuplicatedMessage": "{name}: dupliciranje nije uspjelo. {message}",
   "project.nameCouldNotBeOpenedMessage": "{name}: otvaranje nije uspjelo. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "{name}: otvaranje nije uspjelo. Ovaj preglednik to više ne čuva.",
+  "project.nameDeclaresItsVariables": "Izvoz projekta {name} deklariše njegove varijable, iako datoteka kaže da ne treba. Isključite tamo opciju „{option}” ako ih vaša skripta već ima.",
   "project.nameHasValuesThatNeedCode": "{name} sadrži vrijednosti za koje se mora izvršiti kod skripte: {calls}. Izvoz ih zapisuje kao obične vrijednosti dok tamo ne uključite opciju „{option}”.",
   "project.nameIsNoLongerInThisBrowser": "{name}: više nije u ovom pregledniku. Izbrisano je u drugom prozoru.",
   "project.nameIsNowAsName2HasIt": "{name}: sada isto kao {name2}",

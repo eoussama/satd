@@ -183,6 +183,14 @@ describe("opening a project file", () => {
       expect(toasts.map(({ description }) => description)).toEqual(["Menu has values that need code of its script to run: GetTitle. An export writes them as plain values until you turn on Computed values there."]);
     });
 
+    it("should declare the variables of a file that says not to, and tell where that is changed", async () => {
+      pick("menu.satd.json", serializeProject(createProject(MENU.document, { export: { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_EXPORT_SETTINGS.pawn, declarations: false } } })));
+      await openProjectFile();
+
+      expect(useExportStore.getState().settings.pawn.declarations).toBe(true);
+      expect(toasts.map(({ description }) => description)).toEqual(["An export of Menu declares its variables, though the file says not to. Turn Declarations off there if your script has them already."]);
+    });
+
     it("should still have to keep what changes while the browser keeps the project of the file", async () => {
       await seed();
       pick("radar.satd.json", serializeProject(RADAR));

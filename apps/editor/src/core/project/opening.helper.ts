@@ -126,14 +126,19 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
 
 /**
  * @description
- * Say that an export of a project does not run the code its file brought along, and where that is changed
+ * Say what of a file is not as it says: that an export does not run the code it brought along, and that it declares its variables all the same, each with where that is changed
  *
- * @param project - The project
+ * @param filed - The project, as the file has it
+ * @param project - The project, as it was taken
  * @param acts - The functions it calls and the variables it changes, or nothing where there is none to tell of
  */
-function tellHeld(project: IProject, acts: ReadonlyArray<string>): void {
+function tellHeld(filed: IProject, project: IProject, acts: ReadonlyArray<string>): void {
   if (acts.length > 0) {
     notify(t("project.nameHasValuesThatNeedCode", { name: project.document.name, calls: joinNames(acts.map(isolate)), option: t("common.computedValues") }));
+  }
+
+  if (filed.editor.export?.pawn.declarations === false && project.editor.export?.pawn.declarations === true) {
+    notify(t("project.nameDeclaresItsVariables", { name: project.document.name, option: t("common.declarations") }));
   }
 }
 
@@ -174,7 +179,7 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
     }
 
     await showAndKeep(id, project, tie);
-    tellHeld(project, acts);
+    tellHeld(filed.project, project, acts);
 
     return true;
   }
@@ -202,7 +207,7 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
     const isTaken = await takeFiled(known, file, project);
 
     if (isTaken) {
-      tellHeld(project, acts);
+      tellHeld(filed.project, project, acts);
     }
 
     return isTaken;
@@ -213,7 +218,7 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
   }
 
   await showAndKeep(createId(), project, tie);
-  tellHeld(project, acts);
+  tellHeld(filed.project, project, acts);
 
   return true;
 }
@@ -258,7 +263,7 @@ export async function openBehind(file: IOpenedFile, filed: IFiledProject): Promi
   }
 
   addTab(id, name);
-  tellHeld(project, acts);
+  tellHeld(filed.project, project, acts);
 
   return true;
 }

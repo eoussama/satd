@@ -2153,6 +2153,7 @@
   "project.nameCouldNotBeDuplicatedMessage": "{name} تکثیر نشد. {message}",
   "project.nameCouldNotBeOpenedMessage": "{name} باز نشد. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "{name} باز نشد. این مرورگر دیگر آن را نگه نمی‌دارد.",
+  "project.nameDeclaresItsVariables": "برون‌بری {name} متغیرهای آن را تعریف می‌کند، هرچند فایل می‌گوید این کار انجام نشود. اگر اسکریپت شما از قبل آن‌ها را دارد، گزینهٔ «{option}» را آنجا خاموش کنید.",
   "project.nameHasValuesThatNeedCode": "{name} مقدارهایی دارد که برای به دست آمدنشان باید کدی از اسکریپت آن اجرا شود: {calls}. برون‌بری آن‌ها را به شکل مقدارهای ساده می‌نویسد، تا وقتی که گزینهٔ «{option}» را آنجا روشن کنید.",
   "project.nameIsNoLongerInThisBrowser": "{name} دیگر در این مرورگر نیست. در پنجرهٔ دیگری حذف شده است.",
   "project.nameIsNowAsName2HasIt": "{name} اکنون مطابق {name2} است",

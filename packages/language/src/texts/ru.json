@@ -2153,6 +2153,7 @@
   "project.nameCouldNotBeDuplicatedMessage": "Не удалось дублировать «{name}». {message}",
   "project.nameCouldNotBeOpenedMessage": "Не удалось открыть «{name}». {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "Не удалось открыть «{name}». Этот браузер его больше не хранит.",
+  "project.nameDeclaresItsVariables": "При экспорте проекта {name} его переменные объявляются, хотя в файле указано этого не делать. Выключите там параметр «{option}», если они уже есть в вашем скрипте.",
   "project.nameHasValuesThatNeedCode": "{name} содержит значения, для получения которых должен выполниться код скрипта: {calls}. При экспорте они записываются как обычные значения, пока вы не включите там параметр «{option}».",
   "project.nameIsNoLongerInThisBrowser": "«{name}» больше нет в этом браузере: удалено в другом окне.",
   "project.nameIsNowAsName2HasIt": "«{name}» теперь в том же виде, что и {name2}",

@@ -2153,6 +2153,7 @@
   "project.nameCouldNotBeDuplicatedMessage": "无法创建“{name}”的副本。{message}",
   "project.nameCouldNotBeOpenedMessage": "无法打开“{name}”。{message}",
   "project.nameCouldNotBeOpenedThisBrowser": "无法打开“{name}”。此浏览器中已经没有它了。",
+  "project.nameDeclaresItsVariables": "导出“{name}”时会声明它的变量，尽管文件中设置为不声明。如果你的脚本中已经有这些变量，请在导出中关闭“{option}”选项。",
   "project.nameHasValuesThatNeedCode": "“{name}”中有些值需要运行其脚本中的代码才能得到：{calls}。在导出中开启“{option}”之前，导出时会将它们写为普通值。",
   "project.nameIsNoLongerInThisBrowser": "此浏览器中已经没有“{name}”。它在另一个窗口中被删除了。",
   "project.nameIsNowAsName2HasIt": "“{name}”现在和 {name2} 中的一致",

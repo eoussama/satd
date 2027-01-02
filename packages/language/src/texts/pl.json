@@ -2153,6 +2153,7 @@
   "project.nameCouldNotBeDuplicatedMessage": "Nie udało się zduplikować: {name}. {message}",
   "project.nameCouldNotBeOpenedMessage": "Nie udało się otworzyć: {name}. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "Nie udało się otworzyć: {name}. Ta przeglądarka już tego nie przechowuje.",
+  "project.nameDeclaresItsVariables": "Eksport projektu {name} deklaruje jego zmienne, choć według pliku ma tego nie robić. Wyłącz tam opcję „{option}”, jeśli twój skrypt już je ma.",
   "project.nameHasValuesThatNeedCode": "{name} zawiera wartości, które wymagają wykonania kodu skryptu: {calls}. Eksport zapisuje je jako zwykłe wartości, dopóki nie włączysz tam opcji „{option}”.",
   "project.nameIsNoLongerInThisBrowser": "Nie ma już w tej przeglądarce: {name}. Usunięto w innym oknie.",
   "project.nameIsNowAsName2HasIt": "Zaktualizowano: {name}, teraz jak w pliku {name2}",

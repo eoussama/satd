@@ -2153,6 +2153,7 @@
   "project.nameCouldNotBeDuplicatedMessage": "{name} tidak bisa diduplikat. {message}",
   "project.nameCouldNotBeOpenedMessage": "{name} tidak bisa dibuka. {message}",
   "project.nameCouldNotBeOpenedThisBrowser": "{name} tidak bisa dibuka. Browser ini sudah tidak menyimpannya.",
+  "project.nameDeclaresItsVariables": "Ekspor {name} mendeklarasikan variabelnya, meskipun berkasnya menyatakan tidak. Matikan opsi “{option}” di sana jika skrip Anda sudah memilikinya.",
   "project.nameHasValuesThatNeedCode": "{name} berisi nilai yang hanya bisa didapat dengan menjalankan kode dari skripnya: {calls}. Ekspor menulisnya sebagai nilai biasa sampai Anda mengaktifkan opsi “{option}” di sana.",
   "project.nameIsNoLongerInThisBrowser": "{name} sudah tidak ada di browser ini. Sudah dihapus di jendela lain.",
   "project.nameIsNowAsName2HasIt": "{name} sekarang sama seperti yang ada di {name2}",
