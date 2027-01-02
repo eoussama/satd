@@ -4,6 +4,7 @@ import { tryCatchSync } from "@eoussama/core";
 import { decode } from "jpeg-js";
 import { PictureError } from "../errors/index.ts";
 import { decodePng, isPng } from "./read-png.helper.ts";
+import { readOrientation, turnPicture } from "./turn.helper.ts";
 
 
 
@@ -21,7 +22,8 @@ const MAX_MEMORY = 1024;
 
 /**
  * @description
- * Read a file as a picture, by what it holds and not by what it is called: a PNG, as the client and most tools save a screenshot, or a JPEG
+ * Read a file as a picture, by what it holds and not by what it is called: a PNG, as the client and most tools save a screenshot, or a JPEG,
+ * which is turned as the camera says it was held
  *
  * @param bytes - The file, which is not trusted
  * @returns A promise that settles with the picture
@@ -38,11 +40,14 @@ export async function readPicture(bytes: Uint8Array): Promise<IReadPicture> {
     throw new PictureError(`It is a ${kind}. Save it as a PNG or a JPEG.`);
   }
 
-  const [error, picture] = tryCatchSync<Error, Omit<IReadPicture, "pixels"> & { readonly data: Uint8Array }>(() => decode(bytes, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: MAX_MEMORY }));
+  const [error, picture] = tryCatchSync<Error, Omit<IReadPicture, "pixels"> & { readonly data: Uint8Array; readonly exifBuffer?: ArrayBuffer | Uint8Array }>(() => decode(bytes, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: MAX_MEMORY }));
 
   if (error !== null) {
     throw new PictureError("The JPEG is damaged.", { cause: error });
   }
 
-  return { width: picture.width, height: picture.height, pixels: new Uint8Array(picture.data) };
+  // One byte of what stands before the list is left in front of it.
+  const exif = picture.exifBuffer === undefined ? null : new Uint8Array(picture.exifBuffer).subarray(1);
+
+  return turnPicture({ width: picture.width, height: picture.height, pixels: new Uint8Array(picture.data) }, exif === null ? 1 : readOrientation(exif));
 }

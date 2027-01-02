@@ -24,12 +24,18 @@ import { beginWith } from "./begin.helper.ts";
  *
  * @param template - The template
  * @param choice - What was chosen of it
+ * @param isAsked - Tells whether it is still to begin once what reads the template is there, which it always is unless given
  * @returns A promise that settles with whether the project shows. It does not when what reads the template could not be loaded, which is said.
  */
-export async function beginTemplate(template: ITemplate, choice: ITemplateChoice): Promise<boolean> {
+export async function beginTemplate(template: ITemplate, choice: ITemplateChoice, isAsked: () => boolean = () => true): Promise<boolean> {
   const { color, name, target } = choice;
   const { id } = useProjectStore.getState();
   const [, engine] = await ENGINE_PART.load();
+
+  if (!isAsked()) {
+    return false;
+  }
+
   const read = engine?.readDocument(colorSheet(template, color), name) ?? null;
 
   if (read === null) {

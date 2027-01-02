@@ -5,10 +5,11 @@ import type { ITemplateViewProps } from "../../../core/types/props/template-view
 import { t } from "@satd/language";
 import { EFont } from "@satd/model";
 import { readTemplate } from "@satd/template";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { toCssColor } from "../../../core/color/color.helper.ts";
 import { TARGET_CHOICES } from "../../../core/consts/target.const.ts";
 import { TEMPLATE_COLORS, TEMPLATE_WORDS } from "../../../core/consts/template.const.ts";
+import { EDialog } from "../../../core/enums/dialog.enum.ts";
 import { beginTemplate } from "../../../core/start/template.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
@@ -40,17 +41,29 @@ function TemplateView(props: ITemplateViewProps): JSX.Element {
   const nameId = useId();
   const colorId = useId();
   const serverId = useId();
+  const isShownRef = useRef(true);
   const sprites = document.textdraws.filter(({ font }) => font === EFont.SPRITE || font === EFont.PREVIEW).length;
+
+  useEffect(() => {
+    isShownRef.current = true;
+
+    return () => {
+      isShownRef.current = false;
+    };
+  }, []);
 
   /**
    * @description
-   * Begin the project, and close the dialog once it shows
+   * Begin the project, unless the dialog is closed before what reads the template is there, and close it once the browser has the project.
+   * Another one may be open by then, which stays.
    *
    * @param event - The form being sent, by the button or by Enter in the name
    */
   const onSubmit = (event: SubmitEvent): void => {
+    const isOpen = (): boolean => useDialogStore.getState().dialog === EDialog.TEMPLATE;
+
     event.preventDefault();
-    void beginTemplate(template, { name: name.trim() === "" ? words.title : name.trim(), color, target }).then(isBegun => isBegun && useDialogStore.getState().closeDialog());
+    void beginTemplate(template, { name: name.trim() === "" ? words.title : name.trim(), color, target }, () => isShownRef.current && isOpen()).then(isBegun => isBegun && isOpen() && useDialogStore.getState().closeDialog());
   };
 
   return (
