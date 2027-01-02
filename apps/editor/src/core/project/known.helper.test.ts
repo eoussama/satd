@@ -5,11 +5,12 @@ import { createDocument, createTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { FakeFileHandle } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { DATABASE_NAME, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
-import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
+import { toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { keepProject } from "./autosave.helper.ts";
 import { serializeFile } from "./content.helper.ts";
 import { findKnownProject } from "./known.helper.ts";
@@ -68,6 +69,15 @@ describe("the project a file is of", () => {
   it("should be one that holds the same under the same name when it says no id", async () => {
     expect(await findKnownProject(createFile(), { id: null, project: HUD })).toMatchObject({ id: "one", isTied: false });
     expect(await findKnownProject(createFile(), { id: "elsewhere", project: RADAR })).toBeNull();
+  });
+
+  it("should not be a template, which is begun with and never opened", async () => {
+    const [, template] = await writeProjectRecord({ ...toProjectRecord("three", RADAR, 3000), isTemplate: true });
+
+    useProjectStore.getState().keep(template!, null);
+
+    expect(await findKnownProject(createFile(), { id: null, project: RADAR })).toBeNull();
+    expect(await findKnownProject(createFile(), { id: "three", project: RADAR })).toBeNull();
   });
 
   it("should be known as it is being edited when it is the one that is open", async () => {
