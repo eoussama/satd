@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { TSheetProblemCode } from "@satd/dsl";
-import { ESheetProblemCode } from "@satd/dsl";
 
+import { ESheetProblemCode } from "@satd/dsl";
 import { t } from "@satd/language";
 import { toMinus, toPlainText } from "@satd/plain";
 import { showHidden } from "../character/describe.helper.ts";

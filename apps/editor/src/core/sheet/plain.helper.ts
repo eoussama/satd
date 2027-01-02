@@ -1,7 +1,7 @@
 import type { EditorState, Extension } from "@codemirror/state";
-import { unfoldSheet } from "@satd/link";
-import { toMinus, toPlainName, toPlainSheet, toPlainText, toUnfenced } from "@satd/plain";
 
+import { unfoldSheet } from "@satd/link";
+import { toMeantSheet, toMinus, toPlainName, toPlainSheet, toPlainText } from "@satd/plain";
 import { createPlainInput } from "../code/plain.helper.ts";
 import { commentsField } from "./field-state.helper.ts";
 import { isInText } from "./pass.helper.ts";
@@ -73,7 +73,15 @@ export function toPastedSheet(text: string, state: EditorState): string {
     return toPlainSheet(`${opening}${text}`).slice(opening.length);
   }
 
-  return isInText(state) ? toPlainSheet(text, true) : unfoldSheet(toPlainSheet(toUnfenced(text)));
+  if (isInText(state)) {
+    return toPlainSheet(text, true);
+  }
+
+  // A panel in four lines can have a color the text names, stand in a group that is somewhere, or be called what something is called already.
+  const { from, to } = state.selection.main;
+  const [before, meant, after] = [state.sliceDoc(0, from), toMeantSheet(text), state.sliceDoc(to)];
+
+  return unfoldSheet(`${before}${meant}${after}`, { start: from, end: from + meant.length }).slice(from, after === "" ? undefined : -after.length);
 }
 
 /**

@@ -1,10 +1,10 @@
 import type { TNullable, TResult } from "@eoussama/core";
-import type { IOpenedFile } from "../types/file.type.ts";
 
+import type { IOpenedFile } from "../types/file.type.ts";
 import type { IProject } from "../types/project.type.ts";
 import type { IReadSheet } from "../types/sheet.type.ts";
-import { tryCatch } from "@eoussama/core";
 
+import { tryCatch } from "@eoussama/core";
 import { t } from "@satd/language";
 import { readText, toMeantSheet, toPlainName } from "@satd/plain";
 import { PLAIN_EXTENSION, PREFAB_FILE, SHEET_FILE } from "../consts/file.const.ts";

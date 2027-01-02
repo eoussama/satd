@@ -1,8 +1,8 @@
-import type { ISheetChange, ISheetGroup } from "@satd/dsl";
+import type { ISheetChange, ISheetGroup, ISheetRange } from "@satd/dsl";
 
 import { applySheetChanges, createOutlineNamer, ESheetProperty, ESheetPropertyKind, formatSheetValue, getIndent, parseSheet, printSheetRule, SHEET_INDENT } from "@satd/dsl";
 import { moveTextDraw, toFloat32 } from "@satd/model";
-import { layParts, NAMES_LINE, PART_MARK, readAround } from "./parts.helper.ts";
+import { layParts, NAMES_PROPERTY, PART_MARK, readAround } from "./parts.helper.ts";
 
 
 
@@ -11,6 +11,12 @@ import { layParts, NAMES_LINE, PART_MARK, readAround } from "./parts.helper.ts";
  * What a text has to have for anything in it to be laid out
  */
 const SIGN = /\bpiece\s*:/;
+
+/**
+ * @description
+ * The line that says how the parts are called
+ */
+const NAMES_LINE = new RegExp(`\\b${NAMES_PROPERTY}\\s*:\\s*"([^"\\\\\\n]*)"[ \\t]*;?`);
 
 /**
  * @description
@@ -42,10 +48,13 @@ function chooseNames(group: ISheetGroup, kind: string, taken: ReadonlySet<string
  * A group that has anything in it is as whoever wrote it meant it to be. What is in a group with an origin is placed from there, as anything in it is.
  *
  * @param text - The text
+ * @param range - The part of it in which that is done, all of it unless given. What stands around it still counts: the colors that have a name there, where a group is, and the names there are.
+ * @param range.start - Where it starts
+ * @param range.end - Where it ends
  * @returns The text with all of its TextDraws, which is the very one that was given where nothing is left out
  */
-export function unfoldSheet(text: string): string {
-  if (!SIGN.test(text)) {
+export function unfoldSheet(text: string, range: ISheetRange = { start: 0, end: text.length }): string {
+  if (!SIGN.test(text.slice(range.start, range.end))) {
     return text;
   }
 
@@ -57,7 +66,7 @@ export function unfoldSheet(text: string): string {
   for (const [index, group] of outline.groups.entries()) {
     const { closed, end, piece, rules, start } = group;
 
-    if (piece === undefined || rules.length > 0 || outline.groups.some(({ parent }) => parent === index)) {
+    if (piece === undefined || rules.length > 0 || start < range.start || end > range.end || outline.groups.some(({ parent }) => parent === index)) {
       continue;
     }
 

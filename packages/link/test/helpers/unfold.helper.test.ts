@@ -113,6 +113,20 @@ describe("unfoldSheet", () => {
 
     expect(unfoldSheet(text)).toBe(text);
   });
+
+  it("should write only into the part of a text it is told, by what stands around that", () => {
+    const button = "@group buy { piece: button 1; piece-place: 20 30 80 24; piece-screen: 1920 1080; piece-settings: \"color\" $gold; }";
+    const before = `$gold: #F2C14E;\n${button}\n@group shop {\n  origin: 100 50;\n  `;
+    const after = "\n}\n";
+    const whole = unfoldSheet(`${before}${button}${after}`, { start: before.length, end: before.length + button.length });
+    const { document } = parseSheet(whole);
+
+    expect(whole.startsWith(before)).toBe(true);
+    expect(whole.endsWith(after)).toBe(true);
+    expect(document.textdraws.every(({ color, name }) => name.endsWith("label") || color === 0xF2C14EFF)).toBe(true);
+    expect(document.textdraws.find(({ name }) => name === "buy_fill")?.position.x).toBeGreaterThan(120);
+    expect(unfoldSheet(whole)).not.toBe(whole);
+  });
 });
 
 describe("blankPartNames", () => {
