@@ -31,12 +31,15 @@ const OPENERS: Readonly<Partial<Record<NodeJS.Platform, readonly [program: strin
 
 /**
  * @description
- * List the folders the system looks for programs in, without those of a project: npx puts that of the packages a project has in front of all others
+ * List the folders the system looks for programs in, without those of a project: npx puts that of the packages a project has in front of all others.
+ * Where none is left they are those every system has, since without any it would look in the folder the server was started in.
  *
  * @returns The folders, as the system has them
  */
 function listFolders(): string {
-  return (process.env.PATH ?? "").split(delimiter).filter(folder => isAbsolute(folder) && !/[\\/]node_modules[\\/]\.bin[\\/]?$/.test(folder)).join(delimiter);
+  const folders = (process.env.PATH ?? "").split(delimiter).filter(folder => isAbsolute(folder) && !/[\\/]node_modules[\\/]\.bin[\\/]?$/.test(folder));
+
+  return (folders.length === 0 ? ["/usr/bin", "/bin"] : folders).join(delimiter);
 }
 
 /**

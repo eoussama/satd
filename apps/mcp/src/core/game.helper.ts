@@ -4,6 +4,7 @@ import type { IGameSource } from "../types/index.ts";
 
 import { open, readdir, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
+import { tryCatch } from "@eoussama/core";
 import { EFontSheet } from "@satd/fonts";
 import { EGamePart, EMPTY_GAME_CACHE, findGameFolder, loadFontData, loadFontSheets, loadTextures, trimGameCache } from "@satd/game";
 import { ECommandKind } from "@satd/layout";
@@ -70,6 +71,24 @@ async function toGameFile(root: string, path: string): Promise<IGameFile> {
 
 /**
  * @description
+ * List the files of a folder and of those in it. What cannot be read is left out: the rest of the game is there all the same.
+ *
+ * @param folder - The folder
+ * @returns A promise that settles with where each file is
+ */
+async function listFiles(folder: string): Promise<Array<string>> {
+  const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
+  const listed = await Promise.all(entries.map(async (entry) => {
+    const path = join(folder, entry.name);
+
+    return entry.isDirectory() ? listFiles(path) : entry.isFile() ? [path] : [];
+  }));
+
+  return listed.flat();
+}
+
+/**
+ * @description
  * List what the folder of the game has that a screen can be drawn with
  *
  * @param root - The folder
@@ -78,10 +97,10 @@ async function toGameFile(root: string, path: string): Promise<IGameFile> {
 async function readFolder(root: string): Promise<IGameFolder> {
   const entries = await readdir(root, { withFileTypes: true });
   const wanted = entries.filter(entry => entry.isDirectory() && FOLDERS.includes(entry.name.toLowerCase())).map(entry => join(root, entry.name));
-  const listed = await Promise.all(wanted.map(async folder => readdir(folder, { withFileTypes: true, recursive: true })));
-  const paths = listed.flat().filter(entry => entry.isFile()).map(entry => join(entry.parentPath, entry.name));
+  const listed = await Promise.all(wanted.map(listFiles));
+  const files = await Promise.all(listed.flat().map(async path => toGameFile(root, path).catch(() => null)));
 
-  return findGameFolder(await Promise.all(paths.map(async path => toGameFile(root, path))));
+  return findGameFolder(files.filter(file => file !== null));
 }
 
 /**
@@ -98,10 +117,10 @@ export async function openGame(path: string | undefined): Promise<IGameSource> {
   }
 
   const root = toFullPath(path.trim());
-  const folder = await readFolder(root).catch(() => null);
+  const [error, folder] = await tryCatch<NodeJS.ErrnoException, IGameFolder>(async () => readFolder(root));
 
-  if (folder === null) {
-    return createStandIn(`There is no folder at ${root}.`);
+  if (error !== null) {
+    return createStandIn(error.code === "ENOENT" || error.code === "ENOTDIR" ? `There is no folder at ${root}.` : `The folder ${root} cannot be read.`);
   }
 
   const fonts = await loadFontData(folder, { ...EMPTY_GAME_CACHE });
