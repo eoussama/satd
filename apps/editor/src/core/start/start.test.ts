@@ -20,6 +20,7 @@ import { PALETTES_PART } from "../consts/part.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { listPlain } from "../prefab/plain.helper.ts";
 import { restoreSession, showStart, startProject } from "../project/session.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
@@ -185,6 +186,35 @@ describe("the start page", () => {
       expect(useProjectStore.getState().projects.map(({ name }) => name)).toEqual(["My login"]);
     });
 
+    it("should not take the place of what was begun while it was on its way", async () => {
+      showStart("one");
+
+      const begun = beginTemplate(LOGIN!, { name: "My login", color: LOGIN!.colors[0], target: EPawnTarget.SAMP });
+
+      beginEmpty();
+      add();
+
+      await expect(begun).resolves.toBe(false);
+
+      expect(read()).toEqual(["Untitled", 1]);
+      expect(useProjectStore.getState().projects).toEqual([]);
+    });
+
+    it("should be there to work on where the browser has no room for it, and say so", async () => {
+      const { stop, toasts } = recordToasts();
+
+      fake.full = true;
+      showStart("one");
+
+      await expect(beginTemplate(LOGIN!, { name: "My login", color: LOGIN!.colors[0], target: EPawnTarget.SAMP })).resolves.toBe(true);
+
+      stop();
+
+      expect(read()).toEqual(["My login", 39]);
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.FAILED);
+      expect(toasts).toHaveLength(1);
+    });
+
     it("should have a palette of its own each time, so that two projects change apart", async () => {
       const ids: Array<string> = [];
 
@@ -275,6 +305,7 @@ describe("the start page", () => {
 
       expect(list().map(({ name }) => name)).toEqual(["Mechanic"]);
 
+      showStart("one");
       await beginOwn(list()[0]!);
 
       expect(read()[0]).toBe("Mechanic");
