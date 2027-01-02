@@ -13,7 +13,7 @@ import { tokenize } from "./token.helper.ts";
  * What is remembered of a script is written back as the script had it, and a project can have come from anybody. So what a file says a script had is not taken
  * as it stands: it is read, held to the little that an argument or a declaration is made of, and written anew from the pieces that were read.
  * Nobody has to know then where the compiler reads something otherwise than the editor does, as it does where a comment starts after a string that ends in a backslash:
- * there is no comment, no backslash before a quote and no end of a line in what comes out. What is anything else is not taken at all.
+ * there is no comment in what comes out, no backslash behind another and no end of a line but those between the pieces of a declaration. What is anything else is not taken at all.
  *
  * An argument can do something all the same, as GetLanguageString(playerid, "TITLE") calls a function. What one does is told here, and whoever opens a project from elsewhere holds that back.
  */
@@ -53,9 +53,22 @@ const HARMLESS: ReadonlySet<string> = new Set(["sizeof", "tagof", "defined", "fl
 
 /**
  * @description
- * What a string and a constant of one character look like in which no reader sees a comment, or its end somewhere else
+ * What a string looks like in which no reader sees the start of a comment, or its end somewhere else. Of what is not ASCII it has what alphabets of 8 bits have:
+ * a program that takes code off the clipboard for those makes a quote of what only looks like one, and a backslash of half a letter of a larger alphabet or of a yen.
  */
-const [STRING, CHARACTER] = [/^"(?:[^"\\/*\p{Cc}]|\\[a-z0-9]|\/(?![/*])|\*(?!\/))*"$/iu, /^'(?:[^'"\\/*\p{Cc}]|\\[a-z0-9])'$/iu];
+const STRING = /^"(?:(?!["*/\\])[\u0020-\u007E]|[\u00A1-\u00A4\u00A6-\u00FF]|(?=[\u0100-\u0E7F])(?:[\p{Ll}\p{Lu}\p{Lt}\p{Lo}\p{N}]|(?![\u0300-\u036F])\p{M})|\\["A-Za-z0-9]|\/(?!\*)|\*(?!\/))*"$/u;
+
+/**
+ * @description
+ * What a constant of one character looks like, which is none a comment or a string can be seen in
+ */
+const CHARACTER = /^'(?:(?!["'*/\\])[\u0020-\u007E]|\\[A-Z0-9])'$/i;
+
+/**
+ * @description
+ * What stands before a name without parentheses
+ */
+const TELLING: ReadonlySet<string> = new Set(["sizeof", "tagof"]);
 
 /**
  * @description
@@ -114,7 +127,10 @@ function isExpression(tokens: ReadonlyArray<IPawnToken>, isDeclared: boolean): b
       return false;
     }
     else if (kind !== EPawnTokenKind.PUNCTUATOR) {
-      if (isValue) {
+      // A text can be made of several, and of names that stand for one.
+      const isText = (kind === EPawnTokenKind.STRING && before?.kind !== EPawnTokenKind.PUNCTUATOR) || (kind === EPawnTokenKind.IDENTIFIER && before?.kind === EPawnTokenKind.STRING);
+
+      if (isValue && !isText && !(kind === EPawnTokenKind.IDENTIFIER && TELLING.has(before?.text ?? ""))) {
         return false;
       }
 
@@ -178,14 +194,14 @@ function readPlain(source: string): ReadonlyArray<IPawnToken> {
  */
 export function listActs(source: string): ReadonlyArray<string> {
   const { tokens } = tokenize(source);
-  // What a variable is declared with is its first value, and no other one.
-  const isDeclared = DECLARATORS.includes(tokens[0]?.text ?? "");
+  // What a variable is declared with is its first value, and gives it no other one.
+  const given = DECLARATORS.includes(tokens[0]?.text ?? "") ? tokens.findIndex(({ text }) => text === "=") : -1;
 
   return [...new Set(tokens.flatMap(({ kind, text }, index) => {
     const next = tokens[index + 1]?.text ?? "";
     const isCalled = next === "(" && (kind === EPawnTokenKind.IDENTIFIER || text === ")" || text === "]");
 
-    if (kind === EPawnTokenKind.PUNCTUATOR && SETTING.has(text) && !(isDeclared && text === "=")) {
+    if (kind === EPawnTokenKind.PUNCTUATOR && SETTING.has(text) && index !== given) {
       return [tokens.slice(0, index).findLast(token => token.kind === EPawnTokenKind.IDENTIFIER)?.text ?? (next === "" ? text : next)];
     }
 
@@ -227,12 +243,21 @@ export function toLoneHandle(source: string): TNullable<string> {
  * Take a text from anywhere for the declaration of a variable
  *
  * @param source - The text, without what ends the statement
+ * @param variable - The variable it is to declare, and no other one with it
  * @returns The declaration, written anew on as many lines, or null for anything that is not one and nothing besides
  */
-export function toLoneDeclaration(source: string): TNullable<string> {
+export function toLoneDeclaration(source: string, variable: string): TNullable<string> {
   const tokens = readPlain(source);
   const words = tokens.findIndex(({ text }) => !DECLARATORS.includes(text));
-  const isDeclaration = words > 0 && isExpression(tokens.slice(words), true) && listActs(source).length === 0;
+  const declared = tokens.slice(words);
+  const given = declared.findIndex(({ text }) => text === "=");
+  const tagged = given === -1 ? declared : declared.slice(0, given);
+  const named = write(tagged.slice(tagged[1]?.text === ":" ? 2 : 0), false);
+  const isDeclaration = words > 0
+    && isExpression(declared, true)
+    && splitHandle(named)?.variable === variable
+    && splitAtCommas(declared, findPartners(declared), 0, declared.length).length === 1
+    && listActs(source).length === 0;
 
   return isDeclaration ? write(tokens, true) : null;
 }
