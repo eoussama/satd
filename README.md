@@ -41,6 +41,7 @@ SATD, the San Andreas Textdraw Editor, is a browser editor for them. Lay a scree
 - **Every property** a TextDraw has on either server, with pickers for the models, by name and with their pictures, the sprites and the vehicle colors.
 - **Pawn code** for SA-MP and for open.mp, live beside the canvas, copied, or downloaded as a script. The code of an existing script is read back, with what it computes kept as it was written, and goes out again under the script's own variables. It can be written ready for a gamemode, with one function that shows the screen to a player, one that hides it and one for the clicks. Colors of a palette are written as their values or by names of their own, from `#define` lines, and the names a script has for its colors come in as a palette.
 - **Text.** A screen can be [written as text](docs/dsl.md) beside the canvas, and each follows the other. A [guide](docs/ai.md), which the Export menu copies, has an AI chat write screens in it, and its answer is pasted back as it is.
+- **An AI that sees what it makes.** The [MCP server](apps/mcp) of SATD, [`@eoussama/satd-mcp`](https://www.npmjs.com/package/@eoussama/satd-mcp) on npm, gives the AI app you use the tools to design a screen: it writes it, sees it as the game draws it, is told what does not fit, holds it against a screenshot with a score, and exports the Pawn code. It runs on your computer, opens screens in the editor by link, and sends nothing anywhere.
 - **One search for everything.** Ctrl+K, or ⌘K on a Mac, finds whatever the editor does and sets by typing what it is called, and does it from there. Ctrl+F, or ⌘F, finds a layer by its name, by what it says, or by what it is.
 - **What would go wrong**, said while you work: a text the client refuses, a limit of the server, a name that does not compile.
 - **Seventeen languages**: English, French, Spanish, Brazilian Portuguese, Italian, German, Indonesian, Romanian, Russian, Polish, Bosnian, Serbian, Turkish, Chinese, Thai, Arabic and Persian. The editor starts in the one your browser asks for, another is a choice in the settings, and in Arabic and Persian it is laid out from the right. Pawn code and the text of a screen are the same in all of them. None was written by a native speaker, so [a better word is welcome](CONTRIBUTING.md#the-languages).
@@ -90,6 +91,7 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 | [`@satd/keymap`](packages/keymap)     | Keyboard shortcuts the user can change: what one is, how a key press makes one, and which command it runs                                                                 |
 | [`@satd/language`](packages/language) | What the editor says, in every language it speaks: one file of texts for each, and what puts names and numbers into them                                                  |
 | [`@satd/editor`](apps/editor)         | The editor itself, where the packages come together                                                                                                                       |
+| [`@eoussama/satd-mcp`](apps/mcp)      | The MCP server: the packages as tools for an AI app, published on npm                                                                                                     |
 
 ## Documentation
 
@@ -118,7 +120,7 @@ The editor builds to a static site in `apps/editor/dist/`, which works from any 
 | Script           | Description                                                                       |
 | ---------------- | --------------------------------------------------------------------------------- |
 | `pnpm dev`       | Start the development server                                                      |
-| `pnpm build`     | Build the editor into `apps/editor/dist/`                                         |
+| `pnpm build`     | Build the editor into `apps/editor/dist/`, and the server into `apps/mcp/dist/`   |
 | `pnpm preview`   | Serve the built editor locally                                                    |
 | `pnpm typecheck` | Type check every package                                                          |
 | `pnpm lint`      | Lint the workspace                                                                |

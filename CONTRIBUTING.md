@@ -204,6 +204,20 @@ What the help has to read is in `core/consts/help-entry.const.ts`, and what is o
 - What somebody is told to type on a screen has only letters the game's fonts have. Where a language has others, the English words stand there.
 - The browser keeps what is open and how far somebody is in each tutorial, under `satd.help`.
 
+### The server for AI apps
+
+`apps/mcp` is the MCP server `@eoussama/satd-mcp`: the packages of the editor as tools for an AI app, which starts it on the person's computer and talks to it over its input and output. It knows nothing of the editor, and the editor nothing of it.
+
+- `pnpm --filter @eoussama/satd-mcp build` makes `dist`, which is the package as it is published: one file with everything in it, what npm has to know, the page, the license and the notices. Nothing is installed beside it. `test:e2e` builds it and starts it as an app does.
+- A tool is a file in `src/tools`, and `index.ts` there has all of them. What it says of itself is read by the AI before every talk, so it is short and says when to use it. What it answers is for an AI to act on: what is wrong, by how much, and what to write instead.
+- The guide is [docs/ai.md](docs/ai.md) with another beginning and another end, from `core/guide.helper.ts`. What is changed there is tried on AIs that know nothing else: give a few of them the tools and a handful of screens to design, and look at what comes of it and at what they say misled them.
+- `checkScreen` finds nothing in any template and in no well made screen. A check that cries wolf is worse than none, for an AI changes what was right.
+- `compareScreen` paints the screen over black and over white. What lies between the two is what the world behind may be, and everything else has to be as in the picture.
+- Without the files of the game it draws with what stands in for them. `pnpm --filter @eoussama/satd-mcp letters` draws those letters anew from an open font, in the browser of the end-to-end tests, and keeps them in `src/data/letters.json`. Nothing of the game is in them.
+- It opens no connection, which a test holds it to, and writes over nothing but screens.
+
+It goes out with a release, by `.github/workflows/publish.yml`. npm takes it from that workflow without a password once its settings there name `publish.yml` of this repository as a trusted publisher. The very first version needs a token of npm as the secret `NPM_TOKEN`, since there is no package to have settings before it.
+
 ### The languages
 
 Everything the editor says is in `packages/language/src/texts/`, in one file for each language. To change a translation, change it there: no code has to be touched. Each file has the same keys in the same order, and `en.json` is the one the others are held to.

@@ -18,6 +18,12 @@ export const FORMAT_URL = `${REPOSITORY_URL}/blob/master/docs/dsl.md`;
 
 /**
  * @description
+ * Where it is written down how an AI app is given the tools of the editor, in English
+ */
+export const AI_TOOLS_URL = `${REPOSITORY_URL}/tree/master/apps/mcp#readme`;
+
+/**
+ * @description
  * Where the author of the editor is left a tip
  */
 export const TIP_URL = "https://to.ouss.es/tip";

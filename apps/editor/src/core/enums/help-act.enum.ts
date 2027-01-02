@@ -27,6 +27,12 @@ export const EHelpAct = {
    * Open the reference of the text format, which is in English
    */
   REFERENCE: "reference",
+
+  /**
+   * @description
+   * Open the page of the server that gives an AI app the tools of the editor, which is in English
+   */
+  AI_TOOLS: "ai-tools",
 } as const;
 
 /**

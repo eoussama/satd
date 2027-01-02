@@ -37,6 +37,13 @@ const SHOW_CODE = "ShowShop(playerid);";
 
 /**
  * @description
+ * What an AI app is given for the tools of the editor
+ */
+const AI_CODE = `npx -y @eoussama/satd-mcp
+  --game "C:/Games/GTA San Andreas"`;
+
+/**
+ * @description
  * Hide such a screen
  */
 const HIDE_CODE = "HideShop(playerid);";
@@ -185,7 +192,10 @@ export const HELP_PAGES: Readonly<Record<string, ReadonlyArray<IHelpPage>>> = {
   palettes: [{ title: null, blocks: [say("palettes.a"), say("palettes.b"), show({ find: "[data-slot=palette-section]" }), say("palettes.c"), say("palettes.d"), say("palettes.e")] }],
   gameFiles: [{ title: null, blocks: [say("gameFiles.a"), say("gameFiles.b"), act(EHelpAct.GAME_FILES), say("gameFiles.c"), say("gameFiles.d")] }],
   text: [{ title: null, blocks: [say("text.a"), show({ find: "[data-command='view.toggle-sheet'], [data-command='view.toggle-pawn']" }), code(SCREEN_CODE), say("text.b"), say("text.c"), act(EHelpAct.REFERENCE)] }],
-  ai: [{ title: null, blocks: [say("ai.a"), list("ai.b", "ai.c", "ai.d"), act(EHelpAct.COPY_GUIDE), say("ai.e"), say("ai.f")] }],
+  ai: [
+    { title: "ai.1.title", blocks: [say("ai.1.a"), list("ai.1.b", "ai.1.c", "ai.1.d"), act(EHelpAct.COPY_GUIDE), say("ai.1.e"), say("ai.1.f")] },
+    { title: "ai.2.title", blocks: [say("ai.2.a"), say("ai.2.b"), code(AI_CODE), say("ai.2.c"), act(EHelpAct.AI_TOOLS)] },
+  ],
   letters: [{ title: null, blocks: [say("letters.a"), say("letters.b"), act(EHelpAct.GAME_FILES)] }],
   folder: [{ title: null, blocks: [say("folder.a"), say("folder.b"), act(EHelpAct.GAME_FILES)] }],
   kept: [{ title: null, blocks: [say("kept.a"), say("kept.b")] }],
