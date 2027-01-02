@@ -25,6 +25,7 @@ import { EAnswer } from "../enums/answer.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
+import { isAtStart } from "../start/shown.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
@@ -34,7 +35,7 @@ import { keepProject } from "./autosave.helper.ts";
 import { openFiles } from "./batch.helper.ts";
 import { serializeFile } from "./content.helper.ts";
 import { createProject } from "./project.helper.ts";
-import { restoreSession } from "./session.helper.ts";
+import { restoreSession, showStart } from "./session.helper.ts";
 
 
 
@@ -319,6 +320,14 @@ describe("several files at once", () => {
     expect(usePictureStore.getState().picture?.name).toBe("a.png");
     expect(useImportStore.getState().file).toBe("a.pwn");
     expect(said().at(-1)).toBe("b.png and b.pwn were left out. A project takes one picture, and one script is imported at a time: open them one by one.");
+  });
+
+  it("should begin the project under the start page with a picture that is dropped on it", async () => {
+    showStart("new");
+    await openFiles([other("server.png", "image/png")]);
+
+    expect(useViewStore.getState().background.kind).toBe(EBackground.PICTURE);
+    expect([useProjectStore.getState().id, isAtStart()]).toEqual(["new", false]);
   });
 
   it("should put back what lay behind the TextDraws when a dropped picture is taken back", async () => {
