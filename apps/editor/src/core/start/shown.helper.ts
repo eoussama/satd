@@ -1,5 +1,7 @@
+import type { TNullable } from "@eoussama/core";
 import type { ICommand } from "../types/command.type.ts";
 
+import { t } from "@satd/language";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 
@@ -15,6 +17,16 @@ export function isAtStart(): boolean {
   const { id } = useProjectStore.getState();
 
   return useTabsStore.getState().tabs.some(tab => tab.id === id && tab.isStart === true);
+}
+
+/**
+ * @description
+ * Tell why something of a project cannot be done while the start page shows
+ *
+ * @returns The reason, or null once a project is begun
+ */
+export function explainStart(): TNullable<string> {
+  return isAtStart() ? t("start.beginAProjectFirst") : null;
 }
 
 /**

@@ -43,6 +43,7 @@ import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { showLayersTab } from "../panel/half.helper.ts";
 import { isOnlyShown } from "../project/shown.helper.ts";
 import { getShared, isMixed } from "../properties/mixed.helper.ts";
+import { explainStart } from "../start/shown.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { listCommandItems, listShortcutItems } from "./command.helper.ts";
 import { readTypedValue, toChoiceItems, toControlItem, toPickedItem } from "./control.helper.ts";
@@ -167,12 +168,23 @@ export function subscribeToMenu(listener: () => void): () => void {
 
 /**
  * @description
+ * Have what sets something of the project wait for one while the start page shows: what is under that is no project yet, and one that is changed is kept as one
+ *
+ * @param control - The control
+ * @returns The control, which says so then
+ */
+function toWaiting(control: TMenuControl): TMenuControl {
+  return { ...control, problem: () => explainStart() ?? control.problem?.() ?? null };
+}
+
+/**
+ * @description
  * List everything the menu sets: the settings of prefabs, the properties of what is selected, how the document is looked at, the settings, and how the project is exported
  */
 const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () => [
   ...listSettingControls(),
   ...listPropertyControls(),
-  ...LOOK_CONTROLS,
+  ...LOOK_CONTROLS.map(toWaiting),
   ...PLAY_CONTROLS,
   ...Object.values(VIEW_CONTROLS),
   ...GUIDE_CONTROLS,
@@ -181,11 +193,7 @@ const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () 
   ...Object.values(HUD_CONTROLS).flat(),
   ...Object.values(PANEL_CONTROLS),
   SHARE_CONTROL,
-  ...Object.values(PAWN_CONTROLS),
-  ...Object.values(PICTURE_CONTROLS),
-  REACH_CONTROL,
-  AREA_CONTROL,
-  toProjectNameControl(),
+  ...[...Object.values(PAWN_CONTROLS), ...Object.values(PICTURE_CONTROLS), REACH_CONTROL, AREA_CONTROL, toProjectNameControl()].map(toWaiting),
 ]);
 
 /**

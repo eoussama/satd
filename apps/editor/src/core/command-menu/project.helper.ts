@@ -17,7 +17,7 @@ import { duplicateProject, removeProject, switchProject } from "../project/manag
 import { renameProject, toProjectWord } from "../project/rename.helper.ts";
 import { formatAge, formatCount } from "../project/time.helper.ts";
 import { exportSettings, importSettings, resetSettings, resetShortcuts } from "../settings/file.helper.ts";
-import { isAtStart } from "../start/shown.helper.ts";
+import { explainStart } from "../start/shown.helper.ts";
 import { remember } from "./library.helper.ts";
 
 
@@ -45,6 +45,7 @@ export function toProjectNameControl(): IMenuText {
     words: t("commandMenu.projectNameDocumentNameTitle"),
     kind: EMenuControl.TEXT,
     isFreeName: true,
+    problem: explainStart,
     read: () => useDocumentStore.getState().history.present.state.name,
     check: name => name.trim() === "" ? t(word === "prefab" ? "commandMenu.aPrefabNeedsAName" : "commandMenu.aProjectNeedsAName") : null,
     write: renameProject,
@@ -74,7 +75,7 @@ async function importScript(): Promise<void> {
 export function listProjectActions(): ReadonlyArray<IMenuItem> {
   const word = toProjectWord(useProjectStore.getState());
   // What is under the start page is no project yet.
-  const problem = isAtStart() ? t("start.beginAProjectFirst") : null;
+  const problem = explainStart();
 
   return [
     { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.duplicatePrefab" : "project.duplicateProject"), place: t("common.fileMenu"), words: t("commandMenu.copyCloneProject"), problem, run: () => void duplicateProject() },
