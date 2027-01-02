@@ -273,6 +273,8 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
         transaction.dispatchEvent(new Event("abort"));
       },
       objectStore: () => ({
+        // What is asked for is kept a moment later with or without it.
+        transaction: { commit: () => {} },
         get: (key: IDBValidKey) => ask(() => copy(staged.get(key))),
         getAll: () => ask(() => [...staged.values()].map(copy)),
         getAllKeys: () => ask(() => [...staged.keys()]),
