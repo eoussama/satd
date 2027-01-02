@@ -30,7 +30,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter @satd/editor dev",
-    "build": "pnpm --filter @satd/editor build",
+    "build": "pnpm -r build",
     "preview": "pnpm --filter @satd/editor preview",
     "typecheck": "tsc --noEmit && pnpm -r typecheck",
     "lint": "dx lint",

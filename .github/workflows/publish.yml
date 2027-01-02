@@ -1,0 +1,61 @@
+name: Publish
+
+# Publishes the MCP server to npm when a release is published, or by hand from the
+# Actions tab: Publish → Run workflow. The editor goes out with deploy.yml.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, and none is cut off while it publishes.
+concurrency:
+  group: npm
+  cancel-in-progress: false
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+      # Required for npm trusted publishing (OIDC) and provenance attestations.
+      id-token: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Installs the pnpm version pinned by `packageManager` in package.json.
+      - name: Setup PNPM
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org/
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Audit, type check, lint and unit tests of everything it is made of, then the server itself, built and started as an AI app starts it.
+      - name: Check
+        run: |
+          pnpm audit
+          pnpm typecheck
+          pnpm lint
+          pnpm test
+          pnpm --filter @eoussama/satd-mcp test:e2e
+
+      # npm trusts this workflow once it is named in the settings of the package there. Until then, and for the very first
+      # version, which there is no package for yet, it takes the token of the secret NPM_TOKEN.
+      - name: Publish Package
+        run: pnpm publish ./apps/mcp/dist --access public --provenance --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
