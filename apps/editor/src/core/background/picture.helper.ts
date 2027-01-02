@@ -16,6 +16,7 @@ import { EBackground } from "../enums/background.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
+import { leaveStart } from "../start/leave.helper.ts";
 import { deletePicture, hasPicture, readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { changeWork, findAnyWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -455,6 +456,8 @@ async function layPicture(file: File): Promise<boolean> {
   const [failure] = await writePicture(id, record);
 
   coming.delete(id);
+  // The project under the start page is begun with that.
+  leaveStart(id);
 
   if (useProjectStore.getState().id !== id) {
     changeWork(id, work => ({ ...work, picture, view: { ...work.view, background: withPicture(work.view.background, null) } }));

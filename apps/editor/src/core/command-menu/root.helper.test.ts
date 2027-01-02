@@ -9,7 +9,8 @@ import { useWordsStore } from "../../state/words.state.ts";
 import { fillDocument, findRow, readTextDraw, toRows } from "../../test/menu.ts";
 import { MENU_GROUP_LIMITS } from "../consts/menu.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { ROOT_PAGE, subscribeToMenu } from "./root.helper.ts";
+import { showStart } from "../project/session.helper.ts";
+import { listOwnItems, ROOT_PAGE, subscribeToMenu } from "./root.helper.ts";
 
 
 
@@ -422,5 +423,19 @@ describe("the first level of the command menu", () => {
     useViewStore.getState().setGridSize(16);
 
     expect(listener).not.toHaveBeenCalled();
+  });
+
+  describe("while the start page shows", () => {
+    it("should change nothing of the project under it, which is none yet", () => {
+      showStart("one");
+
+      const free = listOwnItems().filter(({ id, problem }) => (problem ?? null) === null && !/^(?:help|list|prefab|section|setting|settings|shortcut|storage|tab):/.test(id)).map(({ id }) => id);
+
+      expect(free.toSorted()).toEqual([
+        ...["command:edit.paste", "command:file.copy-guide", "command:file.import-pawn", "command:file.new", "command:file.open", "command:file.settings"],
+        ...["command:view.help", "command:view.next-area", "command:view.pin-tab", "command:view.previous-area", "command:view.theme-auto", "command:view.theme-dark", "command:view.theme-light"],
+        ...["game:choose-files", "project:script", "view:click-areas", "view:copy-select", "view:hud", "view:selecting"],
+      ]);
+    });
   });
 });

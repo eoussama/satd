@@ -85,6 +85,33 @@ describe("what a project from a file has of its script", () => {
     });
   });
 
+  it("should trust nothing as what a TextDraw is kept in that is only held back as what was computed, however often it is opened", () => {
+    const evil = "SendRconCommand(\"loadfs x\")";
+    const file = make({ a: { setters: [], arguments: { "position.x": { source: evil, value: 10 } }, home: { ...HOME, handle: "gTitle[playerid]", player: evil, players: [0], declaration: "new PlayerText:gTitle[MAX_PLAYERS]" } } }, false);
+    const [first, acts] = takeForeign(file);
+
+    expect(acts).toEqual(["SendRconCommand"]);
+    expect(first.editor.export?.read.a?.home).toBeUndefined();
+    expect(takeForeign(file, first)[0]).toEqual(first);
+  });
+
+  it("should give no variable a TextDraw that the code does not declare as well", () => {
+    const own = { ...HOME, handle: "PlayerInfo[playerid][pAdmin]", player: "playerid", players: [0] };
+    const file = make({
+      a: { setters: [], arguments: {}, home: { ...own, declaration: "new PlayerText:gTitle[MAX_PLAYERS]" } },
+      b: { setters: [], arguments: {}, home: { ...own, declaration: null } },
+      c: { setters: [], arguments: {}, home: { ...HOME, handle: "gMaintenance", declaration: null } },
+    });
+    const given = { ...file, editor: { ...file.editor, export: { ...file.editor.export!, pawn: { ...file.editor.export!.pawn, declarations: false } } } };
+    const [first] = takeForeign(given);
+
+    expect(first.editor.export?.pawn.declarations).toBe(true);
+    expect(first.editor.export?.read).toEqual({ a: { setters: [], arguments: {} }, b: { setters: [], arguments: {} }, c: { setters: [], arguments: {}, home: { ...HOME, handle: "gMaintenance", declaration: null } } });
+    expect(takeForeign(given, first)[0]).toEqual(first);
+    // Whoever takes the declarations out of their own code has the file go by that.
+    expect(takeForeign(given, { ...first, editor: { ...first.editor, export: { ...first.editor.export!, pawn: { ...first.editor.export!.pawn, declarations: false } } } })[0].editor.export?.pawn.declarations).toBe(false);
+  });
+
   it("should be as it stands where the project of this browser has the very same", () => {
     const own = { a: { setters: [], arguments: { "position.x": { source: "HUD_X  +  '/'", value: 4 } }, home: { ...HOME, handle: "gTitle[GetSlot(playerid)]" } } };
 

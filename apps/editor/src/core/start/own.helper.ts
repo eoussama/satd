@@ -13,6 +13,7 @@ import { EAnswer } from "../enums/answer.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { saveFile, toFileName } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
+import { findFreeGroupName } from "../group/name.helper.ts";
 import { deleteInTurn } from "../project/autosave.helper.ts";
 import { serializeFile } from "../project/content.helper.ts";
 import { listTemplates } from "../project/kind.helper.ts";
@@ -94,6 +95,11 @@ export async function saveAsTemplate(): Promise<void> {
     return;
   }
 
+  // That of the template whose place it takes goes with it, also where the project has none.
+  if (same !== undefined) {
+    await deletePicture(id);
+  }
+
   await copyPicture(from, id);
   useProjectStore.getState().keep(summary, null);
   notify(t("start.nameIsATemplateNow", { name }));
@@ -115,21 +121,22 @@ export async function beginOwn(template: IProjectSummary): Promise<boolean> {
 
 /**
  * @description
- * Give a template another name. An empty one is none, and it keeps the one it has.
+ * Give a template another name, with a number behind it where another has that: one is replaced by the name. An empty one is none, and it keeps the one it has.
  *
  * @param template - What the lists show of it
  * @param text - What was typed
  * @returns A promise that settles once it has the name, or is not going to have it
  */
 export async function renameTemplate(template: IProjectSummary, text: string): Promise<void> {
-  const name = text.trim();
+  const typed = text.trim();
 
-  if (name === "" || name === template.name) {
+  if (typed === "" || typed === template.name) {
     return;
   }
 
+  const taken = new Set(listTemplates(useProjectStore.getState().projects).filter(({ id }) => id !== template.id).map(({ name }) => name));
   const project = await readOwn(template);
-  const summary = project === null ? null : await writeOwn(template.id, { ...project, document: renameDocument(project.document, name) });
+  const summary = project === null ? null : await writeOwn(template.id, { ...project, document: renameDocument(project.document, taken.has(typed) ? findFreeGroupName(taken, typed) : typed) });
 
   if (summary !== null) {
     useProjectStore.getState().keep(summary, null);

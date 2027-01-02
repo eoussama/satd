@@ -54,6 +54,10 @@ describe("the tools", () => {
   it("should change nothing where they say so", () => {
     expect(TOOLS.filter(({ isReading }) => !isReading).map(({ name }) => name).toSorted()).toEqual(["export_pawn", "import_pawn", "open_in_editor", "start_from_template", "write_screen"]);
   });
+
+  it("should say which can write over a file that is there", () => {
+    expect(TOOLS.filter(({ isReplacing }) => isReplacing).map(({ name }) => name).toSorted()).toEqual(["export_pawn", "write_screen"]);
+  });
 });
 
 describe("write_screen", () => {
